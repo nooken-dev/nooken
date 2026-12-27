@@ -31,7 +31,7 @@ typedef void (^Reply)(NSDictionary *);
     NSFileManager *fm = NSFileManager.defaultManager;
     NSURL *root = [fm URLForDirectory:NSApplicationSupportDirectory inDomain:NSUserDomainMask
                    appropriateForURL:nil create:YES error:nil];
-    NSURL *directory = [root URLByAppendingPathComponent:@"Nooked Chrome" isDirectory:YES];
+    NSURL *directory = [root URLByAppendingPathComponent:@"Nooken Chrome" isDirectory:YES];
     if (!directory || ![fm createDirectoryAtURL:directory withIntermediateDirectories:YES
             attributes:@{NSFilePosixPermissions:@0700} error:nil]) return nil;
     NSNumber *link = nil;
@@ -47,7 +47,7 @@ typedef void (^Reply)(NSDictionary *);
     NSFileManager *fm = NSFileManager.defaultManager;
     NSURL *directory = nil;
     if (_testing) {
-        NSString *name = [@"nooked-chrome-check-" stringByAppendingString:NSUUID.UUID.UUIDString];
+        NSString *name = [@"nooken-chrome-check-" stringByAppendingString:NSUUID.UUID.UUIDString];
         directory = [fm.temporaryDirectory URLByAppendingPathComponent:name isDirectory:YES];
         NSLog(@"Chrome test directory %@",directory.path);
         if (![fm createDirectoryAtURL:directory withIntermediateDirectories:NO
@@ -90,7 +90,7 @@ typedef void (^Reply)(NSDictionary *);
     _reader = replies.fileHandleForReading;
     [commands.fileHandleForReading closeFile];
     [replies.fileHandleForWriting closeFile];
-    _output = dispatch_queue_create("local.nooked.chrome",DISPATCH_QUEUE_SERIAL);
+    _output = dispatch_queue_create("local.nooken.chrome",DISPATCH_QUEUE_SERIAL);
     _buffer = [NSMutableData data];
     _callbacks = [NSMutableDictionary dictionary];
     _pages = [NSMutableDictionary dictionary];

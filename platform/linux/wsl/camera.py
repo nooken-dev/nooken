@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 
-LABEL = "Nooked Camera"
+LABEL = "Nooken Camera"
 WIDTH, HEIGHT, FPS = 1280, 720, 30
 MAX_FRAME = WIDTH * HEIGHT * 4
 
@@ -146,7 +146,7 @@ def main():
     opts = parser.parse_args()
     node = device()
     if not node:
-        raise RuntimeError("Nooked Camera not found. Check the WSL loopback module.")
+        raise RuntimeError("Nooken Camera not found. Check the WSL loopback module.")
     ffmpeg = shutil.which("ffmpeg.exe")
     if not ffmpeg:
         raise RuntimeError("Install FFmpeg on Windows and add it to the WSL path")
@@ -160,4 +160,4 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
-        sys.exit(f"Nooked Camera: {exc}")
+        sys.exit(f"Nooken Camera: {exc}")

@@ -14,7 +14,7 @@ const SESSION := {
     "restart": ["Restart", "reload", "can_restart"], "shutdown": ["Shut down", "power", "can_shutdown"]
 }
 const LOCKERS := {
-    "system": "System default", "nooked": "Nooked", "omarchy": "Omarchy",
+    "system": "System default", "nooken": "Nooken", "omarchy": "Omarchy",
     "swaylock": "Swaylock", "custom": "Custom locker"
 }
 
@@ -527,7 +527,7 @@ func _sync_locker() -> void:
         _lock_hint.text = L10n.text("Changing the lock screen…")
     elif providers.is_empty():
         _lock_hint.text = L10n.text("Lock screen choices require a local Linux Wayland session.")
-    elif "nooked" not in providers:
-        _lock_hint.text = L10n.text("Nooked requires Wayland session locking and a Linux password policy.")
+    elif "nooken" not in providers:
+        _lock_hint.text = L10n.text("Nooken requires Wayland session locking and a Linux password policy.")
     else:
-        _lock_hint.text = L10n.text("Used by the game and by Linux shortcuts and lid actions connected to Nooked.")
+        _lock_hint.text = L10n.text("Used by the game and by Linux shortcuts and lid actions connected to Nooken.")

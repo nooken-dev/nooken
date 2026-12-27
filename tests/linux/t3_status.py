@@ -14,7 +14,7 @@ step = sys.argv[1]
 if (not root.is_absolute() or root != root.resolve() or not root.name.startswith("workspace.")
         or not (root / "t3-crew.fixture").is_file() or Path(os.environ["XDG_DATA_HOME"]) != root / "data"):
     sys.exit("Use a new T3 crew test directory.")
-paths = list(root.glob("data/nooked/sessions/*/t3-0/state/userdata/statev2.sqlite"))
+paths = list(root.glob("data/nooken/sessions/*/t3-0/state/userdata/statev2.sqlite"))
 if len(paths) != 1 or paths[0] != paths[0].resolve() or paths[0].stat().st_nlink != 1:
     sys.exit("Expected one isolated T3 profile.")
 

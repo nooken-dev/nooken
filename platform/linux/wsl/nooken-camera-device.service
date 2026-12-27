@@ -1,0 +1,15 @@
+[Unit]
+Description=Nooken virtual camera device for WSL
+ConditionVirtualization=wsl
+ConditionPathExists=/usr/local/lib/nooken/modules/%v/v4l2loopback.ko
+ConditionPathExists=!/sys/module/v4l2loopback
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/modprobe videodev
+ExecStart=/usr/sbin/insmod /usr/local/lib/nooken/modules/%v/v4l2loopback.ko devices=1 exclusive_caps=1 'card_label="Nooken Camera"' max_buffers=4
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

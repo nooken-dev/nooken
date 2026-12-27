@@ -198,7 +198,7 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
 
 static func _compatibility_error(api: Variant, minimum: Variant) -> String:
     if not (api is int or api is float) or api != API:
-        return L10n.text("This plugin requires a different Nooked plugin API.")
+        return L10n.text("This plugin requires a different Nooken plugin API.")
     return Release.minimum_error(minimum)
 
 

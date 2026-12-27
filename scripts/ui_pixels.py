@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture and compare Nooked's UI in an isolated Wayland session."""
+"""Capture and compare Nooken's UI in an isolated Wayland session."""
 
 import argparse
 import contextlib
@@ -99,7 +99,7 @@ def stop(process):
 @contextlib.contextmanager
 def wayland(viewport, output, args):
     """Use a scale-one output with no desktop decorations or physical input."""
-    with tempfile.TemporaryDirectory(prefix="nooked-ui-") as directory:
+    with tempfile.TemporaryDirectory(prefix="nooken-ui-") as directory:
         work = Path(directory)
         env = capture_environment(work, args)
         config = work / "sway.conf"
@@ -265,7 +265,7 @@ def main():
     parser.add_argument("--browser", help="Chrome or Chromium executable used for the guide")
     parser.add_argument("--review", type=Path, help="Optional screen review observations for the generated report")
     parser.add_argument("--baseline", type=Path, help="Previous audit output to include as guide before-and-after evidence")
-    parser.add_argument("--compositor-library", type=Path, help="Built Nooked Wayland library for hosted app routes")
+    parser.add_argument("--compositor-library", type=Path, help="Built Nooken Wayland library for hosted app routes")
     parser.add_argument("--vulkan-icd", type=Path, help="Optional Vulkan ICD JSON for choosing the game GPU")
     parser.add_argument("--drm-device", type=Path, help="Optional GPU render device for the isolated Sway output")
     parser.add_argument("--timeout", type=int, default=600, help="Capture process limit and live Web response timeout in seconds")

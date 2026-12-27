@@ -228,7 +228,7 @@ fn publish(dimensions: Dimensions, socket: UnixStream, main_loop: &MainLoopRc) -
         *keys::MEDIA_ROLE => "Screen",
         *keys::NODE_NAME => "nooken.share",
     };
-    let stream = StreamRc::new(core.clone(), "Nooked", properties)?;
+    let stream = StreamRc::new(core.clone(), "Nooken", properties)?;
     let session = Session {
         dimensions,
         core,

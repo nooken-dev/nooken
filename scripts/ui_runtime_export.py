@@ -273,9 +273,9 @@ custom_template/release={json.dumps(path, ensure_ascii=False)}
 def prepare_trial(project: Path) -> None:
     path = project / "project.godot"
     text = path.read_text(encoding="utf-8")
-    text = text.replace('config/name="Nooked"', 'config/name="Nooked Trial"\nconfig/nooken_trial=true')
-    text = text.replace('config/custom_user_dir_name="GameOS/Nooked"',
-                        'config/custom_user_dir_name="GameOS/Nooked Trial"')
+    text = text.replace('config/name="Nooken"', 'config/name="Nooken Trial"\nconfig/nooken_trial=true')
+    text = text.replace('config/custom_user_dir_name="GameOS/Nooken"',
+                        'config/custom_user_dir_name="GameOS/Nooken Trial"')
     path.write_text(text, encoding="utf-8")
 
 
@@ -296,8 +296,8 @@ debug/export_console_wrapper=0
 texture_format/s3tc_bptc=true
 application/modify_resources=true
 application/icon="res://assets/art/nooken-mark.png"
-application/product_name="Nooked Trial"
-application/file_description="Nooked Trial"
+application/product_name="Nooken Trial"
+application/file_description="Nooken Trial"
 application/export_angle=2
 application/export_d3d12=2
 codesign/enable=false
@@ -308,7 +308,7 @@ codesign/enable=false
 export/distribution_type=0
 binary_format/architecture="universal"
 application/icon="res://assets/art/nooken-mark.png"
-application/bundle_identifier="local.nooked.trial"
+application/bundle_identifier="local.nooken.trial"
 application/app_category="public.app-category.games"
 application/min_macos_version_arm64="13.0"
 application/min_macos_version_x86_64="12.0"
@@ -336,7 +336,7 @@ texture_format/etc2_astc=true
                 # Godot stages direct ZIP exports in shared system temporary
                 # storage. Export the app into the build directory instead.
                 with tempfile.TemporaryDirectory(dir=destination.parent) as staging:
-                    app = Path(staging) / "Nooked Trial.app"
+                    app = Path(staging) / "Nooken Trial.app"
                     godot.run(log, "--headless", "--path", project, "--export-release", name, app)
                     shutil.make_archive(str(destination.with_suffix("")), "zip", root_dir=staging, base_dir=app.name)
             else:
@@ -348,7 +348,7 @@ texture_format/etc2_astc=true
             # Boot the actual pack without the staging tree. Excluded QA resources
             # can otherwise hide missing dependencies until the player opens the app.
             pack = out / "trial.pck"
-            with bundle.open("Nooked Trial.app/Contents/Resources/Nooked Trial.pck") as source, pack.open("wb") as output:
+            with bundle.open("Nooken Trial.app/Contents/Resources/Nooken Trial.pck") as source, pack.open("wb") as output:
                 shutil.copyfileobj(source, output)
         try:
             for target, packaged in (("mac", pack), ("windows", out / TRIAL_DOWNLOADS["Windows Trial"])):
@@ -428,7 +428,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", required=True, type=Path, help=f"Console executable for Godot {ENGINE}")
     parser.add_argument("--templates", required=True, type=Path, help="Official Godot 4.8-stable export_templates.tpz")
-    parser.add_argument("--native-bridge", required=True, type=Path, help="Built Nooked Rust library for the host Godot")
+    parser.add_argument("--native-bridge", required=True, type=Path, help="Built Nooken Rust library for the host Godot")
     parser.add_argument("--web-window-manager", type=Path, help="Prebuilt Rust preview .wasm for the selected commit")
     parser.add_argument("--source", default="HEAD", help="Git commit or ref to export (default HEAD)")
     parser.add_argument("--out", required=True, type=Path, help="New isolated output directory")

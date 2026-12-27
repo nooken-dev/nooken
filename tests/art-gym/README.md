@@ -1,4 +1,4 @@
-# Nooked art gym
+# Nooken art gym
 
 This is a standalone Three.js debugging tool for the art team. Its source lives outside the game, plugin and Godot QA trees. The build writes one local HTML file to the ignored `target/art-gym/` directory. It never installs a plugin, opens a save, starts Godot or contacts a server.
 

@@ -2,7 +2,7 @@
 +++ b/project.godot
 @@ -5,5 +5,3 @@
  [application]
- config/name="Nooked"
+ config/name="Nooken"
 -; Keep the Wayland app ID recognized by already installed dedicated Sway sessions.
 -config/name.linux="GameOS"
  config/icon="res://assets/art/nooken-mark.png"
@@ -13,7 +13,7 @@
 +config/features=PackedStringArray("4.8", "GL Compatibility")
  config/use_custom_user_dir=true
  ; Use the existing data directory so upgrades and older backups share a profile.
- config/custom_user_dir_name="GameOS/Nooked"
+ config/custom_user_dir_name="GameOS/Nooken"
  boot_splash/show_image=false
  ; Match the in-game backdrop while the engine prepares the loading screen.
  boot_splash/bg_color=Color(0.027451,0.070588,0.172549,1)
@@ -681,7 +681,7 @@
 +    else:
 +        _child = OS.execute_with_pipe("/usr/bin/python3", PackedStringArray(["-I",_script,action]) + args, false)
      state = phase if working() else "error"
-     if not working(): problem = L10n.text("Couldn’t start the Nooked updater.")
+     if not working(): problem = L10n.text("Couldn’t start the Nooken updater.")
      changed.emit()
 @@ -53,9 +88,15 @@
 

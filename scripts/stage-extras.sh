@@ -25,7 +25,7 @@ case "$selection" in
 esac
 # Trusted local extensions use `local.<name>` IDs. Core-only builds skip them, and QA
 # builds include them only when NOOKEN_LOCAL_PLUGINS names the folder explicitly.
-local_source=${NOOKEN_LOCAL_PLUGINS:-${XDG_DATA_HOME:-$HOME/.local/share}/nooked/extensions}
+local_source=${NOOKEN_LOCAL_PLUGINS:-${XDG_DATA_HOME:-$HOME/.local/share}/nooken/extensions}
 local_names=()
 if [[ "$selection" != none && ( "$qa" != 1 || -n "${NOOKEN_LOCAL_PLUGINS:-}" ) && -d "$local_source" ]]; then
   for folder in "$local_source"/*/; do
@@ -93,7 +93,7 @@ else
 fi
 
 # A removed overlay has no source timestamp for the import check to notice.
-stamp="$project/.nooked-extras"
+stamp="$project/.nooken-extras"
 signature="$qa:${selected[*]}:${local_names[*]}"
 if [[ "$changed" == 1 || ! -f "$stamp" || "$(cat "$stamp")" != "$signature" ]]; then
   printf '%s\n' "$signature" > "$stamp"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run as the account that will play Nooked. Only OS setup uses sudo.
+# Run as the account that will play Nooken. Only OS setup uses sudo.
 set -euo pipefail
 
 help() {
@@ -8,15 +8,15 @@ Usage: bash platform/linux/install.sh [--mode alongside|login|dedicated] [--allo
        bash platform/linux/install.sh --restore-desktop | --remove-login-session
 
 With no mode, prepare and open the game for its first-run choice.
-Alongside adds the Nooked launcher to the existing desktop.
-Login also registers Nooked with Wayland session pickers without changing boot.
-Dedicated sets the next boot to start a locked Nooked session.
+Alongside adds the Nooken launcher to the existing desktop.
+Login also registers Nooken with Wayland session pickers without changing boot.
+Dedicated sets the next boot to start a locked Nooken session.
 Explicit modes prepare the installation and return to the terminal.
 Restore selects the previous boot target for the next boot.
 HELP
 }
 
-fail() { printf 'Nooked setup: %s\n' "$*" >&2; exit 1; }
+fail() { printf 'Nooken setup: %s\n' "$*" >&2; exit 1; }
 mode=prompt
 gpu=()
 while (($#)); do
@@ -45,9 +45,9 @@ fi
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source_tree=$(cd -- "$here/../.." && pwd)
-root="$HOME/.local/opt/nooked/player"
+root="$HOME/.local/opt/nooken/player"
 bindir="$HOME/.local/bin"
-mode_file="$HOME/.config/nooked/install-mode"
+mode_file="$HOME/.config/nooken/install-mode"
 data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
 apps="$data_home/applications"
 export PATH="$HOME/.cargo/bin:$bindir:$PATH"
@@ -63,7 +63,7 @@ record_mode() {
 
 if [[ $mode == remove-login ]]; then
   sudo /usr/bin/python3 -I "$here/desktop/configure.py" remove-login
-  printf 'The Nooked login entry is removed. The app and saves are unchanged.\n'
+  printf 'The Nooken login entry is removed. The app and saves are unchanged.\n'
   exit
 fi
 
@@ -179,14 +179,14 @@ root=$(realpath -- "$root")
 export NOOKEN_PLAYER_HOME="$root"
 if [[ ! -x "$root/current/build/island/bin/nooken-lock" ]]; then
   [[ -f "$source_tree/game/project.godot" && ( -e "$source_tree/.git" || -f "$source_tree/.revision" ) ]] ||
-    fail "Start setup from a verified Nooked release or a committed checkout."
+    fail "Start setup from a verified Nooken release or a committed checkout."
   build_packages
   scratch=$(mktemp -d)
   trap 'rm -rf -- "$scratch"' EXIT
   prepare_rust
   setup_engine=${GODOT:-}
   if [[ $mode == dedicated && -z ${GODOT:-} ]]; then
-    engine_cache="${XDG_CACHE_HOME:-$HOME/.cache}/nooked/wayland-engine/godot-4.8"
+    engine_cache="${XDG_CACHE_HOME:-$HOME/.cache}/nooken/wayland-engine/godot-4.8"
     if [[ ! -x $engine_cache ||
           ! -f $engine_cache.wayland-retarget || $engine_cache -nt $engine_cache.wayland-retarget ||
           ! -f $engine_cache.wayland-wakeup || $engine_cache -nt $engine_cache.wayland-wakeup ]]; then
@@ -215,7 +215,7 @@ program = sys.argv[1]
 quoted = ''.join('\\' + char if char in '\\"$`' else char for char in program)
 command = '"' + quoted.replace('\\', '\\\\').replace('%', '%%') + '"'
 Path(sys.argv[2]).write_text(
-    f"[Desktop Entry]\nType=Application\nName=Nooked\nExec={command}\n"
+    f"[Desktop Entry]\nType=Application\nName=Nooken\nExec={command}\n"
     "Icon=nooken\nTerminal=false\nCategories=Game;\n", encoding="utf-8")
 PY
 
@@ -223,7 +223,7 @@ case "$mode" in
   dedicated|login)
     # The compositor starts the branded locker before it displays the game.
     if [[ $("$bindir/nooken-lock" --help 2>&1) != *--boot-lock* ]]; then
-      fail "Update the installed Nooked player, then retry boot setup."
+      fail "Update the installed Nooken player, then retry boot setup."
     fi
     desktop_packages=(sway swaybg swayidle swaylock brightnessctl wireplumber fuzzel
                       xdg-desktop-portal xdg-desktop-portal-gtk wl-clipboard wtype)
@@ -239,23 +239,23 @@ case "$mode" in
     if [[ $mode == login ]]; then
       sudo /usr/bin/python3 -I "$here/desktop/configure.py" login "$(id -un)" "$distro" "${gpu[@]}"
       record_mode alongside
-      printf 'Choose Nooked in your Wayland login picker, or run ~/.local/bin/nooken on your desktop.\n'
+      printf 'Choose Nooken in your Wayland login picker, or run ~/.local/bin/nooken on your desktop.\n'
       exit
     fi
     sudo /usr/bin/python3 -I "$here/desktop/configure.py" install "$(id -un)" "$distro" "${gpu[@]}"
     record_mode dedicated
-    printf 'Nooked will open at the next boot. Use your Linux account password to unlock.\n'
+    printf 'Nooken will open at the next boot. Use your Linux account password to unlock.\n'
     ;;
   alongside)
-    if [[ $(/usr/bin/systemctl get-default 2>/dev/null || true) == nooked-desktop.target ]]; then
+    if [[ $(/usr/bin/systemctl get-default 2>/dev/null || true) == nooken-desktop.target ]]; then
       sudo /usr/bin/python3 -I "$here/desktop/configure.py" restore
     fi
     record_mode alongside
-    printf 'Open Nooked from your apps menu or run %s/nooken.\n' "$bindir"
+    printf 'Open Nooken from your apps menu or run %s/nooken.\n' "$bindir"
     ;;
   prompt)
     if [[ -z ${WAYLAND_DISPLAY:-} ]]; then
-      printf 'Open Nooked from your apps menu once signed in to a Wayland desktop.\n'
+      printf 'Open Nooken from your apps menu once signed in to a Wayland desktop.\n'
     else
       "$bindir/nooken"
     fi

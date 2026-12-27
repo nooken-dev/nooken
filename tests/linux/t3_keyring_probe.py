@@ -69,7 +69,7 @@ def main():
     if not daemon or not gdbus:
         print("Install dbus-daemon and gdbus to run this probe.")
         return 2
-    with tempfile.TemporaryDirectory(prefix="nooked-keyring-") as directory:
+    with tempfile.TemporaryDirectory(prefix="nooken-keyring-") as directory:
         home = Path(directory)
         env = {"HOME": directory, "PATH": os.defpath, "LC_ALL": "C"}
         for key, name in {

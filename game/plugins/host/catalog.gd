@@ -51,7 +51,7 @@ static func problem(item: Dictionary, installed: Dictionary) -> String:
     if installed.get("blocked", false): return installed.error
     if installed.get("bundled", false): return ""
     if item.type == "source":
-        return L10n.text("This extension isn’t included in this build of Nooked.")
+        return L10n.text("This extension isn’t included in this build of Nooken.")
     var url: Variant = item.get("download_url")
     if not url is String or not url.begins_with("https://") or not Links.bookmark_url_ok(url):
         return L10n.text("The publisher hasn’t provided an installable ZIP.")

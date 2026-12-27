@@ -10,7 +10,7 @@ unset CDPATH
   echo 'Run as the game user on Ubuntu 24.04 x86-64.' >&2
   exit 1
 }
-base="$HOME/.local/opt/nooked/foot"
+base="$HOME/.local/opt/nooken/foot"
 mkdir -p "$base"
 [[ ! -L $base ]]
 exec 9<"$base"
@@ -47,4 +47,4 @@ if [[ ! -e "$base/$revision" ]]; then mv -T release "$base/$revision"; fi
 "$base/$revision/launch" --version
 ln -s "$revision/launch" next
 mv -Tf -- next "$base/launch"
-echo "Nooked will use Foot for newly launched OpenCode sessions."
+echo "Nooken will use Foot for newly launched OpenCode sessions."

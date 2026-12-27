@@ -3,7 +3,7 @@ extends "res://qa/ui_test.gd"
 const WIFI := {"available":true, "powered":true, "networks":[
     {"id":"one", "name":"Harbor House", "saved":true, "connected":true, "secure":true, "security":"WPA", "signal":94},
     {"id":"two", "name":"North Pier", "secure":true, "security":"WPA", "signal":82},
-    {"id":"three", "name":"Nooked Café", "signal":68},
+    {"id":"three", "name":"Nooken Café", "signal":68},
     {"id":"four", "name":"Island Library", "saved":true, "in_range":false, "secure":true, "security":"WPA"}
 ]}
 const AUDIO := {"available":true, "powered":true, "devices":[

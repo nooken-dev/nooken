@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Nooken (Portable, X11)
+Comment=Start Nooken fullscreen with an X11 login manager
+Exec=/usr/local/libexec/nooken-portable/x11-session
+TryExec=/usr/local/libexec/nooken-portable/x11-session
+Type=Application

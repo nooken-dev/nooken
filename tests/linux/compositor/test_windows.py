@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Multiple real GTK windows on one private Nooked display and one process."""
+"""Multiple real GTK windows on one private Nooken display and one process."""
 import argparse
 import ctypes as c
 import os
@@ -20,7 +20,7 @@ GOLD = "efbe29"
 def fixture():
     # Never use a host display, including when this module is called directly.
     display = Path(os.environ["WAYLAND_DISPLAY"])
-    assert display.is_socket() and display.match("nooked-??????/wayland")
+    assert display.is_socket() and display.match("nooken-??????/wayland")
     assert display.parent.parent == Path(os.environ["XDG_RUNTIME_DIR"])
     if os.environ["GDK_BACKEND"] == "x11":
         assert Path(os.environ["XAUTHORITY"]).parent == display.parent

@@ -32,9 +32,9 @@ func _exercise() -> void:
                 _check(status and status.get_theme_font_size("font_size") == Metrics.px(Metrics.SMALL),
                     "The stock loading message matches compact action text")
                 var logo := current_scene.find_child("LaunchLogo",true,false) as TextureRect
-                _check(logo and logo.accessibility_name == "Nooked"
+                _check(logo and logo.accessibility_name == "Nooken"
                     and logo.texture.resource_path == "res://assets/art/nooken-logo-white.svg",
-                    "Startup shows the Nooked logo")
+                    "Startup shows the Nooken logo")
             if "--capture-launch" in OS.get_cmdline_user_args():
                 await RenderingServer.frame_post_draw
                 root.get_texture().get_image().save_png(profile.path_join("launch.png"))

@@ -27,7 +27,7 @@ def package(name: str, output: Path) -> Path:
     if any(path not in entries for path in required):
         raise ValueError(f"Track the manifest and entry script for {name} before packaging.")
     output.mkdir(parents=True, exist_ok=True)
-    archive = output / f"nooked-{name}-{version}-source.zip"
+    archive = output / f"nooken-{name}-{version}-source.zip"
     with TemporaryDirectory(dir=output) as temporary:
         staged = Path(temporary) / archive.name
         with ZipFile(staged, "w") as bundle:

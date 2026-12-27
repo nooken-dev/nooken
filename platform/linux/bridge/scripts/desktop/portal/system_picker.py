@@ -1,4 +1,4 @@
-"""Request the Linux chooser on Nooked’s private Wayland display."""
+"""Request the Linux chooser on Nooken’s private Wayland display."""
 
 from contextlib import contextmanager
 import json

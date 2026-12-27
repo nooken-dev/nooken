@@ -146,7 +146,7 @@ def screencast(scenario, conn, call, choose, wait, replies):
             3000, None, None)
         with socket.socket(fileno=fds.get(handle.unpack()[0])) as remote:
             name = remote.getpeername()
-            assert name.startswith("/tmp/nooked-cast-") and not os.path.exists(name)
+            assert name.startswith("/tmp/nooken-cast-") and not os.path.exists(name)
             denied(CAST, "OpenPipeWireRemote", args, bus=conn)
             if token == "preview":
                 restore = result["restore_token"]
@@ -423,7 +423,7 @@ class AppPortal(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        endpoint = self.root / "nooked-aB123x/wayland"
+        endpoint = self.root / "nooken-aB123x/wayland"
         endpoint.parent.mkdir(mode=0o700)
         sock = socket.socket(socket.AF_UNIX)
         self.addCleanup(sock.close)

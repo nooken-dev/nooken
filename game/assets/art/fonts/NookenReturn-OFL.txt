@@ -1,4 +1,4 @@
-Nooked Return is a renamed subset of Adwaita Mono Regular containing U+21B5.
+Nooken Return is a renamed subset of Adwaita Mono Regular containing U+21B5.
 
 Copyright (c) 2016, The Inter Project Authors (https://github.com/rsms/inter)
 Copyright (c) 2015-2025, Renzhi Li (aka. Belleve Invis, belleve@typeof.net)

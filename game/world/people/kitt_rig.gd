@@ -3,7 +3,7 @@ extends RefCounted
 ## lengths and roll are kept for every joint, including the phalanges and toes.
 const PREFIX := "mixamorig_"
 const SIDES := ["L", "R"]
-# The player faces +Z in Nooked. Mixamo names the sides anatomically.
+# The player faces +Z in Nooken. Mixamo names the sides anatomically.
 const SOURCE := ["Right", "Left"]
 const Gait := preload("res://world/people/gait.gd")
 const RunMotion := preload("res://world/people/kitt_run_motion.gd")

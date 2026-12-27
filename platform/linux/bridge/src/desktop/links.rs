@@ -46,7 +46,7 @@ impl Inbox {
 
         fs::write(&launcher, include_str!("../../scripts/desktop/xdg_open.py"))?;
         fs::set_permissions(&launcher, fs::Permissions::from_mode(0o700))?;
-        fs::write(directory.path().join("nooked-open.py"), super::catalog::SCRIPT)?;
+        fs::write(directory.path().join("nooken-open.py"), super::catalog::SCRIPT)?;
 
         for name in ["gio", "gio-launch-desktop"] {
             std::os::unix::fs::symlink("xdg-open", directory.path().join(name))?;

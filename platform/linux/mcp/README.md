@@ -1,10 +1,10 @@
-# Nooked MCP
+# Nooken MCP
 
 Start the Linux game with `bash scripts/launch/linux.sh` and ask a connected agent to **make it a rainy day on my island**. The agent can call `nooken_set_weather` with `{"weather":"rainy day"}` and read back `nooken_settings`. This sets Rain and Day, updates the outdoor scene immediately, and saves both choices. You can keep typing in an app. Use `{"weather":"clear"}` to stop precipitation or `{"weather":"rain","lighting":"night"}` to choose both explicitly.
 
 ## Connect a client
 
-Use a local stdio server named `nooken`. The managed Linux player installs `~/.local/bin/nooken-mcp` and supports commands and client approvals from earlier releases. The player installs the Nooked skill for supported agents and updates its managed links with the installed revision.
+Use a local stdio server named `nooken`. The managed Linux player installs `~/.local/bin/nooken-mcp` and supports commands and client approvals from earlier releases. The player installs the Nooken skill for supported agents and updates its managed links with the installed revision.
 
 ```sh
 ~/.local/bin/nooken-mcp
@@ -21,7 +21,7 @@ env_vars = ["XDG_RUNTIME_DIR", "NOOKEN_CLIENT_TOKEN"]
 For a Windows T3 Code client on the same machine, configure a stdio server that runs the adapter in the same WSL distribution and Linux account as the game. On the development machine the command is
 
 ```powershell
-wsl.exe -d Nooked --exec /bin/sh -c 'exec "$HOME/.local/bin/nooken-mcp"'
+wsl.exe -d Nooken --exec /bin/sh -c 'exec "$HOME/.local/bin/nooken-mcp"'
 ```
 
 Set `WSL_UTF8=1` in that server's environment. The Windows client only carries tool requests and replies. Rendering and applications stay in Linux. The separate [host renderer](../../../docs/HighRefresh.md) also accepts `--high-refresh`.
@@ -60,13 +60,13 @@ Open the island before building. Read `nooken_area` and `nooken_build_catalog`, 
 
 ### Author assets and plugins
 
-> Design a low-poly city bicycle, add it to a new Harbor Cycles collection, and place one near my desk. Keep Nooked open.
+> Design a low-poly city bicycle, add it to a new Harbor Cycles collection, and place one near my desk. Keep Nooken open.
 
 Call `nooken_authoring` to get the paths for the running profile. **Shared Objects** supplies persistent Builder pieces such as furniture, props, and static character figures. ZIP plugins add functionality through the game's commands, events, file viewers, interface recipes, and wearable sockets. Features requiring new engine or gameplay hooks belong in a first-party source plugin and use the game's build workflow. [ZIP package format](../../../docs/Plugins.md) · [Source plugins](../../../plugins/README.md)
 
 #### Import models through MCP
 
-Export the GLB files in your project, then call `nooken_import_collection`. Paths are absolute on the machine running the MCP adapter, including Linux paths inside Nooked WSL.
+Export the GLB files in your project, then call `nooken_import_collection`. Paths are absolute on the machine running the MCP adapter, including Linux paths inside Nooken WSL.
 
 ```json
 {
@@ -104,7 +104,7 @@ Create a folder such as `harbor-cycles` in **Shared Objects**. Copy in `bike.glb
 
 - The collection ID must match its folder. Collection and object IDs start with a lowercase letter and contain up to 20 lowercase letters, digits, hyphens, or underscores. Use stable IDs so saved pieces continue to find their models.
 - Each collection can contain up to 20 declared objects and 24 MiB of referenced files. The profile scans up to 32 collections. Use regular files and a manifest up to 32 KiB. The optional icon accepts a static PNG up to 256 × 256. Use `"type":"character"` for a static character figure. The default type is `model`. The MCP importer uses filenames beginning with `mcp-` for its own files.
-- Export a single static binary glTF 2.0 scene with self-contained geometry, standard materials, and embedded PNG textures. Each GLB supports up to 8 MiB, 48 nodes, 24 meshes, 40 surfaces, and 30,000 triangles, including instances. Embedded textures support up to 1,024 pixels per side and 2,097,152 pixels in total. Disable animations, skins, cameras, morph targets, custom properties, and glTF extensions. Author in metres and keep the model within 6 × 4 × 6 metres (X, Y, Z). Nooked centers the model's footprint and grounds it. The model keeps its baked materials.
+- Export a single static binary glTF 2.0 scene with self-contained geometry, standard materials, and embedded PNG textures. Each GLB supports up to 8 MiB, 48 nodes, 24 meshes, 40 surfaces, and 30,000 triangles, including instances. Embedded textures support up to 1,024 pixels per side and 2,097,152 pixels in total. Disable animations, skins, cameras, morph targets, custom properties, and glTF extensions. Author in metres and keep the model within 6 × 4 × 6 metres (X, Y, Z). Nooken centers the model's footprint and grounds it. The model keeps its baked materials.
 
 The game checks the folder about once a second. Once `nooken_shared_objects` with `{"collection":"harbor-cycles"}` returns `loaded:true`, the section works the same way in Builder and MCP.
 
@@ -119,7 +119,7 @@ To update a collection, write new GLB filenames and atomically replace the manif
 
 For a playable character, reference the animated GLB under `playable_characters` in `plugin.json`. Use the exact clip names and assembly instructions in the `playable_character_guide` returned by `nooken_authoring`. ZIP inspection lists missing required clips before returning an installation digest. [Playable character clips](skills/nooken/references/playable-character-clips.md)
 
-For a command, set `"wasm":"greeting.wasm"` and add a `commands` entry such as `{"id":"hello","name":"Say hello"}`. Wasm guests use exported `memory`, `nooken_alloc(i32) -> i32`, and `nooken_event(i32, i32) -> i64` with no imports or start function. The host writes a UTF-8 JSON event such as `{"api":1,"event":"command","data":{"command":"hello"}}` at the offset returned by `nooken_alloc` and passes that offset and byte length to `nooken_event`. A reply packs its pointer in the high 32 bits and length in the low 32 bits, or returns zero. Replies can use `notice`, `status`, and the built-in `star_chime` sound without a permission on Nooked 1.6.3 and later. File previews still require `file_preview`. Each event gets a fresh guest instance with 8 MiB of linear memory and 500,000 fuel units. Modules are limited to 1 MiB and payloads to 16 KiB.
+For a command, set `"wasm":"greeting.wasm"` and add a `commands` entry such as `{"id":"hello","name":"Say hello"}`. Wasm guests use exported `memory`, `nooken_alloc(i32) -> i32`, and `nooken_event(i32, i32) -> i64` with no imports or start function. The host writes a UTF-8 JSON event such as `{"api":1,"event":"command","data":{"command":"hello"}}` at the offset returned by `nooken_alloc` and passes that offset and byte length to `nooken_event`. A reply packs its pointer in the high 32 bits and length in the low 32 bits, or returns zero. Replies can use `notice`, `status`, and the built-in `star_chime` sound without a permission on Nooken 1.6.3 and later. File previews still require `file_preview`. Each event gets a fresh guest instance with 8 MiB of linear memory and 500,000 fuel units. Modules are limited to 1 MiB and payloads to 16 KiB.
 
 ### Clear an island or room
 
@@ -164,7 +164,7 @@ Panel controls start allowed for each play session. Choose **Settings → Integr
 
 Send `nooken_activity` with `{"status":"search"}` while looking for files, then `{"status":"read"}` while reading them. Other valid values are `think`, `plan`, `carry`, `edit`, `command`, `web`, `tool`, `reply`, `needs_input`, `ready`, `failed` and `idle`. Report `needs_input` when you actually need the player. Report the next action when they respond. Keep active steps current with an update at least every 90 seconds. Use `ready` or `failed` for a result that should wait for review. Use `idle` to end a visit with no result.
 
-A client launched by Nooked can pass the inherited `NOOKEN_CLIENT_TOKEN` environment variable to its stdio server. The adapter adds the window identity automatically, even after a change of desk or screen. If the server runs separately, choose the live app’s screen number explicitly, for example `{"screen":1,"status":"needs_input"}`. The two identifiers must agree if both are present. `nooken_notify` also updates a matching worker and can still send a general notification without a window. These tools never request an answer or focus a window on the player’s behalf. The player clicks the worker to return to the app. See [Working agents](../../../docs/WorkingAgents.md).
+A client launched by Nooken can pass the inherited `NOOKEN_CLIENT_TOKEN` environment variable to its stdio server. The adapter adds the window identity automatically, even after a change of desk or screen. If the server runs separately, choose the live app’s screen number explicitly, for example `{"screen":1,"status":"needs_input"}`. The two identifiers must agree if both are present. `nooken_notify` also updates a matching worker and can still send a general notification without a window. These tools never request an answer or focus a window on the player’s behalf. The player clicks the worker to return to the app. See [Working agents](../../../docs/WorkingAgents.md).
 
 ### Show the work
 

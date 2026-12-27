@@ -24,7 +24,7 @@ function page(label,film){
 }
 
 export async function browser(path,kind='chrome',backgroundExercise=false){
-  const marker='Nooked-'+basename(path)
+  const marker='Nooken-'+basename(path)
   const movie=join(base,'game/assets/art/samples/Tour.bin')
   const size=statSync(movie).size
   const reports=[]

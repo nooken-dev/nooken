@@ -17,7 +17,7 @@ program = Path(sys.argv[0]).name
 if not (base.is_absolute() and base.name.startswith("workspace.")
         and Path(__file__).resolve().parent == base / "bin"
         and program in ("cornerprobe", "cornerweb", "codex", "opencode")):
-    raise SystemExit("Run through the Nooked corner test launcher.")
+    raise SystemExit("Run through the Nooken corner test launcher.")
 
 if program == "cornerweb":
     class Fixture(BaseHTTPRequestHandler):
@@ -25,7 +25,7 @@ if program == "cornerweb":
             pass
 
         def do_GET(self):
-            pages = {"/nooked-test": "Corner link verified", "/blue": "Blue report", "/green": "Green report"}
+            pages = {"/nooken-test": "Corner link verified", "/blue": "Blue report", "/green": "Green report"}
             if self.path in pages:
                 (base / (self.path[1:] + ".visit")).write_text("ok")
             title = pages.get(self.path, "Missing")
@@ -42,7 +42,7 @@ if program == "cornerweb":
         deadline = time.monotonic() + 25
         while time.monotonic() < deadline:
             server.handle_request()
-            if all((base / (page + ".visit")).exists() for page in ("nooked-test", "blue", "green")):
+            if all((base / (page + ".visit")).exists() for page in ("nooken-test", "blue", "green")):
                 break
 else:
     snapshot = {"cwd": os.getcwd(), "project": os.getenv("NOOKEN_PROJECT"),

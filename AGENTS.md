@@ -1,4 +1,4 @@
-# Nooked
+# Nooken
 
 Keep production Godot code under `game/`, first-party optional extensions under `plugins/`, native integrations under `platform/`, and automated QA under `tests/`. [The repository layout](README.md#repository-layout) and [test guide](tests/README.md) list the entry points.
 
@@ -26,11 +26,11 @@ Submit changes in a pull request targeting `main`, following the hub workflow. K
 
 Every pull request must include a video recording attached directly to its GitHub description showing the change in action. Upload the video and any supporting screenshots with `gh pr edit <number> --attach <file>`. Keep local PR evidence files in ignored QA output or outside the checkout. Verify the attachments appear in the pull request before merging.
 
-After a game change merges, update and restart Nooked on the Windows machine’s Nooked WSL instance and the dedicated Razer. The owner has authorized automatic Nooked WSL restarts after updates. If either game is closed, launch the updated version. Preserve the island saves and verify the running revisions.
+After a game change merges, update and restart Nooken on the Windows machine’s Nooken WSL instance and the dedicated Razer. The owner has authorized automatic Nooken WSL restarts after updates. If either game is closed, launch the updated version. Preserve the island saves and verify the running revisions.
 
 ## Feature map
 
-Update the Nooked feature map whenever you add, change, or remove a player-facing feature in the game or a plugin. Update the affected entries and their relationships across gameplay, computer use, and the bridges between them. Verify descriptions, controls, and platform or plugin requirements against the updated game. Capture screenshots and clips for new or changed views in the updated build and record the game revision used.
+Update the Nooken feature map whenever you add, change, or remove a player-facing feature in the game or a plugin. Update the affected entries and their relationships across gameplay, computer use, and the bridges between them. Verify descriptions, controls, and platform or plugin requirements against the updated game. Capture screenshots and clips for new or changed views in the updated build and record the game revision used.
 
 To access the hosted source, open the existing GPT Site through Sites using project ID `appgprj_6b2ca7060d74819187aa34de2dc338b3`. Publish the map update to that Site when the game change reaches `main` or the plugin release ships, then verify the updated entries, connections, and media on the live map.
 
@@ -66,7 +66,7 @@ NOOKEN_COMPOSITOR_LIBRARY="$qa/build/compositor/libnooken_wayland.so" \
   --script res://qa/ui_reference_test.gd -- --capture-reference
 ```
 
-See the [test guide](tests/README.md) for additional suites, required plugins and rendered capture options. For Nooked WSL, follow the [WSLg renderer setup](docs/Linux.md#wslg-graphics).
+See the [test guide](tests/README.md) for additional suites, required plugins and rendered capture options. For Nooken WSL, follow the [WSLg renderer setup](docs/Linux.md#wslg-graphics).
 
 ## UI pixel audit
 

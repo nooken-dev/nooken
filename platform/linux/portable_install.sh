@@ -9,28 +9,28 @@ mode=${3:-desktop}
 [[ $executable == /* && -f $executable && $data_home == /* && $data_home != *$'\n'* ]]
 case "$mode" in
     desktop)
-        directory="$data_home/nooked-portable"
-        desktop_id=io.nooked.Portable
-        name='Nooked (Portable)'
+        directory="$data_home/nooken-portable"
+        desktop_id=io.nooken.Portable
+        name='Nooken (Portable)'
         ;;
     login)
-        directory="$data_home/nooked-portable-login"
-        desktop_id=io.nooked.Portable.SignIn
-        name='Nooked (Portable Sign-in)'
+        directory="$data_home/nooken-portable-login"
+        desktop_id=io.nooken.Portable.SignIn
+        name='Nooken (Portable Sign-in)'
         ;;
     *) exit 2 ;;
 esac
-destination="$directory/Nooked.run"
+destination="$directory/Nooken.run"
 mkdir -p -- "$directory"
 
-staged_app=$(mktemp "$directory/.Nooked.XXXXXXXX")
+staged_app=$(mktemp "$directory/.Nooken.XXXXXXXX")
 staged_entry=
 trap 'rm -f -- "$staged_app" "${staged_entry:-}"' EXIT
 install -m 755 -- "$executable" "$staged_app"
 applications="$data_home/applications"
 desktop="$applications/$desktop_id.desktop"
 mkdir -p -- "$applications"
-staged_entry=$(mktemp "$applications/.Nooked.XXXXXXXX")
+staged_entry=$(mktemp "$applications/.Nooken.XXXXXXXX")
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 mark="$root/build/island/assets/art/nooken-mark.png"
 if [[ ! -f "$mark" ]]; then mark="$root/game/assets/art/nooken-mark.png"; fi
@@ -50,7 +50,7 @@ cat >"$staged_entry" <<EOF
 [Desktop Entry]
 Type=Application
 Name=$name
-Comment=Play your Nooked island
+Comment=Play your Nooken island
 Exec="$path"
 Icon=$icon
 Terminal=false

@@ -1,4 +1,4 @@
-"""Select and verify Nooked's private Files runtime from Ubuntu main."""
+"""Select and verify Nooken's private Files runtime from Ubuntu main."""
 
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
@@ -61,7 +61,7 @@ APT::Get::Always-Include-Phased-Updates "true";
 
 
 def resolve():
-    with tempfile.TemporaryDirectory(prefix="nooked-apt-", dir="/tmp") as tmp:
+    with tempfile.TemporaryDirectory(prefix="nooken-apt-", dir="/tmp") as tmp:
         raw = metadata(Path(tmp))
     records = {}
     for block in raw.strip().split("\n\n"):
@@ -76,7 +76,7 @@ def resolve():
         records[name] = f"{sha}  {path}\n"
     if set(records) != set(PACKAGES):
         raise ValueError("The signed index does not contain the full Files runtime.")
-    Path(".nooked-sha256").write_text("".join(records[name] for name in sorted(records)))
+    Path(".nooken-sha256").write_text("".join(records[name] for name in sorted(records)))
 
 
 def fetch():
@@ -99,7 +99,7 @@ def fetch():
             if hashlib.file_digest(stream, "sha256").hexdigest() != sha:
                 raise ValueError(f"SHA256 mismatch for {target.name}.")
 
-    lines = Path(".nooked-sha256").read_text().splitlines()
+    lines = Path(".nooken-sha256").read_text().splitlines()
     print(f"Verifying {len(lines)} Ubuntu archives…", flush=True)
     with ThreadPoolExecutor(max_workers=6) as pool:
         list(pool.map(acquire, lines))

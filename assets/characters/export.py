@@ -1,4 +1,4 @@
-"""Export the Nooked character masters with Blender 5.2. Run from the project root."""
+"""Export the Nooken character masters with Blender 5.2. Run from the project root."""
 import argparse
 import base64
 from copy import deepcopy

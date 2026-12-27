@@ -36,7 +36,7 @@ func _open_and_click(slot: int, screen) -> void:
         "The moving browser holds its click target until the pointer is released")
     _pointer(point, false)
     check(not desk._held, "The projected click also releases the native button")
-    var focused := await title_has(slot, "Nooked focused", 1.)
+    var focused := await title_has(slot, "Nooken focused", 1.)
     check(focused, "Firefox acknowledges the click from the opening headset panel")
     print("VISOR_INPUT ", JSON.stringify({
         "delivered_during_open": delivered,

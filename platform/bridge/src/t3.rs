@@ -1,5 +1,5 @@
 //! A game-composited view of one explicitly chosen Windows client. The source
-//! is a child of an independently recoverable, borderless Nooked viewport.
+//! is a child of an independently recoverable, borderless Nooken viewport.
 //! Frame transfers stay in memory and end with the desk session.
 mod apps;
 mod child;
@@ -214,14 +214,14 @@ fn fixture_label(hwnd: HWND, path: &Path, pid: u32, kind: App) -> Option<String>
 
     if matches!(kind, App::Chrome | App::Edge) {
         return title
-            .starts_with(&format!("Nooked QA {token} - "))
+            .starts_with(&format!("Nooken QA {token} - "))
             .then(|| kind.identify(path))
             .flatten();
     }
 
-    if title == format!("Nooked QA {token}") {
+    if title == format!("Nooken QA {token}") {
         Some(if kind == App::WeChat { "Qt desk" } else { "Test desk" }.into())
-    } else if title == format!("Nooked QA {token} Two") {
+    } else if title == format!("Nooken QA {token} Two") {
         Some("Second test desk".into())
     } else {
         None
@@ -475,7 +475,7 @@ impl Session {
         let hwnd = self.app.hwnd;
 
         // SAFETY: peer.stage rechecks both owners and the actual parent
-        // relation. Changes here apply to Nooked's own viewport, never to
+        // relation. Changes here apply to Nooken's own viewport, never to
         // desktop windows of an unrelated app.
         unsafe {
 

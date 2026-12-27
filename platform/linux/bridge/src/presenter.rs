@@ -16,7 +16,7 @@ mod wire;
 use wire::{Frame, read_frame_request, read_message, write_message};
 
 fn invalid() -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidData, "Bad Nooked presenter request")
+    io::Error::new(io::ErrorKind::InvalidData, "Bad Nooken presenter request")
 }
 
 fn dispatch(

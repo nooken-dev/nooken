@@ -72,7 +72,7 @@ func exercise() -> void:
     var bad := profiles.path_join("invalid.baysettings")
     var legacy := profiles.path_join("legacy.baybackup")
     var legacy_sound := profiles.path_join("legacy-sound.baysettings")
-    _write(bad, '{"format":"nooked-settings","version":1,"preferences":{"where":["bay"]},"stock_settings":""}')
+    _write(bad, '{"format":"nooken-settings","version":1,"preferences":{"where":["bay"]},"stock_settings":""}')
     _write(legacy, raw)
     data.preferences.key_level = 0.66
     _write(legacy_sound, JSON.stringify(data))

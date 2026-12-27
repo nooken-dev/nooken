@@ -18,7 +18,7 @@ const CONTROL_DEFAULTS := {
         {"id":"headset", "name":"Headset"}],
     "brightness":78, "battery":82, "battery_status":"Discharging", "ac":false, "laptop":true,
     "profiles":["power-saver", "balanced", "performance"], "profile":"balanced",
-    "lock_screen":{"provider":"system", "providers":["system","nooked","omarchy","swaylock","custom"]},
+    "lock_screen":{"provider":"system", "providers":["system","nooken","omarchy","swaylock","custom"]},
     "can_lock":true, "can_suspend":true, "can_restart":true, "can_shutdown":true,
 }
 const CLOCK_DEFAULTS := {"timezone":"Asia/Shanghai", "can_ntp":true, "ntp":true, "synchronized":true}

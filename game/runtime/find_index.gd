@@ -111,7 +111,7 @@ func rebuild(app):
     for tool in tools:
         if linux and tool[2]=="browser":continue
         add({"type":"app","tag":"Tool","symbol":tool[1],"title":L10n.text(tool[0]),
-            "page":tool[2],"action":L10n.text("Open"),"detail":db.project().name if tool[2] in ["browser","board","drawer"] else "Nooked"},
+            "page":tool[2],"action":L10n.text("Open"),"detail":db.project().name if tool[2] in ["browser","board","drawer"] else "Nooken"},
             tool[3]+" "+tool[0],24)
     Destinations.add_to(self,app,true)
 

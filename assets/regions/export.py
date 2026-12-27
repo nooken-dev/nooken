@@ -77,7 +77,7 @@ def glb(source):
     primitive = dict(attributes=attributes, indices=4, material=0)
     pbr = dict(metallicFactor=0.0, roughnessFactor=0.77)
     document = dict(
-        asset=dict(version="2.0", generator="Nooked / Blender 5.2"),
+        asset=dict(version="2.0", generator="Nooken / Blender 5.2"),
         scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=source.stem)],
         meshes=[dict(name=source.stem, primitives=[primitive])],
         materials=[dict(name="BayPigment", pbrMetallicRoughness=pbr)],

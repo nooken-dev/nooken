@@ -1,13 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 
-player=$(realpath -e -- "$HOME/.local/share/nooked-portable-login/login-player") || {
-    echo 'Install Nooked from this account to use its sign-in session.' >&2
+player=$(realpath -e -- "$HOME/.local/share/nooken-portable-login/login-player") || {
+    echo 'Install Nooken from this account to use its sign-in session.' >&2
     exit 1
 }
-[[ $EUID != 0 && $player == */nooked-portable-login/Nooked.run && -x $player && -n ${DISPLAY:-} ]]
-export XDG_DATA_HOME="${player%/nooked-portable-login/Nooked.run}"
-export XDG_CURRENT_DESKTOP=NookedPortable XDG_SESSION_DESKTOP=NookedPortable
+[[ $EUID != 0 && $player == */nooken-portable-login/Nooken.run && -x $player && -n ${DISPLAY:-} ]]
+export XDG_DATA_HOME="${player%/nooken-portable-login/Nooken.run}"
+export XDG_CURRENT_DESKTOP=NookenPortable XDG_SESSION_DESKTOP=NookenPortable
 export XDG_SESSION_TYPE=x11
 unset WAYLAND_DISPLAY WAYLAND_SOCKET
 exec "$player"

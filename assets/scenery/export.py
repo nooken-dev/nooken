@@ -95,7 +95,7 @@ def pack_glb(name, positions, normals, colors, uv, indices):
 
     primitive = dict(attributes=attributes, indices=len(attributes), material=0)
     document = dict(
-        asset=dict(version="2.0", generator="Nooked / Blender 5.2"),
+        asset=dict(version="2.0", generator="Nooken / Blender 5.2"),
         scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=name)],
         meshes=[dict(name=name, primitives=[primitive])],
         materials=[dict(name="BayPigment", pbrMetallicRoughness=dict(metallicFactor=0.0, roughnessFactor=0.77))],

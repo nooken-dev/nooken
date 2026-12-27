@@ -1,6 +1,6 @@
 # Windows apps on the island
 
-Nooked has an experimental Windows desktop mode in the existing Godot game. The island, player and desktop monitors share the same 3D scene. The source application is a real running Windows process. The pixels on the quad come from its selected window. Edits, navigation and saves take effect in that process.
+Nooken has an experimental Windows desktop mode in the existing Godot game. The island, player and desktop monitors share the same 3D scene. The source application is a real running Windows process. The pixels on the quad come from its selected window. Edits, navigation and saves take effect in that process.
 
 Windows capture depends on Windows focus and window placement. For applications hosted in a private Wayland session, use the [Linux player](Linux.md).
 

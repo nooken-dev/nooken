@@ -89,7 +89,7 @@ static func _read_metadata(name: String) -> Dictionary:
             manifest[field] = values
     var api: Variant = manifest.get("build_api")
     var error := Release.minimum_error(manifest.get("min_game_version")) if (api is int or api is float) and api == BUILD_API \
-        else L10n.text("This plugin requires a different Nooked plugin API.")
+        else L10n.text("This plugin requires a different Nooken plugin API.")
     if Release.components(manifest.get("min_game_version")).is_empty(): manifest.min_game_version = ""
     return {"manifest": manifest, "bundled": true, "error": error, "blocked": not error.is_empty(), "badge": manifest.badge}
 

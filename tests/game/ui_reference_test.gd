@@ -453,7 +453,7 @@ func _toasts() -> void:
     if workspace: workspace.set_dock_position("bottom")
     await create_timer(.32).timeout
     var held := _find("HudHeldItem")
-    var message := "package.json   ·   Nooked   ·   Ctrl + Z"
+    var message := "package.json   ·   Nooken   ·   Ctrl + Z"
     for appearance in ["light","dark"]:
         U.apply_theme(appearance)
         game.toast(message)

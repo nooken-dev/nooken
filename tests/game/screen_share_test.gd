@@ -3,7 +3,7 @@ extends "res://qa/managed_windows.gd"
 ## and tests/linux/screen_share.html copied to its page.html. No external site,
 ## host desktop, real accounts, camera, microphone or automatic grants.
 
-const FIXTURE_TITLE := "Nooked share "
+const FIXTURE_TITLE := "Nooken share "
 
 var caller := -1
 var source := -1
@@ -67,7 +67,7 @@ func _open_picker(window: bool) -> bool:
                 "Only the source type requested in Chrome is offered")
             return true
         await pause(.1)
-    check(false,"Chrome opened Nooked's sharing picker")
+    check(false,"Chrome opened Nooken's sharing picker")
     await shot("share-no-picker")
     return false
 

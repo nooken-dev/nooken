@@ -6,7 +6,7 @@ set -euo pipefail
   echo "This build recipe targets Linux x86-64." >&2; exit 2
 }
 patch_file="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/godot-4.8-wayland-exit.patch"
-root="${XDG_CACHE_HOME:-$HOME/.cache}/nooked/wayland-engine"
+root="${XDG_CACHE_HOME:-$HOME/.cache}/nooken/wayland-engine"
 mkdir -p "$root"
 cd "$root"
 exec 8>build.lock
@@ -104,7 +104,7 @@ build_engine() {
   install -m 755 "$engine" "$destination.new"
   mv -fT -- "$destination.new" "$destination"
   touch "$destination".{cursor-fd-fixed,wayland-displays,wayland-companions,nooken-env,wayland-focus,wayland-retarget,wayland-wakeup}
-  echo "Ready for the next Nooked launch at $destination"
+  echo "Ready for the next Nooken launch at $destination"
 }
 
 # The editor imports assets. The release template needs --path for the same

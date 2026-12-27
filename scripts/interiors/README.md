@@ -1,6 +1,6 @@
 # Interiors collection
 
-The ten Blender sources produce wall fittings and studio furniture for Nooked. All six styles use the same colour swatches as the original studio pieces. Each piece uses a single imported mesh and draw surface. The calendar also has one shared surface for the date. Every mesh is measured in metres with +Y up and +Z facing the room.
+The ten Blender sources produce wall fittings and studio furniture for Nooken. All six styles use the same colour swatches as the original studio pieces. Each piece uses a single imported mesh and draw surface. The calendar also has one shared surface for the date. Every mesh is measured in metres with +Y up and +Z facing the room.
 
 ## Placement
 

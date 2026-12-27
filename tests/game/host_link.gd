@@ -7,7 +7,7 @@ func inbox_round_trip(db, qa: String) -> bool:
     if not db.native.has_method("open_inbox") or not db.native.open_inbox(): return false
     var runtime := qa.path_join("runtime")
     var sessions := DirAccess.get_directories_at(runtime)
-    if sessions.size()!=1 or not sessions[0].begins_with("nooked-mcp-"): return false
+    if sessions.size()!=1 or not sessions[0].begins_with("nooken-mcp-"): return false
     var dir := runtime.path_join(sessions[0])
     var path := dir.path_join("abc1234567890abc1234567890abc123")
     var f := FileAccess.open(path+".req",FileAccess.WRITE)

@@ -1,4 +1,4 @@
-# The Linux desktop in Nooked
+# The Linux desktop in Nooken
 
 Press **Super + Space** to find an app or a running window on the current computer. In WSLg, try **Ctrl + left Alt + Space** first. For mouse access, click the four squares beside the camera on the island. The dock also shows a Launcher **+** while this computer has no open apps.
 
@@ -10,17 +10,17 @@ Press **Super + Space** to find an app or a running window on the current comput
 4. Move the active app to workspace 2 with **Super + Shift + 2**. Use **Super + 1** to return. The dock shows workspaces with open apps. Click a workspace number or name to switch directly.
 5. Press **Super + P** to start Focus. Keep scrolling or typing, or open another app. Press the same keys to bring the island back behind your work.
 
-The window controls follow the [Omarchy defaults](https://omarchy.org/manual/hotkeys/). Super is the Windows key on a PC keyboard. Nooked receives only shortcuts the host passes through. It never installs global key hooks or changes the host's keymap.
+The window controls follow the [Omarchy defaults](https://omarchy.org/manual/hotkeys/). Super is the Windows key on a PC keyboard. Nooken receives only shortcuts the host passes through. It never installs global key hooks or changes the host's keymap.
 
 ## Change shortcuts on native Linux
 
 Press **Windows + K** or choose **Settings → Controls → Keyboard shortcuts**. The dock’s layout menu also includes **Keyboard shortcuts**. You can always reach Settings with **Esc** while walking on the island with your hands free.
 
 - In a small window, use **Shortcut group** to switch categories and the arrows below the list to turn pages. The round reset arrow opens **Restore defaults** with **Cancel** focused. Use **Tab** to move between choices and **Enter** to confirm.
-- Choose **Windows**, **Alt**, **Ctrl** or **Ctrl + Alt** under **Super key**. This swaps the selected modifier with Windows in Nooked’s bindings, including edits. Check the keycaps for the exact combination, especially for shortcuts that already use Ctrl or Alt. Right Alt stays available for typing.
+- Choose **Windows**, **Alt**, **Ctrl** or **Ctrl + Alt** under **Super key**. This swaps the selected modifier with Windows in Nooken’s bindings, including edits. Check the keycaps for the exact combination, especially for shortcuts that already use Ctrl or Alt. Right Alt stays available for typing.
 - Search by action or combination, or pick a category. Click a row or use the arrow keys and **Enter**, then press the new combination. For a drag or wheel action, hold a modifier and click or scroll. Movement takes a single key so you can still hold Shift to run.
 - **Esc** cancels recording. **Replace** clears a conflicting shortcut and assigns the new one. **Unassign** removes just this binding. **Default** restores it. The **Customized** filter shows overrides. **Restore defaults** resets all shortcuts and Super together after confirmation.
-- Changes save automatically in the local profile. The focused app receives ordinary keystrokes, including **Esc**, **F8**, **F9**, and **F11**. Nooked keeps its desktop commands on separate bindings. Island and Build shortcuts apply when you’re using the game.
+- Changes save automatically in the local profile. The focused app receives ordinary keystrokes, including **Esc**, **F8**, **F9**, and **F11**. Nooken keeps its desktop commands on separate bindings. Island and Build shortcuts apply when you’re using the game.
 
 The system shortcuts include **Super + Esc** for System and **Super + Ctrl + L** for lock. **Super + Ctrl** with **A**, **B**, **N**, **D** or **P** opens audio, Bluetooth, Wi-Fi, display settings or power. On a dedicated Sway session, let the game receive **Super + L** for layouts. Keep your session’s lock handler, lid and power-button rules enabled.
 
@@ -45,9 +45,9 @@ Windows and WSLg retain the shortcut guide and optional Ctrl + left Alt prefix d
 | Open T3 Code | **Super + Shift + A** or **Super + Ctrl + Enter** |
 | See agent activity | **Super + Ctrl + X** |
 
-In All apps, choose **Grid** or **List**. Nooked remembers that view for your island. Use the arrow keys to pick an app, **Page Up / Down** to browse more, **F5** to refresh, and **Shift + Enter** to open a new window. Manage custom app entries in **Settings → Desktop → App shortcuts**.
+In All apps, choose **Grid** or **List**. Nooken remembers that view for your island. Use the arrow keys to pick an app, **Page Up / Down** to browse more, **F5** to refresh, and **Shift + Enter** to open a new window. Manage custom app entries in **Settings → Desktop → App shortcuts**.
 
-Search for `finder`, `files` or `file manager` for Files. On Linux, Nooked prefers [GNOME Files](Linux.md#files-inside-the-game) inside the current computer. When Files is unavailable it can use an installed file manager or the active corner's project drawer. Closing the drawer returns you to the same app and keeps Focus on if you were using it.
+Search for `finder`, `files` or `file manager` for Files. On Linux, Nooken prefers [GNOME Files](Linux.md#files-inside-the-game) inside the current computer. When Files is unavailable it can use an installed file manager or the active corner's project drawer. Closing the drawer returns you to the same app and keeps Focus on if you were using it.
 
 On WSLg, **Ctrl + left Alt** is an additional prefix for common actions such as Space, arrows, Shift + arrows, numbers, Shift + F, J, T and P. In the keyboard guide, toggle **Use Ctrl + Alt** to change this preference. Right Alt is reserved for AltGr. **Ctrl + Alt + K** opens the Launcher and **Ctrl + Alt + A** opens All apps. Bindings that need a further Ctrl or Alt, and app editing shortcuts, use Super. If a host shortcut takes precedence, open the Launcher from the dock.
 
@@ -103,12 +103,12 @@ Choose **Niri** from **Window layout** in the dock. **Super + Left / Right** fol
 
 On the island, wear the visor with **V**. Use **Shift + E** to type directly on a screen under the pointer. **Super + Shift + arrows** nudges that screen in the camera plane and **Super + F** brings it into flat fullscreen. Removing the visor hides the screens. See [virtual screens](Linux.md#virtual-screens) for mouse gestures.
 
-**Super + A / C / X / V** use the focused app's select all, copy, cut and paste commands. On Nooked WSL, **Ctrl + C / X / V** also carry text and images between Windows and the focused hosted app. Use **Ctrl + Shift + C / V** in the built-in Terminal, Codex CLI and OpenCode launchers.
+**Super + A / C / X / V** use the focused app's select all, copy, cut and paste commands. On Nooken WSL, **Ctrl + C / X / V** also carry text and images between Windows and the focused hosted app. Use **Ctrl + Shift + C / V** in the built-in Terminal, Codex CLI and OpenCode launchers.
 
 ## Focus
 
 Use **Super + P** or **Focus mode** in the dock’s layout menu. While Focus is on, a gold moon appears in the dock. Click it to resume the island. The game pauses island motion, 3D drawing, physics, radio and in-game media, mutes the game mixer and scales down its 3D targets. Native windows keep their full 2D resolution, input and audio. The desktop can skip redraws when nothing changes. Inactive workspaces get slower animation callbacks and skip image transfers. Background tasks, agent messages, notifications and autosaves continue.
 
-Minimizing the last window in Focus opens the launcher without waking the island. Esc from an empty launcher, leaving the desktop or entering a 3D activity restores the island. The scene remains in memory to avoid a reload. **Save in your apps before quitting Nooked.** Quitting ends the nested Linux sessions.
+Minimizing the last window in Focus opens the launcher without waking the island. Esc from an empty launcher, leaving the desktop or entering a 3D activity restores the island. The scene remains in memory to avoid a reload. **Save in your apps before quitting Nooken.** Quitting ends the nested Linux sessions.
 
 See [how to test Focus](LinuxPerformance.md#focus-with-live-apps).

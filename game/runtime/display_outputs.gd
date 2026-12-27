@@ -14,7 +14,7 @@ func setup(app) -> void:
     _window = app.get_window()
     if DisplayServer.get_name() == "Wayland" and OS.has_environment("SWAYSOCK") and (
             OS.get_environment("NOOKEN_DEDICATED_DESKTOP") == "1" or
-            OS.get_environment("XDG_CURRENT_DESKTOP") == "NookedPortable"):
+            OS.get_environment("XDG_CURRENT_DESKTOP") == "NookenPortable"):
         request = app.service.request
 
 

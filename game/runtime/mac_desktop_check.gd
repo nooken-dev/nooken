@@ -1,8 +1,8 @@
 extends RefCounted
 ## Exercise the actual menu, F8, search and launcher without selecting a
 ## personal app. The fixture is installed temporarily by tests/macos/check.sh.
-const FIXTURE := "local.nooked.windowfixture"
-const NAME := "Nooked Window Check"
+const FIXTURE := "local.nooken.windowfixture"
+const NAME := "Nooken Window Check"
 var test
 var desk
 var controls
@@ -81,7 +81,7 @@ func run(diagnostic):
     if not opened:
         var state: Dictionary = feeds._call("native_check")
         print("Return to picker. Mode ",desk.mode,", game focus ",test.get_window().has_focus(),
-            ", fixture front ",state.get("front") == FIXTURE,", game front ",state.get("front") == "local.nooked.macpreview",
+            ", fixture front ",state.get("front") == FIXTURE,", game front ",state.get("front") == "local.nooken.macpreview",
             ", game layer ",state.get("level"))
     test.verify(opened,"Menu-bar button brings back the picker over the app")
     if not opened: return

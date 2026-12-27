@@ -47,7 +47,7 @@ def main() -> None:
         game_version = project_version(args.project)
         minimum = build_manifest(args.manifest, args.id)["min_game_version"]
         if version_parts(game_version) < version_parts(minimum):
-            raise ValueError(f"Requires Nooked {minimum} or later. This game is {game_version}")
+            raise ValueError(f"Requires Nooken {minimum} or later. This game is {game_version}")
     except (OSError, ValueError) as error:
         parser.exit(1, f"{args.manifest}: {error}\n")
 

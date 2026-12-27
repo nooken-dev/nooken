@@ -3,7 +3,7 @@ name = "nooken-plugin-sdk"
 version = "0.3.0"
 edition = "2024"
 rust-version = "1.94"
-description = "Typed Rust API for Nooked WebAssembly plugins"
+description = "Typed Rust API for Nooken WebAssembly plugins"
 repository = "https://github.com/nooken-dev/nooken"
 publish = false
 

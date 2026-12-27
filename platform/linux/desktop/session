@@ -3,8 +3,8 @@ set -euo pipefail
 umask 077
 [[ $EUID != 0 && -d ${XDG_RUNTIME_DIR:-} ]]
 lock="$HOME/.local/bin/nooken-lock"
-if [[ ! -x $lock ]]; then lock="$HOME/.local/bin/nooked-lock"; fi
-player=${NOOKEN_PLAYER_HOME:-$HOME/.local/opt/nooked/player}
+if [[ ! -x $lock ]]; then lock="$HOME/.local/bin/nooken-lock"; fi
+player=${NOOKEN_PLAYER_HOME:-$HOME/.local/opt/nooken/player}
 outputs="$player/current/build/island/bin/nooken-outputs"
 
 case "${1:-}" in
@@ -36,8 +36,8 @@ case "${1:-}" in
     if [[ ${NOOKEN_BOOT_LOCK:-} == 1 ]]; then
       "$lock" --boot-lock || { sleep 1; "$lock" --boot-lock; }
     fi
-    nooken_session_start || echo 'Nooked could not start graphical services.' >&2
-    hook='/etc/nooked/desktop/session lock'
+    nooken_session_start || echo 'Nooken could not start graphical services.' >&2
+    hook='/etc/nooken/desktop/session lock'
     swayidle -w lock "$hook" before-sleep "$hook" timeout 600 "$hook" &
     idle=$!
     # A forced restart or a crash after real use relaunches the game. Only
@@ -47,14 +47,14 @@ case "${1:-}" in
     failures=0
     while true; do
       started=$SECONDS
-      if "$HOME/.local/bin/nooked"; then exit 0; else status=$?; fi
+      if "$HOME/.local/bin/nooken"; then exit 0; else status=$?; fi
       ran=$((SECONDS - started))
       if (( ran >= window )); then
         failures=0
       else
         failures=$((failures + 1))
       fi
-      printf 'Nooked exited with status %s after %s s (quick failure %s of 3).\n' \
+      printf 'Nooken exited with status %s after %s s (quick failure %s of 3).\n' \
         "$status" "$ran" "$failures" >&2
       if (( failures >= 3 )); then exit "$status"; fi
       sleep 2
@@ -62,12 +62,12 @@ case "${1:-}" in
     ;;
   ''|boot)
     export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
-    export XDG_CURRENT_DESKTOP=Nooked XDG_SESSION_DESKTOP=Nooked XDG_SESSION_TYPE=wayland
+    export XDG_CURRENT_DESKTOP=Nooken XDG_SESSION_DESKTOP=Nooken XDG_SESSION_TYPE=wayland
     export NOOKEN_DEDICATED_DESKTOP=1
     unset DISPLAY WAYLAND_DISPLAY SWAYSOCK HYPRLAND_INSTANCE_SIGNATURE NOOKEN_BOOT_LOCK
     if [[ ${1:-} == boot ]]; then export NOOKEN_BOOT_LOCK=1; fi
-    sway_args=(-c /etc/nooked/desktop/display.conf)
-    if [[ -f /etc/nooked/desktop/unsupported-gpu ]]; then sway_args+=(--unsupported-gpu); fi
+    sway_args=(-c /etc/nooken/desktop/display.conf)
+    if [[ -f /etc/nooken/desktop/unsupported-gpu ]]; then sway_args+=(--unsupported-gpu); fi
     if [[ ! -S $XDG_RUNTIME_DIR/bus ]]; then
       exec dbus-run-session -- /usr/bin/sway "${sway_args[@]}"
     fi

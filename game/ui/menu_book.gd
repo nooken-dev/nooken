@@ -496,7 +496,7 @@ func _size_perch() -> void:
 
 
 static func place_mark(mark: TextureRect, left: float, side: float) -> void:
-    # Anchor the lower platform of the Nooked mark on the sheet rim.
+    # Anchor the lower platform of the Nooken mark on the sheet rim.
     mark.size = Vector2.ONE * side
     mark.position = Vector2(left, U.px(U.SELECT)*.5 - side*.8)
 

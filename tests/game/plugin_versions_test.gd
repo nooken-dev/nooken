@@ -45,7 +45,7 @@ func exercise() -> void:
             "Reject a missing or malformed minimum before writing a package")
     for api in [Package.API + 1, true, "1"]:
         check(_zip(path, ID, "1.0.0", base, api), "Stage a ZIP with an unsupported API")
-        check("Nooked plugin API" in plugins.install_package(path) and not FileAccess.file_exists(installed),
+        check("Nooken plugin API" in plugins.install_package(path) and not FileAccess.file_exists(installed),
             "Reject the unsupported API before writing a package")
     for permission in ["local_network", "hud"]:
         check(_zip(path, ID, "1.0.0", base, Package.API, [permission]), "Stage a ZIP declaring %s" % permission)

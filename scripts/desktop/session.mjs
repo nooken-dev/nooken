@@ -26,7 +26,7 @@ export async function game(path, initial = [], options = {}) {
   const child=spawn(engine,[
     '--path',join(base,'game'),'--position',options.position||'4380,196','--disable-crash-handler',
     '--audio-driver','Dummy','--rendering-driver',options.driver||'d3d12','--resolution',options.resolution||'1600x960',
-    '--log-file',join(path,'godot.log'),'--script','res://qa/desktop_lab.gd','--','--nooked-monitor-test'
+    '--log-file',join(path,'godot.log'),'--script','res://qa/desktop_lab.gd','--','--nooken-monitor-test'
   ],{cwd:base,env:{...process.env,NOOKEN_QA_PROFILES:path.replaceAll('\\','/'),NOOKEN_DESKTOP_QA:allow},
       windowsHide:true,stdio:['ignore','pipe','pipe']})
   let log='',seq=0

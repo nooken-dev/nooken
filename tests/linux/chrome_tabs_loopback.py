@@ -133,6 +133,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("library", type=Path)
     check_labels()
-    with tempfile.TemporaryDirectory(prefix="nooked-chrome-audio-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="nooken-chrome-audio-") as tmp:
         exercise(bind(parser.parse_args().library), Path(tmp))
     print("PASS Chrome background jump, pause, resume and multiple audible tabs")

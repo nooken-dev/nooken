@@ -1,4 +1,4 @@
-name: Nooked development player
+name: Nooken development player
 on:
   push:
     branches: [main]
@@ -24,19 +24,19 @@ jobs:
           git archive HEAD game platform/bridge platform/linux platform/window-manager plugins/office plugins/moon plugins/snapmaker plugins/christmas plugins/tailscale \
             scripts/launch scripts/stage-extras.sh tests/game/update_smoke.gd | tar -x -C "$stage"
           printf '%s\n' "$GITHUB_SHA" > "$stage/.revision"
-          (cd "$stage" && zip -qr "$GITHUB_WORKSPACE/nooked-source.zip" .revision game platform plugins scripts tests)
+          (cd "$stage" && zip -qr "$GITHUB_WORKSPACE/nooken-source.zip" .revision game platform plugins scripts tests)
       - name: Publish the source ZIP
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="dev-$GITHUB_SHA"
-          if gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq nooked-source.zip; then
+          if gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq nooken-source.zip; then
             exit 0
           fi
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" nooked-source.zip
+            gh release upload "$tag" nooken-source.zip
           else
-            gh release create "$tag" nooked-source.zip --target "$GITHUB_SHA" --prerelease \
+            gh release create "$tag" nooken-source.zip --target "$GITHUB_SHA" --prerelease \
               --title "${GITHUB_SHA:0:7}/dev" --notes "Development player for $GITHUB_SHA on main."
           fi
 
@@ -68,15 +68,15 @@ jobs:
         with:
           path: |
             ~/.cargo/registry
-            ~/.cache/nooked/smithay
+            ~/.cache/nooken/smithay
           key: dev-player-linux-${{ hashFiles('platform/linux/bridge/Cargo.lock', 'platform/linux/desktop/outputs/Cargo.lock', 'platform/linux/lock/Cargo.lock', 'platform/linux/mcp/Cargo.lock', 'platform/linux/compositor/**/Cargo.lock', 'platform/linux/compositor/prepare-smithay.sh', 'platform/linux/compositor/*.patch', 'platform/window-manager/Cargo.lock') }}
       - uses: actions/cache@v4
         with:
-          path: ~/.cache/nooked/wayland-engine/godot-4.8*
+          path: ~/.cache/nooken/wayland-engine/godot-4.8*
           key: dev-player-godot-linux-${{ hashFiles('platform/linux/build-godot.sh', 'platform/linux/godot-4.8-*.patch') }}
       - name: Provision the packaged Godot runtime
         run: |
-          engine="$HOME/.cache/nooked/wayland-engine/godot-4.8"
+          engine="$HOME/.cache/nooken/wayland-engine/godot-4.8"
           source scripts/launch/wayland-engine.sh
           if ! nooken_engine_current "$engine" || ! nooken_engine_current "$engine-run"; then
             JOBS="$(nproc)" bash platform/linux/build-godot.sh
@@ -91,7 +91,7 @@ jobs:
           done
       - name: Build and boot-test the Linux player
         run: |
-          export CARGO_TARGET_DIR="$RUNNER_TEMP/nooked-cargo"
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/nooken-cargo"
           cargo test --locked --manifest-path platform/linux/mcp/Cargo.toml
           cargo test --locked --manifest-path platform/window-manager/Cargo.toml
           cargo test --locked --manifest-path platform/linux/desktop/outputs/Cargo.toml
@@ -113,7 +113,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="dev-$GITHUB_SHA"
-          asset=nooked-linux-x86_64.zip
+          asset=nooken-linux-x86_64.zip
           if gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq "$asset"; then
             exit 0
           fi

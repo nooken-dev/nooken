@@ -1,4 +1,4 @@
-"""Nooked character modelling toolkit. Geometry is authored in Y-up metres.
+"""Nooken character modelling toolkit. Geometry is authored in Y-up metres.
 
 The second UV set stores one palette coordinate and a soft ambient-bake value.
 The same colours are written into glTF's vertex colours for ordinary viewers.

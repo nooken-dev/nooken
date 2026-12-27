@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish a bounded Hermes activity snapshot to the local Nooked plugin."""
+"""Publish a bounded Hermes activity snapshot to the local Nooken plugin."""
 
 import argparse
 from collections import defaultdict
@@ -224,7 +224,7 @@ def main():
     if args.dashboard_url and not dashboard_url(args.dashboard_url):
         parser.error("Use an HTTPS URL or an HTTP loopback URL without credentials")
     profile = Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes").expanduser()
-    serve(Feed(profile / "plugin-data/nooked/events"), args.hermes, args.dashboard_url)
+    serve(Feed(profile / "plugin-data/nooken/events"), args.hermes, args.dashboard_url)
 
 
 if __name__ == "__main__":

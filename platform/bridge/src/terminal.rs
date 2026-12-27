@@ -84,7 +84,7 @@ impl Terminal {
         let ending = stop.clone();
 
         let join = thread::Builder::new()
-            .name("Nooked terminal".into())
+            .name("Nooken terminal".into())
             .spawn(move || {
                 if let Err(reason) = run(folder, size, keys, sizes, &send, ending) {
                     let _ = send.send(Event::Failed(reason));
@@ -425,7 +425,7 @@ mod tests {
 
     #[test]
     fn preserves_split_multibyte_glyphs_and_terminal_controls() {
-        let source = "\x1b[6nNooked · 海岸 🌊\r\n\x1b[0m";
+        let source = "\x1b[6nNooken · 海岸 🌊\r\n\x1b[0m";
         let (send, receive) = mpsc::sync_channel(64);
 
         read_pipe(Fragmented(Cursor::new(source.as_bytes().to_vec())), send);

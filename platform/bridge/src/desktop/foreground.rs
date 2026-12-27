@@ -84,7 +84,7 @@ impl Handoff {
         // UIA on our own HWND must run in another MTA, leaving Godot free to
         // service accessibility messages. The worker never queries the app.
         handoff.worker = Builder::new()
-            .name("Nooked focus".into())
+            .name("Nooken focus".into())
             .spawn(move || {
 
                 if !authorized() {

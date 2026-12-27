@@ -8,7 +8,7 @@ use std::{
 const CONTROL_LIMIT: usize = 64 << 20;
 
 fn invalid() -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidData, "Invalid Nooked pipe message")
+    io::Error::new(io::ErrorKind::InvalidData, "Invalid Nooken pipe message")
 }
 
 pub fn write_message(mut output: impl Write, data: &[u8]) -> io::Result<()> {

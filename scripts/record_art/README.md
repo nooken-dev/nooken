@@ -18,7 +18,7 @@ Inspect `.proof/proof.png` at 285 pixels per sleeve and `.proof/small.png` at 48
 
 | Sleeve | Drawing |
 | --- | --- |
-| Low Tide | Sunrise nooked on the breakwater |
+| Low Tide | Sunrise nooken on the breakwater |
 | Postcard from the Pier | Sealed letter, pillar box and sailboat |
 | Cove Walk | Lighthouse and winding dune trail |
 | Paper Boats | Folded flotilla with two fish |

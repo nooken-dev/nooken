@@ -288,7 +288,7 @@ func populate_shortcuts() -> void:
             tile.tooltip_text = L10n.text("Open %s on this screen") % choice[1]
             if _native: tile.tooltip_text = L10n.text("Open %s on the Mac desktop") % choice[1]
             if choice[0] == "chrome":
-                tile.tooltip_text = L10n.text("Open Chrome with the separate Nooked profile. Choose a regular window from the list above.")
+                tile.tooltip_text = L10n.text("Open Chrome with the separate Nooken profile. Choose a regular window from the list above.")
         tile.accessibility_name = tile.tooltip_text
         var slot := U.col(tile, 0, BoxContainer.ALIGNMENT_CENTER)
         U.fill(slot)
@@ -353,7 +353,7 @@ func _mac_access() -> void:
     var state: Dictionary = desk.feeds._call("permissions")
     var screen := not bool(state.get("screen", false))
     desk.feeds._call("permissions", -1, "screen" if screen else "control")
-    warning(L10n.text("Allow Screen Recording and reopen Nooked.") if screen else L10n.text("Allow Accessibility to use the mouse and keyboard."))
+    warning(L10n.text("Allow Screen Recording and reopen Nooken.") if screen else L10n.text("Allow Accessibility to use the mouse and keyboard."))
     refresh(true)
 
 func refresh(force := false) -> void:
@@ -362,7 +362,7 @@ func refresh(force := false) -> void:
         var access: Dictionary = desk.feeds._call("permissions")
         _access.visible = not (access.get("screen",false) and access.get("control",false))
         _access.text = L10n.text("Allow control") if access.get("screen",false) else L10n.text("Allow viewing")
-        _access.tooltip_text = L10n.text("Use Accessibility to send input to the selected Mac window.") if access.get("screen",false) else L10n.text("Screen Recording lets Nooked show windows you select.")
+        _access.tooltip_text = L10n.text("Use Accessibility to send input to the selected Mac window.") if access.get("screen",false) else L10n.text("Screen Recording lets Nooken show windows you select.")
     var choices: Array
     if _native: choices = desk.mac_desktop.windows(_access)
     elif nested: choices = desk.workspace.windows_at(desk.workspace.computer)

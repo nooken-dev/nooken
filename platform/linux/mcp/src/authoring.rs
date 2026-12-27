@@ -384,7 +384,7 @@ pub(crate) fn import_collection(island: Option<&Island>, arguments: Map<String, 
 /// Returns a file system error if the temporary file cannot be created or written.
 fn stage_plugin(directory: &Path, package: &[u8]) -> io::Result<NamedTempFile> {
     let mut staged = Builder::new()
-        .prefix("nooked-install-")
+        .prefix("nooken-install-")
         .suffix(".zip")
         .permissions(fs::Permissions::from_mode(0o600))
         .tempfile_in(directory)?;
@@ -519,7 +519,7 @@ mod tests {
         let staged = stage_plugin(directory.path(), b"example zip").unwrap();
         let filename = staged.path().file_name().unwrap().to_str().unwrap();
         let path = staged.path().to_owned();
-        assert!(filename.starts_with("nooked-install-"));
+        assert!(filename.starts_with("nooken-install-"));
         assert_eq!(path.extension(), Some(OsStr::new("zip")));
         assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
         assert_eq!(fs::read(&path).unwrap(), b"example zip");

@@ -177,9 +177,9 @@ def exercise(client, runtime):
 def main():
     runtime = Path(os.environ["XDG_RUNTIME_DIR"])
     if (str(runtime) != os.environ.get("NOOKEN_MCP_TEST_ROOT")
-            or runtime.parent != Path("/tmp") or not runtime.name.startswith("nooked-ui.")
+            or runtime.parent != Path("/tmp") or not runtime.name.startswith("nooken-ui.")
             or runtime.is_symlink() or runtime.stat().st_uid != os.getuid()
-            or len(list(runtime.glob("nooked-mcp-*"))) != 1):
+            or len(list(runtime.glob("nooken-mcp-*"))) != 1):
         raise RuntimeError("Start via scripts/launch/linux.sh --test-controls with a disposable game")
     path = Path(__file__).resolve().parents[3] / "platform/linux/mcp/launch.sh"
     with subprocess.Popen([str(path)], text=True,

@@ -327,7 +327,7 @@ def main():
                 if p.poll() is None:
                     p.terminate()
                     p.wait(timeout=3)
-        assert not list(Path(runtime).glob("nooked-*"))
+        assert not list(Path(runtime).glob("nooken-*"))
     print("PASS native map, frame, resize, button, typing, wheel, focus, unmap, remap, close and cleanup")
 
 

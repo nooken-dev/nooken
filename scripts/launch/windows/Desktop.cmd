@@ -6,4 +6,4 @@ if not exist "%CD%\dist\Nooken.exe" (
   if errorlevel 1 exit /b 1
 )
 set ELECTRON_RUN_AS_NODE=
-start "Nooked - Desktop screens" /d "%CD%\dist" "%CD%\dist\Nooken.exe" --rendering-driver d3d12 -- --desktop-lab
+start "Nooken - Desktop screens" /d "%CD%\dist" "%CD%\dist\Nooken.exe" --rendering-driver d3d12 -- --desktop-lab

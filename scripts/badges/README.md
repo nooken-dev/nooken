@@ -1,4 +1,4 @@
-# Nooked app art
+# Nooken app art
 
 Run `node scripts/badges/bake.mjs` from the repository root to regenerate the 128 × 128 native app badges and the 256 × 256 game emblem in `game/badges`. Standalone SVGs use the stock colors from `game/config.d/ui-colors.toml`. The game reads the named roles from `ui-icons.toml` so the same artwork can repaint with local palette changes.
 

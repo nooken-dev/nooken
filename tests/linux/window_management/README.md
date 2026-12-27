@@ -1,4 +1,4 @@
-# Testing Nooked windows
+# Testing Nooken windows
 
 Start in the repository root. The [Rust crate](../../../platform/window-manager/README.md) owns layout, input and motion. The [Linux compositor](../../../platform/linux/compositor/README.md) hosts the Wayland and X11 applications. The tests below cover both boundaries and the rendered game.
 
@@ -24,7 +24,7 @@ The [CI workflow](../../../.github/workflows/window-management.yml) runs the pin
 Use the patched [Godot 4.8 engine](../../../platform/linux/build-godot.sh), a Wayland desktop, Vulkan, FFmpeg, Galculator, Mousepad and the [player Firefox launcher](../../../platform/linux/install-browser.sh). Use an empty output directory for each run. The runners give clients a disposable home, island, browser profile and session bus. They remove WSL clipboard integration from the game environment. The game opens a real window, so use a dedicated test session for uninterrupted input.
 
 ```bash
-export GODOT="$HOME/.cache/nooked/wayland-engine/godot-4.8"
+export GODOT="$HOME/.cache/nooken/wayland-engine/godot-4.8"
 qa=$(mktemp -d)
 export NOOKEN_PLAYER_BUILD="$qa/build" NOOKEN_STAGE_QA=1 NOOKEN_QA_PROFILES="$qa/profiles"
 mkdir -p "$NOOKEN_QA_PROFILES"
@@ -74,7 +74,7 @@ Both browser checks count the glyphs painted after injected input. The [mixed wo
 
 ## Multiple monitors and evidence
 
-Run the output watcher on two private Sway displays with GTK 3, PyGObject, Sway, swaymsg and swaybg. This test runs on Linux or WSL without an active desktop. It loads the companion rules from the installed desktop configuration. It checks that Nooked companion windows reach their named display, unrelated apps stay in place, and the island recovers when a display sleeps or disconnects.
+Run the output watcher on two private Sway displays with GTK 3, PyGObject, Sway, swaymsg and swaybg. This test runs on Linux or WSL without an active desktop. It loads the companion rules from the installed desktop configuration. It checks that Nooken companion windows reach their named display, unrelated apps stay in place, and the island recovers when a display sleeps or disconnects.
 
 ```bash
 cargo build --locked --manifest-path platform/linux/desktop/outputs/Cargo.toml

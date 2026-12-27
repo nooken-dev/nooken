@@ -25,7 +25,7 @@ struct fixture {
 static void paint(struct fixture *client) {
     int width = client->width + 2 * INSET, height = client->height + 2 * INSET;
     int stride = width * 4, bytes = stride * height;
-    int fd = memfd_create("nooked-resize-test", MFD_CLOEXEC);
+    int fd = memfd_create("nooken-resize-test", MFD_CLOEXEC);
     if (fd < 0 || ftruncate(fd, bytes) < 0) abort();
     uint32_t *pixels = mmap(NULL, bytes, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     if (pixels == MAP_FAILED) abort();

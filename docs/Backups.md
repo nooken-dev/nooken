@@ -1,8 +1,8 @@
-# Back up Nooked settings
+# Back up Nooken settings
 
 Open **Settings → System → Settings backups** on Windows, macOS, Linux or WSL. **Back up now** saves a `.baysettings` copy while the game is open. **Open folder** opens the current profile’s **Settings Backups** folder so you can copy a backup to another device.
 
-Use **Restore** beside a backup or choose **Import** to open a `.baysettings` file from another folder or device. Confirm **Restore and reload** to apply the settings. Nooked makes a **Settings before restore** copy in the same folder first.
+Use **Restore** beside a backup or choose **Import** to open a `.baysettings` file from another folder or device. Confirm **Restore and reload** to apply the settings. Nooken makes a **Settings before restore** copy in the same folder first.
 
 A settings backup contains portable preferences such as appearance, graphics, audio, HUD, keyboard bindings and plugin enable choices. It also contains the current profile’s `stock-settings.toml` overrides. Island saves, documents, projects, browser data, installed add-ons, device bindings and machine-local TOML files are outside the settings backup. Keep the copy private.
 
@@ -14,7 +14,7 @@ The standalone Windows utility saves a closed island to one `.baybackup` file. R
 
 ## Make a copy
 
-1. Finish imports and let your work save. Close Nooked and any editors using its files.
+1. Finish imports and let your work save. Close Nooken and any editors using its files.
 2. Double-click `Backup.cmd` beside `NookenBackup.exe`, or open the executable. In a source checkout, run `scripts/launch/windows/Setup.cmd` first and use `scripts/launch/windows/Backup.cmd`.
 3. Choose a **new** filename on a local drive or private removable drive, outside the island folder. Leave enough room for the full uncompressed contents.
 4. Wait for **Backup saved**. The utility rereads the archive and checks every file before publishing it. Keep the displayed BLAKE3 digest separately if you want to compare it later.
@@ -33,7 +33,7 @@ Keep enough free space beside the current save for a full second copy. The tool 
 
 ## What travels with the island
 
-The normal Windows save is `%APPDATA%\GameOS\Nooked`. To carry forward an earlier pre-release island, close the game and copy the old profile into the new folder before launching Nooked. Keep the original copy until you have opened the island and checked its contents. The tool reads only the following owned data.
+The normal Windows save is `%APPDATA%\GameOS\Nooken`. To carry forward an earlier pre-release island, close the game and copy the old profile into the new folder before launching Nooken. Keep the original copy until you have opened the island and checked its contents. The tool reads only the following owned data.
 
 | Data | Included files |
 | --- | --- |
@@ -53,14 +53,14 @@ The following stay outside the archive.
 
 ## Recover after an interruption
 
-Do not open Nooked until you know which folder contains the current island. Look in `%APPDATA%\GameOS`.
+Do not open Nooken until you know which folder contains the current island. Look in `%APPDATA%\GameOS`.
 
-- `Nooked` is the live save folder. When the second rename fails, the helper tries to put the previous island back in this location.
-- `Nooked.rollback <date> <unique ID>` is the complete previous folder, including its runtime data. Each restore uses a different name.
-- `Nooked.stage <date> <unique ID>` is a separate extraction. It may be incomplete. Restore again from the verified archive.
-- A `.nooked-….partial` beside a selected backup destination is an unfinished write.
+- `Nooken` is the live save folder. When the second rename fails, the helper tries to put the previous island back in this location.
+- `Nooken.rollback <date> <unique ID>` is the complete previous folder, including its runtime data. Each restore uses a different name.
+- `Nooken.stage <date> <unique ID>` is a separate extraction. It may be incomplete. Restore again from the verified archive.
+- A `.nooken-….partial` beside a selected backup destination is an unfinished write.
 
-If another process creates a fresh save folder while the game is closing, the helper preserves that folder, the rollback and the stage separately. Close all processes and check the paths printed by the tool. To return to a known good prior island, rename any current `Nooked` to a unique unused name, then rename the chosen complete rollback folder to `Nooked`. Keep every other folder until you verify the result.
+If another process creates a fresh save folder while the game is closing, the helper preserves that folder, the rollback and the stage separately. Close all processes and check the paths printed by the tool. To return to a known good prior island, rename any current `Nooken` to a unique unused name, then rename the chosen complete rollback folder to `Nooken`. Keep every other folder until you verify the result.
 
 ## Command line
 

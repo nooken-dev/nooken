@@ -16,7 +16,7 @@ func _write(name:String,data:Dictionary):
 func exercise():
     var allowed:=OS.get_environment("NOOKEN_DESKTOP_QA").replace("\\","/")
     var scope:=profile_root().replace("\\","/")
-    if not OS.is_debug_build() or "--nooked-monitor-test" not in OS.get_cmdline_user_args() or not scope.is_absolute_path() or allowed!=scope.path_join("allowed.json"):
+    if not OS.is_debug_build() or "--nooken-monitor-test" not in OS.get_cmdline_user_args() or not scope.is_absolute_path() or allowed!=scope.path_join("allowed.json"):
         printerr("A private monitor fixture and isolated profile are required.")
         quit(2)
         return

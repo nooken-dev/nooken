@@ -1,10 +1,10 @@
-# Animate a playable character for Nooked
+# Animate a playable character for Nooken
 
 Build all 26 required clips on one character rig. Use the exact lowercase names below for the animations **inside the GLB**. Each clip needs a transform track and a positive duration. The five seated variants are optional. Use the [Harbor Robot builder](https://github.com/nooken-dev/nooken/blob/main/plugins/harbor-robot/build.py) as a reference for a rigid rig, separate actions, attachment markers, and a reproducible export.
 
 ## Set up the rig and actions
 
-1. Author in metres with +Y up and +Z forward in the exported GLB. Stand the character on the ground with a centered origin. Nooked grounds and centers the resting mesh and scales it down to fit 1.6 m in height and a 0.5 m horizontal radius.
+1. Author in metres with +Y up and +Z forward in the exported GLB. Stand the character on the ground with a centered origin. Nooken grounds and centers the resting mesh and scales it down to fit 1.6 m in height and a 0.5 m horizontal radius.
 2. Create a neutral standing pose, a seated pose with grounded feet, and a two-handed carry pose before making the clips. Reuse those poses to align entrances and exits. Use chair, desk, phone, watch, and box proxies to lay out contacts. Exclude those proxies from the export so the player sees the game's equipment.
 3. Keep X/Z motion and heading centered on the rig. Animate moves with the limbs, hips, torso, and head while the game moves and turns the player, supplies the furniture and props, and sets the camera and action timing. Use vertical movement for weight shifts, sitting, and lift-off.
 4. Make one separate action or exported NLA strip per clip. Bake constraints and IK to node or bone translation, rotation, and positive scale. Use linear or step interpolation, begin each clip at time zero, and key the final pose. For loops, match the first and last pose and keep the motion moving in the same direction across the seam. For one-shots, use the full clip for one action and settle before the end. Percentages below are suggested poses within a clip. The game maps the full clip to its current gait or action progress.
@@ -57,7 +57,7 @@ Build all 26 required clips on one character rig. Use the exact lowercase names 
 
 ## Optional seated variants
 
-Give every seated loop the same base as `sit`, with the hips supported and feet grounded. When a variant is absent, Nooked plays the model's `sit` clip for that action.
+Give every seated loop the same base as `sit`, with the hips supported and feet grounded. When a variant is absent, Nooken plays the model's `sit` clip for that action.
 
 | Optional clip | Pose and timing |
 | --- | --- |

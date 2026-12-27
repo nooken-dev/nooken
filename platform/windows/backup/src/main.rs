@@ -1,4 +1,4 @@
-//! Nooked's offline Windows backup utility. The live profile path is fixed,
+//! Nooken's offline Windows backup utility. The live profile path is fixed,
 //! independent of the archive, environment overrides or the working directory.
 mod archive;
 mod names;
@@ -22,7 +22,7 @@ use std::{
 };
 use windows_sys::Win32::UI::Controls::Dialogs::*;
 
-const HELP: &str = r#"Nooked backup for Windows
+const HELP: &str = r#"Nooken backup for Windows
 
   NookenBackup.exe
   NookenBackup.exe backup  [C:\Private\Island.baybackup]
@@ -56,19 +56,19 @@ impl Action {
 fn choose(action: Action, folder: Option<&Path>) -> Result<Option<PathBuf>> {
     let mut path = vec![0u16; 32_768];
     if action == Action::Backup {
-        let filename = format!("Nooked {}.baybackup", win::local_stamp());
+        let filename = format!("Nooken {}.baybackup", win::local_stamp());
         let default = folder.unwrap_or_else(|| Path::new("")).join(filename);
         for (dst, ch) in path.iter_mut().zip(default.as_os_str().encode_wide()) {
             *dst = ch;
         }
     }
     let encoded = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<_>>();
-    let filter = encoded("Nooked backup (*.baybackup)\0*.baybackup\0");
+    let filter = encoded("Nooken backup (*.baybackup)\0*.baybackup\0");
     let extension = encoded("baybackup");
     let title = encoded(match action {
-        Action::Backup => "Unencrypted Nooked backup - choose private storage",
-        Action::Verify => "Verify a Nooked backup",
-        Action::Restore => "Choose a trusted Nooked backup to inspect",
+        Action::Backup => "Unencrypted Nooken backup - choose private storage",
+        Action::Verify => "Verify a Nooken backup",
+        Action::Restore => "Choose a trusted Nooken backup to inspect",
     });
     let initial_folder =
         folder.map(|dir| dir.as_os_str().encode_wide().chain([0]).collect::<Vec<_>>());
@@ -126,7 +126,7 @@ fn profile() -> Result<PathBuf> {
     Ok(dirs::data_dir()
         .context("Windows could not locate your roaming data folder.")?
         .join("GameOS")
-        .join("Nooked"))
+        .join("Nooken"))
 }
 
 fn describe(data: &archive::Verified) {
@@ -158,12 +158,12 @@ fn run(args: &[OsString]) -> Result<()> {
         .transpose()?
         .unwrap_or(Action::Backup);
     match action {
-        Action::Backup => println!("Nooked  /  Back up your island"),
-        Action::Verify => println!("Nooked  /  Check a backup"),
-        Action::Restore => println!("Nooked  /  Restore your island"),
+        Action::Backup => println!("Nooken  /  Back up your island"),
+        Action::Verify => println!("Nooken  /  Check a backup"),
+        Action::Restore => println!("Nooken  /  Restore your island"),
     }
     if action != Action::Verify {
-        println!("\nClose Nooked and any editors working on island files.");
+        println!("\nClose Nooken and any editors working on island files.");
         println!("Includes your island, managed files and versions, designs, local work corners,");
         println!("settings, bookmarks, browser history, chats, tasks and device bindings.");
         println!("Linked folders, Windows credentials, website sign-ins and caches stay separate.");
@@ -176,7 +176,7 @@ fn run(args: &[OsString]) -> Result<()> {
         Some(file) => Some(PathBuf::from(file)),
         None => {
             let folder = if from_game {
-                let library = profile()?.with_file_name("Nooked Backups");
+                let library = profile()?.with_file_name("Nooken Backups");
                 library.is_dir().then_some(library)
             } else {
                 None
@@ -226,7 +226,7 @@ fn run(args: &[OsString]) -> Result<()> {
         return Ok(());
     }
     let prior = backup.restore(&root, typed)?;
-    println!("\nRestore complete. You can open Nooked.");
+    println!("\nRestore complete. You can open Nooken.");
     if let Some(path) = prior {
         println!("Your previous island is safe at {}", path.display());
     }

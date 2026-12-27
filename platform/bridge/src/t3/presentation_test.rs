@@ -67,7 +67,7 @@ fn paint() {
             CreateWindowExW(
                 WS_EX_NOACTIVATE,
                 w!("STATIC"),
-                w!("Nooked QA"),
+                w!("Nooken QA"),
                 WS_POPUP,
                 end - w,
                 end - h,
@@ -218,7 +218,7 @@ fn keyboard() {
         CreateWindowExW(
             WINDOW_EX_STYLE(0),
             w!("STATIC"),
-            w!("Nooked Lab"),
+            w!("Nooken Lab"),
             WS_POPUP | WS_VISIBLE,
             64,
             90,

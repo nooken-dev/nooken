@@ -9,11 +9,11 @@ version=0.1.18-nightly.20261221.6559
 sha256=df9b72a0d50914aa0fb982f1c424f01f5410975200359b0a404c0d359fcae0a0
 name="T3-Code-$version-amd64.deb"
 url="https://github.com/pingdotgg/t3code/releases/download/v$version/$name"
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/nooked/t3-code"
-root="$HOME/.local/opt/nooked"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/nooken/t3-code"
+root="$HOME/.local/opt/nooken"
 app="$root/t3-$version"
 bin="$HOME/.local/bin"
-launcher="$bin/nooked-t3"
+launcher="$bin/nooken-t3"
 
 if [[ $(uname -sm) != 'Linux x86_64' || $EUID == 0 ]]; then
     echo 'Run as your regular user on x86-64 Linux.' >&2
@@ -68,10 +68,10 @@ if [[ ! -e $app ]]; then
         echo 'The extracted desktop files are invalid.' >&2
         exit 1
     fi
-    printf '%s\n' "$sha256" > "$stage/app/.nooked-sha256"
+    printf '%s\n' "$sha256" > "$stage/app/.nooken-sha256"
     mv -T -- "$stage/app" "$app"
 fi
-if [[ ! -x $app/t3code || ! -f $app/.nooked-sha256 || $(<"$app/.nooked-sha256") != "$sha256" ]]; then
+if [[ ! -x $app/t3code || ! -f $app/.nooken-sha256 || $(<"$app/.nooken-sha256") != "$sha256" ]]; then
     echo "Unexpected installation at $app" >&2
     exit 1
 fi
@@ -86,7 +86,7 @@ here=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 : "${WAYLAND_DISPLAY:?Open T3 Code in a Wayland session}"
 export PATH="$HOME/.local/bin:$PATH" GDK_BACKEND=wayland
 unset DISPLAY ELECTRON_RUN_AS_NODE
-# A Nooked display with GPU buffers (NOOKEN_APP_GPU=1) accepts Chromium's
+# A Nooken display with GPU buffers (NOOKEN_APP_GPU=1) accepts Chromium's
 # DMA-BUFs. Otherwise Chromium submits software-rasterized SHM buffers.
 # Its normal unprivileged user namespace sandbox stays enabled.
 gpu=(--disable-gpu)

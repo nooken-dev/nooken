@@ -12,7 +12,7 @@ import time
 
 from test_wayland import DEFAULT_LIBRARY, Cursor, bind, cursor
 
-PAGE = """<!doctype html><title>Nooked ready</title>
+PAGE = """<!doctype html><title>Nooken ready</title>
 <style>
   body { margin:0; height:400vh; background:#173e59 }
   input { width:100vw; height:90vh; padding:0; border:0; background:#173e59;
@@ -26,14 +26,14 @@ let input = document.querySelector("input");
 let preview = document.querySelector("dialog");
 let pressed = new Set();
 let closingPreview = false;
-input.onfocus = () => document.title = "Nooked focused";
-input.oninput = () => document.title = "Nooked input " + input.value;
+input.onfocus = () => document.title = "Nooken focused";
+input.oninput = () => document.title = "Nooken input " + input.value;
 input.addEventListener("paste", async event => {
   const image = Array.from(event.clipboardData.files).find(file => file.type === "image/png");
   if (!image) return;
   event.preventDefault();
   const bitmap = await createImageBitmap(image);
-  document.title = "Nooked PNG " + bitmap.width + "x" + bitmap.height;
+  document.title = "Nooken PNG " + bitmap.width + "x" + bitmap.height;
   bitmap.close();
 });
 input.onkeydown = e => { if (e.key === "Enter") location.href = "second.html" };
@@ -51,24 +51,24 @@ addEventListener("keydown", e => {
 });
 addEventListener("keyup", e => {
   if (pressed.delete(e.key)) {
-    document.title = e.key === "F8" ? "Nooked preview open" : "Nooked app " + e.key;
+    document.title = e.key === "F8" ? "Nooken preview open" : "Nooken app " + e.key;
   } else if (e.key === "Escape") {
-    document.title = closingPreview ? "Nooked preview closed" : e.shiftKey ? "Nooked shifted Escape" : "Nooked escaped";
+    document.title = closingPreview ? "Nooken preview closed" : e.shiftKey ? "Nooken shifted Escape" : "Nooken escaped";
     closingPreview = false;
   }
 });
-window.onscroll = () => document.title = "Nooked scrolled";
+window.onscroll = () => document.title = "Nooken scrolled";
 </script>"""
 
 # The workspace test checks the wheel before starting a continuous,
 # controllable repaint workload on the real Firefox client.
-SCROLL_PAGE = """<!doctype html><title>Nooked second</title>
+SCROLL_PAGE = """<!doctype html><title>Nooken second</title>
 <style>body { margin:0; height:500vh; background:repeating-linear-gradient(
   #163544 0 60px, #337873 60px 100px, #edd99a 100px 120px); }</style>
 <script>
 let moving = false;
 addEventListener("scroll", () => {
-  if (document.title === "Nooked second") document.title = "Nooked scrolled";
+  if (document.title === "Nooken second") document.title = "Nooken scrolled";
 });
 function step(ms) {
   if (!moving) return;
@@ -78,7 +78,7 @@ function step(ms) {
 addEventListener("keydown", event => {
   if (event.code !== "KeyS" || event.repeat) return;
   moving = !moving;
-  document.title = moving ? "Nooked moving" : "Nooked stopped";
+  document.title = moving ? "Nooken moving" : "Nooken stopped";
   if (moving) requestAnimationFrame(step);
 });
 </script>"""
@@ -87,7 +87,7 @@ addEventListener("keydown", event => {
 # Desktop tests send a single keystroke as soon as they see the ready title.
 # Wait for focus and an actual paint after pageshow, including across a
 # Firefox process switch. Never overwrite a later response to a keystroke.
-FOCUSED_SCROLL_PAGE = SCROLL_PAGE.replace("<title>Nooked second</title>", "<title>Loading</title>", 1) + """
+FOCUSED_SCROLL_PAGE = SCROLL_PAGE.replace("<title>Nooken second</title>", "<title>Loading</title>", 1) + """
 <script>
 addEventListener("pageshow", () => {
   function ready() {
@@ -96,7 +96,7 @@ addEventListener("pageshow", () => {
       requestAnimationFrame(ready);
       return;
     }
-    document.title = "Nooked second";
+    document.title = "Nooken second";
   }
   requestAnimationFrame(() => requestAnimationFrame(ready));
 }, {once: true});
@@ -110,10 +110,10 @@ PICTURE = """
 <script>
 const video = document.querySelector('video');
 video.onpause = () => {
-  if (document.pictureInPictureElement === video) document.title = 'Nooked video paused';
+  if (document.pictureInPictureElement === video) document.title = 'Nooken video paused';
 };
 video.onplay = () => {
-  if (document.pictureInPictureElement === video) document.title = 'Nooked video playing';
+  if (document.pictureInPictureElement === video) document.title = 'Nooken video playing';
 };
 addEventListener('keydown', async event => {
   if (event.repeat) return;
@@ -122,8 +122,8 @@ addEventListener('keydown', async event => {
     const picture = await window.documentPictureInPicture.requestWindow({width: 360, height: 210});
     picture.document.body.innerHTML = '<button style="width:100%;height:100vh">PiP controls</button>';
     picture.document.body.style.margin = '0';
-    picture.document.querySelector('button').onclick = () => document.title = 'Nooked PiP clicked';
-    picture.onpagehide = () => document.title = 'Nooked scrolled';
+    picture.document.querySelector('button').onclick = () => document.title = 'Nooken PiP clicked';
+    picture.onpagehide = () => document.title = 'Nooken scrolled';
   }
 });
 </script>"""
@@ -197,7 +197,7 @@ def exercise(lib, path, chrome=False):
     (profile / "user.js").write_text(PREFS)
     page = path / "check.html"
     page.write_text(cursor_page(path))
-    (path / "second.html").write_text("<title>Nooked second</title>Second local page")
+    (path / "second.html").write_text("<title>Nooken second</title>Second local page")
     d = lib.pb_create(1000, 720)
     assert d
     lib.pb_focus(d, 1)
@@ -210,7 +210,7 @@ def exercise(lib, path, chrome=False):
                MOZ_CRASHREPORTER_DISABLE="1", LIBGL_ALWAYS_SOFTWARE="1")
     env.pop("DISPLAY", None)
     env.pop("WAYLAND_SOCKET", None)
-    command = [Path.home() / ".local/bin/nooked-firefox", page.as_uri()]
+    command = [Path.home() / ".local/bin/nooken-firefox", page.as_uri()]
     if chrome:
         env["HOME"] = str(path)
         command = chrome_command(env, profile, page.as_uri())
@@ -233,7 +233,7 @@ def exercise(lib, path, chrome=False):
         # A single pixel in the input area, away from text, proves that the
         # page reached the final RGBA image in addition to updating its title.
         at = (w * (h // 2) + w // 4) * 4
-        return (lib.pb_title(d).startswith(b"Nooked ready")
+        return (lib.pb_title(d).startswith(b"Nooken ready")
                 and c.string_at(pixels + at, 4) == bytes.fromhex("173e59ff"))
 
     def square_top_corners(pixels):
@@ -283,16 +283,16 @@ def exercise(lib, path, chrome=False):
         print("PASS text, link, hidden, resize, crosshair, custom and restored text cursor")
         lib.pb_button(d, 272, 1)
         lib.pb_button(d, 272, 0)
-        wait(lambda _: lib.pb_title(d).startswith(b"Nooked focused"), "Clicked input")
+        wait(lambda _: lib.pb_title(d).startswith(b"Nooken focused"), "Clicked input")
         for evdev in (30, 48, 46):
             lib.pb_key(d, evdev, 1)
             lib.pb_key(d, evdev, 0)
-        wait(lambda _: lib.pb_title(d).startswith(b"Nooked input abc"), "Typed abc")
+        wait(lambda _: lib.pb_title(d).startswith(b"Nooken input abc"), "Typed abc")
         lib.pb_scroll(d, 0., 45.)
-        wait(lambda _: lib.pb_title(d).startswith(b"Nooked scrolled"), "Scrolled page")
+        wait(lambda _: lib.pb_title(d).startswith(b"Nooken scrolled"), "Scrolled page")
         lib.pb_key(d, 28, 1)
         lib.pb_key(d, 28, 0)
-        wait(lambda _: lib.pb_title(d).startswith(b"Nooked second"), "Navigated to second page")
+        wait(lambda _: lib.pb_title(d).startswith(b"Nooken second"), "Navigated to second page")
         lib.pb_close(d)
         end = time.monotonic() + 8
         while proc.poll() is None and time.monotonic() < end:

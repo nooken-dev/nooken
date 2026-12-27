@@ -501,7 +501,7 @@ commands.editorMenu=key=>{
 }
 
 const workPier=()=>gameData.album.find(([name])=>name==='South pier.jpg')?.[1]||gameData.album[0][1]
-const computerStorage='nooked.preview-computer-windows'
+const computerStorage='nooken.preview-computer-windows'
 const previewComputerProfiles=new Map()
 try{
   for(const [desk,apps] of JSON.parse(localStorage.getItem(computerStorage)||'[]'))

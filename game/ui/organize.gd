@@ -314,7 +314,7 @@ func _export():
         app.service.request("export",{"items":files,"path":path},func(result):
             if result.has("error"):app.toast(result.error,"help")
             else:app.toast(L10n.text("Exported ")+path.get_file(),"check"))
-    ,"Nooked files.zip",PackedStringArray(["*.zip ; ZIP archive"]))
+    ,"Nooken files.zip",PackedStringArray(["*.zip ; ZIP archive"]))
 
 func shortcut(event:InputEventKey)->bool:
     var focus=get_viewport().gui_get_focus_owner()

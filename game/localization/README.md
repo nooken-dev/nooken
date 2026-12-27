@@ -1,8 +1,8 @@
 # Game localization
 
-Nooked ships with English, Brazilian Portuguese, and Simplified Chinese. **Settings → System → Language** defaults to **Auto**. Auto uses the first supported language in the system’s preference list and falls back to English. Choosing a different language asks to save and reload the island. The choice is per save and travels with Settings backups.
+Nooken ships with English, Brazilian Portuguese, and Simplified Chinese. **Settings → System → Language** defaults to **Auto**. Auto uses the first supported language in the system’s preference list and falls back to English. Choosing a different language asks to save and reload the island. The choice is per save and travels with Settings backups.
 
-The UTF-8 gettext catalogs in this directory cover Nooked’s interface, including first-party add-ons, the builder catalog, and help from Stock settings.
+The UTF-8 gettext catalogs in this directory cover Nooken’s interface, including first-party add-ons, the builder catalog, and help from Stock settings.
 
 Use English source messages with enough context to translate a whole sentence. Route them through `L10n.text` in GDScript before constructing the control or formatting its values.
 

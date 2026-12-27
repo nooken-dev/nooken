@@ -141,7 +141,7 @@ func run_desks():
     var web := await ready_slot("firefox",owner)
     if web < 0: return
     check(space.dock.active_workspace_button()!=null,"The first app creates a workspace button")
-    check(await title_has(web,"Nooked ready"),"Launcher starts real Firefox with the local test page")
+    check(await title_has(web,"Nooken ready"),"Launcher starts real Firefox with the local test page")
     var appearance := preload("res://desktop/window_appearance.gd").settings()
     var browser = space.views[web]
     check(not appearance.show_title_bar and browser._header == 0. and not browser._caption.visible,
@@ -151,7 +151,7 @@ func run_desks():
     check(finder.usage.scores().get("app:firefox",0.)>0.,"Opening a live hosted app teaches the Launcher")
     await hit(desk.point_for(web,Vector2(desk.screens[web].pixels)*.5))
     await keyboard(KEY_B)
-    check(await title_has(web,"Nooked input b",3.),"Keyboard goes to browser text field")
+    check(await title_has(web,"Nooken input b",3.),"Keyboard goes to browser text field")
     await chord(KEY_K)
     check(palette.visible and feeds.active<0,"Super+K pauses app input while looking up bindings")
     if not palette.visible: return
@@ -172,7 +172,7 @@ func run_desks():
         check(palette.visible and palette.editor != null,"Win + K reopens the binding editor")
     if palette.visible: await keyboard(KEY_ESCAPE)
     await keyboard(KEY_C)
-    check(await title_has(web,"Nooked input bc",3.),"No launcher text or stray modifiers reach Firefox")
+    check(await title_has(web,"Nooken input bc",3.),"No launcher text or stray modifiers reach Firefox")
     await _app_shortcuts(web)
     var center: Vector2 = desk.point_for(web,Vector2(desk.screens[web].pixels)*.5)
     var before_selection: String = feeds.info(web).title
@@ -185,10 +185,10 @@ func run_desks():
     await chord(KEY_A)
     await chord(KEY_C)
     await keyboard(KEY_H)
-    check(await title_has(web,"Nooked input h",3.),"Super+A selects browser contents without typing a letter")
+    check(await title_has(web,"Nooken input h",3.),"Super+A selects browser contents without typing a letter")
     await chord(KEY_A)
     await chord(KEY_V)
-    check(await title_has(web,"Nooked input bc",3.),"Super+C and Super+V use the app’s private clipboard")
+    check(await title_has(web,"Nooken input bc",3.),"Super+C and Super+V use the app’s private clipboard")
     if not legacy and "--screenshot-paste" in OS.get_cmdline_user_args():
         await _paste_screenshot(web, center)
     check(not space.dock.bar.find_child("NewWindow",true,false),"Opening the first app hides the dock Launcher button")
@@ -314,7 +314,7 @@ func _drop_png(web: int, center: Vector2, pixels: Vector2i, destination: String)
         "A %s screenshot creates a draggable preview in the test profile" % pixels)
     if not picker._preview.visible: return
     await drag(picker._preview.get_global_rect().get_center(), center)
-    check(await title_has(web, "Nooked PNG %dx%d" % [pixels.x, pixels.y], 5.),
+    check(await title_has(web, "Nooken PNG %dx%d" % [pixels.x, pixels.y], 5.),
         "Firefox decodes the PNG at the captured size of %s" % pixels)
     check(not picker.busy() and not picker._preview.visible and picker._frozen == null and feeds.active == web,
         "Dropping a screenshot clears the preview and keeps the target focused")
@@ -322,17 +322,17 @@ func _drop_png(web: int, center: Vector2, pixels: Vector2i, destination: String)
 
 func _app_shortcuts(web: int) -> void:
     await keyboard(KEY_F8)
-    check(await title_has(web,"Nooked preview open",3.) and feeds.active==web,"F8 opens the app's image preview with focus")
+    check(await title_has(web,"Nooken preview open",3.) and feeds.active==web,"F8 opens the app's image preview with focus")
     var old_fullscreen: bool = game.windows.is_fullscreen()
     var old_stats: bool = feeds.stats.enabled
     await keyboard(KEY_F9)
-    check(await title_has(web,"Nooked app F9",3.) and feeds.stats.enabled==old_stats,"The app gets F9 without toggling game statistics")
+    check(await title_has(web,"Nooken app F9",3.) and feeds.stats.enabled==old_stats,"The app gets F9 without toggling game statistics")
     await keyboard(KEY_F11)
-    check(await title_has(web,"Nooked app F11",3.) and game.windows.is_fullscreen()==old_fullscreen,"The app gets F11 without toggling game fullscreen")
+    check(await title_has(web,"Nooken app F11",3.) and game.windows.is_fullscreen()==old_fullscreen,"The app gets F11 without toggling game fullscreen")
     await keyboard(KEY_ESCAPE)
-    check(await title_has(web,"Nooked preview closed",3.) and feeds.active==web and space.showing,"Escape closes the app's image preview and keeps its keyboard focus")
+    check(await title_has(web,"Nooken preview closed",3.) and feeds.active==web and space.showing,"Escape closes the app's image preview and keeps its keyboard focus")
     await keyboard(KEY_ESCAPE)
-    check(await title_has(web,"Nooked escaped",3.) and feeds.active==web,"Escape stays with the app when it has no open preview")
+    check(await title_has(web,"Nooken escaped",3.) and feeds.active==web,"Escape stays with the app when it has no open preview")
     await chord(KEY_F9,prefix)
     check(feeds.stats.enabled!=old_stats,"The desktop F9 chord toggles game statistics")
     await chord(KEY_F9,prefix)
@@ -631,11 +631,11 @@ func _work(web: int, edit: int, calc: int) -> void:
     # The viewport click may land between the two centered letters.
     await keyboard(KEY_END)
     await keyboard(KEY_D)
-    check(await title_has(web,"Nooked input bcd",2.),"The same Firefox text field accepts typing with the island paused")
+    check(await title_has(web,"Nooken input bcd",2.),"The same Firefox text field accepts typing with the island paused")
     await keyboard(KEY_ENTER)
-    if await title_has(web,"Nooked second",4.):
+    if await title_has(web,"Nooken second",4.):
         await keyboard(KEY_S)
-        check(await title_has(web,"Nooked moving",3.),"The focused browser navigates and animates")
+        check(await title_has(web,"Nooken moving",3.),"The focused browser navigates and animates")
         var moving := await _sample("focus_scroll",web)
         check(moving.app_frames>5 and moving.draws>5 and moving.world_seconds==0,"Changing browser frames render while the world is still")
         await chord(KEY_2,SUPER|SHIFT)
@@ -647,7 +647,7 @@ func _work(web: int, edit: int, calc: int) -> void:
         check(normal.app_frames>5 and normal.world_seconds>1.,"The world and browser both resume without reopening sessions")
         await _island_coverage(web)
         await keyboard(KEY_S)
-        check(await title_has(web,"Nooked stopped",3.),"Keyboard input survives switching and unfreezing")
+        check(await title_has(web,"Nooken stopped",3.),"Keyboard input survives switching and unfreezing")
     else:
         check(false,"Navigate to second page in Focus mode")
         space.set_focus(false)

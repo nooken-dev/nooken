@@ -22,7 +22,7 @@ func exercise() -> void:
         return
 
     var profile := profile_root().path_join("displays-%d" % Time.get_ticks_usec())
-    root.title = "Nooked Display QA"
+    root.title = "Nooken Display QA"
     await boot(profile)
     root.mode = Window.MODE_FULLSCREEN
     await create_timer(.5).timeout
@@ -112,7 +112,7 @@ func exercise() -> void:
         await create_timer(1.5).timeout
         var host: Window = game.companions._docks.get(right.name)
         check(is_instance_valid(host) and not host.is_embedded() and host._layered and
-            (host.get_meta("_nooken_layer_ready", false) or host.get_meta("_nooked_layer_ready", false)) and
+            (host.get_meta("_nooken_layer_ready", false) or host.get_meta("_nooken_layer_ready", false)) and
             host.dock.get_script() == game.monitors.workspace.dock.get_script() and
             host.dock.bar.find_child("NewWindow", true, false) is Button,
             "The second display runs the live WindowDock in its own native Godot window")
@@ -302,7 +302,7 @@ func _check_hosted_window(output: String, host: Window, kind: String) -> void:
     await process_frame
     check(host.apps.views.get(slot) == view and view.get_viewport() == host and game.feeds.info(slot).token == token,
         "The same FlatWindow node and opened client move to the companion viewport")
-    check(not JSON.stringify(_sway(["-t", "get_tree"])).contains("Nooked app · "),
+    check(not JSON.stringify(_sway(["-t", "get_tree"])).contains("Nooken app · "),
         "The window is absent from the outer compositor's toplevels")
     await _show_frame()
     if gallery:

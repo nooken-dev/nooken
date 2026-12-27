@@ -47,7 +47,7 @@ func setup(displays, output: String, workspace, rect: Dictionary) -> void:
     physics_object_picking = false
     theme = U.theme()
     # Sway uses this title to map the borderless workspace to its output.
-    title = "Nooked workspace · " + output
+    title = "Nooken workspace · " + output
     size = Vector2i(rect.width, rect.height)
     # Player updates can reuse a Godot binary built before the metadata rename.
     # Supply both sets before show() so either engine can create a layer surface.

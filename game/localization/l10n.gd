@@ -1,6 +1,6 @@
 class_name L10n
 extends RefCounted
-## The Nooked translation domain contains game-authored interface text.
+## The Nooken translation domain contains game-authored interface text.
 
 const SECTION := "preferences.language"
 const KEY := "language"
@@ -18,7 +18,7 @@ const CATALOGS := [
 const CJK_FONT := preload("res://assets/art/fonts/NotoSansSC.woff2")
 const Platform := preload("res://desktop/platform.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
-const _DOMAIN := &"nooked"
+const _DOMAIN := &"nooken"
 
 static var _translations: TranslationDomain
 static var _cjk_fonts: Dictionary[int, FontVariation] = {}

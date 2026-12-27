@@ -1,16 +1,16 @@
-# Christmas in Nooked
+# Christmas in Nooken
 
 Build a winter village with 24 seasonal pieces and three ready-to-place layouts. Step inside the Candy cottage or Alpine lodge, set out cocoa and cookies, and put New Year fireworks outside.
 
-![Christmas in Nooked illustrated poster featuring a decorated spruce between two snowy cottages](docs/media/poster.webp)
+![Christmas in Nooken illustrated poster featuring a decorated spruce between two snowy cottages](docs/media/poster.webp)
 
 ## Get started
 
-1. Open the [Christmas plugin page](https://plugins.nooken.dev/christmas/) and choose **Install in Nooked**. You can also paste `nooken plugin install christmas` into **Browse plugins** in the game.
-2. Enable **Christmas in Nooked** under **Settings → Integrations → Plugins**.
+1. Open the [Christmas plugin page](https://plugins.nooken.dev/christmas/) and choose **Install in Nooken**. You can also paste `nooken plugin install christmas` into **Browse plugins** in the game.
+2. Enable **Christmas in Nooken** under **Settings → Integrations → Plugins**.
 3. Open **Builder → Christmas** to choose an individual piece or place a layout.
 
-Christmas 1.1.0 is included in Nooked 1.7.2+ builds that ship the extension. Placed pieces stay on your island when you turn the collection off.
+Christmas 1.1.0 is included in Nooken 1.7.2+ builds that ship the extension. Placed pieces stay on your island when you turn the collection off.
 
 ## Start with a layout
 
@@ -68,13 +68,13 @@ Hang the Holly wreath and Fairy lights on a wall. Use a table to display small d
 
 ## Build from source
 
-From the Nooked checkout on Linux or WSL, stage the Christmas extension and start the game.
+From the Nooken checkout on Linux or WSL, stage the Christmas extension and start the game.
 
 ```sh
 NOOKEN_EXTERNAL_PLUGINS=christmas bash scripts/launch/linux.sh
 ```
 
-The [Rust SDK guest](guest/) supplies the layout recipes and search terms at activation. The [Godot adapter](godot/) uses Nooked’s Builder, scenes and shaders to place and render them.
+The [Rust SDK guest](guest/) supplies the layout recipes and search terms at activation. The [Godot adapter](godot/) uses Nooken’s Builder, scenes and shaders to place and render them.
 
 After editing the guest, build WebAssembly and copy it into the extension from the repository root.
 
@@ -84,4 +84,4 @@ cargo build --locked --release --target wasm32-unknown-unknown --manifest-path p
 cp plugins/christmas/guest/target/wasm32-unknown-unknown/release/nooken_christmas.wasm plugins/christmas/godot/builder.wasm
 ```
 
-[Plugin guide](../../docs/Plugins.md) · [Builder and plugin controls](../../docs/ui-preview.html#guide-plugins) · [Nooked Rust SDK](../../sdk/rust/README.md)
+[Plugin guide](../../docs/Plugins.md) · [Builder and plugin controls](../../docs/ui-preview.html#guide-plugins) · [Nooken Rust SDK](../../sdk/rust/README.md)

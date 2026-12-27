@@ -96,7 +96,7 @@ fn visual_settings() -> [Tool; 4] {
                 Field::optional(
                     "app_theme",
                     setting_name(
-                        "Appearance of Nooked and supported apps. Dark, Light or System \
+                        "Appearance of Nooken and supported apps. Dark, Light or System \
                     (also called Default) to follow the desktop.",
                     ),
                 ),
@@ -140,7 +140,7 @@ fn sound_and_outfit() -> [Tool; 2] {
         ),
         Tool::new(
             "nooken_set_wearables",
-            "Equip the Nooked Watch or VR Headset, or choose a watch strap. Cannot remove the headset during \
+            "Equip the Nooken Watch or VR Headset, or choose a watch strap. Cannot remove the headset during \
              active spatial interaction.",
             vec![
                 Field::optional(

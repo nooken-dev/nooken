@@ -1,4 +1,4 @@
-"""Nooked audio workshop. Every instrument starts with oscillators or noise.
+"""Nooken audio workshop. Every instrument starts with oscillators or noise.
 
 48 kHz, stereo, internal floating point. Notes can cross the loop boundary.
 All signal functions return mono arrays until they are placed in a scene.

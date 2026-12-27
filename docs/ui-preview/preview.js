@@ -79,7 +79,7 @@ const limits=['Automatic','30 FPS','60 FPS','90 FPS','120 FPS','144 FPS','165 FP
 const fps=()=>'<div class="row"><h3>Frame rate limit</h3><button class="field" aria-label="Frame rate limit, '+limits[values.fps]+'" aria-controls="option-list" aria-expanded="false" aria-haspopup="listbox" data-do="fps">'+limits[values.fps]+icon('down')+'</button></div>'
 const mock=t=>note(t||'These example settings only last until you reload the preview.')
 function connectionStatus(key) {
-  if (key === 'wifi') return values.wifi ? title('Nooked') + '<p>Connected · Sample network</p>' : '<p>Wi-Fi is off.</p>'
+  if (key === 'wifi') return values.wifi ? title('Nooken') + '<p>Connected · Sample network</p>' : '<p>Wi-Fi is off.</p>'
   return values.bluetooth ? title('Cove headphones') + '<p>Paired · Sample device</p>' : '<p>Bluetooth is off.</p>'
 }
 const connectionExample=(key,label,help)=>block(toggle(key,label,help))+
@@ -212,7 +212,7 @@ function openDialog(heading, markup, initialFocus = '.picked', variant = '') {
   initial.focus()
 }
 function trialApps() {
-  const content = '<p>This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooked on a Linux computer or in a Linux virtual machine.*</p>' +
+  const content = '<p>This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooken on a Linux computer or in a Linux virtual machine.*</p>' +
     '<p class="muted">* WSL 2 and UTM can only manage apps installed inside Linux. Shortcuts may conflict and graphics can be slower.</p>' +
     '<div class="actions">' + action('Got it','cancel','check','primary') + '</div>'
   openDialog('Apps need the Linux edition',content,'.actions button','confirmation')
@@ -233,10 +233,10 @@ function dialog(type, release){
   const accept=language?act('Save and reload','applyLanguage:'+release,'','primary'):
     update?action('Save and restart','restart_game','','primary'):action(quitLabel,'island','','danger')
   const choices=action('Stay here','cancel','','cancel')+accept
-  const message=update?'Nooked will save your island and open '+release.version+'. Save any work in your open apps first.':
-    language?'Nooked will save and reload your island to apply the language. Save any work in your open apps first.':
+  const message=update?'Nooken will save your island and open '+release.version+'. Save any work in your open apps first.':
+    language?'Nooken will save and reload your island to apply the language. Save any work in your open apps first.':
     values.portableTrial?portableTrialWarning:'Your island saves automatically.'
-  const title=language?'Change language?':update?'Restart Nooked?':'Leave Nooked?'
+  const title=language?'Change language?':update?'Restart Nooken?':'Leave Nooken?'
   openDialog(title,'<p class="quit-copy">'+message+'</p>'+warning+'<div class="actions">'+choices+'</div>',
     '.actions .cancel','confirmation game-quit')
   const header=modal.querySelector('.strip'),copy=document.createElement('div')

@@ -130,7 +130,7 @@ if __name__ == "__main__":
     parser.add_argument("library", type=Path)
     parser.add_argument("flags", nargs=argparse.REMAINDER, help="Extra Chrome switches")
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="nooked-webgl-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="nooken-webgl-") as tmp:
         renderer = exercise(bind(args.library), Path(tmp), args)
     software = ("swiftshader", "llvmpipe", "lavapipe", "softpipe", "software", "basic render")
     mode = "software" if any(s in renderer.lower() for s in software) else "hardware"

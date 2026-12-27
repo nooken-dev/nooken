@@ -254,7 +254,7 @@ mod tests {
     #[test]
     fn personal_shortcuts_only_resolve_executable_file_links() {
         let root = tempfile::tempdir().unwrap();
-        let dir = root.path().join("user/nooked/shortcuts");
+        let dir = root.path().join("user/nooken/shortcuts");
 
         fs::create_dir_all(&dir).unwrap();
         symlink("/usr/bin/true", dir.join("Open Example.app")).unwrap();
@@ -466,7 +466,7 @@ mod tests {
     fn private_files_is_discoverable_without_a_desktop_entry_and_deduplicates_gnome_only() {
         let temp = tempfile::tempdir().unwrap();
         let dir = temp.path();
-        let binary = dir.join("nooked-nautilus");
+        let binary = dir.join("nooken-nautilus");
 
         symlink("/usr/bin/true", &binary).unwrap();
 

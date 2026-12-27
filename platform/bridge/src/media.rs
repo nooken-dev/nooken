@@ -46,7 +46,7 @@ impl Worker {
         let shared = Arc::clone(shared);
 
         let thread = thread::Builder::new()
-            .name("nooked-media-decoder".into())
+            .name("nooken-media-decoder".into())
             .spawn(move || {
                 if let Err(error) = session::decode(&shared, &receiver, silent) {
                     shared.fail_worker(error);

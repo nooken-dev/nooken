@@ -1,4 +1,4 @@
-"""Read-only Hermes observer for the Nooked island visitor."""
+"""Read-only Hermes observer for the Nooken island visitor."""
 
 import hashlib
 import json
@@ -57,7 +57,7 @@ def _publish(kind, session, **detail):
     # Independent Hermes workers can publish without sharing a mutable file.
     pending = None
     try:
-        directory = plugin_data_dir("nooked") / "events"
+        directory = plugin_data_dir("nooken") / "events"
         directory.mkdir(mode=0o700, exist_ok=True)
         name = f"{created:020d}-{uuid.uuid4().hex}.json"
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory,
@@ -70,7 +70,7 @@ def _publish(kind, session, **detail):
         for old in events[:-MAX_EVENTS]:
             old.unlink(missing_ok=True)
     except OSError:
-        # A missing or unwritable Nooked feed does not affect the Hermes turn.
+        # A missing or unwritable Nooken feed does not affect the Hermes turn.
         pass
     finally:
         if pending:

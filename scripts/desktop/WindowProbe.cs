@@ -105,7 +105,7 @@ class WindowProbe {
     }
     static object Run(string[] args){
         string action=args[0],kind=args[1],marker=args[2]; int pid=int.Parse(args[3]);long handle=long.Parse(args[4]);
-        if(marker.Length<10||!marker.StartsWith("Nooked"))throw new Exception("Not a QA marker");
+        if(marker.Length<10||!marker.StartsWith("Nooken"))throw new Exception("Not a QA marker");
         var wins=new List<IntPtr>();
         if(action=="list"){
             EnumWindows((win,z)=>{if(Matches(win,kind,marker,pid))wins.Add(win);return true;},Nil);
@@ -118,8 +118,8 @@ class WindowProbe {
             var game=(IntPtr)long.Parse(args[5]);
             if(Pid(game)!=int.Parse(args[6]))throw new Exception("QA PID mismatch");
             var exe=Process.GetProcessById(Pid(game)).MainModule.FileName;
-            if(Path.GetFileName(exe)!="Nooken.exe" || !marker.StartsWith("Nooked-shipping-") ||
-                "Nooked-"+Path.GetFileName(Path.GetDirectoryName(exe))!=marker)throw new Exception("Not the test copy");
+            if(Path.GetFileName(exe)!="Nooken.exe" || !marker.StartsWith("Nooken-shipping-") ||
+                "Nooken-"+Path.GetFileName(Path.GetDirectoryName(exe))!=marker)throw new Exception("Not the test copy");
             bool initial=GetForegroundWindow()==game;
             if(!initial){
                 try{AutomationElement.FromHandle(game).SetFocus();}catch(InvalidOperationException){}
@@ -130,7 +130,7 @@ class WindowProbe {
         if(action=="paired"){
             var game=(IntPtr)long.Parse(args[5]);
             if(!ProcessName(game).StartsWith("Godot",StringComparison.OrdinalIgnoreCase) &&
-                !(marker.StartsWith("Nooked-shipping-") && ProcessName(game)=="Nooked"))throw new Exception("Expected test game");
+                !(marker.StartsWith("Nooken-shipping-") && ProcessName(game)=="Nooken"))throw new Exception("Expected test game");
             RECT a,g;GetWindowRect(h,out a);GetWindowRect(game,out g);
             return new{gameActive=game==GetForegroundWindow(),appActive=h==GetForegroundWindow(),hostMin=IsIconic(game),sourceMin=IsIconic(h),behind=GetWindow(h,3)==game,inside=a.left>=g.left&&a.top>=g.top&&a.right<=g.right&&a.bottom<=g.bottom,game=Box(g,new POINT()),app=Box(a,new POINT())};
         }

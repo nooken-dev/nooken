@@ -1,4 +1,4 @@
-"""Pack the Blender props in assets/studio/ for Nooked's palette shaders.
+"""Pack the Blender props in assets/studio/ for Nooken's palette shaders.
 
 Run with Blender 5.2 in background mode. Pass stems after -- to export a subset.
 The finish codes are data. Preserve corner splits, linear light, pivots, and UV
@@ -128,7 +128,7 @@ class Model:
 
     def encode(self):
         doc = {
-            "asset": {"version": "2.0", "generator": "Blender / Nooked studio"},
+            "asset": {"version": "2.0", "generator": "Blender / Nooken studio"},
             "scene": 0, "scenes": [{"nodes": list(range(len(self.nodes)))}],
             "nodes": self.nodes, "meshes": self.meshes, "materials": [self.material],
             "accessors": self.accessors, "bufferViews": self.views,

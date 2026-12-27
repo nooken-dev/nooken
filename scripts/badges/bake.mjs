@@ -1,4 +1,4 @@
-/** Regenerate the illustrated app badges. The game badge uses the Nooked logo artwork. */
+/** Regenerate the illustrated app badges. The game badge uses the Nooken logo artwork. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { svg } from './draw.mjs';
 import { apps } from './apps.mjs';

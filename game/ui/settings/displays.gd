@@ -155,7 +155,7 @@ func _add_workspace_controls() -> void:
     _color.text_submitted.connect(func(_text: String): _save_color())
     _apply_color = U.button(_solid, L10n.text("Apply color"), _save_color, U.PINE, U.WHITE, "check", U.TOOL)
     _apply_color.name = "ApplyCompanionColor"
-    U.wrap(U.txt(_companion, L10n.text("Drag an app by its title bar or top border to another display. Its window stays in Nooked. You can also use Super+Ctrl+Shift+an arrow key or choose Move here."), U.SMALL, U.SOFT, U.REGULAR))
+    U.wrap(U.txt(_companion, L10n.text("Drag an app by its title bar or top border to another display. Its window stays in Nooken. You can also use Super+Ctrl+Shift+an arrow key or choose Move here."), U.SMALL, U.SOFT, U.REGULAR))
 
 
 func _add_direction(parent: Control, icon: String, label: String, direction: Vector2i) -> void:

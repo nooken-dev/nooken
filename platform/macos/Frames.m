@@ -45,7 +45,7 @@
     SCContentFilter *filter = [[SCContentFilter alloc] initWithDesktopIndependentWindow:self.target.source];
     _stream = [[SCStream alloc] initWithFilter:filter configuration:[self configuration] delegate:self];
     _pixels = _outputSize;
-    _queue = dispatch_queue_create("local.nooked.frames",
+    _queue = dispatch_queue_create("local.nooken.frames",
         dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
     NSError *error = nil;
     if (![_stream addStreamOutput:self type:SCStreamOutputTypeScreen sampleHandlerQueue:_queue error:&error]) {

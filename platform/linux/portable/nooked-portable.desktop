@@ -1,6 +1,0 @@
-[Desktop Entry]
-Name=Nooked (Portable)
-Comment=Start Nooked in its own Wayland session
-Exec=/usr/local/libexec/nooked-portable/session
-TryExec=/usr/local/libexec/nooked-portable/session
-Type=Application

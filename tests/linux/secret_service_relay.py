@@ -110,7 +110,7 @@ class Relay(unittest.TestCase):
         self.stack.callback(self.stop_player_keyring)
         deadline = monotonic() + 10
         while monotonic() < deadline:
-            if self.tool(address, "lookup", "nooked", "absent")[0] in (0, 1):
+            if self.tool(address, "lookup", "nooken", "absent")[0] in (0, 1):
                 return address
             sleep(0.2)
         self.fail("The test keyring did not start")
@@ -145,18 +145,18 @@ class Relay(unittest.TestCase):
         player = self.start_player_keyring()
         first, state, relay = self.app_bus()
         self.assertEqual(state, "relaying")
-        code, _, took = self.tool(first, "store", "--label=Nooked relay test", "nooked", "relay", secret="token-1")
+        code, _, took = self.tool(first, "store", "--label=Nooken relay test", "nooken", "relay", secret="token-1")
         self.assertEqual(code, 0)
         self.assertLess(took, 5)
         # The same entry is in the player's keyring, not on the app bus.
-        self.assertEqual(self.tool(player, "lookup", "nooked", "relay")[1], "token-1")
+        self.assertEqual(self.tool(player, "lookup", "nooken", "relay")[1], "token-1")
         relay.stdin.close()
         relay.wait(timeout=3)
         # The next launch gets a new bus and relay, and still finds it.
         second, state, _ = self.app_bus()
         self.assertEqual(state, "relaying")
         self.assertNotEqual(first, second)
-        code, value, took = self.tool(second, "lookup", "nooked", "relay")
+        code, value, took = self.tool(second, "lookup", "nooken", "relay")
         self.assertEqual((code, value), (0, "token-1"))
         self.assertLess(took, 5)
 
@@ -168,7 +168,7 @@ class Relay(unittest.TestCase):
             env=self.env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         self.stack.callback(lambda: (monitor.terminate(), monitor.wait(timeout=3), monitor.stdout.close()))
         sleep(0.5)
-        self.assertEqual(self.tool(address, "store", "--label=Signal", "nooked", "signal", secret="x")[0], 0)
+        self.assertEqual(self.tool(address, "store", "--label=Signal", "nooken", "signal", secret="x")[0], 0)
         deadline = monotonic() + 5
         seen = ""
         os.set_blocking(monitor.stdout.fileno(), False)
@@ -180,21 +180,21 @@ class Relay(unittest.TestCase):
     def test_no_player_keyring_fails_fast(self):
         address, state, _ = self.app_bus()
         self.assertEqual(state, "failing fast")
-        code, _, took = self.tool(address, "lookup", "nooked", "relay")
+        code, _, took = self.tool(address, "lookup", "nooken", "relay")
         self.assertNotEqual(code, 0)
         self.assertLess(took, 1)
 
     def test_stopped_keyring_fails_fast_on_the_next_launch(self):
         player = self.start_player_keyring(self.quiet_bus_config())
         address, _, _ = self.app_bus()
-        code, _, took = self.tool(address, "store", "--label=Nooked relay test", "nooked", "stop", secret="x")
+        code, _, took = self.tool(address, "store", "--label=Nooken relay test", "nooken", "stop", secret="x")
         self.assertEqual(code, 0)
         self.assertLess(took, 1)
         self.stop_player_keyring()
-        self.assertNotEqual(self.tool(player, "lookup", "nooked", "stop")[0], 0)
+        self.assertNotEqual(self.tool(player, "lookup", "nooken", "stop")[0], 0)
         # This test bus cannot start a keyring, so a new app learns at once.
         address, _, _ = self.app_bus()
-        code, _, took = self.tool(address, "lookup", "nooked", "stop")
+        code, _, took = self.tool(address, "lookup", "nooken", "stop")
         self.assertNotEqual(code, 0)
         self.assertLess(took, 1)
 
@@ -204,18 +204,18 @@ class Relay(unittest.TestCase):
         self.assertEqual(state, "relaying")
         # The first call can arrive before the bus has answered that nothing
         # provides a keyring. It must not wait out the start-up grace.
-        code, _, took = self.tool(address, "lookup", "nooked", "relay")
+        code, _, took = self.tool(address, "lookup", "nooken", "relay")
         self.assertNotEqual(code, 0)
         self.assertLess(took, 1)
 
     def test_disposable_profiles_never_reach_the_player_keyring(self):
         player = self.start_player_keyring()
-        self.tool(player, "store", "--label=Private", "nooked", "private", secret="player-only")
+        self.tool(player, "store", "--label=Private", "nooken", "private", secret="player-only")
         for keyring, qa in ((False, False), (None, False), (True, True)):
             with self.subTest(keyring=keyring, qa=qa):
                 address, state, _ = self.app_bus(keyring=keyring, qa=qa)
                 self.assertEqual(state, "failing fast")
-                code, value, took = self.tool(address, "lookup", "nooked", "private")
+                code, value, took = self.tool(address, "lookup", "nooken", "private")
                 self.assertNotEqual(value, "player-only")
                 self.assertLess(took, 3)
 

@@ -1,4 +1,4 @@
-# Nooked interface audit
+# Nooken interface audit
 
 Open **Settings** on the island and press **Ctrl + F** or **⌘ + F**. Find **widgets** and press Enter. In **Edit HUD**, search for a shortcut under **Top right**, visit **Bottom right**, then go back to **Top right**. The first search should still be there. Try **Clear both corners** and cancel. Back returns you to **Island HUD**. Press Escape to return to the island.
 
@@ -51,7 +51,7 @@ The two review columns are judgments, equally weighted and rounded to one decima
 | Usability | Cancel plugin removal, a shortcut conflict or an edit to the HUD without changing data. Restore focus to a visible control. | [Installed plugins](../tests/game/plugins_test.gd), [keybindings](../tests/game/keybindings_test.gd) and the HUD checks cover keyboard and pointer paths. |
 | Clarity | Distinguish the current category from a saved value and a keyboard focus target. Name icon-only actions. | The selected entry carries a bookmark. Saved choices use a check. A focus outline remains independent of both. |
 | Clarity | Show the consequence before a destructive action. Keep a slot preview visually distinct from the Move to slot buttons. | [Pocket slots](../tests/game/pocket_slots_test.gd) and the removal, reset and Quit captures show the action and the safe exit. |
-| Appearance | Preserve the island book, nooked, lettering, palette and illustrations. Keep the index on the paper without a separate panel or vertical accent. | Reviewed the actual game in light and dark, including active, hover and keyboard states. |
+| Appearance | Preserve the island book, nooken, lettering, palette and illustrations. Keep the index on the paper without a separate panel or vertical accent. | Reviewed the actual game in light and dark, including active, hover and keyboard states. |
 | Appearance | Keep controls on a common centerline. Adjustments, tab switches and filtering must leave stable targets in place. | In the 1600 × 960 recording, the Widgets slider and Reset both center at y = 434. The search field keeps its rectangle when switching corners. |
 | Consistency | Keep action hierarchy, spacing, themes and icon roles shared across settings, inventory and work dialogs. | [Paint](../game/ui/paint.gd), [palette checks](../tests/game/ui_palette_test.gd) and the game captures cover button states and live appearance changes. |
 | Consistency | Respect Reduce motion and Instant. Interrupt a page change or a hover without flashing, jumping or delaying the next input. | [HUD motion](../game/ui/hud_motion.gd), the HUD tests and frame measurements below cover normal, interrupted and reduced motion. |
@@ -62,7 +62,7 @@ The two review columns are judgments, equally weighted and rounded to one decima
 
 ### 1. Give the task one home
 
-Keep choices that change how Nooked behaves in Settings. Keep playable objects, destinations and game actions in Pockets, the HUD or the tool that acts on them. Give the same destination the same name, icon and owner everywhere. Add search terms for concepts players already know. Keep the sidebar, compact picker and search in agreement about which destinations are available.
+Keep choices that change how Nooken behaves in Settings. Keep playable objects, destinations and game actions in Pockets, the HUD or the tool that acts on them. Give the same destination the same name, icon and owner everywhere. Add search terms for concepts players already know. Keep the sidebar, compact picker and search in agreement about which destinations are available.
 
 | What the player needs | Use | Example |
 | --- | --- | --- |
@@ -144,7 +144,7 @@ For regression coverage, run [the game suites](../tests/README.md), [the offline
 
 ## Evidence and limits
 
-The scores above describe the journeys. The following measurements check specific failure modes. They do not measure how long a new player takes to learn Nooked.
+The scores above describe the journeys. The following measurements check specific failure modes. They do not measure how long a new player takes to learn Nooken.
 
 | Check | What we found |
 | --- | --- |

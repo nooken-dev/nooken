@@ -1,20 +1,20 @@
-# Install Nooked on Linux
+# Install Nooken on Linux
 
-For [voice typing in hosted apps](Linux.md#dictation-on-native-linux), install your dictation tool in the host account. The Wayland login setup installs the portal and paste helpers. To upgrade an older portable login, run the new executable with `--add-login-session` and sign in to Nooked again. For a dedicated installation, rerun boot setup after updating the player.
+For [voice typing in hosted apps](Linux.md#dictation-on-native-linux), install your dictation tool in the host account. The Wayland login setup installs the portal and paste helpers. To upgrade an older portable login, run the new executable with `--add-login-session` and sign in to Nooken again. For a dedicated installation, rerun boot setup after updating the player.
 
 ## CachyOS portable player
 
 Open the CachyOS x86-64 `.run` from your Wayland or X11 desktop. Choose **Try without installing** and **Continue** to start fullscreen and begin the tutorial. Quitting clears the trial profile. The launcher lists your installed apps, and the Browser shortcut uses Firefox or Cachy Browser when available.
 
-Choose **Install for this account** and **Continue** to keep saves, add an app menu launcher and register **Nooked (Portable)** with your login manager. Approve the administrator prompt. A terminal opens for approval when the desktop has no graphical authentication agent. Setup installs Sway and its lock tools from the configured CachyOS repositories if they are missing. Sign out after setup confirms registration. Choose **Nooked (Portable)** in the login screen's session picker. The **Nooked (Portable, X11)** entry is provided for X11 setups. Your existing desktop remains available in the same picker.
+Choose **Install for this account** and **Continue** to keep saves, add an app menu launcher and register **Nooken (Portable)** with your login manager. Approve the administrator prompt. A terminal opens for approval when the desktop has no graphical authentication agent. Setup installs Sway and its lock tools from the configured CachyOS repositories if they are missing. Sign out after setup confirms registration. Choose **Nooken (Portable)** in the login screen's session picker. The **Nooken (Portable, X11)** entry is provided for X11 setups. Your existing desktop remains available in the same picker.
 
 On a No Desktop installation, run the `.run` from an active local Linux console with graphics drivers available. The terminal login works independently of graphical session registration. A graphical session picker is available when the system has a graphical login manager. Use `--remove-login-session` on the executable to remove its sign-in entries.
 
 ## Fedora portable player
 
-Open the Fedora 45 x86-64 `.run` from a Wayland desktop. Choose **Install for this account** and **Continue** to keep your saves, add an app menu entry and register **Nooked (Portable)** for Fedora sign-in. Approve the administrator prompt to register the session and install Sway packages from Fedora’s repositories if needed. Wait for the sign-in confirmation before signing out. While setup runs, you can open the installed player from the app menu. If you cancel, open the downloaded file again to retry sign-in setup.
+Open the Fedora 45 x86-64 `.run` from a Wayland desktop. Choose **Install for this account** and **Continue** to keep your saves, add an app menu entry and register **Nooken (Portable)** for Fedora sign-in. Approve the administrator prompt to register the session and install Sway packages from Fedora’s repositories if needed. Wait for the sign-in confirmation before signing out. While setup runs, you can open the installed player from the app menu. If you cancel, open the downloaded file again to retry sign-in setup.
 
-Sign out, select your account, and choose **Nooked (Portable)** from the gear at the sign-in screen. Choose your usual desktop from the same menu to use your existing launchers. The portable player has its own executable and save folder. Quitting Nooked in the portable session returns to sign-in. Use **Super + Ctrl + L** to lock it.
+Sign out, select your account, and choose **Nooken (Portable)** from the gear at the sign-in screen. Choose your usual desktop from the same menu to use your existing launchers. The portable player has its own executable and save folder. Quitting Nooken in the portable session returns to sign-in. Use **Super + Ctrl + L** to lock it.
 
 Choose **Try without installing** to play in a temporary session.
 
@@ -38,12 +38,12 @@ cd nooken
 bash platform/linux/install.sh
 ```
 
-The installer installs the distribution’s build and runtime packages, provisions Rust and Godot 4.8 as needed, and prepares the managed player. It opens Nooked on Wayland. If you ran setup from a text console or over SSH, open **Nooked** in your app menu once you’re back on your desktop.
+The installer installs the distribution’s build and runtime packages, provisions Rust and Godot 4.8 as needed, and prepares the managed player. It opens Nooken on Wayland. If you ran setup from a text console or over SSH, open **Nooken** in your app menu once you’re back on your desktop.
 
 On Omarchy, Arch and Ubuntu, choose a desktop mode and select **Continue**. On Fedora, select a mode at the command line as shown below. Complete or skip the tutorial, go through agent setup, then choose which plugins to enable. Change them later in **Settings → Integrations → Plugins**.
 
 - **Alongside your desktop** opens the island inside your current desktop. Use the app menu or `~/.local/bin/nooken` to launch it again. Your Linux desktop continues to handle login and locking.
-- **Boot into Nooked** opens a terminal for system setup. Finish the sudo prompts and return to the game. On the next boot the PC opens the Nooked lock screen. Unlock with the Linux password for the account that ran setup. Use **Super + Ctrl + L** or **Settings → System → Computer settings → Power → Lock** to lock again. The dedicated session also locks after ten minutes of inactivity, when the lid closes, and before suspend. Quitting returns to the text login prompt.
+- **Boot into Nooken** opens a terminal for system setup. Finish the sudo prompts and return to the game. On the next boot the PC opens the Nooken lock screen. Unlock with the Linux password for the account that ran setup. Use **Super + Ctrl + L** or **Settings → System → Computer settings → Power → Lock** to lock again. The dedicated session also locks after ten minutes of inactivity, when the lid closes, and before suspend. Quitting returns to the text login prompt.
 
 First-run desktop setup appears before the tutorial on a fresh native Wayland profile. If you chose a desktop mode at installation, the tutorial opens first. Existing islands go straight to the game. Use the commands below to change the boot mode on an existing installation. WSLg runs alongside Windows.
 
@@ -61,26 +61,26 @@ bash platform/linux/install.sh --mode login
 # Remove that login choice without deleting the app or saves
 bash platform/linux/install.sh --remove-login-session
 
-# Boot this Linux account into Nooked
+# Boot this Linux account into Nooken
 bash platform/linux/install.sh --mode dedicated
 
 # Show the selected boot target
 systemctl get-default
 ```
 
-Login mode installs a system-wide **Nooked** entry for Wayland session pickers such as GDM and SDDM. Sign out and select it with the account that installed the player. Choose your usual desktop at the same prompt to switch back. Automatic login and the standard Omarchy greeter can bypass the picker. In that case, run the app from your desktop or sign out and run `/etc/nooked/desktop/session` from a local text console after login. WSLg supports only the app. Restore dedicated boot before adding a login entry.
+Login mode installs a system-wide **Nooken** entry for Wayland session pickers such as GDM and SDDM. Sign out and select it with the account that installed the player. Choose your usual desktop at the same prompt to switch back. Automatic login and the standard Omarchy greeter can bypass the picker. In that case, run the app from your desktop or sign out and run `/etc/nooken/desktop/session` from a local text console after login. WSLg supports only the app. Restore dedicated boot before adding a login entry.
 
-The dedicated command selects `nooked-desktop.target`. It takes effect at reboot. From a normal desktop, save your open work before rebooting. After reboot, verify the Nooked lock screen, unlock with the Linux account password, and check the running revision in **Settings → System → Game updates**. Lock again with **Super + Ctrl + L** to verify that the session secures the display and resumes the island after unlock.
+The dedicated command selects `nooken-desktop.target`. It takes effect at reboot. From a normal desktop, save your open work before rebooting. After reboot, verify the Nooken lock screen, unlock with the Linux account password, and check the running revision in **Settings → System → Game updates**. Lock again with **Super + Ctrl + L** to verify that the session secures the display and resumes the island after unlock.
 
 The Razer’s installation uses greetd, a minimal Sway compositor and the game’s Wayland/PAM locker. The script uses the same components with portable display defaults. The game fills the screen and manages its own app windows. Ubuntu uses `apt` and the system’s `common-auth` / `common-account` policies. Arch and Omarchy use Pacman. Fedora uses DNF. All three use `system-auth`. The script sets the Sway NVIDIA compatibility flag when the NVIDIA module is loaded. Pass `--allow-unsupported-gpu` with dedicated mode to set it explicitly. Use the normal graphics driver for the hardware. [Sway on NVIDIA](https://wiki.archlinux.org/title/Sway#NVIDIA)
 
-The default managed player lives in `~/.local/opt/nooked/player`. Both modes use the same island save under `~/.local/share/GameOS/Nooked` with the standard XDG paths. Update through **Settings → System → Game updates**. See [managed Linux updates](Linux.md#game-updates) for repository authentication.
+The default managed player lives in `~/.local/opt/nooken/player`. Both modes use the same island save under `~/.local/share/GameOS/Nooken` with the standard XDG paths. Update through **Settings → System → Game updates**. See [managed Linux updates](Linux.md#game-updates) for repository authentication.
 
 ## Use multiple monitors
 
 Open **Settings → Display & graphics → Displays**. Select a connected monitor to see its resolution and refresh rate, then choose **Move game here**. In the dedicated session, drag display tiles to arrange them. They snap together when released. Use the arrow buttons or edit **Horizontal (X)** and **Vertical (Y)** for exact positions. Select **Apply positions** to save the arrangement. The dedicated session remembers the game display and moves the game to an available display if you unplug it.
 
-The dedicated session also detects displays that Sway reports as powered off. Nooked moves to the visible workspace of an available display and stays there when the other display wakes. Use **Move game here** or **Play here** to switch back.
+The dedicated session also detects displays that Sway reports as powered off. Nooken moves to the visible workspace of an available display and stays there when the other display wakes. Use **Move game here** or **Play here** to switch back.
 
 Each display renders the island view, dock, Launcher and app windows together. Extra displays start with their own game workspace. The dock uses the same controls, theme and screen edge across displays and stays available in every background mode. Use **+** to open the Launcher, the workspace buttons to switch workspaces on that display and **Windows** to bring an open app forward. Drag a window by its title bar or top border between displays, or use **Move here** to send the focused app to that display. The same in-game window and app session move together. Open apps return to the game display when their monitor disconnects. Choose **Settings → Display & graphics → Displays → Workspace background** for each monitor.
 
@@ -100,8 +100,8 @@ VSync follows the game display. Frame limits and battery saver still apply. On a
 From another terminal, or from a text console opened with **Ctrl + Alt + F3**, sign into your regular Linux account and run the installed restore command. The previous boot target returns on the next reboot. Your island and app-menu launcher are still available.
 
 ```sh
-bash ~/.local/opt/nooked/player/current/platform/linux/install.sh --restore-desktop
+bash ~/.local/opt/nooken/player/current/platform/linux/install.sh --restore-desktop
 sudo reboot
 ```
 
-If the game exits with an error, the session starts it again. A run of at least a minute resets the retry count. If the game fails three times in a row within a minute of starting, greetd returns to the text login prompt. Use another console for recovery. Read boot and session messages with `journalctl -b -u nooked-greeter.service`. Game launch output is in `~/.cache/nooked/terminal.log` with the standard XDG paths. [greetd configuration](https://manpages.ubuntu.com/manpages/noble/man5/greetd.5.html)
+If the game exits with an error, the session starts it again. A run of at least a minute resets the retry count. If the game fails three times in a row within a minute of starting, greetd returns to the text login prompt. Use another console for recovery. Read boot and session messages with `journalctl -b -u nooken-greeter.service`. Game launch output is in `~/.cache/nooken/terminal.log` with the standard XDG paths. [greetd configuration](https://manpages.ubuntu.com/manpages/noble/man5/greetd.5.html)

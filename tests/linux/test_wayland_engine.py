@@ -236,7 +236,7 @@ with open(os.environ["TRACE"], "w") as out:
         (repo / "scripts/stage-extras.sh").touch()
         (repo / "game").mkdir()
         (repo / "game/project.godot").touch()
-        (self.build / "island/.nooked-runtime").touch()
+        (self.build / "island/.nooken-runtime").touch()
         tools = self.root / ".local/bin"
         tools.mkdir(parents=True)
         for tool in ("cargo", "make", "rsync"):
@@ -249,7 +249,7 @@ with open(os.environ["TRACE"], "w") as out:
         command, _ = self.launch("--prepare", NOOKEN_PLAYER_PREPARED="")
         self.assertEqual(command[0], str(self.editor))
         self.assertEqual(command[-2:], ["--headless", "--import"])
-        cache = self.root / ".cache/nooked/wayland-engine"
+        cache = self.root / ".cache/nooken/wayland-engine"
         cache.mkdir()
         (cache / "godot-4.8").symlink_to(self.editor)
         (cache / "godot-4.8-run").symlink_to(self.template)

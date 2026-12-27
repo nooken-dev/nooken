@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install a private GNOME Files runtime for Nooked on Ubuntu 24.04.
+# Install a private GNOME Files runtime for Nooken on Ubuntu 24.04.
 # Only the signed archive indexes and explicitly selected package data are used.
 set -euo pipefail
 umask 077
@@ -22,9 +22,9 @@ if [[ -n ${NOOKEN_FILES_ARCHIVES:-} ]]; then
 fi
 
 assets=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/files
-base="$HOME/.local/opt/nooked-files"
+base="$HOME/.local/opt/nooken-files"
 bin="$HOME/.local/bin"
-launcher="$bin/nooked-nautilus"
+launcher="$bin/nooken-nautilus"
 [[ ! -L $base ]] || fail "Preserving unrelated link $base."
 mkdir -p "$base" "$bin"
 exec 9<"$base"
@@ -34,8 +34,8 @@ if [[ -e $launcher || -L $launcher ]]; then
   previous=$(readlink "$launcher") || fail "Preserving unrelated launcher $launcher."
   old=$(dirname "$previous")
   [[ $previous == "$old/nautilus" && $(dirname "$old") == "$base" &&
-     ${old##*/} =~ ^resolute-[0-9a-f]{24}$ && ! -L $old && -f $old/.nooked-sha256 &&
-     -f $previous && ! -L $previous ]] && grep -Fxq '# Nooked private Wayland Files' "$previous" ||
+     ${old##*/} =~ ^resolute-[0-9a-f]{24}$ && ! -L $old && -f $old/.nooken-sha256 &&
+     -f $previous && ! -L $previous ]] && grep -Fxq '# Nooken private Wayland Files' "$previous" ||
     fail "Preserving unrelated launcher $launcher."
 fi
 
@@ -47,11 +47,11 @@ install -m 0755 "$assets/nautilus" nautilus
 install -m 0644 "$assets/session.conf" session.conf
 # Include the entire package set and both launch files in the release ID.
 # A library-only security update must also get a fresh, immutable directory.
-release=$(sha256sum .nooked-sha256 nautilus session.conf | sha256sum)
+release=$(sha256sum .nooken-sha256 nautilus session.conf | sha256sum)
 target="$base/resolute-${release:0:24}"
 if [[ -e $target || -L $target ]]; then
   [[ -d $target && ! -L $target ]] || fail "Unexpected installation at $target."
-  for file in .nooked-sha256 nautilus session.conf; do
+  for file in .nooken-sha256 nautilus session.conf; do
     [[ -f $target/$file && ! -L $target/$file ]] && cmp -s "$file" "$target/$file" ||
       fail "Preserving unexpected installation at $target."
   done
@@ -68,7 +68,7 @@ else
         --exclude='./usr/lib/systemd' ./usr
   done
   glib-compile-schemas --strict runtime/usr/share/glib-2.0/schemas
-  mv .nooked-sha256 nautilus session.conf runtime/
+  mv .nooken-sha256 nautilus session.conf runtime/
   check="$work/runtime"
 fi
 
@@ -87,4 +87,4 @@ elif [[ $previous != "$target/nautilus" ]]; then
   ln -s -- "$target/nautilus" "$work/link"
   mv -T -- "$work/link" "$launcher"
 fi
-printf 'Nooked Files (%s) installed at %s\n' "$version" "$launcher"
+printf 'Nooken Files (%s) installed at %s\n' "$version" "$launcher"

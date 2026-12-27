@@ -60,7 +60,7 @@ var _status_labels: Dictionary[String, Label] = {}
 
 static func bundled_definitions() -> Dictionary[String, Dictionary]:
     var records: Dictionary[String, Dictionary] = {}
-    records[WATCH] = {"manifest": BUNDLED_RELEASES.watch.merged({"id": WATCH, "name": "Nooked Watch",
+    records[WATCH] = {"manifest": BUNDLED_RELEASES.watch.merged({"id": WATCH, "name": "Nooken Watch",
         "description": L10n.text("Wear a watch that shows your CPU, memory, and free disk space."),
         "permissions": ["system_metrics"]}), "bundled": true,
         "script": preload("res://plugins/bundled/watch/watch.gd"), "badge": "watch",

@@ -52,7 +52,7 @@ func _ready() -> void:
     _center.add_child(_stack)
     _logo = _texture(_stack, WORDMARK)
     _logo.name = "LaunchLogo"
-    _logo.accessibility_name = L10n.text("Nooked")
+    _logo.accessibility_name = L10n.text("Nooken")
     _logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     _bar = ProgressBar.new()
     _bar.custom_minimum_size = Vector2(M.px(M.TILE_XL),M.px(M.XS))

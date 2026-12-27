@@ -1,4 +1,4 @@
-# Nooked sound workshop
+# Nooken sound workshop
 
 The original footsteps, wind, shore, night, musical UI cues and *Tidepool* were synthesized from instruments, noise and envelopes in this directory. The stereo track `tidepool.ogg` runs for 80 seconds. Its 32-bar score, plucked strings, bass, brushes and melodic parts live in `tidepool.py`.
 

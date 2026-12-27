@@ -1,4 +1,4 @@
-# Nooked object masters
+# Nooken object masters
 
 Each compressed `.blend` is the editable source for the matching [game GLB](../../game/features/objects/meshes/). Open the **About this object** text in Blender for model-specific notes. Named vertex groups select details for editing.
 

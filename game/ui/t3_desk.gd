@@ -227,9 +227,9 @@ func _list(allow_resume:=false):
     controls.hide()
     var body:VBoxContainer
     if choices.is_empty() and not db.info.apps.get(kind,false):
-        body=_sheet(_name()+L10n.text(" on Windows"),L10n.text("Nooked couldn’t find ")+_name()+L10n.text(". Open the installed desktop app on this PC, then refresh."))
+        body=_sheet(_name()+L10n.text(" on Windows"),L10n.text("Nooken couldn’t find ")+_name()+L10n.text(". Open the installed desktop app on this PC, then refresh."))
     elif choices.is_empty():
-        var note:=L10n.text("Nooked will open the app here and display its live window until you leave the desk.")
+        var note:=L10n.text("Nooken will open the app here and display its live window until you leave the desk.")
         if kind=="wechat":note=L10n.text("Open the WeChat window from the system tray or start it here. Its live view ends when you leave the desk.")
         body=_sheet(L10n.text("Bring ")+_name()+L10n.text(" to your desk"),note)
         var open_button:=U.button(body,L10n.text("Start ")+_name(),_start,U.PINE,U.WHITE,"laptop",U.HERO)

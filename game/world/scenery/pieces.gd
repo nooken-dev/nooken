@@ -1,5 +1,5 @@
 extends RefCounted
-## Shared mesh/material catalogue for all built and planted objects in Nooked.
+## Shared mesh/material catalogue for all built and planted objects in Nooken.
 ## Local +Z is the front of each building. All origins are at their ground centre.
 
 const STROKES := preload("res://world/scenery/strokes.res")

@@ -252,7 +252,7 @@ func scenarios() -> void:
     check(first != "" and board.current.cards.size() == 1, "Create a sticky note")
     check(board.pin_item("gift_picture"), "Pin the framed photograph")
     var photo := card_id("gift_picture")
-    var url := "https://example.org/nooked"
+    var url := "https://example.org/nooken"
     var quote := "Look for sea thrift along the cliffs."
     check(board.pin_page(url, "Coastal field notes", quote) and board.current.cards.size() == 3 and board.current.cards[-1].get("quote") == quote,
         "Pin a web reference with a quote and source")

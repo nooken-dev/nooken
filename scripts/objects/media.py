@@ -1,4 +1,4 @@
-"""Physical file formats and the tabletop radio for Nooked."""
+"""Physical file formats and the tabletop radio for Nooken."""
 from clay import *
 
 

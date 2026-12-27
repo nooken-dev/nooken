@@ -1120,8 +1120,8 @@ mod tests {
     #[test]
     fn destinations() {
         assert_eq!(
-            destination("Nooked docks", SearchProvider::Google).unwrap(),
-            "https://www.google.com/search?q=Nooked+docks"
+            destination("Nooken docks", SearchProvider::Google).unwrap(),
+            "https://www.google.com/search?q=Nooken+docks"
         );
 
         let destination = |input: &str| destination(input, SearchProvider::default());

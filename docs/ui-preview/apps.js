@@ -14,7 +14,7 @@ const worldPrinter=()=>localPrinters().find(d=>d.prop)
 const currentDevice=id=>connections.find(d=>d.id===id)
 const printerSubtitle='Moonraker  ·  Read only'
 const printerLocation='Island  (9.6, -1.7)'
-const printerAddressNote='Nooked connects to the local IPv4 address and port you save here. The default port is 7125.'
+const printerAddressNote='Nooken connects to the local IPv4 address and port you save here. The default port is 7125.'
 // Used only by the disposable preview context for the saved-printer captures.
 // Mirror the native fixture without contacting Moonraker or saving anything.
 function preparePrinterSample(){
@@ -501,14 +501,14 @@ const watchFaceReadings=[
   ['disk_free','Disk free','542 GiB available','Show available space on the drive that stores your island']
 ]
 let watchChart=0,watchBandPreview=null
-register('watch','Nooked Watch','watch',()=>{
+register('watch','Nooken Watch','watch',()=>{
   const band=watchBandPreview??values.watch_band
   const strap=watchStraps[band].toLowerCase()
   const [metric,label]=watchFaceReadings[watchChart]
   const storage=metric==='disk_free'
   const tip=values.watch?'Remove the watch and hide live readings':'Show live readings on the island and at your desk'
   return `<div class="wearable-watch" data-strap="${strap}"><div class="watch-hardware"><div class="watch-screen">
-    <header><h3>Nooked Watch</h3><span>WSL · GPU ${watchSamples.gpu[0]}</span>${round('data-act="back" data-tooltip="Close watch · Esc"','Close watch','close')}</header>
+    <header><h3>Nooken Watch</h3><span>WSL · GPU ${watchSamples.gpu[0]}</span>${round('data-act="back" data-tooltip="Close watch · Esc"','Close watch','close')}</header>
     <div class="watch-face-readings">${rings()}<div>${watchFaceReadings.map(([id,name,detail,help],i)=>
       `<button type="button" class="watch-reading-button" data-act="watchChart:${i}" data-reading="${watchMetrics[id].accent}"
         aria-pressed="${i===watchChart}" data-tooltip="${esc(help)}"><span class="row"><b>${name}</b><strong>${watchSamples[id][0]}</strong></span><small>${detail}</small></button>`).join('')}</div></div>
@@ -684,7 +684,7 @@ commands.removePreviewShortcut=id=>{
 }
 register('launcher','Launcher','launcher',()=>launcherPage(),'quick find search installed apps windows and files')
 register('terminal','Terminal','terminal',()=>card('Seaside Studio',hint('Current folder · Projects / Island notes'),input('Command','command','','Type a command…'),actions(demo('Run','enter','primary')))+links('editor','debug_console'))
-const debugArea='Nooked'
+const debugArea='Nooken'
 const debugSampleSave=()=>({revision:8,removable:144,previousClear:0,diagnostics:false})
 const debugMainSave=debugSampleSave()
 let debugSave=debugMainSave

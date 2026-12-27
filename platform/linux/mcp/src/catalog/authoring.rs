@@ -7,7 +7,7 @@ use super::{Effect, Tool};
 pub(super) fn tools() -> Vec<Tool> {
     let collection = Schema::text(Some(1), 20).described("Collection ID, the folder name from collection.json.");
     let plugin = Schema::text(Some(1), 80).described("Dotted package ID from plugin.json or nooken_plugins.");
-    let local_path = Schema::text(Some(1), 4_096).described("Absolute path to a local file on the Linux host running Nooked MCP.");
+    let local_path = Schema::text(Some(1), 4_096).described("Absolute path to a local file on the Linux host running Nooken MCP.");
     let model = Schema::object(vec![
         Field::required(
             "id",

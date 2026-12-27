@@ -289,9 +289,9 @@ def main():
             # This session belongs to the private compositor. A remote shell's
             # desktop variables, bus and credentials must never reach the game.
             env = environment(workspace, compositor, godot, "normal", display=display, session=session)
-            state = socket.parent / ("nooked-" + socket.stem)
+            state = socket.parent / ("nooken-" + socket.stem)
             env.update(SWAYSOCK=str(socket), NOOKEN_OUTPUTS_STATE=str(state), NOOKEN_DEDICATED_DESKTOP="1",
-                       NOOKEN_DISPLAYS_QA="1", XDG_CURRENT_DESKTOP="Nooked", XDG_SESSION_TYPE="wayland")
+                       NOOKEN_DISPLAYS_QA="1", XDG_CURRENT_DESKTOP="Nooken", XDG_SESSION_TYPE="wayland")
             install_viewers(workspace, island)
             with service([helper, "watch", island / "assets/art/samples/Pier.bin"], env, options.out / "watcher.log") as watcher:
                 wait_for(watcher, (state / "outputs.json").is_file, "the first display snapshot")

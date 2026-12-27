@@ -170,7 +170,7 @@ impl Preview {
     }
 
     pub(super) fn prepare(home: &Path, stream_previews: bool) -> io::Result<Self> {
-        let base = home.join(".cache/nooked");
+        let base = home.join(".cache/nooken");
 
         fs::create_dir_all(&base)?;
 

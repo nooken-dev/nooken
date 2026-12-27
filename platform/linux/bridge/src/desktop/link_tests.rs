@@ -58,23 +58,23 @@ impl Session {
         for (id, keys) in [
             (
                 "link-app",
-                format!("Name=Link app\nExec={program} %u\nMimeType=x-scheme-handler/nooked-test;"),
+                format!("Name=Link app\nExec={program} %u\nMimeType=x-scheme-handler/nooken-test;"),
             ),
             // As VS Code does, use a second, hidden entry with another option.
             (
                 "link-app-url",
-                format!("Name=Links\nExec={program} --open-url %U\nNoDisplay=true\nMimeType=x-scheme-handler/nooked-hidden;"),
+                format!("Name=Links\nExec={program} --open-url %U\nNoDisplay=true\nMimeType=x-scheme-handler/nooken-hidden;"),
             ),
             ("sender", format!("Name=Sender\nExec={program} --name=Sender")),
             (
                 "several",
-                format!("Name=Several\nExec={program} --name=Several --several %u\nMimeType=x-scheme-handler/nooked-several;"),
+                format!("Name=Several\nExec={program} --name=Several --several %u\nMimeType=x-scheme-handler/nooken-several;"),
             ),
             (
                 "unlisted",
                 format!(
                     "Name=Unlisted\nExec=/usr/bin/python3 {} {} --name=Unlisted %u\nNoDisplay=true\n\
-                     MimeType=x-scheme-handler/nooked-unlisted;",
+                     MimeType=x-scheme-handler/nooken-unlisted;",
                     unlisted.display(),
                     log.display()
                 ),
@@ -98,9 +98,9 @@ impl Session {
         fs::create_dir_all(root.join("config")).unwrap();
         fs::write(
             root.join("config/mimeapps.list"),
-            "[Default Applications]\nx-scheme-handler/nooked-test=link-app.desktop\n\
-             x-scheme-handler/nooked-hidden=link-app-url.desktop\nx-scheme-handler/nooked-unlisted=unlisted.desktop\n\
-             x-scheme-handler/nooked-several=several.desktop\n\
+            "[Default Applications]\nx-scheme-handler/nooken-test=link-app.desktop\n\
+             x-scheme-handler/nooken-hidden=link-app-url.desktop\nx-scheme-handler/nooken-unlisted=unlisted.desktop\n\
+             x-scheme-handler/nooken-several=several.desktop\n\
              x-scheme-handler/t3code=com.t3tools.T3Code.desktop\ntext/x-test=reader.desktop\n",
         )
         .unwrap();
@@ -120,9 +120,9 @@ impl Session {
                 .success()
         );
 
-        // Stand in for the T3 that Nooked installs.
+        // Stand in for the T3 that Nooken installs.
         let bin = root.join(".local/bin");
-        let launcher = bin.join("nooked-t3");
+        let launcher = bin.join("nooken-t3");
 
         fs::create_dir_all(&bin).unwrap();
         fs::write(&launcher, format!("#!/bin/sh\nexec {program} --name=T3 \"$@\"\n")).unwrap();
@@ -331,14 +331,14 @@ fn a_link_reaches_the_copy_already_open() {
     let copies = session.log("start").len();
 
     for (from, link, expected, slot) in [
-        (&sender, "nooked-test://signed-in/?code=one&next=$HOME", &app, 0),
+        (&sender, "nooken-test://signed-in/?code=one&next=$HOME", &app, 0),
         (&sender, "t3code://signed-in/?code=two", &t3, 1),
         // Every character has to survive, even where GIO would add a slash.
-        (&sender, "nooked-hidden://signed-in?code=three", &app, 0),
+        (&sender, "nooken-hidden://signed-in?code=three", &app, 0),
         // The sender's own profile knows no handler, so GLib asks the portal.
-        (&sender, "glib nooked-test://signed-in/?code=four", &app, 0),
+        (&sender, "glib nooken-test://signed-in/?code=four", &app, 0),
         // With the regular profile, GLib starts the handler by itself.
-        (&t3, "glib nooked-test://signed-in/?code=five", &app, 0),
+        (&t3, "glib nooken-test://signed-in/?code=five", &app, 0),
     ] {
 
         let (received, event) = session.send(from, link);
@@ -369,10 +369,10 @@ fn an_app_can_open_another_window_for_a_link() {
     let several = session.start(&several);
     let sender = session.start(&sender);
 
-    assert_eq!(session.send(&sender, "nooked-several://second/window").0, several);
+    assert_eq!(session.send(&sender, "nooken-several://second/window").0, several);
 
     // The new process belongs to the open app, whose portal still serves it.
-    assert_eq!(session.event()["link"], "nooked-test://from/portal");
+    assert_eq!(session.event()["link"], "nooken-test://from/portal");
 
     let displays: Vec<_> = session.log("start").iter().map(|entry| entry["display"].clone()).collect();
 
@@ -396,7 +396,7 @@ fn a_link_returns_to_the_copy_that_opened_the_browser() {
     ];
     let sender = session.start(&sender);
 
-    for (scheme, first) in [("t3code", 0), ("nooked-test", 2)] {
+    for (scheme, first) in [("t3code", 0), ("nooken-test", 2)] {
 
         // Without a web page to return from, the last window used gets it.
         for slot in [first, first + 1, first] {
@@ -435,11 +435,11 @@ fn a_link_starts_its_app_with_the_usual_profile() {
     let sender = session.start(&sender);
 
     for (link, kind, profile) in [
-        ("nooked-test://welcome", app.as_str(), format!("{app}-0/config/link-app")),
-        ("nooked-hidden://welcome", app.as_str(), format!("{app}-0/config/link-app")),
+        ("nooken-test://welcome", app.as_str(), format!("{app}-0/config/link-app")),
+        ("nooken-hidden://welcome", app.as_str(), format!("{app}-0/config/link-app")),
         ("t3code://welcome", "t3", session.root.join("config/t3").display().to_string()),
         // Nothing in the app picker starts this one.
-        ("nooked-unlisted://welcome", "default_app", "default-apps/config/unlisted".into()),
+        ("nooken-unlisted://welcome", "default_app", "default-apps/config/unlisted".into()),
     ] {
 
         // The bridge must not reuse a copy from an earlier round.
@@ -503,8 +503,8 @@ fn a_copy_outside_the_game_never_gets_a_link() {
     let _host = session.host_copy("--name=Link app");
     let t3 = session.start(&t3(0));
 
-    session.stays_inside(&sender, "nooked-test://private/one");
-    session.stays_inside(&t3, "glib nooked-test://private/two");
+    session.stays_inside(&sender, "nooken-test://private/one");
+    session.stays_inside(&t3, "glib nooken-test://private/two");
 }
 
 #[test]

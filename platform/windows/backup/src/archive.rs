@@ -20,7 +20,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const MAGIC: &[u8] = b"Nooked Backup\x1a\0\x01";
+const MAGIC: &[u8] = b"Nooken Backup\x1a\0\x01";
 const BUFFER: usize = 256 * 1024;
 pub const HEADER: usize = MAGIC.len() + 19 + 32 + 4;
 
@@ -191,7 +191,7 @@ pub fn verify(file: &mut File) -> Result<Verified> {
     let mut src = Track::new(BufReader::new(file));
     ensure!(
         read::<{ MAGIC.len() }>(&mut src)? == MAGIC,
-        "Choose a supported Nooked backup."
+        "Choose a supported Nooken backup."
     );
     let stamp = String::from_utf8(read::<19>(&mut src)?.to_vec())?;
     ensure!(

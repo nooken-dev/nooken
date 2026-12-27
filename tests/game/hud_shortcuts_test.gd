@@ -81,7 +81,7 @@ func check_custom_icon() -> void:
         check(false, "Use the disposable HUD data directory for icon overrides")
         return
     var library = game.modules.app_library
-    var folder := OS.get_data_dir().path_join("nooked/icons")
+    var folder := OS.get_data_dir().path_join("nooken/icons")
     var path := folder.path_join("T3 cOdE.SvG")
     var original: Texture2D = game.ui.badge("app_t3")
     var original_pin: Texture2D = control("HudT3").get_node("ShortcutIcon").texture

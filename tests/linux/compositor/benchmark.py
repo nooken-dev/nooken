@@ -25,7 +25,7 @@ def animate():
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gtk
 
-    win = Gtk.Window(title="Nooked frame pacing test")
+    win = Gtk.Window(title="Nooken frame pacing test")
     win.set_default_size(960, 540)
     win.connect("destroy", Gtk.main_quit)
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)

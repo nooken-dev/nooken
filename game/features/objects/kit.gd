@@ -1,4 +1,4 @@
-## Nooked's physical objects. Models are grounded at y=0 and face local +Z.
+## Nooken's physical objects. Models are grounded at y=0 and face local +Z.
 ## Each moving assembly gets its own mesh. Static detail shares one material
 ## and draw call per assembly, including the keys, lettering and hardware.
 extends RefCounted

@@ -528,7 +528,7 @@ func _paint_choices(key: String, selected: int) -> void:
                 c.tooltip_text = L10n.text("Managed by the game configuration") if c.disabled else ""
         if key == "app_theme":
             c.tooltip_text = L10n.text("Appearance is managed by the game configuration.") if c.disabled else \
-                L10n.text("Sets the theme for Nooked and supported apps. System follows the operating system’s appearance.")
+                L10n.text("Sets the theme for Nooken and supported apps. System follows the operating system’s appearance.")
         if DOCK_LABELS.has(key):
             c.tooltip_text = L10n.text("Managed by the game configuration") if c.disabled else _dock_hint(key,i)
             c.accessibility_description = c.tooltip_text
@@ -859,7 +859,7 @@ func _create_settings_backup() -> void:
 
 func _import_settings_backup() -> void:
     app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE, "Import settings backup", _confirm_settings_restore,
-        "", PackedStringArray(["*.baysettings ; Nooked settings"]), SettingsBackup.folder(db.root))
+        "", PackedStringArray(["*.baysettings ; Nooken settings"]), SettingsBackup.folder(db.root))
 
 
 func _confirm_settings_restore(path: String) -> void:
@@ -955,12 +955,12 @@ func confirm_quit(params: Dictionary) -> void:
     var trial := Platform.portable_trial()
     var session: Array = SESSION_PROMPTS.get(params.get("session_action", ""), []).map(func(words): return L10n.text(words))
     if params.has("settings_restore"):
-        session = [L10n.text("Restore settings?"), L10n.text("This replaces your preferences and Stock settings. Nooked keeps a copy of your current settings and reloads the island. Save any work in your open apps first."), L10n.text("Restore and reload")]
+        session = [L10n.text("Restore settings?"), L10n.text("This replaces your preferences and Stock settings. Nooken keeps a copy of your current settings and reloads the island. Save any work in your open apps first."), L10n.text("Restore and reload")]
     elif params.get("update_restart", false):
-        session = [L10n.text("Restart Nooked?"), L10n.text("Nooked will save your island and open %s. Save any work in your open apps first.") % player_update.version(player_update.target), L10n.text("Save and restart")]
+        session = [L10n.text("Restart Nooken?"), L10n.text("Nooken will save your island and open %s. Save any work in your open apps first.") % player_update.version(player_update.target), L10n.text("Save and restart")]
     elif params.has("language_choice"):
         session = [L10n.text("Change language?"),
-            L10n.text("Nooked will save and reload your island to apply the language. Save any work in your open apps first."),
+            L10n.text("Nooken will save and reload your island to apply the language. Save any work in your open apps first."),
             L10n.text("Save and reload")]
     elif trial and params.get("session_action") == "main":
         session[1] = L10n.text("Your test save lasts until you quit this trial.")
@@ -981,7 +981,7 @@ func confirm_quit(params: Dictionary) -> void:
     var text := U.stretch(U.col(title, U.TIGHT))
     var message := L10n.text("Quitting this trial deletes your island and its saves.") if trial else \
         L10n.text("Your island saves automatically.")
-    U.wrap(U.txt(text, session[0] if session else L10n.text("Leave Nooked?"), U.TITLE, U.INK, U.HEAVY))
+    U.wrap(U.txt(text, session[0] if session else L10n.text("Leave Nooken?"), U.TITLE, U.INK, U.HEAVY))
     U.wrap(U.txt(text, session[1] if session else message, U.BODY, U.SOFT, U.REGULAR)).name = "QuitDescription"
     if params.has("settings_restore"):
         var file := U.trim(U.txt(text, params.backup_name, U.SMALL, U.INK, U.HEAVY))

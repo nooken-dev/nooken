@@ -1361,7 +1361,7 @@ const gameData = {
   "tourWindows": {
     "browser": [
       "Open a web browser",
-      "Use the shortcut or click Open browser. This opens your real browser inside Nooked.",
+      "Use the shortcut or click Open browser. This opens your real browser inside Nooken.",
       "Open browser",
       "browser"
     ],
@@ -1442,8 +1442,8 @@ const gameData = {
     "cursor": "../game/assets/badges/agent_apps/cursor.png",
     "t3": "../game/assets/badges/agent_apps/t3.png"
   },
-  "tourRequest": "Please build my starter village in Nooked. Use the starter village tool to place the furnished cottage and its entrance path. Preview the placement, then build it. Keep everything I’ve already placed.",
-  "tourT3Request": "Please build my starter village in Nooked. Run ~/.local/bin/nooken-mcp --tutorial-build preview, then run the same command with place to build it. Keep everything I’ve already placed.",
+  "tourRequest": "Please build my starter village in Nooken. Use the starter village tool to place the furnished cottage and its entrance path. Preview the placement, then build it. Keep everything I’ve already placed.",
+  "tourT3Request": "Please build my starter village in Nooken. Run ~/.local/bin/nooken-mcp --tutorial-build preview, then run the same command with place to build it. Keep everything I’ve already placed.",
   "tourT3Signin": "Open T3 Code, sign in to a provider, then paste the copied connection message into a chat.",
   "windowNotes": {
     "frame": "Choose windows to preview together. Your apps keep their size and position.",
@@ -1574,7 +1574,7 @@ const gameData = {
       "fullscreen": "Full screen · island",
       "desktop_screens": "Apps and screen layout · desktop",
       "desktop_stats": "Show desktop statistics · desktop",
-      "desktop_fullscreen": "Full screen · Nooked",
+      "desktop_fullscreen": "Full screen · Nooken",
       "back": "Leave the focused window",
       "escape": "Send plain Escape to the app",
       "terminal": "Terminal",
@@ -1790,7 +1790,7 @@ const gameData = {
         "Shift + arrows"
       ],
       [
-        "Full screen inside Nooked",
+        "Full screen inside Nooken",
         "F"
       ],
       [
@@ -1890,7 +1890,7 @@ const gameData = {
         "F9"
       ],
       [
-        "Full screen · Nooked",
+        "Full screen · Nooken",
         "F11"
       ],
       [
@@ -2957,7 +2957,7 @@ const gameData = {
       "plugins",
       "detect_install_commands",
       "true",
-      "Recognize catalog commands and links on returning to Nooked or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change.",
+      "Recognize catalog commands and links on returning to Nooken or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change.",
       "game.toml"
     ],
     [
@@ -2978,7 +2978,7 @@ const gameData = {
       "plugins",
       "watch_enabled",
       "true",
-      "Default for the bundled Nooked Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.",
+      "Default for the bundled Nooken Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.",
       "game.toml"
     ],
     [
@@ -3104,7 +3104,7 @@ const gameData = {
       "preferences.display",
       "app_theme",
       "\"light\"",
-      "Appearance of Nooked and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\".",
+      "Appearance of Nooken and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\".",
       "game.toml"
     ],
     [
@@ -3188,7 +3188,7 @@ const gameData = {
       "preferences.appearance",
       "watch",
       "false",
-      "Wear the Nooked Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game.",
+      "Wear the Nooken Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game.",
       "game.toml"
     ],
     [
@@ -3685,7 +3685,7 @@ const gameData = {
       "ui.wifi_signin",
       "poll_seconds",
       "10.0",
-      "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Nooked reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately.",
+      "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Nooken reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately.",
       "game.toml"
     ],
     [
@@ -3706,7 +3706,7 @@ const gameData = {
       "ui.loading",
       "logo_width_px",
       "288",
-      "Maximum width of the Nooked logo in UI pixels (140–420, default 288). Applies on the next launch.",
+      "Maximum width of the Nooken logo in UI pixels (140–420, default 288). Applies on the next launch.",
       "game.toml"
     ],
     [
@@ -6156,7 +6156,7 @@ const gameData = {
       "desktop.windows",
       "show_title_bar",
       "false",
-      "Window decorations take their values from TOML and update open desktop app windows on save. Show Nooked's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button.",
+      "Window decorations take their values from TOML and update open desktop app windows on save. Show Nooken's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button.",
       "game.toml"
     ],
     [
@@ -13163,7 +13163,7 @@ const gameData = {
       "ui.colors",
       "native_icon_paper",
       "\"#fff6d8\"",
-      "Ivory enamel, linework and reflections on Nooked's illustrated tiles.",
+      "Ivory enamel, linework and reflections on Nooken's illustrated tiles.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -13324,7 +13324,7 @@ const gameData = {
       "ui.colors",
       "native_icon_slate_face",
       "\"#83b5d6\"",
-      "Steel, smoked glass and the Nooked gateway.",
+      "Steel, smoked glass and the Nooken gateway.",
       "config.d/ui-colors.toml"
     ],
     [

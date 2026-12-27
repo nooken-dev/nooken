@@ -389,7 +389,7 @@ func _capture(lesson: String) -> void:
     var mark: Rect2 = card._mark.get_global_rect()
     var seam: float = card.get_global_rect().position.y + Tour.U.px(Tour.U.SELECT)*.5
     check(mark.size.x == mark.size.y and mark.position.y < seam and mark.end.y > seam,
-        "The Nooked mark sits on the rim of the "+lesson+" card")
+        "The Nooken mark sits on the rim of the "+lesson+" card")
     if "--captures" in OS.get_cmdline_user_args(): await capture("tutorial-"+lesson)
 
 

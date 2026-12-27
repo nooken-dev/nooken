@@ -13,7 +13,7 @@ import time
 ROOT = Path(__file__).resolve().parent.parent
 CHANNEL = ROOT / "channel"
 TOKEN = os.environ.get("NOOKEN_QA_T3_TOKEN", "")
-TITLE = "Nooked QA " + TOKEN
+TITLE = "Nooken QA " + TOKEN
 if (
     not re.fullmatch("[a-f0-9-]{36}", TOKEN)
     or Path(sys.executable) != ROOT / "runtime" / "pythonw.exe"
@@ -128,7 +128,7 @@ class Desk(QMainWindow):
         layout = QVBoxLayout(body)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        heading = QLabel("Nooked QA    ·    Disposable Qt window")
+        heading = QLabel("Nooken QA    ·    Disposable Qt window")
         heading.setObjectName("label")
         layout.addWidget(heading)
         sheet = QVBoxLayout()
@@ -252,8 +252,8 @@ class Desk(QMainWindow):
 
 
 def run():
-    app = QApplication(["Nooked QA"])
-    app.setApplicationName("Nooked QA")
+    app = QApplication(["Nooken QA"])
+    app.setApplicationName("Nooken QA")
     app.setQuitOnLastWindowClosed(False)
     win = Desk()
     win.place()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Office gameplay package using the Nooked Rust SDK."""
+"""Build the Office gameplay package using the Nooken Rust SDK."""
 import argparse
 import subprocess
 import zipfile

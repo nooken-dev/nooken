@@ -192,7 +192,7 @@ func exercise():
     check(dest.spot.get("pocket")==9,"A direct file drop targets the tenth slot")
     var path:String=db.root.path_join("slot-ten.txt")
     var file:=FileAccess.open(path,FileAccess.WRITE)
-    file.store_string("Nooked")
+    file.store_string("Nooken")
     file.close()
     game.service.queue_import(PackedStringArray([path]),dest.holder,"import",dest.spot)
     var deadline:=Time.get_ticks_msec()+6000

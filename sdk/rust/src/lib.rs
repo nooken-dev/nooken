@@ -1,4 +1,4 @@
-//! Write a Nooked WebAssembly plugin using typed events and replies.
+//! Write a Nooken WebAssembly plugin using typed events and replies.
 //!
 //! Implement [`Plugin`] and call [`export_plugin!`] once in your `cdylib`.
 //! Build for `wasm32-unknown-unknown` and list the Wasm file in `plugin.json`.
@@ -77,7 +77,7 @@ pub trait Plugin {
     /// Stable file viewer IDs from this plugin's manifest.
     type Viewer: ContributionId;
 
-    /// Handle one event and optionally return effects to Nooked.
+    /// Handle one event and optionally return effects to Nooken.
     fn on_event(input: Input<'_, Self::Command, Self::Viewer>) -> Option<Reply>;
 }
 
@@ -105,7 +105,7 @@ macro_rules! contribution_ids {
         }
 
         const _: () = {
-            $(assert!($crate::__private::valid_id($identifier), "invalid Nooked contribution ID");)+
+            $(assert!($crate::__private::valid_id($identifier), "invalid Nooken contribution ID");)+
         };
 
         impl $crate::ContributionId for $name {
@@ -144,7 +144,7 @@ macro_rules! export_plugin {
 
             #[unsafe(no_mangle)]
             unsafe extern "C" fn nooken_event(address: u32, length: u32) -> u64 {
-                // SAFETY: Nooked invokes a fresh, single-threaded guest after filling its input buffer.
+                // SAFETY: Nooken invokes a fresh, single-threaded guest after filling its input buffer.
                 unsafe { $crate::__private::invoke::<$plugin>(address, length) }
             }
         };

@@ -709,7 +709,7 @@ frame.onload = async () => {
       quit.focus()
       quit.click()
       const stay = get('dialog[open] .actions .cancel')
-      check(get('#modalTitle').textContent === 'Leave Nooked?' && stay.textContent.trim() === 'Stay here' &&
+      check(get('#modalTitle').textContent === 'Leave Nooken?' && stay.textContent.trim() === 'Stay here' &&
             get('dialog[open] .actions').textContent.includes('Save and quit') && doc.activeElement === stay,
             'System opens the quit confirmation with Stay here focused')
       stay.click()
@@ -737,8 +737,8 @@ frame.onload = async () => {
       bay.go('system_panel',true)
       get('[data-act="systemTab:2"]').click()
       get('[data-pick=lockProvider]').click()
-      Array.from(doc.querySelectorAll('#option-list [role=option]')).find(option=>option.textContent.trim()==='Nooked').click()
-      check(get('[data-pick=lockProvider]').textContent.trim()==='Nooked', 'Power selects the Nooked locker')
+      Array.from(doc.querySelectorAll('#option-list [role=option]')).find(option=>option.textContent.trim()==='Nooken').click()
+      check(get('[data-pick=lockProvider]').textContent.trim()==='Nooken', 'Power selects the Nooken locker')
       get('[data-act="previewSession:lock"]').click()
       check(offlineAsset(get('dialog[open] .native-lock-preview img').src) &&
             get('dialog[open] .native-lock-field').getAttribute('aria-label')==='Password field' &&
@@ -772,7 +772,7 @@ frame.onload = async () => {
       check(get('.game-update [role=status]').textContent.includes('temporary island'), 'The candidate boots with a temporary island')
       win.tickGameUpdateSample()
       get('[data-act=restartGameUpdate]').click()
-      check(get('#modalTitle').textContent === 'Restart Nooked?', 'An update asks before restarting')
+      check(get('#modalTitle').textContent === 'Restart Nooken?', 'An update asks before restarting')
       keydown(doc.activeElement, 'Escape')
       check(!doc.querySelector('dialog[open]') && heading.textContent.trim() === tabs.get('system')[0],
             'Esc returns to the ready update')
@@ -1000,7 +1000,7 @@ frame.onload = async () => {
         const bootBounds=install.getBoundingClientRect()
         const perch=mark.getBoundingClientRect()
         check(perch.top >= 0 && perch.top<bootBounds.top && perch.bottom>bootBounds.top && perch.left>bootBounds.left,
-              'The Nooked mark sits on the top rim of the setup frame')
+              'The Nooken mark sits on the top rim of the setup frame')
         check(doc.activeElement === get('[data-install-mode=alongside]') && bootBounds.left >= 0 &&
               bootBounds.right <= width && bootBounds.bottom <= height, 'Linux setup fits and focuses Alongside at '+width)
         const firstMode=get('[data-install-mode=alongside]').getBoundingClientRect()
@@ -1014,9 +1014,9 @@ frame.onload = async () => {
         get('[data-act=installContinue]').click()
         async function waitForSetupTour(){
           check(doc.body.dataset.view==='loading' && get('.launch-sample'), 'Setup shows loading before the tutorial')
-          const logo=get('.launch-logo[alt="Nooked"]')
+          const logo=get('.launch-logo[alt="Nooken"]')
           await logo.decode()
-          check(logo.naturalWidth>0,'The offline loading view renders the Nooked wordmark')
+          check(logo.naturalWidth>0,'The offline loading view renders the Nooken wordmark')
           const until=Date.now()+10000
           while(doc.body.dataset.view==='loading'&&Date.now()<until)
             await new Promise(resolve=>setTimeout(resolve,50))
@@ -2350,7 +2350,7 @@ frame.onload = async () => {
         const watchRow=get('[data-go="watch_settings"].plugin-row')
         const fullWidth=watchRow.getBoundingClientRect().width
         check(alignedWithSearch(pluginSearch,watchRow), 'Plugin rows align with the search field at '+width)
-        input(pluginSearch,'Nooked Watch')
+        input(pluginSearch,'Nooken Watch')
         check(alignedWithSearch(pluginSearch,watchRow) && Math.abs(fullWidth-watchRow.getBoundingClientRect().width)<1,
               'Filtering plugins preserves row alignment at '+width)
         for (const id of ['breakwater_settings','star_chime_settings','home_assistant_settings']) {
@@ -2614,7 +2614,7 @@ frame.onload = async () => {
         }
         if (!doc.querySelector('.held-slot button')) get('.inventory-row [data-act^="equip:"]').click()
         const notice = get('#notice')
-        win.toast('package.json   ·   Nooked   ·   Ctrl + Z')
+        win.toast('package.json   ·   Nooken   ·   Ctrl + Z')
         const placed = notice.getBoundingClientRect()
         const held = get('.held-slot button').getBoundingClientRect()
         const pockets = get('.inventory-row').getBoundingClientRect()
@@ -2881,7 +2881,7 @@ def main():
     args = parser.parse_args()
     if not args.browser:
         parser.error("Install Chrome or Chromium, or specify its path with --browser")
-    with tempfile.TemporaryDirectory(prefix="nooked-ui-") as folder:
+    with tempfile.TemporaryDirectory(prefix="nooken-ui-") as folder:
         page = Path(folder) / "smoke.html"
         source = script_json(args.preview.read_text(encoding="utf8"))
         preview_url = script_json(args.preview.resolve().as_uri())

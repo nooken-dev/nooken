@@ -149,14 +149,14 @@ class SuiteRunner(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             profile = root / "actual"
-            launcher = profile / ".local/bin/nooked-firefox"
+            launcher = profile / ".local/bin/nooken-firefox"
             launcher.parent.mkdir(parents=True)
             launcher.touch()
             (profile / ".mozilla").mkdir()
             home = root / "scratch"
             with patch.object(Path, "home", return_value=profile):
                 suites.link_packages(home, suites.BROWSER)
-            self.assertTrue((home / ".local/bin/nooked-firefox").samefile(launcher))
+            self.assertTrue((home / ".local/bin/nooken-firefox").samefile(launcher))
             self.assertFalse((home / ".mozilla").exists())
             self.assertFalse((home / ".local").is_symlink())
 

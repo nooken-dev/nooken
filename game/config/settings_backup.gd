@@ -4,7 +4,7 @@ extends RefCounted
 const Config := preload("res://config/game_config.gd")
 const Platform := preload("res://desktop/platform.gd")
 const EXTENSION := "baysettings"
-const FORMAT := "nooked-settings"
+const FORMAT := "nooken-settings"
 const VERSION := 1
 const MAX_BYTES := 4 * 1024 * 1024
 const PREFERENCES := {
@@ -45,13 +45,13 @@ static func create(db, config: Config) -> Dictionary:
 
 static func read(path: String, config: Config) -> Dictionary:
     if path.get_extension().to_lower() != EXTENSION:
-        return {"error": L10n.text("Choose a Nooked .baysettings backup.")}
+        return {"error": L10n.text("Choose a Nooken .baysettings backup.")}
     var source := _read_text(path)
     if source.has("error"): return source
     var data: Variant = JSON.parse_string(source.text)
     if not data is Dictionary or data.get("format") != FORMAT or data.get("version") != VERSION \
             or not data.get("preferences") is Dictionary or not data.get("stock_settings") is String:
-        return {"error": L10n.text("This file isn’t a supported Nooked settings backup.")}
+        return {"error": L10n.text("This file isn’t a supported Nooken settings backup.")}
     for key: String in ["outfit", "hat", "hair", "skin", "key_level"]:
         data.preferences.erase(key)
     if _portable(data.preferences) != data.preferences:

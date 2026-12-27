@@ -255,7 +255,7 @@ func _open_dock(dock) -> void:
 
 func _devices_header(directory) -> void:
     if not _active: return
-    var button: Button = directory.plugin_device(ID, L10n.text("Nooked Watch"), L10n.text("CPU, memory and free space"), "watch")
+    var button: Button = directory.plugin_device(ID, L10n.text("Nooken Watch"), L10n.text("CPU, memory and free space"), "watch")
     button.name = "DeviceWatch"
     button.tooltip_text = L10n.text("CPU, memory and disk space    ") + app.ui.key_hint("watch","H")
 
@@ -283,17 +283,17 @@ func draw_plugin_settings(page, parent: Control) -> void:
         var metric: Dictionary = Data.HUD_METRICS[id]
         page.preference(metrics, L10n.text(metric.label), L10n.text(metric.detail), id in hud_metrics,
             _toggle_hud_metric.bind(id), managed).name = "WatchMetric_" + id
-    page.link(parent, L10n.text("Open Nooked Watch"), "eye", "watch").name = "OpenDeviceWatch"
+    page.link(parent, L10n.text("Open Nooken Watch"), "eye", "watch").name = "OpenDeviceWatch"
 
 
 func _find_tool() -> Array:
     if not _active: return []
-    return ["Nooked Watch","watch","watch","wear smartwatch CPU RAM memory storage disk space health system monitor"]
+    return ["Nooken Watch","watch","watch","wear smartwatch CPU RAM memory storage disk space health system monitor"]
 
 
 func _guide_keys(chapter: String) -> Array:
     if not _active or chapter != "Explore": return []
-    return [app.ui.key_hint("watch","H"),L10n.text("Check Nooked Watch for CPU, memory and disk space.")]
+    return [app.ui.key_hint("watch","H"),L10n.text("Check Nooken Watch for CPU, memory and disk space.")]
 
 
 func _wearable_values(equipment: Dictionary) -> void:

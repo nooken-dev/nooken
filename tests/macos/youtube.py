@@ -145,7 +145,7 @@ def check(browser, root, app):
     # Changing the tab title for discovery is the only page write. All player
     # and scroll actions must arrive from the game.
     token = "".join(secrets.choice("il1tjf") for _ in range(36))
-    label = "Nooked Window Check " + token
+    label = "Nooken Window Check " + token
     title = browser.evaluate("document.title")
     browser.evaluate("document.title = " + json.dumps(label))
     log = root / "check.log"
@@ -210,11 +210,11 @@ def check(browser, root, app):
 
 
 if __name__ == "__main__":
-    app = Path.home() / "Applications/Nooked Preview.app"
+    app = Path.home() / "Applications/Nooken Preview.app"
     subprocess.run(["codesign", "--verify", "--strict", "--deep", str(app)], check=True)
-    if subprocess.run(["pgrep", "-x", "Nooked Preview"], stdout=subprocess.DEVNULL).returncode != 1:
+    if subprocess.run(["pgrep", "-x", "Nooken Preview"], stdout=subprocess.DEVNULL).returncode != 1:
         raise SystemExit("Quit the preview before testing.")
-    with tempfile.TemporaryDirectory(prefix="nooked-youtube-") as directory:
+    with tempfile.TemporaryDirectory(prefix="nooken-youtube-") as directory:
         stage = Path(directory).resolve()
         browser = Browser(stage)
         try:

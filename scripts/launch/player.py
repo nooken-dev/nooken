@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install and supervise the Nooked Linux player."""
+"""Install and supervise the Nooken Linux player."""
 
 from contextlib import contextmanager
 import fcntl
@@ -24,9 +24,9 @@ from zipfile import BadZipFile, ZipFile
 
 
 REPO = "https://api.github.com/repos/nooken-dev/nooken"
-ASSETS = {"client": "nooked-source.zip", "github": "nooked-linux-x86_64.zip"}
+ASSETS = {"client": "nooken-source.zip", "github": "nooken-linux-x86_64.zip"}
 HOME = Path.home()
-ROOT = Path(os.environ.get("NOOKEN_PLAYER_HOME", HOME / ".local/opt/nooked/player")).resolve()
+ROOT = Path(os.environ.get("NOOKEN_PLAYER_HOME", HOME / ".local/opt/nooken/player")).resolve()
 SOURCE = Path(__file__).resolve().parents[2]
 LAUNCH_SOURCE = Path(os.environ.get("NOOKEN_LAUNCH_SOURCE", SOURCE))
 RESTART = 75
@@ -38,7 +38,7 @@ class UpdateError(Exception):
 
 def revision(value):
     if not re.fullmatch(r"[a-f0-9]{40}", value):
-        raise UpdateError("Invalid Nooked commit.")
+        raise UpdateError("Invalid Nooken commit.")
     return value
 
 
@@ -47,10 +47,10 @@ def report(state, **fields):
 
 
 def github_token():
-    token_file = HOME / ".config/nooked/github-token"
+    token_file = HOME / ".config/nooken/github-token"
     if token_file.exists():
         if token_file.stat().st_mode & 0o077:
-            raise UpdateError("Limit access to the Nooked GitHub token file to your account.")
+            raise UpdateError("Limit access to the Nooken GitHub token file to your account.")
         return token_file.read_text().strip()
     for name in ("gh", "gh.exe") if os.environ.get("WSL_DISTRO_NAME") else ("gh",):
         gh = shutil.which(name)
@@ -69,13 +69,13 @@ class AssetRedirect(HTTPRedirectHandler):
                 "release-assets.githubusercontent.com", "objects.githubusercontent.com"):
             raise UpdateError("GitHub redirected the download to an unexpected address.")
         # The signed asset URL carries its own authorization.
-        return Request(newurl, headers={"User-Agent": "Nooked player"})
+        return Request(newurl, headers={"User-Agent": "Nooken player"})
 
 
 def github(path, token, accept="application/vnd.github+json"):
     request = Request(REPO + path, headers={
         "Accept": accept,
-        "User-Agent": "Nooked player", "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "Nooken player", "X-GitHub-Api-Version": "2022-11-28",
     })
     if token:
         request.add_header("Authorization", "Bearer " + token)
@@ -153,7 +153,7 @@ def lock(name):
         try:
             fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise UpdateError("Another Nooked player operation is in progress.") from None
+            raise UpdateError("Another Nooken player operation is in progress.") from None
         yield
 
 
@@ -161,7 +161,7 @@ def installed(commit):
     path = ROOT / "releases" / revision(commit)
     stamp = path / ".revision"
     if not stamp.is_file() or stamp.read_text().strip() != commit:
-        raise UpdateError("The installed Nooked revision could not be found.")
+        raise UpdateError("The installed Nooken revision could not be found.")
     return path
 
 
@@ -208,7 +208,7 @@ def run_logged(release, mode, env, log, seconds):
             stop(process)
             raise
     if result:
-        raise UpdateError(f"Nooked {mode.removeprefix('--')} failed. See {log}.")
+        raise UpdateError(f"Nooken {mode.removeprefix('--')} failed. See {log}.")
 
 
 def stop(process):
@@ -343,7 +343,7 @@ def register_windows_link(program, distro, user):
     command = (rf'"%SystemRoot%\System32\wsl.exe" --distribution {distro} --user {user} '
                f'--exec {program} --plugin-link "%1"')
     if not registry("add", key + r"\shell\open\command", "/ve", "/t", "REG_EXPAND_SZ", "/d", command, "/f"):
-        registry("add", key, "/ve", "/d", "URL:Nooked", "/f")
+        registry("add", key, "/ve", "/d", "URL:Nooken", "/f")
         registry("add", key, "/v", "URL Protocol", "/d", "", "/f")
 
 
@@ -363,14 +363,14 @@ def install_plugin_handler(release):
     entry = apps / "nooken-plugin.desktop"
     quoted = ''.join('\\' + char if char in '\\"$`' else char for char in str(program))
     command = quoted.replace('\\', '\\\\').replace('%', '%%')
-    content = ('[Desktop Entry]\nType=Application\nName=Nooked\nNoDisplay=true\n'
+    content = ('[Desktop Entry]\nType=Application\nName=Nooken\nNoDisplay=true\n'
                f'Exec="{command}" --plugin-link %u\nMimeType=x-scheme-handler/nooken;\n')
     if not entry.is_file() or entry.read_text() != content:
         entry.write_text(content)
         if shutil.which("update-desktop-database"):
             subprocess.run(["update-desktop-database", apps], check=False)
     distro = os.environ.get("WSL_DISTRO_NAME")
-    if distro and ROOT == Path.home() / ".local/opt/nooked/player" and HOME == Path.home():
+    if distro and ROOT == Path.home() / ".local/opt/nooken/player" and HOME == Path.home():
         register_windows_link(program, distro, pwd.getpwuid(os.getuid()).pw_name)
 
 
@@ -383,14 +383,14 @@ def request_plugin(arguments):
         raise UpdateError("Use nooken plugin install <catalog-slug>.")
     if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,199}", slug):
         raise UpdateError("Invalid plugin identifier.")
-    folder = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "GameOS/Nooked"
+    folder = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "GameOS/Nooken"
     folder.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=folder) as work:
         request = Path(work) / "plugin-install.request"
         request.touch(mode=0o600)
         request.write_text("nooken://install/" + slug)
         request.replace(folder / request.name)
-    print("Review the plugin in Nooked.")
+    print("Review the plugin in Nooken.")
     try:
         with lock("player.lock"):
             pass
@@ -439,12 +439,12 @@ def install_agent_links(release):
 
 def launch_one(release, arguments, activate, recovered=False):
     commit = release.name
-    print(f"Nooked {commit[:7]}/dev", flush=True)
+    print(f"Nooken {commit[:7]}/dev", flush=True)
     env = runtime_env(release)
     try:
         install_plugin_handler(release)
     except (OSError, subprocess.TimeoutExpired) as error:
-        print(f"Couldn’t register Nooked links: {error}", file=sys.stderr)
+        print(f"Couldn’t register Nooken links: {error}", file=sys.stderr)
     update_script = release / "scripts/launch/player.py"
     if not update_script.is_file():
         update_script = Path(__file__).resolve()
@@ -545,7 +545,7 @@ def main(args):
     if len(args) == 3 and args[0] == "bootstrap" and args[1] in ASSETS and not selected("current"):
         stage(args[1], "", revision(args[2]))
         return 0
-    raise UpdateError("Unknown Nooked player action.")
+    raise UpdateError("Unknown Nooken player action.")
 
 
 if __name__ == "__main__":

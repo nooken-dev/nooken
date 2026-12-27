@@ -1,4 +1,4 @@
-"""Smooth-profile, colour-batched mesh construction for the Nooked collection.
+"""Smooth-profile, colour-batched mesh construction for the Nooken collection.
 
 Everything is authored in metres, Y up and Z toward the camera. Vertices are stored
 relative to their moving part's pivot. The runtime needs one opaque draw per part.

@@ -217,7 +217,7 @@ class ScreenCast:
                 raise ValueError
             self.selection = (kind, w, h)
             self.input = (source, secret)
-            self.runtime = tempfile.TemporaryDirectory(dir="/tmp", prefix="nooked-cast-")
+            self.runtime = tempfile.TemporaryDirectory(dir="/tmp", prefix="nooken-cast-")
             root = self.runtime.name
             self.remote = os.path.join(root, "pipewire-0")
             self.env = dict(HOME=root, XDG_CONFIG_HOME=root, XDG_RUNTIME_DIR=root,

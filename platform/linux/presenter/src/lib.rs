@@ -92,7 +92,7 @@ impl Connection {
         };
         session.workers.push(
             thread::Builder::new()
-                .name("Nooked commands".into())
+                .name("Nooken commands".into())
                 .spawn(move || {
                     while let Ok(data) = outgoing.recv() {
                         if write_message(&mut input, &data).is_err() {
@@ -105,7 +105,7 @@ impl Connection {
             .workers
             .push(
                 thread::Builder::new()
-                    .name("Nooked replies".into())
+                    .name("Nooken replies".into())
                     .spawn(move || {
                         while let Ok(message) = read_message(&mut replies) {
                             if incoming.try_send(message).is_err() {
@@ -117,7 +117,7 @@ impl Connection {
         let latest = surfaces;
         session.workers.push(
             thread::Builder::new()
-                .name("Nooked surfaces".into())
+                .name("Nooken surfaces".into())
                 .spawn(move || {
                     while let Ok(frame) = Frame::read(&mut pixels) {
                         latest.lock().unwrap().push(frame);
@@ -208,7 +208,7 @@ impl NookenLink {
             match Connection::start() {
                 Ok(connection) => self.channel = Some(connection),
                 Err(err) => {
-                    godot_error!("Could not start the Nooked Linux backend: {err}");
+                    godot_error!("Could not start the Nooken Linux backend: {err}");
                     self.lost = true;
                     return Variant::nil();
                 }
@@ -219,7 +219,7 @@ impl NookenLink {
         }
         self.channel = None;
         self.lost = true;
-        godot_error!("The Nooked Linux backend stopped responding during {method}.");
+        godot_error!("The Nooken Linux backend stopped responding during {method}.");
         Variant::nil()
     }
 

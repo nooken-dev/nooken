@@ -9,7 +9,7 @@ signal changed
 var revision := OS.get_environment("NOOKEN_BUILD_REVISION")
 var target := ""
 var state := "error" if OS.get_environment("NOOKEN_UPDATE_RECOVERED") == "1" else ""
-var problem := "The update could not start. Nooked reopened the previous version." if state == "error" else ""
+var problem := "The update could not start. Nooken reopened the previous version." if state == "error" else ""
 var _script := OS.get_environment("NOOKEN_UPDATE_SCRIPT")
 var _child := {}
 var _output := ""
@@ -47,7 +47,7 @@ func _start(action: String, args: PackedStringArray, phase: String) -> void:
     _finished = false
     _child = OS.execute_with_pipe("/usr/bin/python3", PackedStringArray(["-I",_script,action]) + args, false)
     state = phase if working() else "error"
-    if not working(): problem = L10n.text("Couldn’t start the Nooked updater.")
+    if not working(): problem = L10n.text("Couldn’t start the Nooken updater.")
     changed.emit()
 
 

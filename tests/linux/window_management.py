@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the same real Wayland window gestures against any staged Nooked build.
+"""Run the same real Wayland window gestures against any staged Nooken build.
 
 Run once without --video for timings and again with --video to record the
 viewport. The runner uses the current test script even on a pre-change build.
@@ -96,7 +96,7 @@ def environment(workspace, compositor, godot, motion, *, display=None, session=N
         environment["NOOKEN_CURSOR_FD_FIXED"] = "1"
     if Path("/dev/dxg").exists() and Path("/mnt/wslg").is_dir():
         environment["NOOKEN_WSLG"] = "1"
-        driver = Path.home() / ".cache/nooked/dzn/local/share/vulkan/icd.d/dzn_icd.x86_64.json"
+        driver = Path.home() / ".cache/nooken/dzn/local/share/vulkan/icd.d/dzn_icd.x86_64.json"
         if driver.is_file() and "VK_DRIVER_FILES" not in environment:
             environment.update(VK_DRIVER_FILES=str(driver), NOOKEN_DOZEN="1", NOOKEN_DZN_FAST_PRESENT="1")
     return environment

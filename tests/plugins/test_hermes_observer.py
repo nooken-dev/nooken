@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 
-SOURCE = Path(__file__).resolve().parents[2] / "plugins/hermes/observer/nooked/__init__.py"
+SOURCE = Path(__file__).resolve().parents[2] / "plugins/hermes/observer/nooken/__init__.py"
 
 
 class HermesObserverTest(unittest.TestCase):
@@ -16,7 +16,7 @@ class HermesObserverTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        self.events = self.root / "nooked/events"
+        self.events = self.root / "nooken/events"
         storage = types.ModuleType("plugins.plugin_storage")
         storage.plugin_data_dir = self._plugin_data
         redact = types.ModuleType("agent.redact")

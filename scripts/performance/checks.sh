@@ -11,7 +11,7 @@ Pass names like footpath or placement to select headless suites.
 GODOT selects the executable. NOOKEN_CHECK_IMPORTS selects an imported Linux
 island runtime with a matching bridge build. The runner refreshes asset imports
 in its private copy. The default runtime is
-${XDG_CACHE_HOME:-$HOME/.cache}/nooked/island. NOOKEN_CHECK_TIMEOUT defaults to
+${XDG_CACHE_HOME:-$HOME/.cache}/nooken/island. NOOKEN_CHECK_TIMEOUT defaults to
 90 seconds per suite. The runner prints the directory that retains logs and
 the TSV result table. It removes its runtime and disposable saves on exit.
 
@@ -53,7 +53,7 @@ for suite in "${suites[@]}"; do
 done
 
 godot=${GODOT:-godot}
-imports=${NOOKEN_CHECK_IMPORTS:-${XDG_CACHE_HOME:-$HOME/.cache}/nooked/island}
+imports=${NOOKEN_CHECK_IMPORTS:-${XDG_CACHE_HOME:-$HOME/.cache}/nooken/island}
 time_limit=${NOOKEN_CHECK_TIMEOUT:-90}
 if ! command -v "$godot" >/dev/null; then
   printf 'Set GODOT to a Godot 4.8 Linux executable.\n' >&2
@@ -68,7 +68,7 @@ if [[ ! $time_limit =~ ^[1-9][0-9]*$ ]]; then
   exit 2
 fi
 
-scratch=$(mktemp -d "${TMPDIR:-/tmp}/nooked-checks.XXXXXXXX")
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/nooken-checks.XXXXXXXX")
 trap 'rm -rf -- "$scratch/runtime" "$scratch/profiles"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM

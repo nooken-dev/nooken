@@ -4,7 +4,7 @@ extends "res://qa/managed_windows.gd"
 func run_desks():
     var runtime := OS.get_environment("NOOKEN_MCP_TEST_ROOT")
     var driver := OS.get_environment("NOOKEN_MCP_TEST_SCRIPT")
-    if not runtime.begins_with("/tmp/nooked-ui.") or runtime.get_base_dir()!="/tmp" or not FileAccess.file_exists(driver):
+    if not runtime.begins_with("/tmp/nooken-ui.") or runtime.get_base_dir()!="/tmp" or not FileAccess.file_exists(driver):
         check(false,"Only run via --test-controls")
         return
     var original := OS.get_environment("XDG_RUNTIME_DIR")

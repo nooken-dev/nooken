@@ -35,7 +35,7 @@ func trial_apps(_params: Dictionary) -> void:
     var heading := U.row(box,U.MD)
     U.glyph(heading,"desktop",U.ICON,U.DARK)
     U.stretch(U.wrap(U.txt(heading,Platform.trial_notice(),U.TITLE,U.INK,U.HEAVY)))
-    U.wrap(U.txt(box,L10n.text("This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooked on a Linux computer or in a Linux virtual machine.*"),U.BODY,U.INK,U.REGULAR)).name = "TrialAppExplanation"
+    U.wrap(U.txt(box,L10n.text("This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooken on a Linux computer or in a Linux virtual machine.*"),U.BODY,U.INK,U.REGULAR)).name = "TrialAppExplanation"
     var note := U.sheet(box,U.FOG,U.R_GROUP,U.MD,U.MD)
     U.wrap(U.txt(note,L10n.text("* WSL 2 and UTM can only manage apps installed inside Linux. Shortcuts may conflict and graphics can be slower."),U.SMALL,U.INK,U.REGULAR))
     var dismiss := U.button(Layout.decisions(box),L10n.text("Got it"),app.back,U.PINE,U.WHITE,"check",U.LARGE)

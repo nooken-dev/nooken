@@ -44,7 +44,7 @@ impl Offline {
             fs::create_dir(home)?;
         }
         parents.push(win::container(home)?);
-        let gate = win::lock(&home.join(".nooked-transfer.lock"))?;
+        let gate = win::lock(&home.join(".nooken-transfer.lock"))?;
         let mut state = Self {
             _parents: parents,
             _gate: gate,
@@ -59,13 +59,13 @@ impl Offline {
             for handle in archive_parents {
                 ensure!(
                     win::stamp(handle, true)?.id != id,
-                    "Keep the backup outside Nooked's data folder."
+                    "Keep the backup outside Nooken's data folder."
                 );
             }
             if let Some(folder) = archive_parents.last() {
                 ensure!(
                     !win::contains(&existing, folder)?,
-                    "Keep the backup outside Nooked's data folder."
+                    "Keep the backup outside Nooken's data folder."
                 );
             }
             let lock = root.join(".gameos.lock");
@@ -102,7 +102,7 @@ pub fn backup(root: &Path, path: &Path) -> Result<Verified> {
     let tree = Inventory::scan(root, false)?;
     let needed = archive::storage_needed(tree.entries.iter())?;
     win::check_space(destination, needed)?;
-    let partial = destination.join(format!(".nooked-{}.partial", Uuid::new_v4()));
+    let partial = destination.join(format!(".nooken-{}.partial", Uuid::new_v4()));
     let mut file = win::output(&partial)?;
     let result = (|| -> Result<Verified> {
         let tag = archive::profile_tag(root);
@@ -175,8 +175,8 @@ impl OpenBackup {
         let home = parent(root)?;
         win::check_space(home, self.checked.bytes)?;
         let stamp = format!("{} {}", win::local_stamp(), Uuid::new_v4());
-        let stage = home.join(format!("Nooked.stage {stamp}"));
-        let rollback = home.join(format!("Nooked.rollback {stamp}"));
+        let stage = home.join(format!("Nooken.stage {stamp}"));
+        let rollback = home.join(format!("Nooken.rollback {stamp}"));
         fs::create_dir(&stage)?;
         let stage_handle = win::directory(&stage, true)?;
         tree::extract(&mut self.file, &self.checked, &stage).with_context(|| {
@@ -203,7 +203,7 @@ pub(crate) fn commit(
 ) -> Result<()> {
     if let Some(current) = old {
         win::publish(current, rollback)
-            .context("Could not set the current island aside. Close Nooked and other editors.")?;
+            .context("Could not set the current island aside. Close Nooken and other editors.")?;
     }
     finish_commit(old, staged, root, rollback)
 }
@@ -219,7 +219,7 @@ pub(crate) fn finish_commit(
             if let Err(undo) = win::publish(current, root) {
                 bail!(
                     "The prior island is safe at {}. A competing process may have recreated {}. \
-                    Close Nooked and all editors before retrying. No existing folder was overwritten. \
+                    Close Nooken and all editors before retrying. No existing folder was overwritten. \
                     Installation failed ({err:#}). Moving the prior island back also failed ({undo:#}).",
                     rollback.display(),
                     root.display()

@@ -9,7 +9,7 @@ import { stageExtras } from './stage-extras.mjs'
 const root = resolve(fileURLToPath(new URL('../',import.meta.url)))
 const flags = new Set(process.argv.slice(2))
 for (const flag of flags) if (!['--dev','--offline','--check','--compact','--t3','--stage-only','--publish-only','--refresh-art','--skip-npm-ci'].includes(flag))throw Error('Unknown argument '+flag)
-if (process.platform!=='win32' || process.arch!=='x64')throw Error('Nooked currently builds with Windows x64 Node.js.')
+if (process.platform!=='win32' || process.arch!=='x64')throw Error('Nooken currently builds with Windows x64 Node.js.')
 if (Number(process.versions.node.split('.')[0])<22)throw Error('Install Node 22.18 or newer.')
 const dev=flags.has('--dev')
 const offline=flags.has('--offline')
@@ -21,7 +21,7 @@ const extension='gameos_bridge'
 const backup='NookenBackup.exe'
 const desktopHost='nooken_desk.exe'
 const backupLaunchers=['Backup.cmd','Restore.cmd']
-const build=['Nooked.pck',extension+'.release.dll',desktopHost,backup,...backupLaunchers,'Nooken.exe']
+const build=['Nooken.pck',extension+'.release.dll',desktopHost,backup,...backupLaunchers,'Nooken.exe']
 const ps=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe')
 mkdirSync(staging,{recursive:true})
 const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex')
@@ -74,8 +74,8 @@ function publish(){
         return
     }
     const running=command(ps,['-NoProfile','-NonInteractive','-Command',
-        'Get-Process -Name Nooked,GameOS,NookenBackup,NookedBackup,nooken_desk -ErrorAction SilentlyContinue | ForEach-Object { $_.Path }; exit 0'],root,true)
-    if(running.split(/\r?\n/).some(s=>['Nooken.exe','GameOS.exe','NookedBackup.exe',desktopHost,backup].some(f=>s.toLowerCase()===join(dest,f).toLowerCase())))throw Error('Close the game and backup utility before replacing them. Run scripts/launch/windows/Setup.cmd --publish-only to retry.')
+        'Get-Process -Name Nooken,GameOS,NookenBackup,NookenBackup,nooken_desk -ErrorAction SilentlyContinue | ForEach-Object { $_.Path }; exit 0'],root,true)
+    if(running.split(/\r?\n/).some(s=>['Nooken.exe','GameOS.exe','NookenBackup.exe',desktopHost,backup].some(f=>s.toLowerCase()===join(dest,f).toLowerCase())))throw Error('Close the game and backup utility before replacing them. Run scripts/launch/windows/Setup.cmd --publish-only to retry.')
     mkdirSync(join(dest,'Notices'),{recursive:true})
     const names=[...readdirSync(join(staging,'Notices')).filter(name=>name.endsWith('.txt')).map(n=>join('Notices',n)), ...build]
     const replacements=[]

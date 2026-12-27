@@ -33,7 +33,7 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            ~/.cache/nooked/smithay
+            ~/.cache/nooken/smithay
           key: window-management-${{ hashFiles('scripts/rust-checks/Cargo.lock', 'platform/window-manager/Cargo.lock', 'platform/linux/bridge/Cargo.lock', 'platform/linux/desktop/outputs/Cargo.lock', 'platform/linux/compositor/**/Cargo.lock', 'platform/linux/compositor/prepare-smithay.sh', 'platform/linux/compositor/*.patch') }}
       - name: Check window management names and bridge formatting with bclippy
         run: cargo run --locked --manifest-path scripts/rust-checks/Cargo.toml -- --check

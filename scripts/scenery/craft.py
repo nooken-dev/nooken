@@ -1,4 +1,4 @@
-"""Nooked miniature meshing toolkit for Blender.
+"""Nooken miniature meshing toolkit for Blender.
 
 Coordinates are Y-up metres in the game's convention. Beveling, weighted normals,
 AO ray casts and triangulation are baked using Blender. A small binary glTF writer
@@ -334,7 +334,7 @@ def save_glb(name, positions, normals, colors, uv, indices):
     }
     index = attribute(indices, (1, "I"), 5125, target=34963)
     spec = {
-        "asset": {"version": "2.0", "generator": "Nooked / Blender 5.2"},
+        "asset": {"version": "2.0", "generator": "Nooken / Blender 5.2"},
         "scene": 0,
         "scenes": [{"nodes": [0]}],
         "nodes": [{"mesh": 0, "name": name}],

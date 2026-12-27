@@ -103,12 +103,12 @@ bash scripts/launch/linux.sh --test-pacing
 bash scripts/launch/linux.sh --test-opencode-pacing
 ```
 
-## On the Nooked development machine
+## On the Nooken development machine
 
-Open **Nooked** from the Windows Start menu, or run this in PowerShell for the same committed build with MCP.
+Open **Nooken** from the Windows Start menu, or run this in PowerShell for the same committed build with MCP.
 
 ```powershell
-wsl.exe -d Nooked --cd ~/nooken --exec /bin/bash scripts/launch/play.sh
+wsl.exe -d Nooken --cd ~/nooken --exec /bin/bash scripts/launch/play.sh
 ```
 
 Keep the source, Cargo targets, imports and Linux native libraries in the Linux filesystem. **F8** opens apps and **V** shows their 3D screens. **F9** reports game and application update rates separately. A static window may have no updates.
@@ -128,7 +128,7 @@ For a long session, press **F11** while on the island to make the game fullscree
 
 ### Repeat the fullscreen checks
 
-These tests open temporary fullscreen windows. They require the [Linux setup](Linux.md#build-on-linux) and the application being tested. The typing test defaults to Google Chrome for Linux. The Firefox variant uses the Nooked Firefox launcher. Set `NOOKEN_REQUIRE_PATCH=1` to verify that Chrome used at least one partial upload on a compatible platform. The OpenCode fixture also requires Linux user/network namespaces and `iproute2`. It runs a standalone TUI with a fresh home and only loopback networking. The draft probe is compiled only when the dedicated Cargo feature is enabled.
+These tests open temporary fullscreen windows. They require the [Linux setup](Linux.md#build-on-linux) and the application being tested. The typing test defaults to Google Chrome for Linux. The Firefox variant uses the Nooken Firefox launcher. Set `NOOKEN_REQUIRE_PATCH=1` to verify that Chrome used at least one partial upload on a compatible platform. The OpenCode fixture also requires Linux user/network namespaces and `iproute2`. It runs a standalone TUI with a fresh home and only loopback networking. The draft probe is compiled only when the dedicated Cargo feature is enabled.
 
 ```sh
 bash scripts/launch/linux.sh --test-typing
@@ -173,12 +173,12 @@ bash scripts/launch/linux.sh --test-workspace
 For the private driver check, install the Vulkan development headers in Linux and run the following from the checkout. It checks guard regions, partial and whole clears, nonzero patterns and 18 reset cycles on every enumerated adapter.
 
 ```sh
-dzn="${XDG_CACHE_HOME:-$HOME/.cache}/nooked/dzn"
+dzn="${XDG_CACHE_HOME:-$HOME/.cache}/nooken/dzn"
 cc -std=c11 -Wall -Wextra -Werror -O2 tests/linux/dzn_uploads.c -o "$dzn/test-uploads" -lvulkan
 VK_DRIVER_FILES="$dzn/local/share/vulkan/icd.d/dzn_icd.x86_64.json" "$dzn/test-uploads"
 ```
 
-For a separate Windows-side check, compile the observer with an x64 Visual Studio developer prompt and Windows SDK 10.0.26100. Run it during each 30-second stage, once after Ultra starts and once after the editor opens. It only accepts the visible Nooked debug window from the WSLg client. It takes timestamps for 12 seconds and discards the frames without reading or saving their pixels. Windows may outline the test window while it runs.
+For a separate Windows-side check, compile the observer with an x64 Visual Studio developer prompt and Windows SDK 10.0.26100. Run it during each 30-second stage, once after Ultra starts and once after the editor opens. It only accepts the visible Nooken debug window from the WSLg client. It takes timestamps for 12 seconds and discards the frames without reading or saving their pixels. Windows may outline the test window while it runs.
 
 ```bat
 cl /std:c++20 /EHsc /O2 /DUNICODE /D_UNICODE WSLgCadence.cpp windowsapp.lib d3d11.lib user32.lib
@@ -187,9 +187,9 @@ WSLgCadence.exe
 
 ## WSLg audio and clock troubleshooting
 
-During long tests in the Nooked distribution, PulseAudio stalled after about 30 seconds. The regular Linux monotonic clock ran several percent faster than the raw clock. WSL already synchronized to the host through PHC0, and Ubuntu also ran `systemd-timesyncd`. After stopping the duplicate service, the clock settled, a 70-second sound check completed, and long walks exited without audio resource warnings. See the [WSL clock discussion](https://github.com/microsoft/WSL/issues/12583) for related observations.
+During long tests in the Nooken distribution, PulseAudio stalled after about 30 seconds. The regular Linux monotonic clock ran several percent faster than the raw clock. WSL already synchronized to the host through PHC0, and Ubuntu also ran `systemd-timesyncd`. After stopping the duplicate service, the clock settled, a 70-second sound check completed, and long walks exited without audio resource warnings. See the [WSL clock discussion](https://github.com/microsoft/WSL/issues/12583) for related observations.
 
-Only this configured WSL distribution has the Ubuntu service disabled. The game never changes time services. Before considering a similar change on another WSL setup, verify the built-in clock source with `wsl.exe -d Nooked --system --exec /usr/bin/chronyc tracking`. To restore the previous Ubuntu setting on this machine, run `wsl.exe -d Nooked -u root -- systemctl enable --now systemd-timesyncd.service`. A regular Linux install needs its own time service.
+Only this configured WSL distribution has the Ubuntu service disabled. The game never changes time services. Before considering a similar change on another WSL setup, verify the built-in clock source with `wsl.exe -d Nooken --system --exec /usr/bin/chronyc tracking`. To restore the previous Ubuntu setting on this machine, run `wsl.exe -d Nooken -u root -- systemctl enable --now systemd-timesyncd.service`. A regular Linux install needs its own time service.
 
 ## Focus with live apps
 

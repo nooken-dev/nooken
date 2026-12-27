@@ -458,7 +458,7 @@ func run_desks():
     var web := await ready_slot("firefox",computer_profile("shore"))
     if web < 0: return
     var original: String = feeds.info(web).token
-    check(await title_has(web,"Nooked ready"), "Computer opens its own Firefox")
+    check(await title_has(web,"Nooken ready"), "Computer opens its own Firefox")
     if not await check_dock(web): return
     game.open("launcher")
     await process_frame
@@ -488,7 +488,7 @@ func run_desks():
     var px: Vector2 = Vector2(desk.screens[web].pixels)*.5
     await hit(desk.point_for(web,px))
     await keyboard(KEY_W)
-    check(feeds.active == web and await title_has(web,"Nooked input w",3.), "First click focuses and types into the correct tile")
+    check(feeds.active == web and await title_has(web,"Nooken input w",3.), "First click focuses and types into the correct tile")
     var before: Rect2 = a.bounds
     var grip: Vector2 = Vector2((a.bounds.end.x + b.bounds.position.x) * .5, a.bounds.get_center().y) / a.density
     await drag(grip,grip + Vector2(75,0))
@@ -516,7 +516,7 @@ func run_desks():
     # Firefox fires onfocus on restore. The local fixture replaces its title
     # then, so append to the field to prove the contents were preserved.
     await keyboard(KEY_R)
-    check(feeds.active == web and feeds.info(web).token == original and await title_has(web,"Nooked input wr",2.),"Restore from island shelf keeps the same live tab")
+    check(feeds.active == web and feeds.info(web).token == original and await title_has(web,"Nooken input wr",2.),"Restore from island shelf keeps the same live tab")
     if not await tap_named(space, "Window"+str(edit)): return
     await pause(.45)
     if not await choose_layout("FloatWindows"): return
@@ -544,7 +544,7 @@ func run_desks():
     if not await tap_named(game.ui,"DeskBrowser"): return
     var second := await ready_slot("firefox",computer_profile("cove"))
     if second < 0: return
-    check(second != web and feeds.info(second).token != original and await title_has(second,"Nooked ready"), "Two computers in the same project have independent Firefox sessions")
+    check(second != web and feeds.info(second).token != original and await title_has(second,"Nooken ready"), "Two computers in the same project have independent Firefox sessions")
     check(not a.visible and not b.visible and not space.find_child("Window"+str(web),true,false), "Other computer windows stay out of this workspace")
     await keyboard(KEY_F8,true)
     check(feeds.active == second,"Window cycling stays on this computer")
@@ -605,11 +605,11 @@ func run_desks():
     await keyboard(KEY_ENTER,false,true)
     var extra := await ready_slot("firefox",computer_profile("shore"))
     if extra < 0: return
-    check(extra != web and feeds.info(extra).instance == 1 and feeds.info(extra).token != original and await title_has(extra,"Nooked ready"),"New Firefox opens side by side with its own profile")
+    check(extra != web and feeds.info(extra).instance == 1 and feeds.info(extra).token != original and await title_has(extra,"Nooken ready"),"New Firefox opens side by side with its own profile")
     await hit(desk.point_for(web,Vector2(desk.screens[web].pixels)*.5))
     await keyboard(KEY_END)
     await keyboard(KEY_K)
-    check(await title_has(web,"Nooked input wrk",2.) and await title_has(extra,"Nooked ready",2.),"Input in the first Firefox does not reach the second")
+    check(await title_has(web,"Nooken input wrk",2.) and await title_has(extra,"Nooken ready",2.),"Input in the first Firefox does not reach the second")
     await leave_hosted_app()
     game.open("help",{"chapter":preload("res://ui/settings/guide.gd").CHAPTERS.size()-1})
     await pause(.35)
@@ -723,15 +723,15 @@ func measure_tiles(web:int,count:int) -> void:
     await pause(.45)
     if count==5:
         await keyboard(KEY_ENTER)
-        if not await title_has(web,"Nooked second",4.):
+        if not await title_has(web,"Nooken second",4.):
             check(false,"The tiled browser navigates to a scrollable fixture")
             return
     await keyboard(KEY_S)
-    var moving:=await title_has(web,"Nooked moving",3.)
+    var moving:=await title_has(web,"Nooken moving",3.)
     if not moving:
         print("Scroll response missing for ", count, " clients, selected=", desk.selected,
             " active=", feeds.active, " keyboard=", desk.app_has_keyboard(), " state=", feeds.info(web).get("state"),
-            " page_ready=", await title_has(web, "Nooked second", .1))
+            " page_ready=", await title_has(web, "Nooken second", .1))
     check(moving,"Scroll the active real browser among %d visible clients"%count)
     if not moving:return
     feeds.toggle_stats()
@@ -743,4 +743,4 @@ func measure_tiles(web:int,count:int) -> void:
     check(frames>10 and space.ids(computer_profile("shore"),false).size()==count and space.views[web].visible,"New browser frames are presented at %d clients"%count)
     feeds.toggle_stats()
     await keyboard(KEY_S)
-    check(await title_has(web,"Nooked stopped",3.),"Stop the scrolling tile with the keyboard")
+    check(await title_has(web,"Nooken stopped",3.),"Stop the scrolling tile with the keyboard")

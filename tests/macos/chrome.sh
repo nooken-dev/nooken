@@ -3,13 +3,13 @@
 # checks both the process ID and the title before it binds or sends input.
 set -euo pipefail
 cd "$(dirname "$0")"
-app=${1:-"$HOME/Applications/Nooked Preview.app"}
+app=${1:-"$HOME/Applications/Nooken Preview.app"}
 chrome="/Applications/Google Chrome.app"
 bin="$chrome/Contents/MacOS/Google Chrome"
 [[ -x $bin ]] || { echo "Google Chrome is not installed."; exit 1; }
 codesign --verify --strict --deep "$app"
-if pgrep -x 'Nooked Preview' >/dev/null; then echo "Close the preview before testing."; exit 1; fi
-stage=$(mktemp -d "${TMPDIR:-/tmp}/nooked-chrome.XXXXXXXX")
+if pgrep -x 'Nooken Preview' >/dev/null; then echo "Close the preview before testing."; exit 1; fi
+stage=$(mktemp -d "${TMPDIR:-/tmp}/nooken-chrome.XXXXXXXX")
 stage=$(cd "$stage" && pwd -P)
 identity=$(stat -f '%d:%i' "$stage")
 profile="$stage/profile"
@@ -21,7 +21,7 @@ mkdir "$profile"
 cp ../../game/assets/art/samples/Tour.bin "$stage/Tour.mp4"
 cat >"$page" <<HTML
 <!doctype html><meta charset="utf-8">
-<title>Nooked Window Check $token</title>
+<title>Nooken Window Check $token</title>
 <style>
   body { margin:0; background:#113d40; color:white; font:16px system-ui }
   video { width:100vw; height:100vh; object-fit:cover; position:fixed }

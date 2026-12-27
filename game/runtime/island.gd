@@ -91,7 +91,7 @@ func _ready():
     Config.watch(self,["game.session","world.camera","world.time"],_configure_gameplay)
     get_tree().auto_accept_quit=false
     var win=get_window()
-    win.title=L10n.text("Nooked Trial") if Platform.trial() else L10n.text("Nooked")
+    win.title=L10n.text("Nooken Trial") if Platform.trial() else L10n.text("Nooken")
     win.min_size=windows.configured_minimum()
     if not startup and DisplayServer.get_name()!="headless":
         startup = LaunchScreen.new()
@@ -240,7 +240,7 @@ func _boot():
         var agent_bridge = load("res://desktop/agent_bridge.gd").new()
         add_child(agent_bridge)
         agent_bridge.setup(self)
-    print("Nooked island ready (save revision %d)"%db.revision)
+    print("Nooken island ready (save revision %d)"%db.revision)
     started.emit()
     if OS.get_name()=="macOS" and (qa_path.is_empty() or (mac_check and "--native-desktop" in OS.get_cmdline_user_args())):
         monitors.start_mac_desktop()

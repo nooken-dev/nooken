@@ -1,14 +1,14 @@
 # Per-user Windows shortcut for the Linux player.
 [CmdletBinding()]
 param(
-    [ValidatePattern('^[\w.-]+$')][string]$Distribution = 'Nooked',
+    [ValidatePattern('^[\w.-]+$')][string]$Distribution = 'Nooken',
     [ValidatePattern('^[a-z_][a-z0-9_-]*$')][string]$LinuxUser,
     [ValidatePattern('^(~|/)[^"\r\n]+$')][string]$Project = '~/nooken'
 )
 $ErrorActionPreference = 'Stop'
 $programs = [Environment]::GetFolderPath('Programs')
-$link = Join-Path $programs 'Nooked.lnk'
-$local = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Nooked\Linux'
+$link = Join-Path $programs 'Nooken.lnk'
+$local = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Nooken\Linux'
 $launcher = Join-Path $env:ProgramFiles 'WSL\wslg.exe'
 if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) {
     $launcher = (Get-Command wsl.exe).Source
@@ -33,7 +33,7 @@ gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import GdkPixbuf
 mark = Path('game/assets/art/nooken-mark.png')
 if not mark.is_file():
-    managed = Path(os.environ.get('NOOKEN_PLAYER_HOME', Path.home() / '.local/opt/nooked/player'))
+    managed = Path(os.environ.get('NOOKEN_PLAYER_HOME', Path.home() / '.local/opt/nooken/player'))
     mark = managed / 'current' / mark
 image = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(mark), 96, 96, True)
 image.savev(sys.argv[1], 'ico', [], [])
@@ -44,9 +44,9 @@ if ($LASTEXITCODE) {throw 'Could not resolve the icon path.'}
 if ($LASTEXITCODE -or -not (Test-Path -LiteralPath $icon -PathType Leaf)) {throw 'Could not create the island icon.'}
 $shortcut.TargetPath = $launcher
 $shortcut.Arguments = "-d $Distribution $($userArgs -join ' ') --cd ""$Project"" -- /bin/bash scripts/launch/play.sh"
-$shortcut.Description = 'Open Nooked on Linux with the local MCP connection'
+$shortcut.Description = 'Open Nooken on Linux with the local MCP connection'
 $shortcut.WorkingDirectory = $local
 $shortcut.IconLocation = "$icon,0"
 if ($launcher -like '*\wsl.exe') {$shortcut.WindowStyle = 7}
 $shortcut.Save()
-Write-Output "Open Start and search for Nooked. Shortcut saved at $link"
+Write-Output "Open Start and search for Nooken. Shortcut saved at $link"

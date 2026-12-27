@@ -45,7 +45,7 @@ func _run() -> void:
     for id in ["nooken.moon", "nooken.office"]:
         if not _entry(id).is_empty(): expected.append(id)
     expected.sort()
-    _check(defaults == expected, "Fresh profiles enable only Nooked Watch, VR Headset and the included Moon and Office plugins")
+    _check(defaults == expected, "Fresh profiles enable only Nooken Watch, VR Headset and the included Moon and Office plugins")
     var snapmaker := _entry(SNAPMAKER)
     if not snapmaker.is_empty():
         _check(L10n.text("Connect to saved local IP addresses and ports") in snapmaker.permissions,

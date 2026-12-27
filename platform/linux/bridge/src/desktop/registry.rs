@@ -153,7 +153,7 @@ impl Registry {
 }
 
 // Electron uses the system keyring only on desktops it recognizes. It saves
-// sign-ins as plain text on Nooked unless it is asked for the keyring.
+// sign-ins as plain text on Nooken unless it is asked for the keyring.
 const ELECTRON_KEYRING: &str = "--password-store=gnome-libsecret";
 
 fn electron_args(entry: &Entry) -> Vec<&str> {

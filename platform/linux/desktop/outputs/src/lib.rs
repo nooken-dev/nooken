@@ -18,7 +18,7 @@ const TIMEOUT: Duration = Duration::from_secs(2);
 /// Titles used by current and earlier players, shared by Sway routing and window detection.
 /// The previous player used a different title on a dedicated desktop.
 /// Keep these literal prefixes free of regular expression metacharacters.
-pub const COMPANION_PREFIX: &str = "Nooked workspace · ";
+pub const COMPANION_PREFIX: &str = "Nooken workspace · ";
 
 /// Check the title of a `GameOS` surface for a companion workspace prefix.
 #[must_use]
