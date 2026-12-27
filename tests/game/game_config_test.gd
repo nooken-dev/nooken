@@ -23,6 +23,7 @@ func _exercise() -> void:
     _write(master, stock)
     OS.set_environment("NOOKEN_GAME_CONFIG_SOURCE",master)
     OS.set_environment("NOOKEN_GAME_CONFIG",patch)
+    _check_palette_snapshots(folder)
     var app := App.new()
     app.qa_path = folder.path_join("save")
     root.add_child(app)
@@ -124,7 +125,8 @@ paper = "#a6b9c8"
     var broken := "[world.movement\nwalk_speed = 2.0\n"
     _replace(patch, broken)
     await _wait_for_reload(app.game_config, patch, broken)
-    _check(is_equal_approx(app.stage.walking_speed(false),3.45) and app.stage.weather.mode == "Rain",
+    _check(is_equal_approx(app.stage.walking_speed(false),3.45) and app.stage.weather.mode == "Rain"
+        and U.tint(U.PAPER) == Color("a6b9c8"),
         "Malformed TOML leaves the previous snapshot active")
 
     var bounded := '[world.movement]\nwalk_speed = 100\n[ui.palette]\npaper = false\n[desktop.windows]\nborder_color = "invalid"\n'
@@ -141,6 +143,50 @@ paper = "#a6b9c8"
     await app.shutdown()
     print("GAME CONFIG %d checks, %d failures" % [_checks, _failures])
     quit(1 if _failures else 0)
+
+
+func _check_palette_snapshots(folder: String) -> void:
+    # Resolve before any island or appearance watcher exists, including during changed.
+    var stock := U.color(U.PAPER)
+    var path := folder.path_join(Config.STOCK_PATCH)
+    _write(path, """[ui.palette]
+paper = "$qa_sheet"
+[ui.colors]
+qa_sheet = "#19375480"
+[ui.palette.light.qa]
+chip = "#123456"
+[ui.palette.shared.qa]
+chip_text = "#234567"
+chip_border = "#345678"
+chip_custom = "#456789"
+""")
+    var config := Config.new()
+    root.add_child(config)
+    _check(U.color(U.PAPER) == stock, "Warm the bundled color before a profile is selected")
+    var seen := []
+    config.changed.connect(func(_sections: Array): seen.append(U.color(U.PAPER)))
+    config.use_profile(folder)
+    _check(seen == [Color("19375480")] and U.color("paper") == Color("19375480"),
+        "A profile replaces pre-launch Paint colors before notifying listeners")
+    _check(U.color(&"qa.chip") == Color("123456") and U.foreground("qa.chip") == Color("234567")
+        and U._border(&"qa.chip") == Color("345678") and U.Palette.resolve("qa.chip", "custom") == Color("456789")
+        and U.color("qa.chip") == Color("123456"), "Grouped roles keep usage-specific overrides separate")
+    config.use_profile("")
+    _check(U.color(U.PAPER) == stock and U.Palette.named_color("qa.chip", "surface") == null,
+        "Switching away from a profile drops its colors and added roles")
+    config.use_profile(folder)
+    _check(U.color(U.PAPER) == Color("19375480"), "Switching back restores the profile color")
+
+    var replacement := Config.new()
+    replacement.paths = [folder.path_join("absent.toml")]
+    root.add_child(replacement)
+    _check(U.color(U.PAPER) == stock, "Replacing GameConfig with an empty snapshot restores bundled colors")
+    replacement.use_profile(folder)
+    config.free()
+    _check(U.color(U.PAPER) == Color("19375480"), "Removing the older GameConfig keeps the new profile")
+    replacement.free()
+    _check(U.color(U.PAPER) == stock, "Removing the active GameConfig discards its colors")
+    DirAccess.remove_absolute(path)
 
 
 func _check_fragments(app: App, folder: String, patch: String) -> void:

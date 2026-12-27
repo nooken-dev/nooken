@@ -24,6 +24,7 @@ const NIGHT := &"night"
 const CLEAR := &"clear"
 const GHOST := &"ghost"
 const SHORTCUT_HOVER := &"shortcut_hover"
+const MAX_CACHED_ROLES_PER_USAGE := 512
 
 const MIN_HOST_CONTRAST := 3.
 const HOST_TEXT_PAIRS := [
@@ -42,6 +43,10 @@ static var _plugin_overrides: Dictionary = {}
 static var _theme_packages: Array = []
 static var _host_colors: Dictionary = {}
 static var _host_theme_packages: Array = []
+static var _named_colors := {}
+static var _cached_revision := -1
+static var _cached_dark := false
+static var _cached_accent := ""
 
 
 static func section() -> String:
@@ -64,10 +69,23 @@ static func resolve(paint: Variant, usage := "surface") -> Color:
 
 static func named_color(paint: Variant, usage: String) -> Variant:
     if not (paint is String or paint is StringName): return null
+    if _cached_revision != Config.revision or _cached_dark != dark or _cached_accent != accent:
+        _cached_revision = Config.revision
+        _cached_dark = dark
+        _cached_accent = accent
+        _named_colors = {"surface": {}, "text": {}, "border": {}}
+    # Theme and plugin dictionaries belong to their callers and can change in place.
+    var colors: Variant = _named_colors.get(usage) if _host_theme_packages.is_empty() else null
+    if colors != null:
+        var cached: Variant = colors.get(paint)
+        if cached is Color: return cached
     var name := String(paint)
     var split := name.rfind(".")
     var group := name.left(split) if split >= 0 else ""
-    return color_value(group, name.substr(split + 1), usage)
+    var value: Variant = color_value(group, name.substr(split + 1), usage)
+    if colors != null and value is Color and not group.begins_with("plugins.") and colors.size() < MAX_CACHED_ROLES_PER_USAGE:
+        colors[paint] = value
+    return value
 
 
 static func local_paint(paint: Variant, usage: String) -> Variant:
