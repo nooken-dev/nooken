@@ -42,7 +42,7 @@ func _run() -> void:
     var defaults: Array = plugins.list_plugins().filter(func(entry): return entry.enabled).map(func(entry): return entry.id)
     defaults.sort()
     var expected := ["puffin.visor", "puffin.watch"]
-    for id in ["puffin.moon", "puffin.office"]:
+    for id in ["puffin.moon", "nooken.office"]:
         if not _entry(id).is_empty(): expected.append(id)
     expected.sort()
     _check(defaults == expected, "Fresh profiles enable only Nooken Watch, VR Headset and the included Moon and Office plugins")

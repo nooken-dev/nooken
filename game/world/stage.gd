@@ -523,9 +523,16 @@ func _interior():
     if provider and provider.has_method("build_room"):
         provider.build_room(self)
         return
-    var ext:Vector2=db.dimensions(db.area)
-    var obj:Dictionary=db.objects[db.area]
-    var style:=int(obj.get("wall_style",obj.style))
+    var obj: Dictionary = db.objects[db.area]
+    _build_standard_room(int(obj.get("wall_style", obj.style)))
+
+
+func build_package_room() -> void:
+    _build_standard_room(0)
+
+
+func _build_standard_room(style: int) -> void:
+    var ext: Vector2 = db.dimensions(db.area)
     var outside:=_foundation(Vector3(ext.x*2.+.29,.38,ext.y*2.+.24))
     outside.position.y=-.19
     room_shell.add_child(outside)

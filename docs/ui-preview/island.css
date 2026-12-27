@@ -8,7 +8,7 @@ body.cinematic #brand[hidden],body.closed #dock,body.closed #hints,#world-hud[hi
 body.cinematic .badge,.miniature{display:inline-block;height:var(--art,32px);width:var(--art,32px);flex:none;vertical-align:middle;object-fit:contain}
 body[data-location=office] #scene{background-image:url("assets/office-reception.webp");background-position:center;background-size:cover}
 body[data-location=office][data-floor="2"] #scene{background-image:url("assets/office-studio.webp")}
-span.miniature.office-miniature{background-image:url("../../plugins/office/godot/miniatures.png");background-size:800% 1200%}
+span.miniature.office-miniature{background-image:url("../../game/plugins/host/location/waterfront/miniatures.png");background-size:800% 1200%}
 body[data-location=moon] #scene{background-image:url("assets/moon-landing.webp");background-position:center;background-size:cover}
 #scene :is(.lunar-sky,.lunar-drive){width:100%;height:100%;object-fit:cover;pointer-events:none}
 body[data-location=moon][data-lunar=far] #scene{background-image:url("assets/moon-far.webp")}

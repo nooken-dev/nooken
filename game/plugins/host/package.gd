@@ -3,6 +3,7 @@ extends RefCounted
 const Metrics := preload("res://ui/metrics.gd")
 const Palette := preload("res://ui/palette.gd")
 const InterfaceSpec := preload("res://ui/interface_spec.gd")
+const LocationPackage := preload("res://plugins/host/location/package_location.gd")
 const Release := preload("res://runtime/release_version.gd")
 const SetupRequirements := preload("res://plugins/host/setup_requirements.gd")
 
@@ -81,6 +82,9 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
     var minimum: Variant = data.get("min_game_version")
     var manifest := {"id": id, "name": display_name, "version": version, "description": description,
         "min_game_version": minimum if not Release.components(minimum).is_empty() else "", "permissions": []}
+    var location := LocationPackage.read(data.get("locations", []), files, full)
+    if location.has("error"): return location
+    manifest.location = location.get("location", {})
     var compatibility := _compatibility_error(data.get("api"), minimum)
     if not compatibility.is_empty():
         return {"error": compatibility, "manifest": manifest}
@@ -182,7 +186,7 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
     manifest.color_overrides = overrides
     manifest.host_theme = {}
     if data.has("host_theme"):
-        if wasm or not seen.is_empty() or not events.is_empty() or permissions or colors or overrides or setup:
+        if wasm or not seen.is_empty() or not events.is_empty() or permissions or colors or overrides or setup or manifest.location:
             return {"error": L10n.text("A host theme package may only supply shared Paint colors and metrics.")}
         var theme := _host_theme(data.get("host_theme"), files, full, icon)
         if theme.has("error"): return theme

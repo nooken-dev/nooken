@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import json
+import zipfile
 import os
 import re
 import struct
@@ -538,6 +539,15 @@ def page_ids(text):
             yield quoted[1]
 
 
+def office_directory():
+    with zipfile.ZipFile(ROOT / "plugins/office/office.zip") as package:
+        office = json.loads(package.read("locations/office.json"))
+    return {
+        floor["id"]: [floor["name"], floor["description"], icon]
+        for floor, icon in zip(office["floors"], ("office_reception", "office_desk"), strict=True)
+    }
+
+
 def game_sources():
     for path in sorted(ISLAND.rglob("*.gd")):
         relative = path.relative_to(ISLAND).parts
@@ -688,6 +698,8 @@ def game_data(stock, asset, cursors):
     for path in sorted((ROOT / "plugins").glob("*/manifest.json")):
         manifest = json.loads(source(path))
         plugin_releases[path.parent.name] = {key: manifest[key] for key in ("id", *release_fields)}
+    office_manifest = json.loads(source(ROOT / "plugins/office/plugin.json"))
+    plugin_releases["office"] = {key: office_manifest[key] for key in ("id", "name", *release_fields)}
     sample_plugin = json.loads(source(ROOT / "tests/plugins/fixtures/hello/plugin.json"))
     data = {
         # The guide reads the same stock rows, icons and badges as the screens.
@@ -842,12 +854,13 @@ def game_data(stock, asset, cursors):
             },
         },
         "office": {
-            **json.loads(source(ROOT / "plugins/office/manifest.json")),
+            **office_manifest,
+            "badge": "work",
             "enabled": game_settings["plugins"]["office_enabled"],
             "fromIsland": asset(SOURCE / "assets/island-office-teleport.webm"),
             "toIsland": asset(SOURCE / "assets/office-island-teleport.webm"),
-            "directory": gd_literal(source(ROOT / "plugins/office/godot/plugin.gd"), "DIRECTORY"),
-            "kinds": gd_literal(source(ROOT / "plugins/office/godot/kit.gd"), "IDS"),
+            "directory": office_directory(),
+            "kinds": gd_literal(source(ROOT / "game/plugins/host/location/waterfront/kit.gd"), "IDS"),
         },
     }
     return data, tabs

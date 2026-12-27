@@ -1,7 +1,9 @@
 extends "res://qa/ui_test.gd"
+
+const OfficeFixture := preload("res://qa/fixtures/office_location.gd")
 ## Real location changes, pocket slots, Builder views and machine-facing catalog.
 const World := preload("res://desktop/agent_world.gd")
-const OFFICE := "puffin.office"
+const OFFICE := "nooken.office"
 
 
 func _catalog(section: String) -> Array:
@@ -31,7 +33,7 @@ func _layouts(shown: String, hidden: String) -> void:
 
 func _partitions(b) -> void:
     check(b.strokes.accepts("office_divider"), "Draw glass partitions in a line")
-    var door: Dictionary = db.objects.office_door_tide
+    var door: Dictionary = db.objects[OfficeFixture.furnishing("door_tide")]
     for kind in ["office_divider", "door"]:
         b.choose(kind)
         var candidate: Dictionary = b.placement(Vector2(door.x, door.z))
@@ -60,15 +62,15 @@ func exercise():
     check(db.hand == "red_pear", "Hold the tree before travel")
     ui.pinned = ["fir", "office_chair", "desk"]
     game.open("islands")
-    await game.locations.choose("office")
-    check(game.locations.current() == "office", "Enter the office")
+    await game.locations.choose(OfficeFixture.destination())
+    check(game.locations.current() == OfficeFixture.kind(), "Enter the office")
     if failures:
         await done()
         return
     check(not db.hand and _locked(tree_slot) and not game.carry.portable("red_pear"), "Travel reserves the occupied pocket without exposing its item")
     game.open("islands")
     var pocket_button: Button = game.ui.quick_slot(tree_slot)
-    await game.locations.choose("office")
+    await game.locations.choose(OfficeFixture.destination())
     check(not game.mode and game.ui.quick_slot(tree_slot) == pocket_button,
         "Dismissing Travel at the current location keeps the pocket controls")
     game.hotkey(tree_slot)
@@ -100,8 +102,8 @@ func exercise():
     b.reuse(garden)
     check(not b.kind and not b.plan, "Direct Builder requests cannot preview a hidden piece or set")
     _partitions(b)
-    var desks: Dictionary = plans.from_selection(["office_pc_1_desk"])
-    check(db.mounted("office_pc_1_desk").all(func(item):return item.kind!="keypad"), "New Office desks have no keypad")
+    var desks: Dictionary = plans.from_selection([OfficeFixture.furnishing("pc_1_desk")])
+    check(db.mounted(OfficeFixture.furnishing("pc_1_desk")).all(func(item):return item.kind!="keypad"), "New Office desks have no keypad")
     check(desks.icon == "computer" and not plans.save(desks, "Office pair"), "Save a furnished desk with its shared computer portrait")
     game.close_all()
     _layouts("Office pair", "Garden pair")
@@ -116,7 +118,7 @@ func exercise():
     await game.locations.choose("island")
     check(not _locked(tree_slot) and _locked(7) and _locked(8) and _locked(game.ui.quick.find("travel")),
         "Returning unlocks the tree and reserves the complete group and chest")
-    _check_search("Reception counter", "office_reception")
+    _check_search("Reception counter", OfficeFixture.furnishing("reception"))
     _layouts("Garden pair", "Office pair")
     game.open("build")
     await process_frame
@@ -128,12 +130,12 @@ func exercise():
     b.reuse(desks)
     check(not b.kind and not b.plan, "Reject office furniture through direct build shortcuts")
     game.close_all()
-    game.locations.choose("office")
+    game.locations.choose(OfficeFixture.destination())
     var stage = game.stage
     var incoming = stage._arrival_models
     check(incoming and not incoming.root.is_visible_in_tree() and db.area == "bay" and stage.nodes.has("cottage"),
         "Prepare the Office while the Island remains visible and interactive geometry stays local")
-    var renamed: Dictionary = db.objects.office_door_tide.duplicate(true)
+    var renamed: Dictionary = db.objects[OfficeFixture.furnishing("door_tide")].duplicate(true)
     renamed.name = "Tide workspace"
     check(not db.change({"put":[renamed]}) and not stage._arrival_models, "An edit invalidates prepared furnishings")
     var deadline := Time.get_ticks_msec() + 5000
@@ -146,6 +148,6 @@ func exercise():
         "Travel restores the packed group and nested contents")
     check(not game.plugins.set_enabled(OFFICE, false) and game.locations.current() == "island" and _locked(7),
         "Disabling Office returns to Island and preserves the reserved slots")
-    check(not db.item_available("office_door_access") and _catalog("Office").is_empty(),
+    check(not db.item_available(OfficeFixture.furnishing("door_access")) and _catalog("Office").is_empty(),
         "A shared door on a disabled floor cannot be found or used")
     await done()

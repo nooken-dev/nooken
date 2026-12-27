@@ -9,8 +9,8 @@ const SNAPMAKER := {
     "download_url": null,
 }
 const OFFICE := {
-    "slug": "office", "name": "Office", "manifest_id": "puffin.office", "publisher": "Nooken",
-    "version": "1.1.1", "type": "source", "minimum_game_version": "1.6.1", "permissions": [],
+    "slug": "office", "name": "Office", "manifest_id": "nooken.office", "publisher": "Nooken",
+    "version": "2.0.0", "type": "zip", "minimum_game_version": "1.8.0", "permissions": [],
     "source_url": "https://github.com/nooken-dev/nooken/tree/main/plugins/office",
     "description": "Visit two floors of studios, desks and meeting rooms.",
 }
