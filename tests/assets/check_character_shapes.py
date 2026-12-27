@@ -1,4 +1,4 @@
-"""Exercise Kitt's dense and sparse facial and grip targets in a disposable Blender session."""
+"""Exercise Kitt's expression, grip and flight controls in a disposable Blender session."""
 import json
 from pathlib import Path
 import runpy
@@ -98,6 +98,35 @@ def check_shape(build, scene, part, name):
     print(f"Verified edits and byte-exact rollback on {part} / {name}")
 
 
+def check_flight(build, scene):
+    path = scene.objects["Head"]["export_file"]
+    doc, streams = json.loads(zlib.decompress(scene["export_bindings"]))[path]
+    take, = doc["animations"]
+    curves = bpy.data.actions[take["name"]].layers[0].strips[0].channelbags[0].fcurves
+    baseline = build(scene, path, doc, streams)
+    _, views = unpack(baseline)
+    for bone, prop, kind in (("Hips", "location", "translation"), ("Head", "rotation_quaternion", "rotation")):
+        node = next(i for i, n in enumerate(doc["nodes"]) if n["name"] == "mixamorig_" + bone)
+        track = next(c for c in take["channels"] if c["target"] == {"node": node, "path": kind})
+        output = take["samplers"][track["sampler"]]["output"]
+        view = doc["accessors"][output]["bufferView"]
+        curve = curves.find(f'pose.bones["mixamorig:{bone}"].{prop}', index=1)
+        key = curve.keyframe_points[len(curve.keyframe_points) // 3]
+        value = key.co.y
+        try:
+            key.co.y += .03
+            _, changed = unpack(build(scene, path, doc, streams))
+            # A pose edit must leave the camera, expression cues and other limbs intact.
+            assert [i for i, data in enumerate(changed) if data != views[i]] == [view]
+            if kind == "rotation":
+                quaternions = np.frombuffer(changed[view], "<f4").reshape(-1, 4)
+                assert np.allclose(np.linalg.norm(quaternions, axis=1), 1.)
+        finally:
+            key.co.y = value
+        assert build(scene, path, doc, streams) == baseline
+    print("Verified independent GoThere edits and byte-exact rollback on Hips and Head")
+
+
 if __name__ == "__main__":
     build = runpy.run_path(str(SOURCES / "export.py"))["build"]
     with TemporaryDirectory() as folder:
@@ -105,3 +134,4 @@ if __name__ == "__main__":
         bpy.ops.wm.open_mainfile(filepath=str(copy), load_ui=False, use_scripts=False)
         check_shape(build, bpy.context.scene, "Head", "Laugh")
         check_shape(build, bpy.context.scene, "Arm and hand • L", "GripL")
+        check_flight(build, bpy.context.scene)

@@ -33,6 +33,7 @@ function collect(folder) {
 
 collect('game')
 collect('plugins')
+add('tests/game/fixtures/messenger_art/messenger.glb')
 for (const name of ['beacon', 'blossom', 'cove', 'harvest', 'regatta', 'stillwater']) add('game/features/cinema/' + name + '.png')
 add('game/features/board/cork.png')
 add('game/assets/art/nooken-coast.png')
@@ -47,7 +48,7 @@ const data = { ids, icons, objects: prepareObjects(root) }
 const js = await build({
   absWorkingDir: here, entryPoints: ['app.mjs'], bundle: true, write: false,
   format: 'iife', target: 'es2022', minify: true, legalComments: 'inline',
-  loader: { '.gd': 'text', '.gdshader': 'text' },
+  loader: { '.gd': 'text', '.gdshader': 'text', '.gdshaderinc': 'text' },
 })
 const font = source('game/assets/art/fonts/Nunito.ttf').toString('base64')
 const css = read('style.css').replace('Nunito.ttf', 'data:font/ttf;base64,' + font)

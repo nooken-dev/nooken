@@ -26,6 +26,9 @@ var grip := Vector2.ZERO
 var suit: MeshInstance3D
 var face: MeshInstance3D
 var watch_mount: Node3D
+var _phone_bone: int
+# Offset of the handset edge from the thumb in the holding hand's bind frame.
+var _phone_fit := Transform3D(Basis.from_euler(Vector3(-1.282, -2.21, .008)), Vector3(.096, .107, -.122))
 var _watch_bone: int
 var _watch_fit: Transform3D
 var _joints: Array[Node3D] = []
@@ -67,6 +70,7 @@ func _init(root: Node3D, parts: Dictionary) -> void:
 	dress_layers(skeleton, material, AABB(Vector3(-.95,-.3,-.65),Vector3(1.9,2.,1.6)))
 	face = skeleton.get_node("KittFace")
 	watch_mount = _watch_mount()
+	_phone_bone = skeleton.find_bone("mixamorig_LeftHand")
 	hands.assign([skeleton.get_node("KittArmL"), skeleton.get_node("KittArmR")])
 	eyes.assign([skeleton.get_node("KittEyeL"), skeleton.get_node("KittEyeR")])
 	for key in JOINTS + FITTINGS:
@@ -139,15 +143,33 @@ func pose(actor) -> void:
 		skeleton.set_bone_pose(_indices[i], pose_local)
 	var close: float = .12 + .78 * actor._gait.run + .34 * actor._gait.move
 	close *= 1. - maxf(actor._work, maxf(actor._joy, actor._wave))
-	close = maxf(close, .6 * actor._carry + .31 * actor._pickup)
+	close = lerpf(maxf(close, .31 * actor._pickup), .60, actor._carry)
 	grip = Vector2(close, close + .41 * actor._phone).clampf(.0, 1.)
 	for side in 2:
 		hands[side].set_blend_shape_value(0, grip[side])
 	var free := 1. - clampf(actor._work + actor._phone + actor._carry + actor._motion +
 		actor._wave + actor._joy + actor._sleepy + actor._thinking + actor._checking +
 		actor._stow + actor._remote + actor._sit + actor._knockout, .0, 1.)
-	source.apply(grip, actor._gait, free, actor._sit)
+	source.apply(actor, grip, free)
 	watch_mount.transform = skeleton.get_bone_global_pose(_watch_bone) * _watch_fit
+	if actor.hand_socket.visible and not actor._playable:
+		var rise := SourceRig.gait_lift(actor._gait)
+		var broad := smoothstep(.310, .461, actor.held_size.x)
+		var depth: float = -.042 + broad * (.014 - .009 * actor._gait.run)
+		var offset := Vector3(.0, .015 + .57 * rise, depth)
+		actor.hand_socket.transform = actor.hand_socket.transform.translated_local(offset)
+		# Unfold the parcel as the palms open after the pickup.
+		var hold := smoothstep(.31, .999, actor._carry - .6 * actor._pickup)
+		if hold < 1.: actor.hand_socket.scale *= maxf(.01, hold)
+	if actor.phone_socket.visible and not actor._playable:
+		# Keep the phone's edge against the thumb throughout the lift.
+		var device := skeleton.get_bone_global_pose(_phone_bone) * _phone_fit
+		var other: float = actor._joy + actor._wave + actor._sleepy + actor._thinking
+		var open := maxf(.01, smoothstep(.16, .79, actor._phone - 3. * other))
+		device.origin += device.basis.x * .073 * (1. - open)
+		device = device.scaled_local(Vector3.ONE * open)
+		actor._part.Phone.transform = device
+		actor.phone_socket.transform = actor._model.transform * device
 
 
 func expression(actor, blink: float, smile: float, x: float, y: float, other_eye := -1.) -> void:

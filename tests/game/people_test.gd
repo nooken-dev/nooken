@@ -405,6 +405,60 @@ func courier() -> void:
 		"only the holding palm tightens around the phone")
 	actor.position = Vector3.ZERO
 	settle("")
+	visible_contacts(rig)
+
+
+# Test the rendered fingers, including the grip shape and all four skin
+# weights. The invisible interaction hulls have much shorter palms.
+func grip_gap(hand: MeshInstance3D, rig: Skeleton3D, prop: Node3D, half: Vector3) -> float:
+	var arrays := hand.mesh.surface_get_arrays(0)
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var curl: PackedVector3Array = hand.mesh.surface_get_blend_shape_arrays(0)[0][Mesh.ARRAY_VERTEX]
+	var relative: bool = hand.mesh.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE
+	var grip := hand.get_blend_shape_value(0)
+	var local := prop.global_transform.affine_inverse() * rig.global_transform
+	var joints: Array[Transform3D] = []
+	for bind in hand.skin.get_bind_count():
+		var bone := rig.find_bone(hand.skin.get_bind_name(bind))
+		joints.append(local * rig.get_bone_global_pose(bone) * hand.skin.get_bind_pose(bind))
+	var gap := INF
+	for i in points.size():
+		var v := points[i] + curl[i] * grip if relative else points[i].lerp(curl[i], grip)
+		var point := Vector3.ZERO
+		for k in range(4 * i, 4 * i + 4):
+			point += (joints[bones[k]] * v) * weights[k]
+		var q := point.abs() - half
+		gap = minf(gap, maxf(q.x, maxf(q.y, q.z)))
+	return gap
+
+
+func visible_contacts(rig: Skeleton3D) -> void:
+	var hands := actor._courier.hands
+	for seated in [false, true]:
+		settle("phone", seated)
+		for hand in hands:
+			var gap := grip_gap(hand, rig, actor.phone_socket, Vector3(.073, .121, .023))
+			check(gap > -.001 and gap < .012, "visible %s touches the handset %.4f" % [hand.name, gap])
+	settle("")
+	var size := actor.held_size
+	actor.held_size = Vector3(.22, .18, .11)
+	for speed in [.0, 2.94, 5.45]:
+		var near := INF
+		var far := -INF
+		for frame in 90:
+			actor.position.z += speed * DT
+			actor.pose(speed, "carry", DT)
+			if frame < 48 or frame % 6 != 0: continue
+			for hand in hands:
+				var gap := grip_gap(hand, rig, actor.hand_socket, actor.held_size * .5)
+				near = minf(near, gap)
+				far = maxf(far, gap)
+		check(near > -.001 and far < .01, "parcel grip at %.2f m/s spans %.4f to %.4f" % [speed, near, far])
+	actor.held_size = size
+	actor.position = Vector3.ZERO
+	settle("")
 
 
 func watch_fit(rig: Skeleton3D) -> void:

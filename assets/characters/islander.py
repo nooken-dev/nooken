@@ -1,7 +1,9 @@
 """Pack the fitted Tripo parts into Kitt's existing island and travel draw calls."""
 from collections import defaultdict
 
+import bpy
 import numpy as np
+from mathutils import Quaternion, Vector
 
 
 def _read(data, field, width, dtype=np.float32):
@@ -102,9 +104,58 @@ def _part(obj, origin, bones, targets):
     return attributes, indices.ravel(), "".join(diagonals)
 
 
+def _travel(scene, doc, buffers):
+    """Keep the portal and expression cues, and sample the fitted rig's own action."""
+    animation, = doc["animations"]
+    action = bpy.data.actions[animation["name"]]
+    bag, = action.layers[0].strips[0].channelbags
+    curves = {(c.data_path, c.array_index): c for c in bag.fcurves}
+    scale = scene.objects["Kitt"].matrix_world.to_scale().x
+    fps = scene.render.fps / scene.render.fps_base
+    for channel in animation["channels"]:
+        target = channel["target"]
+        node = doc["nodes"][target["node"]]
+        if not node["name"].startswith("mixamorig_"):
+            continue
+        sampler = animation["samplers"][channel["sampler"]]
+        times = doc["accessors"][sampler["input"]]
+        out = doc["accessors"][sampler["output"]]
+        frames = 1 + fps * np.frombuffer(buffers[times["bufferView"]], "<f4")
+        bone = node["name"].replace("mixamorig_", "mixamorig:")
+        path = target["path"]
+        if path == "rotation":
+            prop, width = "rotation_quaternion", 4
+        elif path == "translation" and bone == "mixamorig:Hips":
+            prop, width = "location", 3
+        else:
+            raise ValueError(f"Unexpected portal channel {bone} / {path}")
+        key = f'pose.bones["{bone}"].{prop}'
+        tracks = [curves[key, i] for i in range(width)]
+        x, y, z, w = node["rotation"]
+        rest = Quaternion((w, x, y, z))
+        values = []
+        for frame in frames:
+            pose = [c.evaluate(float(frame)) for c in tracks]
+            if path == "rotation":
+                # Convert Blender's rest-relative WXYZ to glTF local XYZW.
+                q = rest @ Quaternion(pose)
+                if q.magnitude < 1e-6:
+                    raise ValueError(f"Zero travel rotation on {bone} at frame {frame}")
+                q.normalize()
+                values.append((q.x, q.y, q.z, q.w))
+            else:
+                values.append(Vector(node["translation"]) + rest @ Vector(pose) * scale)
+        data = np.array(values, dtype="<f4")
+        if data.shape != (out["count"], width) or not np.isfinite(data).all():
+            raise ValueError(f"Invalid travel animation on {bone}")
+        buffers[out["bufferView"]] = data.tobytes()
+        if "min" in out:
+            out.update(min=data.min(axis=0).tolist(), max=data.max(axis=0).tolist())
+
+
 def encode_parts(scene, path, doc, buffers, write_morph):
-    # Bindings keep the original contact hulls, hidden accessories and portal
-    # animation. Only the visible geometry and its skin come from the live cages.
+    _travel(scene, doc, buffers)
+    # Bindings keep the original contact hulls and hidden accessories.
     groups = defaultdict(list)
     for obj in scene.objects:
         if obj.get("export_file") == path:
