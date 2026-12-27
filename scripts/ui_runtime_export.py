@@ -337,6 +337,16 @@ texture_format/etc2_astc=true
             launchers = [file for file in bundle.infolist() if "/Contents/MacOS/" in file.filename and not file.is_dir()]
             if len(launchers) != 1 or not launchers[0].file_size or not (launchers[0].external_attr >> 16) & 0o111:
                 raise RuntimeError("The Mac ZIP must contain one nonempty executable in its app bundle.")
+            # Boot the actual pack without the staging tree. Excluded QA resources
+            # can otherwise hide missing dependencies until the player opens the app.
+            pack = out / "trial.pck"
+            with bundle.open("Nooken Trial.app/Contents/Resources/Nooken Trial.pck") as source, pack.open("wb") as output:
+                shutil.copyfileobj(source, output)
+        try:
+            godot.run(out / "trial-boot.log", "--headless", "--audio-driver", "Dummy",
+                      "--main-pack", pack, "--quit-after", "240")
+        finally:
+            pack.unlink()
     return web
 
 
