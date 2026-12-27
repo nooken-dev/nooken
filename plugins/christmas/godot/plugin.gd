@@ -3,34 +3,25 @@ extends Node
 const Kit := preload("res://plugins/external/christmas/kit.gd")
 const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
-const SEARCH := {
-    "christmas_tree":"fir pine evergreen tinsel ornaments lights",
-    "gingerbread_house":"gingerbread cookie house home cottage",
-    "winter_chalet":"snow house home cabin cottage",
-    "stocking_hearth":"fireplace mantel stockings candles",
-    "snowman":"snowman snow man",
-    "snowflake_rug":"carpet mat woven",
-    "reindeer":"deer animal",
-    "holiday_gifts":"presents parcels",
-    "winter_lantern":"lamp street light",
-    "light_garland":"wall string garland bulbs",
-    "tabletop_fir":"miniature tree",
-    "bauble_stand":"baubles ornament balls",
-    "holiday_cocoa":"chocolate mug marshmallows",
-    "cookie_plate":"gingerbread biscuits cookies",
-    "toy_train":"train railway",
-    "new_year_stars":"new year fireworks sparkler fountain",
-    "midnight_clock":"new year grandfather clock pendulum",
-}
+const Guest := preload("res://plugins/external/christmas/guest.gd")
+const Package := preload("res://plugins/host/package.gd")
+static var _description: Dictionary
 var _app
-var _clock := Timer.new()
+var _clock: Timer
 
 
-func activate(controller, _manager) -> void:
+func activate(controller, _manager) -> String:
+    var data := _builder_collection()
+    if data.is_empty():
+        return L10n.text("The plugin returned an invalid response.")
     _app = controller
+    var search := {}
+    for entry: Array in data.search:
+        search[entry[0]] = entry[1]
     _app.db.build_collections[Kit.SECTION] = {
-        "terms":"holiday xmas winter christmas", "search":SEARCH, "layouts":layouts(_app.db.catalog),
+        "terms": data.terms, "search": search, "layouts": layouts(_app.db.catalog),
     }
+    _clock = Timer.new()
     add_child(_clock)
     _clock.one_shot = true
     _clock.ignore_time_scale = true
@@ -39,6 +30,7 @@ func activate(controller, _manager) -> void:
     Config.watch(self, ["preferences.display", "profile"], _update_clock)
     _update_clock()
     _app.build_ui.queue()
+    return ""
 
 
 func deactivate() -> void:
@@ -71,39 +63,39 @@ func _update_clock() -> void:
     _clock.start(60. - now.second)
 
 
-# Recipes use the same relative coordinates and support indices as My layouts.
-static func _recipe(catalog: Dictionary, id: String, title: String, pieces: Array) -> Dictionary:
-    var plan := {"uid":id, "name":title, "icon":id, "section":Kit.SECTION,
-        "style":0, "roots":0, "yard":false, "pieces":[]}
-    for part: Array in pieces:
-        var support: int = part[4] if part.size() > 4 else -1
-        var y := 0.
-        if support < 0:
-            plan.roots += 1
-        else:
-            y = catalog[pieces[support][0]].size[2]
-        if catalog[part[0]].get("yard", false): plan.yard = true
-        plan.pieces.append({"kind":part[0], "x":part[1], "z":part[2], "y":y, "yaw":part[3],
-            "style":0, "support":support})
-    return plan
+static func _builder_collection() -> Dictionary:
+    if _description.is_empty():
+        var packet := {"api": Package.API, "event": "enabled", "data": {}}
+        var output := Guest.describe(JSON.stringify(packet))
+        var reply: Variant = JSON.parse_string(output) if not output.is_empty() else null
+        if reply is Dictionary:
+            _description = reply.get("builder_collection", {})
+    return _description
 
 
 static func layouts(catalog: Dictionary) -> Array:
-    return [
-        _recipe(catalog, Kit.ARRANGEMENTS[0], L10n.text("Village square"), [
-            ["christmas_tree", 0., 0., 0.], ["gingerbread_house", -5.08, -2.18, .17],
-            ["winter_chalet", 5.08, -2.18, -.17], ["winter_lantern", -3.08, 1.87, .12],
-            ["winter_lantern", 3.08, 1.87, -.12], ["reindeer", -1.69, 1.53, .58],
-            ["snowman", 1.76, 1.24, -.37], ["holiday_gifts", .17, 1.51, -.18],
-        ]),
-        _recipe(catalog, Kit.ARRANGEMENTS[1], L10n.text("Cocoa break"), [
-            ["snowflake_rug", 0., 0., 0.], ["sleigh_sofa", 0., -1.12, 0.],
-            ["yule_table", 0., .65, 0.], ["holly_chair", -1.84, -.11, 1.09],
-            ["tabletop_fir", -.59, -.11, .18, 2], ["cookie_plate", .03, .07, 0., 2],
-            ["holiday_cocoa", .672, .186, -.24, 2], ["gingerbread", .563, -.223, -.31, 2],
-        ]),
-        _recipe(catalog, Kit.ARRANGEMENTS[2], L10n.text("New Year’s Eve"), [
-            ["midnight_clock", 0., 0., 0.], ["new_year_stars", -1.28, -.12, 0.],
-            ["new_year_stars", 1.28, -.12, 0.], ["holiday_gifts", .22, .92, -.18],
-        ]),
-    ]
+    var plans := []
+    var data := _builder_collection()
+    if data.is_empty(): return plans
+    var names := {
+        "christmas_square": L10n.text("Village square"),
+        "christmas_cocoa": L10n.text("Cocoa break"),
+        "christmas_eve": L10n.text("New Year’s Eve"),
+    }
+    # Use the same relative coordinates and support indices as My layouts.
+    for layout: Dictionary in data.layouts:
+        var id: String = layout.id
+        var plan := {"uid": id, "name": names[id], "icon": id, "section": Kit.SECTION,
+            "style": 0, "roots": 0, "yard": false, "pieces": []}
+        for part: Dictionary in layout.pieces:
+            var support := -1 if part.support == null else int(part.support)
+            var height := 0.
+            if support < 0:
+                plan.roots += 1
+            else:
+                height = catalog[layout.pieces[support].kind].size[2]
+            if catalog[part.kind].get("yard", false): plan.yard = true
+            plan.pieces.append({"kind": part.kind, "x": part.x / 1000., "z": part.z / 1000., "y": height,
+                "yaw": part.yaw / 1000., "style": 0, "support": support})
+        plans.append(plan)
+    return plans

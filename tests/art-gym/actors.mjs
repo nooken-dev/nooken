@@ -83,7 +83,7 @@ export async function loadActor(item, style, io) {
   } else {
     const [animal, equipment, hermes, donor] = await Promise.all([
       model(io, id === 'hermes' ? 'otter' : id), model(io, 'field_kit'),
-      id === 'hermes' && io.model('plugins/hermes/godot/character/messenger.glb'),
+      id === 'hermes' && io.model('tests/game/fixtures/messenger_art/messenger.glb'),
       id === 'puffin' && model(io, 'otter')
     ])
     base = animal.scene

@@ -30,6 +30,7 @@
 
 #![deny(missing_docs)]
 
+mod builder;
 mod event;
 pub mod location;
 mod manifest;
@@ -37,9 +38,10 @@ mod reply;
 #[cfg(any(target_arch = "wasm32", test))]
 mod transport;
 
+pub use builder::{BuilderCollection, BuilderLayout, BuilderPiece};
 pub use event::{Area, Event, FileOpen, FileSample, FileSampleError, Input, Metrics, Point, WalkingPath};
 pub use manifest::{ContributionGroup, Permission, Subscription, WearableSocket};
-pub use reply::{Preview, Reply, SoundEffect};
+pub use reply::{Preview, Reply, SoundEffect, Visitor, VisitorState};
 
 /// The value of `api` in a plugin manifest or a host event packet.
 pub const API: u32 = 1;

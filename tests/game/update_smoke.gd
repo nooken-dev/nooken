@@ -79,13 +79,22 @@ func _verify() -> void:
                     quit(1)
                     return
                 print("Moon and return to Island verified.")
-            if OS.get_environment("NOOKEN_QA_REQUIRE_HERMES") == "1":
-                var hermes = app.plugins.plugin("puffin.hermes")
-                if not hermes or not app.stage.visitors.has("hermes"):
+            var hermes_zip := OS.get_environment("NOOKEN_QA_HERMES_PACKAGE")
+            if not hermes_zip.is_empty():
+                var problem: String = app.plugins.install_package(hermes_zip)
+                if problem.is_empty(): problem = app.plugins.set_enabled("nooken.hermes", true)
+                if not problem.is_empty():
+                    push_error("Could not install and enable Hermes Agent: " + problem)
+                    quit(1)
+                    return
+                var visitor := "nooken.hermes:hermes"
+                var arrival := Time.get_ticks_msec() + 5000
+                while not app.stage.visitors.has(visitor) and Time.get_ticks_msec() < arrival: await process_frame
+                if not app.stage.visitors.has(visitor):
                     push_error("The Hermes plugin or its visitor is missing.")
                     quit(1)
                     return
-                if app.label_for("@hermes") not in ["Open Hermes dashboard", "Set up Hermes", "Respond to Hermes"] or app.pages.has("hermes"):
+                if app.label_for("@" + visitor) != "Open Hermes dashboard":
                     push_error("Hermes did not register its official dashboard action.")
                     quit(1)
                     return

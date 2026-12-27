@@ -13,6 +13,7 @@
 /platform/linux/mcp/target/
 /platform/linux/presenter/target/
 /scripts/rust-checks/target/
+/plugins/hermes/guest/target/
 /game/.godot/
 /game/.mono/
 /game/bin/
