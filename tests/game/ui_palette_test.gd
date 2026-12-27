@@ -396,6 +396,15 @@ func _accent_states(app, colors: Dictionary) -> void:
     var blue_swatch := U.background(&"accent_picker.blue")
     for mode: String in ["light", "dark"]:
         U.apply_theme(mode,U.Palette.DEFAULT_ACCENT)
+        if mode == "dark":
+            _check(U.background(U.PAPER).is_equal_approx(Color("182635")),
+                "Dark Yellow uses the original blue-gray menu background")
+            _check(U.background(U.FACE).is_equal_approx(Color("273d50"))
+                and U.background(&"settings.switch_idle").is_equal_approx(Color("273d50")),
+                "Dark Yellow uses the original blue-gray buttons and off switches")
+            _check(U.background(&"button_hover_accent").is_equal_approx(Color("35536c"))
+                and U.background(&"ribbon").is_equal_approx(Color("274760")),
+                "Dark Yellow uses the original blue-gray hover and ribbon shades")
         var normal: StyleBoxFlat = settings.get_theme_stylebox("normal")
         var hover: StyleBoxFlat = settings.get_theme_stylebox("hover")
         var down: StyleBoxFlat = settings.get_theme_stylebox("pressed")
