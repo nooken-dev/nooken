@@ -4013,7 +4013,7 @@ const gameData = {
       "world.animation",
       "character_gesture_speed",
       "1.0",
-      "Speed multiplier for character gestures, gaze, posing and idle motion, 0.25–3. Includes authored idle and pose loops. Walk and run clips follow footstep cadence.",
+      "Speed multiplier for character gestures, gaze, posing and idle motion, 0.25–3. Includes authored idle and pose loops. Walk and run clips follow footstep cadence. Bramble’s sit and rise follow the folding stool’s timing.",
       "game.toml"
     ],
     [

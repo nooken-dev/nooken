@@ -11213,8 +11213,8 @@ msgstr "Speed choices in menu and shortcut order. List up to 16 distinct multipl
 msgid "Speed multiplier for background gull and butterfly flight and wing motion, 0–4. Updates on save."
 msgstr "Speed multiplier for background gull and butterfly flight and wing motion, 0–4. Updates on save."
 
-msgid "Speed multiplier for character gestures, gaze, posing and idle motion, 0.25–3. Includes authored idle and pose loops. Walk and run clips follow footstep cadence."
-msgstr "Speed multiplier for character gestures, gaze, posing and idle motion, 0.25–3. Includes authored idle and pose loops. Walk and run clips follow footstep cadence."
+msgid "Speed multiplier for character gestures, gaze, posing and idle motion, 0.25–3. Includes authored idle and pose loops. Walk and run clips follow footstep cadence. Bramble’s sit and rise follow the folding stool’s timing."
+msgstr "Speed multiplier for character gestures, gaze, posing and idle motion, 0.25–3. Includes authored idle and pose loops. Walk and run clips follow footstep cadence. Bramble’s sit and rise follow the folding stool’s timing."
 
 msgid "Speed multiplier for ocean swells, foam and painted water detail, 0–4. Zero holds the swells in place."
 msgstr "Speed multiplier for ocean swells, foam and painted water detail, 0–4. Zero holds the swells in place."

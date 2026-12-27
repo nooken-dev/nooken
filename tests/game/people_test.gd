@@ -25,6 +25,14 @@ var failed := 0
 var checks := 0
 
 
+class SeatWorld:
+	var editing := false
+	var nodes := {}
+
+	func seat_taken(_id: String, _slot: int, _actor: Node3D) -> bool:
+		return false
+
+
 func _initialize() -> void:
 	run.call_deferred()
 
@@ -311,8 +319,93 @@ func bramble() -> void:
 	check(absf(cushion.end.y * .812 - Actor.Bramble.SEAT * actor._model.scale.y) < .005,
 		"Bramble's portable seat supports the paws and leaves the tail free")
 	props._put_away()
+	for frame in 60: actor.pose(.0, "", DT)
+	for frame in 42: actor.pose(.0, "", DT, false, -1., true)
+	check(absf(actor._model.basis.y.normalized().x) > .95, "Bramble rolls onto a flank")
+	check(absf(actor._knockout_bounds.position.y) < .009, "the curled coat settles against the ground")
+	var fallen_tail := rig.to_global(rig.get_bone_global_pose(tip).origin)
+	check(fallen_tail.y > actor.global_position.y + .03, "the tail clears the floor during the fall")
+	for frame in 42: actor.pose(.0, "", DT)
+	check(actor._model.basis.y.normalized().y > .999, "Bramble rises back onto the paws")
+	bramble_outing_stop()
 	actor.setup("fox")
 	check(not actor._bramble and actor._part.Head.layers != 0, "a replacement visitor uses its own mesh")
+
+
+func bramble_outing_stop() -> void:
+	var props = preload("res://world/worker_props.gd").new()
+	var seat := preload("res://world/props.gd").make("chair", 0)
+	root.add_child(seat)
+	var world := SeatWorld.new()
+	world.nodes["chair"] = seat
+	var game := {"stage": world}
+	var work := {
+		"_reached": true, "outing": {"seat": "chair", "seat_slot": 0}, "action": "command",
+		"station": "", "look_at": Vector3.INF, "aside": false, "dismissed": false,
+		"window_attention": false, "seeking": false, "tint": 0,
+	}
+	var guest := {
+		"actor": actor, "vel": Vector2.ZERO,
+		"passing": preload("res://world/courtesy.gd").new(),
+	}
+	actor.position = Vector3(.0, .0, 1.50)
+	var stop := actor.position
+	var rest_height := actor._upright_model.origin.y
+	var takeoff := .0
+	for frame in 105:
+		props.update(game, work, guest, DT, null, false)
+		actor.pose(.0, "", DT, props.seated)
+		takeoff = maxf(takeoff, actor._model.position.y - rest_height)
+	check(props.island_seat == "chair" and props.seated and props.unfolded,
+		"Bramble keeps the outing stop while the stool is open")
+	check(actor.position.is_equal_approx(stop) and is_instance_valid(props.chair) and props.screen == null,
+		"Bramble sits at the approach with the brush clear of the furniture")
+	check(actor.assignment == "command", "a worker can keep the task pose on the stool")
+	check(takeoff > .18 and is_equal_approx(actor._model.position.y, rest_height),
+		"Bramble lifts its paws over the stool and lands on it")
+	work._reached = false
+	var departure := .0
+	for frame in 95:
+		props.update(game, work, guest, DT, null, false)
+		actor.pose(.0, "", DT, props.seated)
+		departure = maxf(departure, actor._model.position.y - rest_height)
+	check(props.island_seat.is_empty() and not props.seated and not is_instance_valid(props.chair),
+		"leaving the outing packs the stool and frees the reservation")
+	check(departure > .18 and is_equal_approx(actor._model.position.y, rest_height),
+		"Bramble lifts clear of the packing stool and returns to the ground")
+	work._reached = true
+	for frame in 16:
+		props.update(game, work, guest, DT, null, false)
+		actor.pose(.0, "", DT, props.seated)
+	check(actor._perch_height > .18, "interrupt the stool during lift")
+	props.clear(world)
+	actor.pose(.0, "", DT)
+	check(is_zero_approx(actor._perch_height) and is_equal_approx(actor._model.position.y, rest_height),
+		"clearing the outing also clears the lift")
+	var stock := GameConfig._sections
+	var rig := actor._bramble.skeleton
+	var samples := paw_points(actor._bramble.coat, rig)
+	for gesture_speed: float in [.25, 3.]:
+		var settings := stock.duplicate(true)
+		var animation: Dictionary = settings.get_or_add("world.animation", {})
+		animation["character_gesture_speed"] = gesture_speed
+		GameConfig._replace_sections(settings, GameConfig._local_sections)
+		work._reached = true
+		for frame in 100:
+			props.update(game, work, guest, DT, null, false)
+			actor.pose(.0, "", DT, props.seated)
+		work._reached = false
+		for frame in 100:
+			props.update(game, work, guest, DT, null, false)
+			actor.pose(.0, "", DT, props.seated)
+			if not props.unfolded: break
+		var paws := paw_heights(samples, rig)
+		var left := rig.to_global(Vector3.UP * paws.x).y - actor.global_position.y
+		var right := rig.to_global(Vector3.UP * paws.z).y - actor.global_position.y
+		check(not props.unfolded and maxf(absf(left), absf(right)) < .012,
+			"hind paws return to the floor as the stool packs at %.2fx gesture speed" % gesture_speed)
+	GameConfig._replace_sections(stock, GameConfig._local_sections)
+	seat.free()
 
 
 func courier() -> void:

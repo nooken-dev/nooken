@@ -11213,8 +11213,8 @@ msgstr "Escolhas de velocidade no menu e ordem de atalho. Liste até 16 multipli
 msgid "Speed multiplier for background gull and butterfly flight and wing motion, 0–4. Updates on save."
 msgstr "Multiplicador da velocidade de voo e do bater de asas de gaivotas e borboletas ao fundo, de 0 a 4. Atualizado ao salvar."
 
-msgid "Speed multiplier for character gestures, gaze, posing and idle motion, 0.25–3. Includes authored idle and pose loops. Walk and run clips follow footstep cadence."
-msgstr "Multiplicador da velocidade dos gestos, olhares, poses e movimentos em repouso dos personagens, de 0.25 a 3. Inclui as animações em ciclo de repouso e de pose. As animações de caminhada e corrida seguem o ritmo dos passos."
+msgid "Speed multiplier for character gestures, gaze, posing and idle motion, 0.25–3. Includes authored idle and pose loops. Walk and run clips follow footstep cadence. Bramble’s sit and rise follow the folding stool’s timing."
+msgstr "Multiplicador da velocidade dos gestos, olhares, poses e movimentos em repouso dos personagens, de 0.25 a 3. Inclui as animações em ciclo de repouso e de pose. As animações de caminhada e corrida seguem o ritmo dos passos. Os movimentos de sentar e levantar de Bramble seguem o ritmo do banco dobrável."
 
 msgid "Speed multiplier for ocean swells, foam and painted water detail, 0–4. Zero holds the swells in place."
 msgstr "Multiplicador da velocidade das ondas, da espuma e dos detalhes pintados na água do oceano, de 0 a 4. Com zero, as ondas ficam paradas."

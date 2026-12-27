@@ -11205,8 +11205,8 @@ msgstr "在菜单和快捷键顺序中选择速度。 列出最多16个不同的
 msgid "Speed multiplier for background gull and butterfly flight and wing motion, 0–4. Updates on save."
 msgstr "背景海鸥和蝴蝶飞行和翅膀运动的速度乘数, 0 - 4。 保存时更新。"
 
-msgid "Speed multiplier for character gestures, gaze, posing and idle motion, 0.25–3. Includes authored idle and pose loops. Walk and run clips follow footstep cadence."
-msgstr "字符手势、凝视、摆动和无所事事的速度乘数,0.25-3,包括无所事事和摆动循环。"
+msgid "Speed multiplier for character gestures, gaze, posing and idle motion, 0.25–3. Includes authored idle and pose loops. Walk and run clips follow footstep cadence. Bramble’s sit and rise follow the folding stool’s timing."
+msgstr "字符手势、凝视、摆动和无所事事的速度乘数,0.25-3,包括无所事事和摆动循环。Bramble 坐下和起身的动作与折叠凳的时序一致。"
 
 msgid "Speed multiplier for ocean swells, foam and painted water detail, 0–4. Zero holds the swells in place."
 msgstr "海洋膨胀、泡沫和油漆水的速率乘数为0-4。 零能维持这些膨胀。"

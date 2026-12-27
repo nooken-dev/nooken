@@ -103,6 +103,7 @@ var _eyes := Vector2.ZERO
 var _interest := .0
 var _task_follow := Vector4.ZERO
 var _sit_follow := .0
+var _perch_height := .0
 var _photo_follow := Vector4.ZERO
 var _gesture := ""
 var _beat := .0
@@ -148,7 +149,7 @@ var _wrist_follow := .0
 var _model: Node3D
 var _bramble: Bramble
 var attention_offset := Vector3.ZERO
-var _attention_model_offset := Vector3.ZERO
+var _model_lift_offset := Vector3.ZERO
 var _upright_model := Transform3D.IDENTITY
 var _knockout := .0
 var _knockout_bounds := AABB()
@@ -190,7 +191,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_field = null
 	assignment = ""
 	attention_offset = Vector3.ZERO
-	_attention_model_offset = Vector3.ZERO
+	_model_lift_offset = Vector3.ZERO
 	var watch = _walls.room.stage if _walls else null
 	_walls = null
 	if _model:
@@ -270,6 +271,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_interest = .0
 	_task_follow = Vector4.ZERO
 	_sit_follow = .0
+	_perch_height = .0
 	_photo_follow = Vector4.ZERO
 	_gesture = ""
 	_beat = .0
@@ -601,7 +603,7 @@ func gesture(which: String, world_point: Vector3 = Vector3.INF) -> void:
 	_beat = .0
 
 
-func _actions(action: String, seated: bool, dt: float, seat_weight: float) -> void:
+func _actions(action: String, seated: bool, dt: float, seat_weight: float, seat_dt: float) -> void:
 	var quick := 1. - exp(-dt * 28.)
 	var amount := .0
 	if _gesture:
@@ -626,8 +628,10 @@ func _actions(action: String, seated: bool, dt: float, seat_weight: float) -> vo
 		_sit = seat_weight
 		_sit_follow = seat_weight
 	else:
-		_sit = float(chair) + (_sit - float(chair) + (_sit_follow - float(chair)) * t) * damping
-		_sit_follow = lerpf(float(chair), _sit_follow, damping)
+		var seat_t := seat_dt * _POSE_RATE
+		var seat_damping := exp(-seat_t)
+		_sit = float(chair) + (_sit - float(chair) + (_sit_follow - float(chair)) * seat_t) * seat_damping
+		_sit_follow = lerpf(float(chair), _sit_follow, seat_damping)
 	var tasks := Vector4(_remote, _phone, _work, _carry)
 	var photos := Vector4(_wave, _joy, _thinking, _sleepy)
 	var go := Vector4(float(on_duty), float(action == "phone"),
@@ -710,8 +714,8 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		_gesture_speed = Config.number("world.animation", "character_gesture_speed", 1., .25, 3.)
 		_animation_revision = Config.revision
 	var pose_dt := dt * _gesture_speed
-	if _attention_model_offset != Vector3.ZERO:
-		_model.position -= _attention_model_offset
+	if _model_lift_offset != Vector3.ZERO:
+		_model.position -= _model_lift_offset
 	if _knockout > .0:
 		_model.transform = _upright_model
 	_knockout = move_toward(_knockout, float(knocked_out), pose_dt * (2.8 if knocked_out else 2.1))
@@ -722,7 +726,8 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	if _bramble:
 		_bramble.advance(.0 if seated else speed, dt, action == "wave" or _wave > .01, _sit, _gait.turn)
 		if _bramble.gallop > .0 and action == "work": action = ""
-	_actions(action, seated, pose_dt, seat_weight)
+	# Bramble’s seat blend follows the portable stool’s real-time motion.
+	_actions(action, seated, pose_dt, seat_weight, dt if _bramble else pose_dt)
 	_desk.update(self, pose_dt, _seated, _work, _POSE_RATE)
 	_frame = (global_transform if is_inside_tree() else transform) * _model.transform
 	_floor_frame = transform * _model.transform if floor_in_parent_space else _frame
@@ -798,7 +803,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	for i in 2:
 		_arm(i, breath)
 	if update_props: _attachments(action)
-	_attention_lift()
+	_apply_model_lift()
 	if on_assignment: _field.attach(self, torso.transform)
 	if _walls:
 		_walls.finish(self, dt)
@@ -811,26 +816,36 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		_lie_down()
 
 
-func _attention_lift() -> void:
-	# A jump or a balloon ride only moves the dressed rig along world up.
+func _apply_model_lift() -> void:
+	# The dressed rig can jump or rise without moving its ground props.
 	attention_offset = Vector3.UP * _field.lift if assignment else Vector3.ZERO
-	_attention_model_offset = global_basis.inverse() * attention_offset if not attention_offset.is_zero_approx() else Vector3.ZERO
-	if _attention_model_offset != Vector3.ZERO:
-		_model.position += _attention_model_offset
+	var lift := attention_offset.y
+	if _bramble and _perch_height > .0:
+		var rise := Bramble.SEAT * _model.scale.y * smoothstep(.04, .84, _sit)
+		lift += maxf(.0, _perch_height - rise)
+	_model_lift_offset = global_basis.inverse() * (Vector3.UP * lift) if not is_zero_approx(lift) else Vector3.ZERO
+	if _model_lift_offset != Vector3.ZERO:
+		_model.position += _model_lift_offset
 
 
 func _lie_down() -> void:
 	var fall := smoothstep(.0, 1., _knockout)
 	var pivot := Vector3(.0, .68, .0)
-	var tilt := Basis.from_euler(Vector3(-PI * .5 * fall, .0, .18 * fall))
+	var roll := Vector3(-PI * .5, .0, .18)
+	if _bramble:
+		# The curled brush follows the body down beside the hips.
+		roll = Vector3(-.045, .0, PI * .5)
+	var tilt := Basis.from_euler(roll * fall)
 	_model.transform = Transform3D(tilt, pivot - tilt * pivot) * _upright_model
 	# Set the contact height from the dressed rig so the back, tail and
 	# accessories land above the surface on every animal.
 	var inv := global_transform.affine_inverse()
 	var body: MeshInstance3D = _part.Body
 	var bounds := (inv * body.global_transform) * body.get_aabb()
+	if _bramble:
+		bounds = _bramble.fallen_bounds(inv * _bramble.coat.global_transform)
 	for piece: Node3D in _part.values():
-		if piece is MeshInstance3D and piece.is_visible_in_tree():
+		if piece is MeshInstance3D and piece.is_visible_in_tree() and (not _bramble or piece.layers != 0):
 			bounds = bounds.merge((inv * piece.global_transform) * piece.get_aabb())
 	var floor_pose := transform if floor_in_parent_space else global_transform
 	var floor_y := floor_pose.origin.y
@@ -839,6 +854,9 @@ func _lie_down() -> void:
 			var point := floor_pose * Vector3(bounds.get_center().x, .0, edge)
 			floor_y = maxf(floor_y, float(floor_height.call(Vector2(point.x, point.z))))
 	var lift := (floor_y - floor_pose.origin.y - bounds.position.y + .009) * fall
+	if _bramble:
+		# The extra travel clearance covers fur tips between the sampled vertices.
+		lift = floor_y - floor_pose.origin.y - bounds.position.y + .0065 * fall + .010 * sin(PI * fall)
 	_model.position.y += lift
 	bounds.position.y += lift
 	_knockout_bounds = bounds
