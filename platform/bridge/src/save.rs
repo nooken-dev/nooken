@@ -43,6 +43,60 @@ pub fn atomic(path: &Path, data: &[u8]) -> Result<(), String> {
     staged(path, data, |tmp| replace(tmp, path))
 }
 
+pub fn island<T: serde::Serialize + Sync>(root: &Path, previous: Option<&T>, current: &T) -> Result<(), String> {
+    let path = root.join("island.json");
+    let encode = |snapshot: &T| serde_json::to_vec(snapshot).map_err(|e| e.to_string());
+
+    let Some(previous) = previous else {
+        return atomic(&path, &encode(current)?);
+    };
+
+    let backup = root.join("island.last.json");
+
+    #[cfg(not(target_os = "linux"))]
+    {
+        atomic(&backup, &encode(previous)?)?;
+        atomic(&path, &encode(current)?)
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        // Overlap the two syncs. TempPath keeps each closed file private and
+        // removes it if either preparation or the backup publication fails.
+        let prepare = |path: &Path, snapshot: &T| {
+
+            let bytes = encode(snapshot)?;
+
+            staged(path, &bytes, |tmp| {
+                tempfile::TempPath::try_from_path(tmp).map_err(|e| e.to_string())
+            })
+
+        };
+
+        let prepare_backup = || prepare(&backup, previous);
+
+        std::thread::scope(|scope| {
+
+            let (last, next) = match std::thread::Builder::new().spawn_scoped(scope, prepare_backup) {
+                Ok(worker) => {
+
+                    let next = prepare(&path, current);
+                    let last = worker.join().map_err(|_| "The island backup writer stopped.")??;
+
+                    (last, next?)
+
+                }
+
+                Err(_) => (prepare_backup()?, prepare(&path, current)?),
+            };
+
+            last.persist(&backup).map_err(|e| e.error.to_string())?;
+            next.persist(&path).map_err(|e| e.error.to_string())
+
+        })
+    }
+}
+
 pub const CHANGED: &str = "This file changed on disk. Compare the latest version with your draft.";
 
 // Writes to real documents are prepared and flushed before checking again.
@@ -94,7 +148,7 @@ pub fn document(path: &Path, data: &[u8], reviewed: Option<&[u8]>) -> Result<(),
     })
 }
 
-fn staged(path: &Path, data: &[u8], publish: impl FnOnce(&Path) -> Result<(), String>) -> Result<(), String> {
+fn staged<T>(path: &Path, data: &[u8], finish: impl FnOnce(&Path) -> Result<T, String>) -> Result<T, String> {
     let tmp = path.with_extension(format!("{}.temp", Uuid::new_v4()));
     #[cfg(windows)]
     let mut file = File::create_new(&tmp).map_err(|e| e.to_string())?;
@@ -117,7 +171,7 @@ fn staged(path: &Path, data: &[u8], publish: impl FnOnce(&Path) -> Result<(), St
 
         file.write_all(data).and_then(|_| file.sync_all()).map_err(|e| e.to_string())?;
         drop(file);
-        publish(&tmp)
+        finish(&tmp)
 
     })();
 
@@ -282,6 +336,25 @@ pub fn publish_new(src: &Path, dst: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn failed_island_preparation_discards_the_other_snapshot() {
+        use std::collections::BTreeMap;
+
+        let dir = tempfile::tempdir().unwrap();
+        let valid = BTreeMap::new();
+        // A tuple key fails JSON encoding on just one side of the save.
+        let invalid = BTreeMap::from([((1, 2), true)]);
+
+        for (previous, current) in [(&valid, &invalid), (&invalid, &valid)] {
+
+            assert!(island(dir.path(), Some(previous), current).is_err());
+
+            assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+
+        }
+    }
 
     #[cfg(feature = "godot")]
     #[test]

@@ -1472,17 +1472,7 @@ impl Layout {
         if commit {
 
             next.revision += 1;
-
-            let path = root.join("island.json");
-
-            if self.data.revision > 0 {
-                save::atomic(
-                    &root.join("island.last.json"),
-                    &serde_json::to_vec(&self.data).map_err(|e| e.to_string())?,
-                )?;
-            }
-
-            save::atomic(&path, &serde_json::to_vec(&next).map_err(|e| e.to_string())?)?;
+            save::island(root, (self.data.revision > 0).then_some(&self.data), &next)?;
             self.data = next;
             self.set_walk_blocks(blocks);
 
@@ -2015,6 +2005,78 @@ mod tests {
         assert_eq!(recovered["recovered"], true);
         assert_eq!(recovered["revision"], 1);
         assert_eq!(recovered["objects"]["drive"]["on"], "station");
+    }
+
+    #[test]
+    fn island_snapshots_follow_the_recovered_revision() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        let current = root.join("island.json");
+        let backup = root.join("island.last.json");
+        let mut layout = Layout::default();
+
+        commit(&mut layout, root, json!({"tiles":{"bay:0:3":{"kind":"path","style":1}}})).unwrap();
+
+        let first = fs::read(&current).unwrap();
+
+        assert!(!backup.exists());
+
+        commit(&mut layout, root, json!({"tiles":{"bay:0:3":null}})).unwrap();
+
+        assert_eq!(fs::read(&backup).unwrap(), first);
+
+        fs::write(&current, b"interrupted").unwrap();
+
+        let mut restored = Layout::default();
+
+        assert_eq!(restored.read(root).unwrap()["recovered"], true);
+
+        commit(&mut restored, root, json!({"revision":1,"put":[{"id":"panel","kind":"wall"}]})).unwrap();
+
+        let saved = Layout::default().read(root).unwrap();
+
+        assert_eq!(saved["recovered"], false);
+        assert_eq!(saved["revision"], 2);
+        assert_eq!(saved["tiles"]["bay:0:3"]["style"], 1);
+        assert_eq!(saved["objects"]["panel"]["kind"], "wall");
+        assert_eq!(fs::read(&backup).unwrap(), first);
+    }
+
+    #[test]
+    fn failed_island_publication_keeps_the_live_layout_and_cleans_up() {
+        for blocked in ["island.last.json", "island.json"] {
+
+            let directory = tempfile::tempdir().unwrap();
+            let root = directory.path();
+            let mut layout = Layout::default();
+            let edit = json!({"revision":1,"put":[{"id":"panel","kind":"wall"}]});
+
+            commit(&mut layout, root, json!({})).unwrap();
+
+            let previous = layout.state();
+            let path = root.join(blocked);
+
+            if path.exists() {
+                fs::remove_file(&path).unwrap();
+            }
+
+            fs::create_dir(&path).unwrap();
+
+            assert!(commit(&mut layout, root, edit.clone()).is_err());
+
+            assert_eq!(layout.state(), previous);
+
+            assert!(layout.can_stand("bay", Vec2::ZERO, 0.366));
+
+            assert_eq!(fs::read_dir(root).unwrap().count(), 2);
+            assert_eq!(Layout::default().read(root).unwrap()["revision"], 1);
+
+            fs::remove_dir(&path).unwrap();
+            commit(&mut layout, root, edit).unwrap();
+
+            assert!(!layout.can_stand("bay", Vec2::ZERO, 0.366));
+
+        }
     }
 
     #[test]
