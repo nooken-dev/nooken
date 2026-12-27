@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { Matrix4, Quaternion, Vector3 } from 'three'
+import { Matrix4, Quaternion, Ray, Triangle, Vector3 } from 'three'
 import { cast, clips } from '../actors-clips.mjs'
 
 const asset = id => new URL(
@@ -90,6 +90,82 @@ function skinMatrices({ tracks, channels }, id, names, inverse, clip, frame) {
   return names.map((name, i) => world.clone().multiply(transform('Agent/' + name))
     .multiply(new Matrix4().fromArray(inverse, 16 * i)))
 }
+
+test('Rabbit’s fitted paws and cuffs stay out of the head during gestures', () => {
+  const id = 'rabbit'
+  const motion = readMotion()
+  const { model, read } = readModel(id)
+  const [body, sweater] = model.meshes[0].primitives
+  const skin = model.skins[0]
+  const names = skin.joints.map(j => model.nodes[j].name)
+  const inverse = read(skin.inverseBindMatrices, Float32Array, 16)
+  const head = names.indexOf('Head')
+  const points = read(body.attributes.POSITION, Float32Array, 3)
+  const indices = read(body.indices, Uint16Array, 1)
+  const cells = new Map()
+  const cell = x => Math.floor(x / .05)
+  // Index the real cheek geometry in head rest space for the depth rays.
+  for (let i = 0; i < indices.length; i += 3) {
+    const triangle = Array.from(indices.subarray(i, i + 3), j => new Vector3().fromArray(points, j * 3))
+    if (triangle.some(v => v.y < .878 || v.y > 1.38)) continue
+    const face = new Triangle(...triangle)
+    const xs = triangle.map(v => cell(v.x))
+    const ys = triangle.map(v => cell(v.y))
+    for (let x = Math.min(...xs) - 1; x <= Math.max(...xs) + 1; x++) {
+      for (let y = Math.min(...ys) - 1; y <= Math.max(...ys) + 1; y++) {
+        const key = `${x},${y}`
+        if (!cells.has(key)) cells.set(key, [])
+        cells.get(key).push(face)
+      }
+    }
+  }
+  const probes = [body, sweater].flatMap(({ attributes }) => {
+    const coords = read(attributes.POSITION, Float32Array, 3)
+    const joints = read(attributes.JOINTS_0, Uint16Array, 4)
+    const weights = read(attributes.WEIGHTS_0, Float32Array, 4)
+    const vertices = []
+    for (let i = 0; i < coords.length / 3; i++) {
+      const point = new Vector3().fromArray(coords, i * 3)
+      if (Math.abs(point.x) < .205 || point.y > .80) continue
+      const j = joints.subarray(i * 4, i * 4 + 4)
+      const w = weights.subarray(i * 4, i * 4 + 4)
+      const arm = j.reduce((sum, joint, k) => sum + (armJoint.test(names[joint]) ? w[k] : 0), 0)
+      if (arm > .88) vertices.push({ point, j, w })
+    }
+    return vertices
+  })
+  assert.ok(probes.length > 100, 'sampled the paws and cuffs')
+  const ray = new Ray(new Vector3(), new Vector3(0, 0, 1))
+  const point = new Vector3(), weighted = new Vector3(), hit = new Vector3()
+  for (const take of clips(id)) {
+    for (let frame = 0; frame < take.frames; frame += 4) {
+      const pose = skinMatrices(motion, id, names, inverse, take.id, frame)
+      const restHead = pose[head].clone().invert()
+      for (const { point: rest, j, w } of probes) {
+        point.set(0, 0, 0)
+        for (let k = 0; k < j.length; k++) {
+          if (w[k]) point.addScaledVector(weighted.copy(rest).applyMatrix4(pose[j[k]]), w[k])
+        }
+        point.applyMatrix4(restHead)
+        const faces = cells.get(`${cell(point.x)},${cell(point.y)}`)
+        if (!faces) continue
+        ray.origin.set(point.x, point.y, -1)
+        let far = -Infinity, near = Infinity
+        for (const { a, b, c } of faces) {
+          if (ray.intersectTriangle(a, b, c, false, hit)) {
+            far = Math.max(far, hit.z)
+            near = Math.min(near, hit.z)
+          }
+        }
+        // A shallow graze can look deep when the ray crosses it sideways.
+        const tolerance = .016
+        if (Math.min(far - point.z, point.z - near) <= tolerance) continue
+        const nearSkin = faces.some(face => face.closestPointToPoint(point, hit).distanceToSquared(point) <= tolerance ** 2)
+        assert.ok(nearSkin, `${take.id} frame ${frame}: arm enters the head at ${point.toArray().map(n => n.toFixed(3)).join(', ')}`)
+      }
+    }
+  }
+})
 
 test('the waving elbows retain their surface orientation at close range', () => {
   const motion = readMotion()

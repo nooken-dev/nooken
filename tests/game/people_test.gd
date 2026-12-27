@@ -668,8 +668,13 @@ func portraits() -> void:
 	actor.set_interest()
 	settle("")
 	check(absf(head.global_basis.z.normalized().x) < .21, "return gaze to horizon")
+	var rabbit_rest := Vector2.ZERO
+	if actor.kind == "rabbit":
+		rabbit_rest = Vector2(actor._model.to_local(actor._agent_surface.palm(0)).y,
+			actor._model.to_local(actor._agent_surface.palm(1)).y)
 	for pose in Actor.PHOTO_POSES:
 		var near := 9.
+		var raised := .0
 		actor._age = .0
 		actor.set_interest(Vector3(.65, .34, .91))
 		settle(pose)
@@ -678,10 +683,18 @@ func portraits() -> void:
 				actor.set_interest(Vector3(.0, 3., 4.))
 			actor.pose(.0, pose, DT)
 			near = minf(near, minf(face_gap(&"HandL"), face_gap(&"HandR")))
+			if actor.kind == "rabbit" and pose == "joy":
+				var left := actor._model.to_local(actor._agent_surface.palm(0)).y - rabbit_rest.x
+				var right := actor._model.to_local(actor._agent_surface.palm(1)).y - rabbit_rest.y
+				raised = maxf(raised, minf(left, right))
 		check(near > .999, "%s hand intersects face %f" % [pose, near])
 		match pose:
 			"wave": check(actor._palms[1].y > .73 and actor._palms[0].y < .58, "one hand raised")
-			"joy": check(actor._palms[0].y > .76 and actor._palms[1].y > .76, "both arms raised")
+			"joy":
+				if actor.kind == "rabbit":
+					check(raised > .16, "both fitted paws raised %.3f m" % raised)
+				else:
+					check(actor._palms[0].y > .76 and actor._palms[1].y > .76, "both arms raised")
 			"thinking": check(actor._palms[1].y > .79 and actor._palms[0].y > .54, "chin and chest")
 			"sleepy":
 				var closed: bool = actor._courier.face.get_blend_shape_value(Actor.Courier.BLINK_R) > .95 if actor.kind == "player" else actor._part[&"LashR"].visible

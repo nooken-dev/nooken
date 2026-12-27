@@ -307,7 +307,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	var surface := _agent_surface_scene()
 	if surface:
 		_agent_surface = AgentSurface.new()
-		_agent_surface.mount(_model, surface, _part)
+		_agent_surface.mount(_model, surface, _part, kind)
 		_dress_agent_surface()
 	_props_stowed = false
 	pose(.0, "", .0)
@@ -817,7 +817,8 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		_arm(i, breath)
 	if update_props: _attachments(action)
 	_attention_lift()
-	var fitted_grip := on_assignment and _agent_surface != null and _field.gear in _TASK.PROPS
+	var fitted_grip := on_assignment and _agent_surface != null and (_field.gear in _TASK.PROPS
+		or (kind == "rabbit" and assignment in _TASK.PALM_ACTIVITIES))
 	if on_assignment and not fitted_grip: _field.attach(self, torso.transform)
 	if _walls:
 		_walls.finish(self, dt)
@@ -1131,8 +1132,14 @@ func _arm(i: int, breath: float) -> void:
 			cuff = cuff.lerp(Vector3(.127, .0, s * (.895 - flap + (.422 - .39 * flap) * sin(shake + .53))), hello)
 			wrist_roll = .217 * hello * sin(shake + .053)
 	if _joy > .0:
-		sleeve = sleeve.lerp(Vector3(.169, -.113 * s, s * (2.112 + .101 * sin(_age * 8.61 + .3 * s))), _joy)
-		cuff = cuff.lerp(Vector3(.0, .0, s * (.282 + .086 * sin(6.5 * _age))), _joy)
+		var bounce := .101 * sin(_age * 8.61 + .3 * s)
+		var flex := .086 * sin(6.5 * _age)
+		# Rabbit's oversized cheeks need a wider arc before the forearms rise.
+		var raised := Vector3(.10, -.09 * s, s * (1.20 + bounce)) if rabbit \
+			else Vector3(.169, -.113 * s, s * (2.112 + bounce))
+		var bent := Vector3(-.26, .0, s * (.72 + flex)) if rabbit else Vector3(.0, .0, s * (.282 + flex))
+		sleeve = sleeve.lerp(raised, _joy)
+		cuff = cuff.lerp(bent, _joy)
 	if _stow > .001 and right:
 		sleeve = sleeve.lerp(Vector3(.69, -.08, .37), _stow)
 		cuff = cuff.lerp(Vector3(-.805, -.47, .156), _stow)
@@ -1198,7 +1205,9 @@ func _arm(i: int, breath: float) -> void:
 	if _sleepy > .0001:
 		var snooze := .021 if kind == "player" else (.072 if kind == "puffin" else .039)
 		var rest := Vector3(-.006, .399 - snooze, .237) if right else Vector3(-.139, .413 - snooze, .243)
-		target += _at_cheek(rest) * _sleepy
+		# Bring Rabbit's paws forward below the fitted muzzle.
+		var sleepy_palm := Vector3(.077 * s, .232, .375) if rabbit else _at_cheek(rest)
+		target += sleepy_palm * _sleepy
 	if _carry > .0001:
 		var broad := smoothstep(.298, .395, held_size.x)
 		var span := lerpf(.5 * held_size.x + .046, .164, broad)

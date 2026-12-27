@@ -2,6 +2,7 @@ extends RefCounted
 ## The textured surface follows the existing crew joints and equipment sockets.
 
 const FABRIC := preload("res://world/people/agent_surface.gdshader")
+const RabbitArmClearance := preload("res://world/people/rabbit_arm_clearance.gd")
 const RETAINED := [&"Notebook", &"Pencil", &"Phone"]
 const ARM_DRIVERS := {"Arm": "Body", "Forearm": "Arm", "Hand": "Forearm"}
 const ARM_BLENDS := {
@@ -33,6 +34,8 @@ var _skin_delta: Array[Transform3D] = []
 var _arm_blends: Dictionary[int, Vector2i] = {}
 var _hands := Vector2i(-1, -1)
 var _face := Vector4.INF
+var _rabbit_head := -1
+var _rabbit_body := -1
 
 
 static func scene(kind: String) -> PackedScene:
@@ -40,11 +43,14 @@ static func scene(kind: String) -> PackedScene:
 	return load(path) if path else null
 
 
-func mount(parent: Node3D, source: PackedScene, parts: Dictionary) -> void:
+func mount(parent: Node3D, source: PackedScene, parts: Dictionary, kind := "") -> void:
 	var visual := source.instantiate() as Node3D
 	parent.add_child(visual)
 	_skeleton = visual.find_children("*", "Skeleton3D", true, false)[0]
 	_mesh = visual.find_children("*", "MeshInstance3D", true, false)[0]
+	if kind == "rabbit":
+		_rabbit_head = _skeleton.find_bone(&"Head")
+		_rabbit_body = _skeleton.find_bone(&"Body")
 	_mesh.lod_bias = 2.
 	_mesh.custom_aabb = AABB(Vector3(-.96, -.54, -.86), Vector3(1.92, 2.84, 1.92))
 	for surface in _mesh.mesh.get_surface_count():
@@ -112,6 +118,8 @@ func pose(lids: Vector3, smile: float, jaw: float, contact := Vector2.ZERO) -> v
 	for side in 2:
 		if _hands[side] >= 0 and contact[side] > .001:
 			_place_grip(_hands[side], local, contact[side])
+		if _rabbit_head >= 0:
+			_clear_rabbit_arm(_hands[side], -1. if side == 0 else 1.)
 	for i in _joints.size():
 		if _arm_blends.has(i): continue
 		var delta := _skin_delta[i]
@@ -128,6 +136,30 @@ func pose(lids: Vector3, smile: float, jaw: float, contact := Vector2.ZERO) -> v
 			b.basis.get_rotation_quaternion(), .5))
 		_skeleton.set_bone_pose_scale(i, a.basis.get_scale().lerp(b.basis.get_scale(), .5))
 	expression(lids, smile, jaw)
+
+
+func _clear_rabbit_arm(hand: int, side: float) -> void:
+	var forearm := _arm_parent[hand]
+	var upper := _arm_parent[forearm]
+	var shoulder := _skin_delta[upper] * _skeleton.get_bone_rest(upper).origin
+	var elbow := _skeleton.get_bone_rest(forearm).origin
+	var wrist := _skeleton.get_bone_rest(hand).origin
+	var finger_axis := elbow.direction_to(wrist)
+	var palm := wrist + finger_axis * .055
+	var fingertips := wrist + finger_axis * .108
+	var bend := _skin_delta[forearm] * elbow
+	var turns := RabbitArmClearance.turns(shoulder, bend, _skin_delta[hand] * wrist,
+		_skin_delta[hand] * palm, _skin_delta[hand] * fingertips,
+		_skin_delta[_rabbit_head], _skin_delta[_rabbit_body], side)
+	if turns.is_empty():
+		return
+	var sleeve := Basis(turns[0])
+	var cuff := Basis(turns[1])
+	var arm := Transform3D(sleeve, shoulder - sleeve * shoulder)
+	var lower := Transform3D(cuff, arm * bend - cuff * bend)
+	_skin_delta[upper] = arm * _skin_delta[upper]
+	_skin_delta[forearm] = lower * _skin_delta[forearm]
+	_skin_delta[hand] = lower * _skin_delta[hand]
 
 
 func _place_grip(hand: int, local: Transform3D, weight: float) -> void:

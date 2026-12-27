@@ -116,7 +116,7 @@ def garment(binder, part, points, normals):
         points[:, 2] += .054 * binder.smooth(.739, .864, points[:, 1])
         return points, normals
     if part == "trousers":
-        scale = np.array((.495, .430, .414)) / (hi - lo)
+        scale = np.array((.502, .430, .445)) / (hi - lo)
         shift = (-.005 - center[0] * scale[0], .145 - lo[1] * scale[1], -.037 - center[2] * scale[2])
         points, normals = stretch(points, normals, scale, shift)
         lower = 1. - binder.smooth(.222, .310, points[:, 1])
@@ -320,7 +320,7 @@ def sweater_fit(binder, reference, body, body_faces, body_normals, body_skin, pi
     loft = np.array([reference.find_nearest(Vector(p), .11)[3] or .031 for p in points])
     around_arm = binder.smooth(.094, .196, abs(points[:, 0])) * binder.smooth(.515, .609, points[:, 1])
     around_arm *= 1. - binder.smooth(.763, .848, points[:, 1])
-    allowance = (.31 * np.minimum(.055, loft) + .025 * around_arm) * binder.smooth(.004, .049, edge)
+    allowance = (.31 * np.minimum(.055, loft) + .031 * around_arm) * binder.smooth(.004, .049, edge)
     outer = points + normals * (.024 + allowance + rib)[:, None]
     inner = points + normals * .010
     shape_cuffs(binder, points, data[:, -5:-1], outer, inner, skin, pivots)
@@ -521,7 +521,7 @@ def build(binder, root, temp, output, refresh_mesh=False):
             points, normals, uv, triangles, skin, coat = sweater_fit(
                 binder, reference, body, faces, body_surface_normals, weights, pivots)
         else:
-            points, normals = fit_clearance(binder, body_tree, points, normals, triangles, .014)
+            points, normals = fit_clearance(binder, body_tree, points, normals, triangles, .023)
             skin = leg_skin(binder, points)
         primitives.append(surface(binder, reduction, file, source, part, part.title(), (points, normals, uv, triangles),
                                   skin, coat))
