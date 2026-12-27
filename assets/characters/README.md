@@ -18,7 +18,7 @@ This compares each export with its game or plugin file byte for byte. Drop `--ch
 | [`Bramble.blend`](Bramble.blend) | Bramble’s fitted Tripo rig, continuous coat, packed 4K maps and three animation takes. Exports `game/world/people/bramble.glb`. |
 | `axolotl`, `fox`, `otter`, `owl`, `puffin`, `rabbit`, `red_panda` | Resident meshes under `game/world/people`. Preserve the independent eyes, eyelids and hand props. Check the head with alternate hats. |
 | `ant`, `cricket`, `fritillary`, `hoverfly`, `ladybird`, `sanderling` | Wildlife under `game/world/ecology`. Each species uses one mesh. The shader reads paint and motion tags from UVs. `Shell preview` is for Blender shading only. |
-| `messenger.blend` | Hermes character under `plugins/hermes/godot/character`. The host poses the named parts. |
+| `messenger.blend` | Hermes character under `plugins/hermes/messenger.glb`. The host poses the named parts. |
 | `harbor-robot.blend` | [Harbor Robot](../../plugins/harbor-robot/README.md) and its packed deck enamel. To repaint, rasterize [Breakwater.svg](Breakwater.svg) to a 768 × 768 PNG and replace the packed image named `Breakwater / deck enamel`. Run the plugin packager after export. |
 
 ## Edit Kitt

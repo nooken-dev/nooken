@@ -10,23 +10,7 @@ Trusted location extensions register a location type with Travel. Keep the type 
 
 Find the first-party source packages, supported builds and packaging commands in the [plugin source index](../plugins/README.md).
 
-**Hermes Agent** starts its gateway in the background when the extension loads in the Linux or WSL desktop player. On a fresh setup, Hermes comes over and asks for help. Click or right-click her, or use **E** when **Set up Hermes** appears. Nooken opens the official [Hermes Webapp](https://hermesagent.com/docs/user-guide/desktop#use-the-desktop-workspace-from-a-browser) inside its hosted browser. Follow the Webapp’s steps to connect a provider. Once Hermes reports a connected provider, she stops following you. Use the same browser for chat, approvals, settings, and run controls. Her pose reflects Hermes activity.
-
-Install a version of [Hermes Agent](https://github.com/NousResearch/hermes-agent) with `hermes webapp` on the machine running Nooken. For Windows, install Hermes in the PuffinBay WSL distribution. Nooken looks for `hermes` on `PATH` and in `~/.local/bin`. Set `NOOKEN_HERMES_EXECUTABLE` to its absolute path if Hermes is installed elsewhere. The plugin uses Hermes’s normal local profile and sign-in. It asks Hermes to start the gateway as needed and leaves active Hermes sessions running when you close the game. To connect to an existing official Webapp, set `[plugins.hermes].dashboard_url` to its HTTPS or loopback HTTP address. That configuration uses the selected server’s own sign-in and setup.
-
-Enable the [Nooken event observer](../plugins/hermes/observer/puffin-bay/) in the Hermes profile to see its activity on the island. From the Nooken source directory on Linux or WSL, install the two files and enable the plugin.
-
-```sh
-hermes_profile="${HERMES_HOME:-$HOME/.hermes}"
-install -d -m 700 "$hermes_profile/plugins/puffin-bay"
-install -m 600 plugins/hermes/observer/puffin-bay/plugin.yaml \
-  plugins/hermes/observer/puffin-bay/__init__.py "$hermes_profile/plugins/puffin-bay/"
-hermes plugins enable puffin-bay
-```
-
-Restart a running Hermes gateway to load the observer. Use the matching `HERMES_HOME` when launching Nooken for a non-default Hermes profile. Hermes and each delegated subagent share the island crew’s walk, arrival and departure spell, and status bubble. The **Thinking** bubble follows model activity and the laptop comes out when a tool runs. Hermes approaches you when a question or approval needs a response and can signal beside an open app. Click her or use **E** when **Respond to Hermes** appears to answer in the Webapp. The observer uses [Hermes lifecycle hooks](https://hermesagent.com/docs/developer-guide/observer-hooks) to write a bounded local feed under `plugin-data/puffin-bay/events` for those cues and short redacted reply previews. The full conversation stays in Hermes.
-
-Hermes starts enabled when the extension is included. Set `hermes_enabled = false` under `[plugins]` to default to disabled for profiles without a saved choice. Disabling the Nooken plugin removes the visitor and stops its activity updates.
+**Hermes Agent** is an installable plugin for Nooken 1.7.1 or later. Download the ZIP from the [catalog](https://plugins.nooken.dev/plugin/?slug=hermes) and follow the [setup guide](../plugins/hermes/). Install and enable the ZIP, run the local companion, and select Hermes on the island or press **E** nearby to open the official Webapp.
 
 **Moon** adds [rocket travel and a lunar outpost](IslandGuide.md#fly-to-the-moon). It starts enabled in builds that include it. Use `moon_enabled = false` under `[plugins]` to change the initial choice for new profiles. Disabling Moon in Settings returns you to Island and keeps your lunar rooms, furnishings and reserved pocket items in the save.
 
@@ -266,6 +250,49 @@ Place this object alongside `version` inside `host_theme.interface`. A local tab
 ## Rust plugin SDK
 
 Use the `nooken-plugin-sdk` crate to write a Wasm guest. Implement `Plugin::on_event`, match on typed `Event` variants, and return an optional `Reply`. The `contribution_ids!` macro ties command and viewer enums to stable manifest IDs. The `export_plugin!` macro supplies the Wasm entry points and JSON transport. [SDK setup and types](../sdk/rust/README.md) · [Field Kit template](https://github.com/nooken-dev/plugin-template)
+
+## Dependency setup
+
+Use the optional `setup` object to document requirements in the plugin settings.
+
+~~~json
+{
+  "setup": {
+    "ubuntu_packages": ["python3"],
+    "publisher": {
+      "name": "Publisher name",
+      "url": "https://example.com/install",
+      "command": "publisher-cli setup"
+    }
+  }
+}
+~~~
+
+List up to eight exact Ubuntu package names using lowercase letters, digits and interior hyphens. On Ubuntu with standard archive sources, a player can open the native APT transaction in Terminal. APT uses the Ubuntu archive keyring, restricts sources to the standard Ubuntu archive, shows dependencies, and handles administrator authentication. Setup never changes APT sources or imports keys. Other distributions can use the publisher instructions.
+
+The optional `publisher` entry displays the publisher name and HTTPS setup page. Its optional single-line `command` is copied only by a player action. The host treats that text as untrusted and does not execute it. Plugins and MCP clients have no setup execution API. For a local service with setup instructions and a status endpoint, the game opens the plugin settings if the player requests its page before the service is reachable.
+
+## Loopback services and visitors
+
+Nooken 1.7.1 supports ZIPs that connect to a local companion. Declare `loopback_http` and a `local_service` with a port from 1024 to 65535. The host displays the exact URLs with the permission before the player enables the package.
+
+~~~json
+{
+  "permissions": ["loopback_http"],
+  "local_service": {
+    "port": 37453,
+    "status_path": "/activity",
+    "page_path": "/dashboard",
+    "command": "open-dashboard"
+  },
+  "commands": [{"id": "open-dashboard", "name": "Open dashboard"}],
+  "visitor": {"name": "Island companion", "asset": "companion.glb", "command": "open-dashboard"}
+}
+~~~
+
+Use either path or both. Paths start with a slash and contain only letter, digit, hyphen and underscore segments. The host polls `status_path` about every two seconds with GET and `Accept: application/json`. The service runs separately on IPv4 loopback. Nooken passes a successful UTF-8 JSON response of up to 2048 bytes as `Event::LocalResponse { body: Some(...) }`, or `None` when unavailable. The HTTP client follows no redirects. When the player runs the matching command, `Reply::open_local_page()` asks Nooken to open the declared page in its hosted Linux or WSL browser.
+
+A visitor uses a self-contained GLB in the ZIP. `Reply::visitors` replaces the package's list with up to four named instances. Supply stable ASCII identifier IDs and a `VisitorState` of `Ready`, `Thinking`, `Working`, `Replying`, or `Attention`. Mark a temporary visitor as a helper to get the crew's arrival and departure behavior. For rigid artwork, name optional joint meshes `Head`, `ArmL`, `ForearmL`, `HandL`, `ArmR`, `ForearmR`, `HandR`, `ThighL`, `CalfL`, `FootL`, `ThighR`, `CalfR`, or `FootR` to follow the crew rig. Each visitor runs the manifest command on interaction. Disabling the package cancels local requests and removes its visitors.
 
 ## WebAssembly events
 

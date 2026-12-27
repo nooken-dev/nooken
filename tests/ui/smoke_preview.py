@@ -31,7 +31,7 @@ frame.onload = async () => {
     check(JSON.stringify(stockPlugins) === JSON.stringify(['moon','office','visor','watch']),
           'Only the four requested plugins start enabled')
     // Route and control coverage needs these opt-in features.
-    win.eval("Object.assign(values,{printerPlugin:true,tailscalePlugin:true,hermesPlugin:true})")
+    win.eval("installedSamples.add('hermes_settings');Object.assign(values,{printerPlugin:true,tailscalePlugin:true,hermesPlugin:true})")
     const offlineAsset = url => Boolean(url) && ['file:', 'data:'].includes(new URL(url, doc.baseURI).protocol)
     const fonts = await doc.fonts.load('700 18px Bay')
     check(fonts.length && fonts.every(font => font.status === 'loaded'), 'The preview loads its local body font')
@@ -2655,14 +2655,14 @@ frame.onload = async () => {
     get('.hermes-visitor').click()
     check(doc.body.dataset.view==='hud' && get('.hermes-visitor').getAttribute('aria-label')==='Open Hermes dashboard',
           'Hermes advertises the official dashboard from the island')
-    bay.go('guide-plugins',true)
+    bay.go('guide-hermes',true)
     get('[data-act=hermesSetup]').click()
     check(get('.hermes-visitor.hermes-setup').getAttribute('aria-label')==='Set up Hermes',
           'An unconfigured Hermes approaches the player with the setup action')
     get('.hermes-visitor').click()
     check(doc.body.dataset.view==='hud' && get('#notice').textContent.includes('hosted browser'),
           'Hermes setup opens the official Webapp in the hosted browser')
-    bay.go('guide-plugins',true)
+    bay.go('guide-hermes',true)
     get('[data-act=hermesActivity]').click()
     check(doc.querySelectorAll('.hermes-helper').length===2 &&
           get('.hermes-helper').getAttribute('aria-label')==='Open Hermes dashboard · Subagent',

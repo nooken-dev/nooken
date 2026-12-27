@@ -7,7 +7,7 @@ const Guest := preload("res://plugins/external/christmas/guest.gd")
 const Package := preload("res://plugins/host/package.gd")
 static var _description: Dictionary
 var _app
-var _clock := Timer.new()
+var _clock: Timer
 
 
 func activate(controller, _manager) -> String:
@@ -21,6 +21,7 @@ func activate(controller, _manager) -> String:
     _app.db.build_collections[Kit.SECTION] = {
         "terms": data.terms, "search": search, "layouts": layouts(_app.db.catalog),
     }
+    _clock = Timer.new()
     add_child(_clock)
     _clock.one_shot = true
     _clock.ignore_time_scale = true
@@ -94,7 +95,7 @@ static func layouts(catalog: Dictionary) -> Array:
             else:
                 height = catalog[layout.pieces[support].kind].size[2]
             if catalog[part.kind].get("yard", false): plan.yard = true
-            plan.pieces.append({"kind": part.kind, "x": part.x, "z": part.z, "y": height,
-                "yaw": part.yaw, "style": 0, "support": support})
+            plan.pieces.append({"kind": part.kind, "x": part.x / 1000., "z": part.z / 1000., "y": height,
+                "yaw": part.yaw / 1000., "style": 0, "support": support})
         plans.append(plan)
     return plans

@@ -32,6 +32,7 @@ impl Plugin for QaPlugin {
             .status("QA plugin status")
             .sound(SoundEffect::StarChime);
         Some(match input.event {
+            Event::LocalResponse { .. } => return None,
             Event::FileOpen(_) => reply.preview(Preview::Text {
                 title: Some("Packet preview".to_owned()),
                 text: "The plugin opened the file.".to_owned(),

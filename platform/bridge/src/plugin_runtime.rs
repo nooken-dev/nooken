@@ -341,6 +341,20 @@ mod tests {
         (i64.extend_i32_u (local.get 1)))";
 
     #[test]
+    fn christmas_builder_contribution_fits_the_guest_budget() {
+        let guest = include_bytes!("../../../plugins/christmas/godot/builder.wasm");
+        let event = r#"{"event":"enabled","data":{},"api":1}"#;
+        let result = Runtime::new()
+            .run(guest, event)
+            .expect("Christmas guest must fit the runtime budget");
+        let reply: serde_json::Value = serde_json::from_str(&result).unwrap();
+        let layouts = reply["builder_collection"]["layouts"].as_array().unwrap();
+
+        assert_eq!(layouts.len(), 3);
+        assert_eq!(layouts[0]["id"], "christmas_square");
+    }
+
+    #[test]
     fn exchanges_utf8_and_reuses_compiled_module() {
         let mut runtime = Runtime::new();
         let wasm = module(ECHO);

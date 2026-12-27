@@ -11,6 +11,33 @@ pub enum SoundEffect {
     StarChime,
 }
 
+/// A visitor's activity as presented by the island crew.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VisitorState {
+    /// Wait or wander.
+    Ready,
+    /// Show the thinking pose.
+    Thinking,
+    /// Use the crew's work pose and equipment.
+    Working,
+    /// Show the reply pose.
+    Replying,
+    /// Approach the player for attention.
+    Attention,
+}
+
+/// A session visitor using the model and command declared in the manifest.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct Visitor {
+    /// Stable ID within the plugin. Use an ASCII identifier of up to 40 characters.
+    pub id: String,
+    /// Activity to show on the island.
+    pub state: VisitorState,
+    /// Enter as a temporary helper.
+    pub helper: bool,
+}
+
 /// The result of a file viewer action.
 #[derive(Debug, Eq, PartialEq, Serialize)]
 #[serde(untagged)]
@@ -51,6 +78,10 @@ pub struct Reply {
     /// Builder data for a bundled extension.
     #[serde(skip_serializing_if = "Option::is_none")]
     builder_collection: Option<BuilderCollection>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    visitors: Option<Vec<Visitor>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    open_local_page: Option<bool>,
 }
 
 impl Reply {
@@ -63,6 +94,8 @@ impl Reply {
             sound: None,
             preview: None,
             builder_collection: None,
+            visitors: None,
+            open_local_page: None,
         }
     }
 
@@ -104,6 +137,20 @@ impl Reply {
     #[must_use]
     pub const fn builder_collection(mut self, collection: BuilderCollection) -> Self {
         self.builder_collection = Some(collection);
+        self
+    }
+
+    /// Replace the plugin's visible visitor list with up to four entries.
+    #[must_use]
+    pub fn visitors(mut self, visitors: Vec<Visitor>) -> Self {
+        self.visitors = Some(visitors);
+        self
+    }
+
+    /// Open the manifest's approved local page after the player runs its command.
+    #[must_use]
+    pub const fn open_local_page(mut self) -> Self {
+        self.open_local_page = Some(true);
         self
     }
 }

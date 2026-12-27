@@ -27,12 +27,12 @@ pub struct BuilderLayout {
 pub struct BuilderPiece {
     /// Stable object kind from the host catalog.
     pub kind: &'static str,
-    /// Horizontal offset from the layout origin.
-    pub x: f64,
-    /// Depth offset from the layout origin.
-    pub z: f64,
-    /// Rotation around the vertical axis in radians.
-    pub yaw: f64,
+    /// Horizontal offset from the layout origin in thousandths of a world unit.
+    pub x: i32,
+    /// Depth offset from the layout origin in thousandths of a world unit.
+    pub z: i32,
+    /// Rotation around the vertical axis in milliradians.
+    pub yaw: i32,
     /// Earlier piece index when mounted on another piece.
     pub support: Option<usize>,
 }

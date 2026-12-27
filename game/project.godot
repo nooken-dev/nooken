@@ -7,7 +7,7 @@ config/name="Nooken"
 ; Keep the Wayland app ID recognized by already installed dedicated Sway sessions.
 config/name.linux="GameOS"
 config/icon="res://assets/art/nooken-mark.png"
-config/version="1.7.1"
+config/version="1.7.2"
 config/description="A living island for files, tools and devices"
 run/main_scene="res://world.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")

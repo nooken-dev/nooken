@@ -24,6 +24,8 @@ pub enum Permission {
     SystemMetrics,
     /// Read a bounded prefix when the player opens a file preview.
     FilePreview,
+    /// Read a declared loopback HTTP service and open its page on request.
+    LoopbackHttp,
 }
 
 /// The manifest array that declares a contribution.
@@ -77,8 +79,11 @@ mod tests {
             json!(["area_entered", "item_used", "interval", "walking_path_drawn"])
         );
 
-        let permissions = [Permission::SystemMetrics, Permission::FilePreview];
-        assert_eq!(to_value(permissions).unwrap(), json!(["system_metrics", "file_preview"]));
+        let permissions = [Permission::SystemMetrics, Permission::FilePreview, Permission::LoopbackHttp];
+        assert_eq!(
+            to_value(permissions).unwrap(),
+            json!(["system_metrics", "file_preview", "loopback_http"])
+        );
 
         let groups = [
             ContributionGroup::Commands,

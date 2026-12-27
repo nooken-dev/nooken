@@ -28,6 +28,7 @@ static func validate(manifest: Dictionary, files: Dictionary, installing := fals
     var icons := {}
     var models := {}
     if not manifest.icon.is_empty(): icons[manifest.icon] = true
+    if not manifest.visitor.is_empty(): models[manifest.visitor.asset] = false
     for group: String in Package.GROUPS:
         for entry: Dictionary in manifest[group]:
             if not entry.icon.is_empty(): icons[entry.icon] = true

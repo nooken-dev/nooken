@@ -2,8 +2,8 @@ extends "res://world/people/actor.gd"
 ## The original Hermes mesh follows the live crew rig. Its movement, joint
 ## poses and held equipment are supplied by Actor, just like the other visitors.
 
-const Messenger := preload("res://plugins/external/hermes/character/messenger.glb")
-const FaceShader := preload("res://plugins/external/hermes/character/expression.gdshader")
+const Messenger := preload("res://qa/fixtures/messenger_art/messenger.glb")
+const FaceShader := preload("res://qa/fixtures/messenger_art/expression.gdshader")
 const JOINTS := [&"ThighL", &"CalfL", &"FootL", &"ThighR", &"CalfR", &"FootR",
     &"ArmL", &"ForearmL", &"HandL", &"ArmR", &"ForearmR", &"HandR"]
 
