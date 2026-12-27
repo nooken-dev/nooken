@@ -9,7 +9,7 @@ const unit = value => MathUtils.clamp(value, 0, 1)
 
 // The public controls use courier.gd's look() and mouth() units. Set every
 // channel on every seek so a released override cannot leak into another take.
-function expression(head, eyes, aim, lids, lips, {
+function expression(head, eyes, aim, eyeLids, lids, lips, {
   closed = [0, 0], arch = 0, gaze = [0, 0], brows = [0, 0],
   laugh = 0, ooh = 0, focus = 0, worry = 0, jaw = 0
 }) {
@@ -24,7 +24,8 @@ function expression(head, eyes, aim, lids, lips, {
     values[keys['Blink' + side]] = shut * (1 - curve)
     values[keys['SmileLid' + side]] = shut * curve
     values[keys['Lift' + side]] = unit(brows[i])
-    const lid = MathUtils.smoothstep(t, .04, 1)
+    eyeLids[i].set(t, curve)
+    const lid = MathUtils.smoothstep(t, .993, 1)
     eyes[i].morphTargetInfluences[0] = lid * (1 - curve)
     eyes[i].morphTargetInfluences[1] = lid * curve
   }
@@ -87,18 +88,31 @@ export async function setupKitt({ player, portal, io }) {
     `).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;')
   }
   const aim = new Vector2()
-  const eye = new MeshStandardMaterial({
+  const eyeLids = [new Vector2(), new Vector2()]
+  const eyeTemplate = new MeshStandardMaterial({
     name: 'Eye', map: iris, roughness: .47, emissiveMap: iris,
     emissive: 0xffffff, emissiveIntensity: .07
   })
-  eye.onBeforeCompile = shader => {
-    shader.uniforms.irisAim = { value: aim }
-    shader.fragmentShader = 'uniform vec2 irisAim;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+  const eye = eyeLids.map(blink => {
+    const material = eyeTemplate.clone()
+    material.onBeforeCompile = shader => {
+      shader.uniforms.irisAim = { value: aim }
+      shader.uniforms.eyeBlink = { value: blink }
+      shader.fragmentShader = 'uniform vec2 irisAim;\nuniform vec2 eyeBlink;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
       vec2 cell = vec2(fract(vMapUv.x * 2.0), vMapUv.y);
+      float edge = (cell.x - .5) / .44;
+      float arc = max(0.0, 1.0 - edge * edge);
+      float shut = .5 + mix(.081, -.074, eyeBlink.y) * arc;
+      float top = mix(0.0, shut, eyeBlink.x);
+      float bottom = mix(1.0, shut, eyeBlink.x * eyeBlink.x);
+      if (cell.y < top || cell.y > bottom || eyeBlink.x >= .993) discard;
       float travel = 1.0 - smoothstep(.16, .37, length(cell - vec2(.5)));
       diffuseColor *= texture2D(map, vMapUv + travel * irisAim);
-    `).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;')
-  }
+      `).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;')
+    }
+    return material
+  })
+  eyeTemplate.dispose()
   const hidden = new MeshBasicMaterial({ visible: false })
   let phone
   player.traverse(mesh => {
@@ -115,16 +129,16 @@ export async function setupKitt({ player, portal, io }) {
     parts[mesh.name] = mesh
     mesh.frustumCulled = false
     if (mesh.name === 'KittFace') mesh.material = head
-    else if (mesh.name.startsWith('KittEye')) mesh.material = eye
+    else if (mesh.name.startsWith('KittEye')) mesh.material = eye[mesh.name.endsWith('L') ? 0 : 1]
     else mesh.material = material
   })
 
   const eyes = [parts.KittEyeL, parts.KittEyeR]
   function apply(pose) {
     const { hair = 'Cap', grip = [.12, .12] } = pose
-    parts.KittCap.visible = parts.KittStrap.visible = hair === 'Cap'
-    parts.KittCurls.visible = hair === 'Cap' || hair === 'Hair'
-    expression(parts.KittFace, eyes, aim, lids, lips, pose)
+    parts.KittCap.visible = parts.KittStrap.visible = parts.KittVisor.visible = hair === 'Cap'
+    parts.KittCurls.visible = parts.KittScalp.visible = hair === 'Cap' || hair === 'Hair'
+    expression(parts.KittFace, eyes, aim, eyeLids, lids, lips, pose)
     parts.KittArmL.morphTargetInfluences[0] = unit(grip[0])
     parts.KittArmR.morphTargetInfluences[0] = unit(grip[1])
   }
@@ -136,7 +150,7 @@ export async function setupKitt({ player, portal, io }) {
       for (const texture of maps) texture.dispose()
       material.dispose()
       head.dispose()
-      eye.dispose()
+      for (const material of eye) material.dispose()
       hidden.dispose()
       phone?.dispose()
     }

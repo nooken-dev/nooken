@@ -51,9 +51,9 @@ func _init(rig: Skeleton3D) -> void:
 			chain["target" + key] = _targets[key + suffix]
 		chain.axis = _span(chain.Arm, chain.ForeArm).normalized()
 		chain.forearm = _span(chain.ForeArm, chain.Hand).normalized()
-		var shoe := rig.get_node("KittShoe" + suffix) as MeshInstance3D
+		var sole := rig.get_node("KittSole" + suffix) as MeshInstance3D
 		var outline := PackedVector2Array()
-		for vertex: Vector3 in shoe.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		for vertex: Vector3 in sole.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 			var offset := vertex - _rest[chain.Foot].origin
 			outline.append(Vector2(-offset.y, offset.z))
 		chain.profile = Geometry2D.convex_hull(outline)
