@@ -8,6 +8,29 @@ including the waterline. Godot loads the exported GLBs directly.
 Edit the [island coast and spring](../../assets/coast/README.md) in Blender.
 The meadow mesh supplies the height samples for walking and shore placement.
 
+## Grass shoreline
+
+The five regions share the imported meadow and its walking surface. Grass
+preloads [one R8 image](../../game/world/scenery/grass_coast.res) of the drop
+to the beach, sampled at four pixels per metre across the 48 × 40 m field.
+Each field has its own texture. Furniture edits start from a copy of the
+image, and painted tiles use a separate live mask.
+
+After editing the meadow, `Bay.ground_height()`, `Grass.FIELD` or `Grass.PPM`,
+run Godot 4.8 from the repository root with the development project prepared.
+Commit the regenerated image with the source change.
+
+```sh
+godot --headless --path game --import
+godot --headless --path game --script ../scripts/scenery/grass_coast.gd
+godot --headless --path game --script ../tests/game/grass_coast_test.gd
+```
+
+The [regression test](../../tests/game/grass_coast_test.gd) compares every
+byte against fresh terrain samples in each region. Run it without
+`--headless` to also read back the texture after placing and removing furniture.
+On Windows, `node tests/run-windows.mjs grass_coast` runs the rendered checks.
+
 ## Runtime contract
 
 - Add an instance of `res://world/scenery/bay.gd` at the world origin and call `setup()` once. The parent owns the camera, sky and general lighting. Use `set_time(night)` with a value between zero and one to fade from day to night.
