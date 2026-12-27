@@ -873,7 +873,20 @@ impl Land {
         }
 
         archive::validate(self)?;
+        self.validate_objects(self.objects.iter(), changed)?;
 
+        self.validate_tiles(&self.tiles)
+    }
+
+    /// Check the supplied records against the island's rooms and supports.
+    ///
+    /// # Errors
+    /// Returns the first invalid object or spatial conflict in iteration order.
+    fn validate_objects<'a>(
+        &'a self,
+        objects: impl Iterator<Item = (&'a String, &'a Item)>,
+        changed: Option<&HashSet<String>>,
+    ) -> Result<(), String> {
         let mut slots = HashSet::new();
         let mut groups = BTreeMap::new();
         let mut destinations = BTreeMap::new();
@@ -888,7 +901,7 @@ impl Land {
         let mut spaces: BTreeMap<&str, Space> = BTreeMap::new();
         let mut surfaces: BTreeMap<&str, Vec<(&Item, Obb)>> = BTreeMap::new();
 
-        for (key, o) in &self.objects {
+        for (key, o) in objects {
 
             let spec = item_spec(&o.kind).ok_or("Unknown kind of object.")?;
 
@@ -1217,7 +1230,7 @@ impl Land {
 
         }
 
-        self.validate_tiles(&self.tiles)
+        Ok(())
     }
 
     fn validate_tiles<'a>(&self, tiles: impl IntoIterator<Item = (&'a String, &'a Value)>) -> Result<(), String> {
@@ -1230,21 +1243,25 @@ impl Land {
         Ok(())
     }
 
+    /// Check the player's room and clearance against the proposed obstacles.
+    ///
+    /// # Errors
+    /// Returns the first missing room, room edge or obstruction error.
     fn validate_player(&self, player: Option<(String, f32, f32)>, blocks: &BTreeMap<String, Vec<Obb>>) -> Result<(), String> {
         if let Some((area, x, z)) = player {
 
-            let p = Vec2::new(x, z);
+            let position = Vec2::new(x, z);
             let limits = self.dimensions(&area).ok_or("Leave the room first.")?;
 
-            if !outdoors(&area) && (p.abs() + Vec2::splat(0.352)).cmpgt(limits).any() {
+            if !outdoors(&area) && (position.abs() + Vec2::splat(0.352)).cmpgt(limits).any() {
                 return Err("Move closer to the middle of the room first.".into());
             }
 
-            if self.parked_rover_blocks(&area, p, 0.352)
+            if self.parked_rover_blocks(&area, position, 0.352)
                 || blocks.get(&area).is_some_and(|shapes| {
                     shapes
                         .iter()
-                        .any(|boundary| boundary.expel(p, 0.352).distance_squared(p) > 0.000002)
+                        .any(|boundary| boundary.expel(position, 0.352).distance_squared(position) > 0.000002)
                 })
             {
                 return Err("Step out of the way before placing this.".into());
