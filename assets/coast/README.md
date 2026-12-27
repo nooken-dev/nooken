@@ -30,5 +30,6 @@ placement and the map. Slide bank points along their existing radial lines.
 Keep all 288 stations, contour heights and diagonals. The −0.136 m contour
 anchors the verge and beach width. The walking guide slices the −0.592 m to
 −0.83 m strip. Keep automatic Godot LODs and vertex compression disabled.
+After changing the meadow, [rebake the grass shoreline](../../scripts/scenery/README.md#grass-shoreline).
 Run the [isolated scenery check](../../scripts/scenery/README.md#isolated-checks)
 after edits and review the moving surf, pier and spring in Godot.
