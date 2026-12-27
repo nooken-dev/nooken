@@ -34,6 +34,22 @@ def check_cage(cage):
         bm.free()
 
 
+def check_reference(path):
+    bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False, use_scripts=False)
+    scene = bpy.context.scene
+    parts = [obj for obj in scene.objects if "Tripo source part" in obj]
+    assert len(parts) == len({o["Tripo source part"] for o in parts}) == 52
+    for name in ("Jersey • Body", "Jersey • Left sleeve", "Jersey • Right sleeve",
+                 "Jersey • Chest pocket", "Denim • Left cuff", "Denim • Right cuff",
+                 "Limbs • Left arm and hand", "Limbs • Right arm and hand"):
+        assert scene.objects[name] in parts, name
+    for obj in parts:
+        assert obj.type == "MESH" and obj.data.uv_layers.active, obj.name
+        textures = [n.image for n in obj.active_material.node_tree.nodes if n.type == "TEX_IMAGE"]
+        assert textures and all(image.packed_file for image in textures), obj.name
+    print(f"Verified {len(parts)} separate textured four-view source meshes")
+
+
 def check_bind(scene):
     rig = scene.objects["Kitt"]
     source = scene.objects["Tripo • Mixamo skeleton"]
@@ -77,7 +93,7 @@ def check_bind(scene):
                        for vertex in mesh.vertices), obj.name
         if obj.name == "Head":
             assert "Portrait" in mesh.uv_layers
-    assert len(parts) == len({o["landside_node"] for o in parts}) == 14
+    assert len(parts) == len({o["landside_node"] for o in parts}) == 16
     assert all("mixamorig:" + name in used for name in (
         "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftLeg", "RightLeg",
         "LeftForeArm", "RightForeArm", "LeftHandIndex1", "RightHandIndex1"))
@@ -91,17 +107,37 @@ def check_bind(scene):
     return parts
 
 
-def check_outfit(parts, graph, frame):
+def sleeve_lining(rig, obj, side):
+    # Arm and sleeve can meet inside the rolled hem. On the outer surface
+    # the normal points away from the arm bone, even for a raised arm.
+    name = "mixamorig:" + ("Right" if side == "L" else "Left")
+    start, end = [rig.matrix_world @ rig.data.bones[name + key].head_local
+                  for key in ("Arm", "ForeArm")]
+    axis = (end - start).normalized()
+    return {t.index for t in obj.data.loop_triangles
+            if t.normal.dot((t.center - start).project(axis) - (t.center - start)) > 0}
+
+
+def check_outfit(parts, graph, frame, lining, stride):
     # A closed leg overlaps the inside of the cuff. An extra intersection
     # higher up the denim means a patch of skin has broken through the front.
     trees = {}
     for name, obj in parts.items():
+        if not stride and not name.startswith(("Courier", "KittSleeve", "KittArm")):
+            continue
         mesh = obj.evaluated_get(graph).data
         triangles = read(mesh.loop_triangles, "vertices", 3, np.int32)
         trees[name] = BVHTree.FromPolygons(read(mesh.vertices, "co"), triangles, all_triangles=True)
     for side in "LR":
-        leg = trees["KittLeg" + side]
         arm = trees["KittArm" + side]
+        sleeve = trees["KittSleeve" + side]
+        assert sleeve.overlap(trees["Courier"]), (frame, side, "detached shoulder")
+        hits = sleeve.overlap(arm)
+        assert hits, (frame, side, "gap inside sleeve")
+        assert all(i in lining[side] for i, _ in hits), (frame, side, "arm outside sleeve")
+        if not stride:
+            continue
+        leg = trees["KittLeg" + side]
         shorts = trees["KittShorts"]
         hits = shorts.overlap(leg)
         assert hits, (frame, side, "gap under shorts")
@@ -125,15 +161,15 @@ def check_motion(scene, parts):
     limits = {key: 0. for key in rig.keys() if key.startswith(("Blink", "Grip", "Jaw"))}
     peak = {}
     outfit = {o["landside_node"]: o for o in parts if o["landside_node"].startswith(
-        ("KittShorts", "KittSock", "KittShoe", "KittArm", "KittLeg", "Courier"))}
+        ("KittShorts", "KittSock", "KittShoe", "KittArm", "KittLeg", "KittSleeve", "Courier"))}
+    lining = {s: sleeve_lining(rig, outfit["KittSleeve" + s], s) for s in "LR"}
     markers = sorted(scene.timeline_markers, key=lambda marker: marker.frame)
     strides = {f for a, b in zip(markers, markers[1:]) if a.name in ("Walk", "Run")
                for f in range(a.frame, b.frame - 4)}
     assert len(strides) >= 118
     for frame in range(scene.frame_start, scene.frame_end + 1):
         scene.frame_set(frame)
-        if frame in strides:
-            check_outfit(outfit, graph, frame)
+        check_outfit(outfit, graph, frame, lining, frame in strides)
         for key in limits:
             limits[key] = max(limits[key], rig[key])
         for bone in rig.pose.bones:
@@ -150,12 +186,13 @@ def check_motion(scene, parts):
         for name in ("Arm", "ForeArm", "Hand", "HandIndex1", "UpLeg", "Leg", "Foot"):
             assert peak["mixamorig:" + side + name] > .05, (side, name)
     assert min(limits.values()) > .5, limits
-    print(f"Verified imported bone lengths, deformed layers and controls over {scene.frame_end} frames")
+    print(f"Verified sleeve clearance, bone lengths, deformed layers and controls over {scene.frame_end} frames")
     print(f"Checked cuff, sock, sleeve and hand clearance in {len(strides)} walk/run poses")
 
 
 if __name__ == "__main__":
     master = Path(__file__).resolve().parents[2] / "assets/characters/Kitt.blend"
+    check_reference(master.parent / "sources" / master.name)
     bpy.ops.wm.open_mainfile(filepath=str(master), load_ui=False, use_scripts=False)
     scene = bpy.context.scene
     check_motion(scene, check_bind(scene))
