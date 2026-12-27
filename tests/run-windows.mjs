@@ -83,7 +83,7 @@ async function execute(name, file, args, {cap=120000, childEnv=env}={}) {
 }
 
 
-const headless=new Set(['people_test','seed_test','services_test','window_layout_test','dwindle_test','desktop_geometry_test','spatial_gesture_test'])
+const headless=new Set(['people_test','seed_test','services_test','job_dispatch_test','window_layout_test','dwindle_test','desktop_geometry_test','spatial_gesture_test'])
 const clear=flags.has('--compact')?'1000x654':'1600x960'
 const single=Array.from(flags).filter(s=>!s.startsWith('--'))
 const picked=name=>!single.length||single.includes(name)||single.includes(name.replace(/_test$/,''))
