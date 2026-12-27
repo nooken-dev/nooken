@@ -25,7 +25,7 @@ This compares each export with its game or plugin file byte for byte. Drop `--ch
 
 The first frame is the turnaround. Use the timeline markers for the 21 motion studies. Collection 10 holds the imported FBX and original textures for comparison. Unhide the Kitt armature and enable Bones in Overlays for Pose Mode. The 65 joints retain the FBX hierarchy, pivots and roll. The runtime converts the namespace separator from `:` to `_`.
 
-The four-view source has open boundaries at the cuts between objects. Use it for fitting and texture projection. The playable model uses 18 closed quad cages. The cap, back strap and curls can be inspected separately. Both eyes have individual cages and a packed iris and sclera map. Keep the eye shapes relative to Basis, and check both the soft blink and raised cheeks so the closed lids cover the eyes. Edit the cages in rest position.
+The four-view source has open boundaries at the cuts between objects. Use it for fitting and texture projection. The playable model uses 18 closed quad cages. The cap, back strap and curls can be inspected separately. Both eyes have individual rounded cages. The packed eye map projects the original portrait’s iris, warm sclera and upper lash line onto each cage. Keep the eye shapes relative to Basis, and check both the soft blink and raised cheeks so the closed lids cover the eyes. Edit the cages in rest position.
 
 Each sleeve has a rolled edge and an inner lining. The shirt stays on the torso as the sleeves turn with the upper arms. Check the space inside the cuff from below during Wave (frame 466) and Thinking (frame 612). The arms should meet the lining without coming through the outside. `tests/assets/check_kitt_rig.py` checks these contacts throughout the timeline.
 
