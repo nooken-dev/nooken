@@ -90,7 +90,7 @@ section_rule_dark = "$primary_dark"
 # Defaults for light and dark appearances. Hex overrides repaint on save.
 raised_outline = "#7b8880"
 raised_outline_dark = "#748b9e"
-action_surface_dark = "#393023"
+action_surface_dark = "#273d50"
 action_bevel = "$secondary"
 action_bevel_dark = "$dialog_surface_dark"
 selected_label_dark = "#1b3243"
@@ -136,7 +136,7 @@ primary = "#80571e"
 # Text and icons over Light surfaces, including when a button is pressed.
 primary_ink_on_light = "#684714"
 # Color used by pine, camera_overlay.tool_hover.
-primary_dark = "#493b27"
+primary_dark = "#274760"
 # Color used by sea and secondary surfaces.
 secondary = "#ead9b6"
 # Color used by sea and secondary surfaces.
@@ -220,7 +220,7 @@ tailnet_offline_dark = "#8ea4a0"
 # Color used by button_hover_accent, button_hover_accent_text.
 action_hover_accent = "#eee4cc"
 # Hovered dark buttons, switches, camera tools and HUD shortcuts.
-action_hover_accent_dark = "#5c472d"
+action_hover_accent_dark = "#35536c"
 # Color used by ink.
 text_primary = "#293f42"
 # Color used by ink_text, ink_border.
@@ -240,7 +240,7 @@ heading_on_dark = "$primary_text_on_dark"
 # Color used by paper, camera_overlay.shutter_normal, camera_overlay.tool_selected_hover, and related roles.
 dialog_surface = "#fff7de"
 # Color used by paper, camera_overlay.shutter_normal, camera_overlay.tool_selected_hover, and related roles.
-dialog_surface_dark = "#29241a"
+dialog_surface_dark = "#182635"
 # Translucent surface of the work corner selector.
 hud_corner_surface = "$raised_surface"
 hud_corner_surface_dark = "$action_surface_dark"
