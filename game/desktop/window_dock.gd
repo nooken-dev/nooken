@@ -66,6 +66,8 @@ var _active_task := -1
 var _next_audio := 0
 var _captured := false
 var _last := ""
+var _clients := {}
+var _fitted_tasks := {}
 var _tasks := {}
 
 func setup(manager, display = null) -> void:
@@ -75,6 +77,7 @@ func setup(manager, display = null) -> void:
     audio.setup(self)
     status.setup(self)
     layout.setup(self)
+    if not companion: U.watch_palette(self,func(): _fitted_tasks.clear())
     space.desk.app.locations.changed.connect(_locations_changed)
     name = "WindowDock"
     hide()
@@ -344,24 +347,80 @@ func refresh() -> void:
     var contributions: Array = desk.app.plugins.call_hook(&"dock_state")
     var key := str([Apps.revision, size, contributions, space.computer, space.title(space.computer), space.layout_name,
         desk.app.work_focus.active,space.showing,current,pages.map(func(number: int) -> String: return space.pages.display_name(number)),
-        ids,
         _previewing, audio.sources.is_empty()])
+    # Dictionaries compare by slot and value. Their keys retain the desktop order separately.
+    var clients := {}
     for id in ids:
         var info: Dictionary = space.feeds.info(id)
-        key += str([info.token, Apps.presentation_kind(info), space.pages.number(id), space.hidden(id), space.sessions.nickname(info), _waiting(info)])
+        clients[id] = [info.token, Apps.presentation_kind(info), space.pages.number(id), space.hidden(id), space.sessions.nickname(info), _waiting(info)]
         if is_instance_valid(_tasks.get(id)):
             var task: Button = _tasks[id]
             _task_tip(task, id)
             if task.has_meta("window_label"): task.get_meta("window_label").text = _label(info,members)
-    var rebuilt := key != _last
+    var rebuilt := key != _last or clients != _clients
+    if not rebuilt and ids != _clients.keys():
+        rebuilt = not _reorder_tasks(members,contributions)
+    _clients = clients
     if rebuilt:
         _last = key
         _build(members,pages,not ids.is_empty())
+        _fitted_tasks = _task_measurements()
         _arrange.call_deferred()
     elif _at_app_edge != space.showing:
         _arrange.call_deferred()
     _sync_selection(rebuilt)
     _sync_visibility(space.showing)
+
+
+# A title-only refresh updates the text without remeasuring its button. Compare
+# with the inputs at the last fit, even if the text was updated several frames ago.
+func _task_measurements() -> Dictionary:
+    var fitted := {}
+    for id: int in _tasks:
+        var info: Dictionary = space.feeds.info(id)
+        fitted[id] = [info.kind,info.get("title",""),info.get("exe",""),_tasks[id].custom_minimum_size]
+    return fitted
+
+
+func _shelf_settled() -> bool:
+    if is_instance_valid(menu) or _captured or _over_groups(_pointer) or bar.tween or _edge_tween: return false
+    for button: Button in bar.find_children("*","Button",true,false):
+        if button.has_focus() or button.get_draw_mode() != BaseButton.DRAW_NORMAL or button.modulate.a != 1.: return false
+        var face := button.get_theme_stylebox("normal") as U.Surface
+        if face and face.transition and face.transition.get_ref(): return false
+        # Workspace underlines can still be fading after the pointer has left.
+        if button.has_meta(&"number"):
+            var mark := button.get_node("WorkspaceMark") as Control
+            if mark.modulate.a != float(button.get_meta(&"current")) or not is_zero_approx(mark.offset_left + mark.offset_right):
+                return false
+    return true
+
+
+func _reorder_tasks(members: Array[int], contributions: Array) -> bool:
+    if not space.showing or space.layout_name != "tiled" or space.desk.mode != space.desk.Mode.USE \
+            or space.desk.selected != _active_task or not _shown or _previewing or _auto_hide: return false
+    if compact or full_width or Items.SPLITTER in items or layout.more or audio.sources: return false
+    # The bundled watch reports false while it contributes no control.
+    if contributions and contributions != [false]: return false
+    if members.size() != _tasks.size() or members == _tasks.keys() or not _tasks.has_all(members): return false
+    var strip := bar.find_child("TaskStrip",true,false) as HBoxContainer
+    if not strip or strip.get_child_count() != members.size() or not _shelf_settled(): return false
+    var keys: Dictionary = space.app_keys.assignments()
+    var ordered := {}
+    for id in members:
+        var button: Button = _tasks[id]
+        var info: Dictionary = space.feeds.info(id)
+        if not is_instance_valid(button) or button.get_parent() != strip or not button.visible \
+                or _waiting(info) or button.get_meta("app_key") != keys.get(info.kind,""): return false
+        ordered[id] = button
+    if _fitted_tasks != _task_measurements(): return false
+    # move_child queues the HBox sort. Keep iteration and keyboard order in sync.
+    for index in members.size():
+        var button: Button = ordered[members[index]]
+        if button.get_index() != index: strip.move_child(button,index)
+    _tasks = ordered
+    return true
+
 
 func _sync_visibility(in_apps: bool) -> void:
     var was_auto := _auto_hide
