@@ -16,7 +16,9 @@ var active_transfer:=""
 var first_install:=false
 var _welcome_started:=false
 const WELCOME_IDS=["gift_picture","gift_tape","gift_record","gift_snap","gift_letter","gift_table","gift_code"]
-var timers:=0.
+const QUIET_POLL_SECONDS := .042
+var _quiet_seconds := 0.
+var _poll_wait := 0.
 var auto_query:=true
 var qa:=false
 
@@ -51,26 +53,41 @@ func watch(response:String,complete:Callable,progress:Callable=Callable())->int:
         if complete.is_valid():complete.call_deferred(result)
         return 0
     callbacks[int(result.id)]=[complete,progress]
+    _wake_jobs()
     return int(result.id)
 
 func cancel(id:int):
     db.native.cancel(id)
+    if callbacks.has(id): _wake_jobs()
+
+func _wake_jobs() -> void:
+    _quiet_seconds = 0.
+    _poll_wait = 0.
 
 func _process(delta:float):
-    timers-=delta
-    if timers>0.:return
-    timers=.042
     if not callbacks.is_empty():
-        var events:Array=JSON.parse_string(db.native.poll())
-        for event in events:
-            var id:=int(event.id)
-            if not callbacks.has(id):continue
-            var cbs:Array=callbacks[id]
-            var ongoing:bool=event.phase=="progress"
-            if not ongoing:callbacks.erase(id)
-            var cb:Callable=cbs[1 if ongoing else 0]
-            if cb.is_valid():cb.call(event.data)
+        _poll_wait -= delta
+        if _poll_wait <= 0.: _poll_jobs(delta)
     if not delivering and deliveries:_next()
+
+func _poll_jobs(delta: float) -> void:
+    # One bounded batch per frame, including when callbacks submit more work.
+    # After a full interval without updates, check only once per interval.
+    var batch: String = db.native.poll()
+    if batch == "[]":
+        _quiet_seconds += delta
+        if _quiet_seconds >= QUIET_POLL_SECONDS: _poll_wait = QUIET_POLL_SECONDS
+        return
+    _wake_jobs()
+    var events: Array = JSON.parse_string(batch)
+    for event in events:
+        var id := int(event.id)
+        if not callbacks.has(id): continue
+        var cbs: Array = callbacks[id]
+        var ongoing: bool = event.phase == "progress"
+        if not ongoing: callbacks.erase(id)
+        var cb: Callable = cbs[1 if ongoing else 0]
+        if cb.is_valid(): cb.call(event.data)
 
 func _recover(data:Dictionary):
     if not data.get("items",[]).is_empty():
