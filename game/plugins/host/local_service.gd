@@ -4,8 +4,12 @@ signal response(id: String, body: Variant)
 
 const MAX_BODY := 2048
 const MAX_REQUESTS := 4
+const MAX_PENDING := 16
 var _requests: Dictionary[String, HTTPRequest] = {}
+var _pending: Dictionary[String, String] = {}
 var _available: Dictionary[String, bool] = {}
+var _draining := false
+var _stopped := false
 
 
 func available(id: String) -> bool:
@@ -13,29 +17,68 @@ func available(id: String) -> bool:
 
 
 func poll_service(id: String, service: Dictionary) -> void:
-    if OS.has_feature("web") or service.status_path.is_empty() or _requests.has(id) or _requests.size() >= MAX_REQUESTS:
-        return
+    if _stopped or not is_inside_tree() or OS.has_feature("web") or service.status_path.is_empty(): return
+    if _requests.has(id) or _pending.has(id) or _pending.size() >= MAX_PENDING: return
+    # Keep one approved URL per plugin in insertion order. Waiting reads own no HTTP resources.
+    _pending[id] = service.origin + service.status_path
+    _drain()
+
+
+func _drain() -> void:
+    if _draining or _pending.is_empty() or _requests.size() >= MAX_REQUESTS: return
+    _draining = true
+    var budget := MAX_REQUESTS
+    while not _pending.is_empty() and _requests.size() < MAX_REQUESTS and not is_queued_for_deletion():
+        # Synchronous failures or reentrant cancellation can free a slot during _start.
+        if not budget:
+            await get_tree().process_frame
+            budget = MAX_REQUESTS
+            continue
+        budget -= 1
+        var id: String = _pending.keys()[0]
+        var url := _pending[id]
+        _pending.erase(id)
+        _start(id, url)
+    _draining = false
+
+
+func _start(id: String, url: String) -> void:
     var request := HTTPRequest.new()
     request.timeout = 1.5
     request.body_size_limit = MAX_BODY
     request.max_redirects = 0
-    request.use_threads = true
+    # Nonblocking loopback reads let revocation cancel even a peer withholding its response.
+    request.use_threads = false
     request.accept_gzip = false
-    add_child(request)
     _requests[id] = request
+    add_child(request)
+    if _requests.get(id) != request: return
     request.request_completed.connect(_complete.bind(id, request), CONNECT_ONE_SHOT)
-    if request.request(service.origin + service.status_path, PackedStringArray(["Accept: application/json"])) != OK:
+    if request.request(url, PackedStringArray(["Accept: application/json"])) != OK:
         forget(id)
         response.emit(id, null)
 
 
+func shutdown() -> void:
+    _stopped = true
+    _pending.clear()
+    _available.clear()
+    for id: String in _requests.keys(): forget(id)
+
+
+func _exit_tree() -> void:
+    shutdown()
+
+
 func forget(id: String) -> void:
+    _pending.erase(id)
     _available.erase(id)
     var request: HTTPRequest = _requests.get(id)
     if not request: return
     _requests.erase(id)
     request.cancel_request()
     request.queue_free()
+    _drain()
 
 
 func _complete(result: int, status: int, headers: PackedStringArray, bytes: PackedByteArray, id: String, request: HTTPRequest) -> void:
@@ -51,3 +94,4 @@ func _complete(result: int, status: int, headers: PackedStringArray, bytes: Pack
                 break
     _available[id] = body != null
     response.emit(id, body)
+    _drain()

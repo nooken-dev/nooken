@@ -174,7 +174,87 @@ func _run() -> void:
     _press(_app.ui, "ConfirmPluginRemoval")
     _check(_entry(ID).is_empty() and not FileAccess.file_exists(plugins.plugins_directory().path_join("plugin-" + ID + ".zip")),
         "Confirmed removal deletes the package and unloads it")
+    await _local_status_reads(folder)
     await _finish()
+
+
+func _status_package(path: String, id: String, port: int, endpoint: String) -> bool:
+    var manifest := {"id": id, "api": Package.API, "version": "1.0.0", "name": id,
+        "min_game_version": "1.7.1", "wasm": "guest.wasm", "permissions": ["loopback_http"],
+        "local_service": {"port": port, "status_path": endpoint}}
+    return _zip(path, {"plugin.json": JSON.stringify(manifest).to_utf8_buffer(),
+        "guest.wasm": FileAccess.get_file_as_bytes(QA_GUEST)}) and _app.plugins.install_package(path).is_empty()
+
+
+func _local_status_reads(folder: String) -> void:
+    var listener := TCPServer.new()
+    _check(listener.listen(0, "127.0.0.1") == OK, "Reserve a private loopback port for plugin status reads")
+    if not listener.is_listening(): return
+    var port := listener.get_local_port()
+    var plugins = _app.plugins
+    var local = plugins._local_service
+    var path := folder.path_join("service.zip")
+    var ids: Array[String] = []
+    for i in 8:
+        var id := "example.status%d" % i
+        if not _status_package(path, id, port, "/status/%d" % i) or not plugins.set_enabled(id, true).is_empty():
+            _check(false, "Install and approve " + id)
+            return
+        ids.append(id)
+    var replies: Array[String] = []
+    local.response.connect(func(id: String, body: Variant):
+        if body == "{}" and local.available(id): replies.append(id))
+    plugins._timer.stop()
+    plugins._on_interval()
+    _check(local._requests.keys() == ids.slice(0, 4) and local.get_child_count() == 4,
+        "Only four approved reads allocate HTTP requests while earlier polls are outstanding")
+    var clients := {}
+    var paths: Array[String] = []
+    var reply := "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}"
+    var deadline := Time.get_ticks_msec() + 4000
+    while not local._requests.is_empty() and Time.get_ticks_msec() < deadline:
+        await process_frame
+        while listener.is_connection_available(): clients[listener.take_connection()] = ""
+        for peer: StreamPeerTCP in clients.keys():
+            peer.poll()
+            if not peer.get_available_bytes(): continue
+            clients[peer] += peer.get_utf8_string(peer.get_available_bytes())
+            var headers: String = clients[peer]
+            if not headers.contains("\r\n\r\n"): continue
+            if headers.begins_with("GET ") and headers.contains("Accept: application/json"):
+                paths.append(headers.get_slice(" ", 1))
+            peer.put_data(reply.to_utf8_buffer())
+            peer.disconnect_from_host()
+            clients.erase(peer)
+    paths.sort()
+    replies.sort()
+    _check(paths == range(8).map(func(i): return "/status/%d" % i), "Read each approved status URL exactly once")
+    _check(replies == ids and local._requests.is_empty(),
+        "Every waiting plugin receives one reply without another interval or duplicate poll")
+    if replies != ids or not local._requests.is_empty(): return
+
+    # Control the completion order within one frame for revocation and reentry.
+    plugins._on_interval()
+    var previous: HTTPRequest = local._requests[ids[0]]
+    _check(_status_package(path, ids[4], port, "/replacement") and not _entry(ids[4]).enabled,
+        "Replacing a waiting package revokes its approved URL")
+    _check(plugins.set_enabled(ids[0], false).is_empty()
+        and local._requests.size() == 4 and local._requests.has(ids[5]),
+        "Disabling a live plugin gives its slot to the first waiting plugin still approved")
+    _check(plugins.set_enabled(ids[0], true).is_empty(), "Reapprove a canceled plugin")
+    local.response.connect(func(_id: String, _body: Variant): plugins.set_enabled(ids[6], false), CONNECT_ONE_SHOT)
+    var failed: HTTPRequest = local._requests[ids[1]]
+    failed.cancel_request()
+    failed.request_completed.emit(HTTPRequest.RESULT_TIMEOUT, 0, PackedStringArray(), PackedByteArray())
+    _check(not local.available(ids[1]) and local._requests.has(ids[7]) and not local._requests.has(ids[6]),
+        "A failed read frees capacity after response handlers can revoke pending work")
+    plugins.set_enabled(ids[2], false)
+    previous.request_completed.emit(HTTPRequest.RESULT_SUCCESS, 200, PackedStringArray(["Content-Type: application/json"]),
+        "{}".to_utf8_buffer())
+    _check(local._requests.has(ids[0]) and not local.available(ids[0]) and replies == ids,
+        "Late callbacks cannot complete the new activation of a plugin")
+    plugins._on_interval()
+    listener.stop()
 
 
 func _cancel_removal() -> void:
@@ -1113,6 +1193,10 @@ func _check(ok: bool, note: String) -> void:
 
 
 func _finish() -> void:
+    var local = _app.plugins._local_service
+    var starts := []
+    local.child_entered_tree.connect(func(node: Node): starts.append(node.get_instance_id()))
     await _app.shutdown()
+    _check(starts.is_empty() and local._requests.is_empty(), "Shutdown cancels pending reads before freeing live slots")
     print("QA checks ", _checks, " issues ", _failures)
     quit(1 if _failures else 0)
