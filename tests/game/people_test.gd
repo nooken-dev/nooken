@@ -96,7 +96,9 @@ func courier() -> void:
 	check(suit.is_visible_in_tree() and actor._part.Body.layers == 0 and actor._part.HandL.layers == 0,
 		"draw the layered skin without the contact hulls")
 	var layers := rig.get_children().filter(func(c): return c is MeshInstance3D)
-	check(layers.size() == 14, "cap, strap, curls, face, shirt, shorts and paired limbs, socks and shoes")
+	check(layers.size() == 16, "cap, strap, curls, face, shirt, shorts and paired sleeves, limbs, socks and shoes")
+	for side in ["L", "R"]:
+		check(rig.get_node_or_null("KittSleeve" + side) is MeshInstance3D, "independent sleeve " + side)
 	for layer in layers:
 		check(valid_weights(layer), "%s has normalized weights on the imported armature" % layer.name)
 	var source := 0
