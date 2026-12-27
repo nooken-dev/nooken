@@ -1,10 +1,12 @@
 extends "res://qa/ui_test.gd"
+
+const OfficeFixture := preload("res://qa/fixtures/office_location.gd")
 ## Click the actual location controls, walk to a door and a lift, customize a
 ## desk and reopen the same isolated profile. No player or hardware services.
 const U := preload("res://ui/paint.gd")
-const OFFICE := "puffin.office"
-const DESK := "office_pc_1_desk"
-const DOOR := "office_door_boardroom"
+const OFFICE := "nooken.office"
+var DESK := OfficeFixture.furnishing("pc_1_desk")
+var DOOR := OfficeFixture.furnishing("door_boardroom")
 var _capture := false
 var _saw_step := false
 var _prepared_desk: Node3D
@@ -58,11 +60,11 @@ func _choose(destination: String, enter := false) -> void:
     else:
         await keyboard(KEY_T)
         await create_timer(.4).timeout
-    var id := "bay" if destination == "Island" else destination.to_lower()
+    var id := "bay" if destination == "Island" else OfficeFixture.destination()
     if not await _press(game.ui.overlay, "TravelDestination_" + id): return
     if enter: await _enter_door()
     await _settled()
-    check(game.locations.current() == destination.to_lower(), "Arrive via the location selector · " + destination)
+    check(game.locations.current() == (OfficeFixture.kind() if destination == "Office" else destination.to_lower()), "Arrive via the location selector · " + destination)
 
 
 func _screens() -> void:
@@ -141,7 +143,7 @@ func _enter_door() -> void:
 func _film_teleport() -> void:
     DirAccess.make_dir_recursive_absolute(OUT)
     var layers := _hide_ui()
-    for destination: String in ["office", "island"]:
+    for destination: String in [OfficeFixture.destination(), "island"]:
         await create_timer(1.3).timeout
         var origin: String = game.locations.current()
         game.locations.choose(destination)
@@ -218,10 +220,13 @@ func exercise() -> void:
         await done()
         return
     var places: Array = game.locations.options()
-    var expected := ["island", "office"]
+    var expected := ["island", OfficeFixture.kind()]
     if game.plugins.plugin("puffin.moon"): expected.append("moon")
-    check(places.map(func(p): return p.id) == expected and db.area == "bay", "Island is first and selected")
-    check(not db.objects.has(DESK), "Enabling the plugin alone does not change the island")
+    var kinds: Array = places.map(func(p): return p.id)
+    check(kinds.front() == "island" and kinds.size() == expected.size()
+        and expected.all(func(id): return id in kinds) and db.area == "bay", "Island is first and selected")
+    check(not game.stage.nodes.has(DESK) and db.objects[DESK].area != "bay",
+        "Office furniture stays off the island")
     # Compare the durable representations, including native float precision.
     var saved := path.path_join("island.json")
     var original: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(saved))
@@ -235,15 +240,15 @@ func exercise() -> void:
     check(_entered_early, "Click the door to enter before automatic travel")
     check(is_instance_valid(_prepared_desk) and game.stage.nodes.get(DESK) == _prepared_desk and game.stage.boxes.has(DESK),
         "The decorated desk and its picking bounds are ready before arrival")
-    if db.area != "@office":
+    if db.area != OfficeFixture.floor(OfficeFixture.RECEPTION):
         check(false, "Office opens at reception")
         await done()
         return
     if game.feeds.nested and await _open_locations(game.monitors.workspace.dock):
         await keyboard(KEY_ESCAPE)
-        check(not game.monitors.workspace.dock.menu and db.area == "@office", "Dismiss the picker without leaving Office")
+        check(not game.monitors.workspace.dock.menu and db.area == OfficeFixture.floor(OfficeFixture.RECEPTION), "Dismiss the picker without leaving Office")
     var stage = game.stage
-    check(stage.nodes.has("office_reception") and not stage.bay.visible and stage.room_shell.has_node("OfficeSlab"),
+    check(stage.nodes.has(OfficeFixture.furnishing("reception")) and not stage.bay.visible and stage.room_shell.has_node("OfficeSlab"),
         "The furnished office replaces the island scenery")
     for kind in ["office_toilet", "office_sink", "office_elevator", "office_chair", "office_desk", "office_copier"]:
         check(stage.nodes.keys().any(func(id): return db.objects[id].kind == kind), "Rendered " + kind)
@@ -255,9 +260,9 @@ func exercise() -> void:
     await _door()
     stage.arrive(db.area, Vector2(0, 2.5), PI)
     await _scene("workstations")
-    game.use_world("office_pc_1_seat")
+    game.use_world(OfficeFixture.furnishing("pc_1_seat"))
     await _settled()
-    check(stage.sit == "office_pc_1_seat", "Approach and sit in the task chair")
+    check(stage.sit == OfficeFixture.furnishing("pc_1_seat"), "Approach and sit in the task chair")
     game.tick.connect(_watch_departure)
     game.locations.choose("island")
     check(stage.sit.is_empty() and is_zero_approx(stage.player._sit), "The avatar stands as the spell starts from a chair")
@@ -275,8 +280,8 @@ func exercise() -> void:
     check(is_instance_valid(_prepared_floor) and _prepared_floor == stage.ground,
         "The Island reuses the floor built during departure")
     await _choose("Office")
-    game.use_world("office_pc_1")
-    check(game.mode == "computer" and game.args.id == "office_pc_1", "Open a real work computer")
+    game.use_world(OfficeFixture.furnishing("pc_1"))
+    check(game.mode == "computer" and game.args.id == OfficeFixture.furnishing("pc_1"), "Open a real work computer")
     game.close_all()
     await keyboard(KEY_B)
     await create_timer(.32).timeout
@@ -288,16 +293,16 @@ func exercise() -> void:
     game.builder.history(false)
     game.close_all()
     stage.arrive(db.area, Vector2(0., 9.), PI)
-    game.use_world("office_lift_west")
+    game.use_world(OfficeFixture.furnishing("lift_west"))
     await _settled()
-    check(db.area == "@office_annex" and stage.nodes.has("office_annex_gallery") and not stage.nodes.has(DESK),
+    check(db.area == OfficeFixture.floor(OfficeFixture.STUDIO) and stage.nodes.has(OfficeFixture.furnishing("gallery", OfficeFixture.STUDIO)) and not stage.nodes.has(DESK),
         "A working elevator takes the player upstairs")
-    if db.area != "@office_annex":
+    if db.area != OfficeFixture.floor(OfficeFixture.STUDIO):
         await done()
         return
     var landing: Vector2 = db.player
     check(landing.distance_to(Vector2(-4, 9.18)) < .12, "Arrive outside the matching elevator")
-    check(is_equal_approx(stage.nodes.office_annex_lift_west.get_node("Left").position.x, -.375), "Cab doors close after arrival")
+    check(is_equal_approx(stage.nodes[OfficeFixture.furnishing("lift_west", OfficeFixture.STUDIO)].get_node("Left").position.x, -.375), "Cab doors close after arrival")
     await _scene("studio")
     var count: int = db.objects.size()
     await game.shutdown()
@@ -307,34 +312,35 @@ func exercise() -> void:
     await boot(path)
     game.force_input = true
     game.stage.area_changed.connect(_crossing)
-    check(db.area == "@office_annex" and db.player.distance_to(landing) < .1, "Restart on the saved floor")
+    check(db.area == OfficeFixture.floor(OfficeFixture.STUDIO) and db.player.distance_to(landing) < .1, "Restart on the saved floor")
     check(db.objects.size() == count and db.objects[DOOR].open and db.objects[DESK].style == 5,
         "Restore door state and edits without reseeding")
-    game.use_world("office_annex_lift_west")
+    game.use_world(OfficeFixture.furnishing("lift_west", OfficeFixture.STUDIO))
     await _settled()
-    check(db.area == "@office", "Ride back down")
+    check(db.area == OfficeFixture.floor(OfficeFixture.RECEPTION), "Ride back down")
     await keyboard(KEY_T)
     await create_timer(.38).timeout
     if await _press(game.ui.overlay, "TravelDestination_bay"):
         await _settled()
     check(db.area == "bay" and db.player.distance_to(start) < .12 and game.stage.bay.visible, "Travel restores the island position")
     var restored: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(saved))
-    check(original.objects.keys().all(func(id): return restored.objects.get(id) == original.objects[id]),
+    check(original.objects.keys().all(func(id):
+        return original.objects[id].area != "bay" or restored.objects.get(id) == original.objects[id]),
         "Every original island object is intact")
     check(restored.tiles == original.tiles and restored.islands == original.islands, "Saved terrain and islands are unchanged")
     await _choose("Office")
     check(db.objects.size() == count and db.objects[DOOR].open, "Revisiting does not reset the office")
     await keyboard(KEY_T)
     await create_timer(.38).timeout
-    if not await _press(game.ui.overlay, "TravelDestination_office"): return
+    if not await _press(game.ui.overlay, "TravelDestination_" + OfficeFixture.destination()): return
     if await _press(game.ui.overlay, "OfficeLobby2"): await _settled()
-    check(db.area == "@office_annex" and db.player.distance_to(Vector2(0, 9)) < .12,
+    check(db.area == OfficeFixture.floor(OfficeFixture.STUDIO) and db.player.distance_to(Vector2(0, 9)) < .12,
         "The office directory reaches the studio lobby")
     await keyboard(KEY_T)
     await create_timer(.38).timeout
-    if not await _press(game.ui.overlay, "TravelDestination_office"): return
+    if not await _press(game.ui.overlay, "TravelDestination_" + OfficeFixture.destination()): return
     if await _press(game.ui.overlay, "OfficeLobby1"): await _settled()
-    check(db.area == "@office", "The office directory returns to reception")
+    check(db.area == OfficeFixture.floor(OfficeFixture.RECEPTION), "The office directory returns to reception")
     game.use_world("@exit")
     await _settled()
     check(db.area == "bay", "The lobby exit returns to Island")

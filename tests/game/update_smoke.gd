@@ -47,13 +47,13 @@ func _verify() -> void:
                     return
                 print("Snapmaker U1 is enabled and visible in the Plugins list.")
             if OS.get_environment("NOOKEN_QA_REQUIRE_OFFICE") == "1":
-                var office = app.plugins.plugin("puffin.office")
+                var office = app.plugins.plugin("nooken.office")
                 if not office or app.locations.current() != "island" or app.db.build_kind_enabled("office_desk"):
                     push_error("Office is missing or its furniture leaked into Island.")
                     quit(1)
                     return
-                await app.locations.choose("office")
-                if app.db.area != "@office" or not app.stage.nodes.has("office_reception"):
+                await app.locations.choose(office.default_id(office.place_id("nooken.office", "office")))
+                if not app.db.area.begins_with("@waterfront_reception~") or not app.stage.nodes.has(app.db.area.sha256_text().left(24) + "_reception"):
                     push_error("Office did not open at reception.")
                     quit(1)
                     return

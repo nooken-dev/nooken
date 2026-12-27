@@ -3,8 +3,8 @@ extends Node3D
 ## moves, so a save during the spell keeps the last valid walking position.
 signal finished
 
-const Kit := preload("res://plugins/external/office/kit.gd")
-const GOLD_LIGHT := preload("res://plugins/external/office/portal.gdshader")
+const Kit := preload("res://plugins/host/location/waterfront/kit.gd")
+const GOLD_LIGHT := preload("res://plugins/host/location/waterfront/portal.gdshader")
 const WIDTH := 1.30
 const HEIGHT := 2.22
 const CAST_SECONDS := .37

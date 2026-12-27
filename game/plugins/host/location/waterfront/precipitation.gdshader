@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, skip_vertex_transform, depth_draw_never, shadows_disabled, fog_disabled, cull_disabled;
-#include "res://plugins/external/office/glazing.gdshaderinc"
+#include "res://plugins/host/location/waterfront/glazing.gdshaderinc"
 uniform bool snow = false;
 uniform float speed = 1.;
 uniform float size_scale = 1.;

@@ -113,9 +113,6 @@ msgstr " 添加到 "
 msgid " built for "
 msgstr " 已建好，关联项目为 "
 
-msgid " desk"
-msgstr "工位"
-
 msgid " Drag to place it, or click to add it at the end."
 msgstr " 拖曳以放置它, 或单击在结尾处添加它。"
 
@@ -1487,9 +1484,6 @@ msgstr "可以进入并布置的空小屋。"
 msgid "An existing item already uses this lunar building ID."
 msgstr "已有的物品已经使用此月球建筑 ID。"
 
-msgid "An existing item already uses this office ID."
-msgstr "已有的项目已经使用此办公室 ID。"
-
 msgid "An interface ZIP may only contain its declared UI assets and documentation."
 msgstr "ZIP接口只能包含其申报的UI资产和文件。"
 
@@ -2083,9 +2077,6 @@ msgstr "在高画质和超高画质下模糊远景，包括办公室外的天际
 
 msgid "Board saved as Markdown in "
 msgstr "棋盘已保存为标记在 "
-
-msgid "Boardroom"
-msgstr "会议室"
 
 msgid "Bookmark this page in your browser."
 msgstr "在您的浏览器中将此页面标记为书签。"
@@ -2749,9 +2740,6 @@ msgstr "选择文件"
 
 msgid "Choose a file from an existing corner."
 msgstr "请从现有项目中选择文件。"
-
-msgid "Choose a floor or use the elevators beside the lobby compass."
-msgstr "选择一层楼,或者用电梯在大厅的罗盘旁边。"
 
 msgid "Choose a folder for files received from your devices."
 msgstr "为从您的设备接收的文件选择一个文件夹。"
@@ -3798,9 +3786,6 @@ msgstr "无法创建设置备份文件夹。"
 msgid "Couldn’t create the settings file. Check folder permissions."
 msgstr "无法创建设置文件。 检查文件夹权限。"
 
-msgid "Couldn’t furnish the office. "
-msgstr "无法提供办公室。 "
-
 msgid "Couldn’t eject the USB drive. Close any files on it and try again."
 msgstr "无法弹出 USB 驱动器。请关闭其中打开的文件后重试。"
 
@@ -3938,9 +3923,6 @@ msgstr "无法更新链接。"
 
 msgid "Couldn’t write the collection manifest."
 msgstr "无法写入收藏清单。"
-
-msgid "Cove"
-msgstr "海湾"
 
 msgid "Cove Radio playback status and station name."
 msgstr "Cove Radio 播放状态和站名。"
@@ -4628,12 +4610,6 @@ msgstr "每个插件贡献需要一个 ID 和一个名称。"
 
 msgid "Each sampler in %s needs a track."
 msgstr "%s区的每个采样者都需要一个轨道。"
-
-msgid "East pod 1"
-msgstr "东区1号舱"
-
-msgid "East pod 2"
-msgstr "东区2号舱"
 
 msgid "Edge distance for a floating-window snap in canvas pixels, from 4 to 72."
 msgstr "帆布像素中浮窗扣的边缘距离,从4到72。"
@@ -6480,9 +6456,6 @@ msgstr "钥匙和小芯片(0至12)。"
 msgid "Keystroke arrived at the Mac window"
 msgstr "键入到达Mac窗口"
 
-msgid "Kitchen"
-msgstr "厨房"
-
 msgid "Kitchenette"
 msgstr "厨房"
 
@@ -6653,9 +6626,6 @@ msgstr "让连接的本地代理使用游戏工具来取代本地的本地 MCP �
 
 msgid "Let in"
 msgstr "进来吧"
-
-msgid "Library"
-msgstr "图书馆"
 
 msgid "Library divider"
 msgstr "书架隔断"
@@ -6981,9 +6951,6 @@ msgstr "看看你口袋里的东西"
 msgid "Looking for an adapter on this computer."
 msgstr "寻找这个电脑上的适配器"
 
-msgid "Lounge"
-msgstr "休息室"
-
 msgid "Low"
 msgstr "低"
 
@@ -7109,9 +7076,6 @@ msgstr "随便坐"
 
 msgid "Maker desk"
 msgstr "创作工作台"
-
-msgid "Maker lab"
-msgstr "制造实验室"
 
 msgid "Manage contents"
 msgstr "管理内容"
@@ -9130,9 +9094,6 @@ msgstr "打印..."
 msgid "Private names, hidden files and build output stay out of the drawer."
 msgstr "私人名字、隐藏的文件和构建输出都不要放在抽屉里。"
 
-msgid "Private WC"
-msgstr "私营妇女中心"
-
 msgid "Profile copied to "
 msgstr "配置文件已复制到 "
 
@@ -9309,9 +9270,6 @@ msgstr "在打开岛屿文件预览时读取文件的第一个 8 KiB"
 
 msgid "Reading clock settings…"
 msgstr "正在读取时钟设置..."
-
-msgid "Reading desk"
-msgstr "阅读台"
 
 msgid "Reading file names and sizes."
 msgstr "正在读取文件名称和大小。"
@@ -10058,9 +10016,6 @@ msgstr "无法共享屏幕。"
 
 msgid "Screen slots stay hidden without the VR headset"
 msgstr "未佩戴 VR 头显时不显示屏幕槽位"
-
-msgid "Screening"
-msgstr "筛选"
 
 msgid "Screens"
 msgstr "屏幕"
@@ -11481,12 +11436,6 @@ msgstr "白天室外的阳光强度（默认 1.54，范围 0–5）。保存后�
 msgid "Studio"
 msgstr "工作室"
 
-msgid "Studio 1"
-msgstr "工作室 1"
-
-msgid "Studio 2"
-msgstr "演播室 2"
-
 msgid "Studio chair"
 msgstr "工作室椅"
 
@@ -12657,9 +12606,6 @@ msgstr "旅行"
 msgid "Travel chest"
 msgstr "旅行箱"
 
-msgid "Travel to a two-floor office with workstations, meeting rooms, elevators and its own Builder collection."
-msgstr "前往一个有工作站、会议室、电梯和自己建筑器收藏的两层办公室。"
-
 msgid "Tray"
 msgstr "系统托盘"
 
@@ -13533,9 +13479,6 @@ msgstr "岛屿日志中的警告信息文本。"
 msgid "WASD / arrows"
 msgstr "WASD / 方向键"
 
-msgid "Washroom"
-msgstr "洗手间"
-
 msgid "Watch"
 msgstr "手表"
 
@@ -13694,12 +13637,6 @@ msgstr "中度系统文本和技术读数(300至500)。"
 
 msgid "Welcome to Nooken"
 msgstr "欢迎来到 Nooken"
-
-msgid "West pod 1"
-msgstr "西形舱 1"
-
-msgid "West pod 2"
-msgstr "西舱 2"
 
 msgid "What are you working on?"
 msgstr "你在忙什麽?"
@@ -15334,6 +15271,121 @@ msgstr "浏览、安装和管理插件。"
 
 msgid "Recognize catalog commands and links on returning to Nooken or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change."
 msgstr "返回 Nooken 或在游戏内应用中复制时识别插件目录命令和链接。设为 true 仅打开确认页。设为 false 将在下次复制或切换焦点时停用剪贴板检测。"
+
+msgctxt "nooken.office"
+msgid "1 · Reception"
+msgstr "1 · 接待区"
+
+msgctxt "nooken.office"
+msgid "2 · Studio"
+msgstr "2 · 工作室"
+
+msgctxt "nooken.office"
+msgid "Boardroom"
+msgstr "会议室"
+
+msgctxt "nooken.office"
+msgid "Cove"
+msgstr "海湾"
+
+msgctxt "nooken.office"
+msgid "Cove desk"
+msgstr "Cove 办公桌"
+
+msgctxt "nooken.office"
+msgid "East pod 1"
+msgstr "东区1号舱"
+
+msgctxt "nooken.office"
+msgid "East pod 2"
+msgstr "东区2号舱"
+
+msgid "Elevator to %s"
+msgstr "乘电梯前往%s"
+
+msgctxt "nooken.office"
+msgid "Explore a furnished waterfront workplace with two editable floors, working elevators, and an Office collection in Builder."
+msgstr "探索一座配有家具的滨水办公室。这里有两个可编辑楼层、可用电梯，以及建造菜单中的办公家具系列。"
+
+msgctxt "nooken.office"
+msgid "Kitchen"
+msgstr "厨房"
+
+msgctxt "nooken.office"
+msgid "Library"
+msgstr "图书馆"
+
+msgctxt "nooken.office"
+msgid "Lounge"
+msgstr "休息室"
+
+msgctxt "nooken.office"
+msgid "Maker lab"
+msgstr "制造实验室"
+
+msgctxt "nooken.office"
+msgid "Office"
+msgstr "办公室"
+
+msgctxt "nooken.office"
+msgid "Open desks, Tide and Cove offices, boardroom, copy centre, kitchen and washrooms."
+msgstr "开放工位、Tide 与 Cove 办公室、会议室、复印区、厨房和洗手间。"
+
+msgctxt "nooken.office"
+msgid "Private WC"
+msgstr "私营妇女中心"
+
+msgctxt "nooken.office"
+msgid "Project gallery, maker lab, screening room, library, lounge and washrooms."
+msgstr "项目展示区、创客实验室、放映室、图书室、休息室和洗手间。"
+
+msgctxt "nooken.office"
+msgid "Reading desk"
+msgstr "阅读台"
+
+msgctxt "nooken.office"
+msgid "Screening"
+msgstr "筛选"
+
+msgctxt "nooken.office"
+msgid "Studio 1"
+msgstr "工作室 1"
+
+msgctxt "nooken.office"
+msgid "Studio 2"
+msgstr "演播室 2"
+
+msgid "The package has an invalid location, floor, or starter furnishing."
+msgstr "扩展包的地点、楼层或初始家具无效。"
+
+msgid "This furnishing isn’t available for package locations: %s."
+msgstr "扩展包地点不支持此家具：%s。"
+
+msgid "This plugin is already included in this build."
+msgstr "此版本已包含该插件。"
+
+msgctxt "nooken.office"
+msgid "Tide"
+msgstr "潮汐"
+
+msgctxt "nooken.office"
+msgid "Tide desk"
+msgstr "Tide 办公桌"
+
+msgid "Wait for the current action to finish before changing this location plugin."
+msgstr "等当前操作完成后再更改此地点插件。"
+
+msgctxt "nooken.office"
+msgid "Washroom"
+msgstr "洗手间"
+
+msgctxt "nooken.office"
+msgid "West pod 1"
+msgstr "西形舱 1"
+
+msgctxt "nooken.office"
+msgid "West pod 2"
+msgstr "西舱 2"
 
 #: game/plugins/host/manager.gd:723
 msgid "Open this plugin’s local page in the Linux or WSL desktop player."

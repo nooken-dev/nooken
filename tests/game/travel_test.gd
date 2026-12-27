@@ -1,4 +1,6 @@
 extends "res://qa/ui_test.gd"
+
+const OfficeFixture := preload("res://qa/fixtures/office_location.gd")
 ## Exercise the public Travel window with the real layout store and destination plug-ins.
 const U := preload("res://ui/paint.gd")
 
@@ -93,39 +95,39 @@ func exercise() -> void:
     if game.feeds.nested:
         await _dock_visit_office()
     else:
-        await _visit("office")
-    check(db.area == "@office" and db.objects.has("office_reception"), "Existing Office keeps its original IDs")
+        await _visit(OfficeFixture.destination())
+    check(db.area == OfficeFixture.floor(OfficeFixture.RECEPTION) and db.objects.has(OfficeFixture.furnishing("reception")), "Office arrives at the furnished reception")
     if failures:
         await done()
         return
-    if await _open_travel(): _check_alignment("office")
+    if await _open_travel(): _check_alignment(OfficeFixture.destination())
     game.close_all()
     var size := root.size
     var appearance := U.theme_mode(db.settings)
     root.size = Vector2i(1000, 654)
     U.apply_theme("dark")
-    if await _open_travel(): _check_alignment("office")
+    if await _open_travel(): _check_alignment(OfficeFixture.destination())
     game.close_all()
     root.size = size
     U.apply_theme(appearance)
-    _rename_item("office_reception", "Original reception")
-    var office := await _create("office", "Design Office")
+    _rename_item(OfficeFixture.furnishing("reception"), "Original reception")
+    var office := await _create(OfficeFixture.kind(), "Design Office")
     if office.is_empty():
         await done()
         return
-    var office_floor: String = game.locations.instance_area(office, "@office")
-    var studio: String = game.locations.instance_area(office, "@office_annex")
-    var reception := "office_" + office + "_reception"
+    var office_floor: String = game.locations.instance_area(office, OfficeFixture.RECEPTION)
+    var studio: String = game.locations.instance_area(office, OfficeFixture.STUDIO)
+    var reception := OfficeFixture.furnishing("reception", OfficeFixture.RECEPTION, office)
     check(db.area == office_floor and db.objects[reception].area == office_floor, "The new office has its own furnished reception")
     _rename_item(reception, "Design reception")
     if await _select(office) and await _press("OfficeLobby2"): await _arrived("Go to the studio in this office")
     check(db.area == studio, "The studio is part of the selected office")
     if await _select(office): await _press("OfficeCurtains2")
-    check(not db.settings.office_curtains[studio], "Curtains are saved per office floor")
+    check(not db.settings.location_curtains[studio], "Curtains are saved per office floor")
     game.close_all()
 
     var other_office := ""
-    if await _new_form("office"):
+    if await _new_form(OfficeFixture.kind()):
         _name("design office")
         if await _press("SaveLocation"):
             var issue := game.ui.overlay.find_child("LocationError", true, false) as Label
@@ -134,7 +136,7 @@ func exercise() -> void:
         if await _press("SaveLocation"):
             await _arrived("Create the second custom office")
             other_office = game.locations.current_instance()
-    check(other_office not in ["", "office", office], "Offices can be created repeatedly")
+    check(other_office not in ["", OfficeFixture.destination(), office], "Offices can be created repeatedly")
     if other_office and await _select(other_office, "TravelRename_"):
         _name("Event Office")
         if await _press("SaveLocation"):
@@ -142,7 +144,7 @@ func exercise() -> void:
             game.close_all()
     await _visit(office)
     check(db.area == studio and db.objects[reception].name == "Design reception"
-        and db.objects.office_reception.name == "Original reception", "Return to the saved floor and independent office edits")
+        and db.objects[OfficeFixture.furnishing("reception")].name == "Original reception", "Return to the saved floor and independent office edits")
 
     await _visit("moon")
     check(db.area == "@moon" and db.objects.has("moon_jeep"), "Existing Moon base keeps its rover and area")
@@ -192,15 +194,15 @@ func exercise() -> void:
     check(game.locations.current_instance() == moon and db.area == cabin and db.objects[rover].name == "South rover",
         "Restart inside the saved Moon base with its edits")
     await _visit(office)
-    check(db.area == studio and not db.settings.office_curtains[studio]
+    check(db.area == studio and not db.settings.location_curtains[studio]
         and db.objects[reception].name == "Design reception", "Restart preserves the custom office and its floor settings")
     check(db.location_instances.get(other_office, {}).get("name") == "Event Office"
         and db.islands.get(island, {}).get("name") == "Test Island", "Other saved destinations are still listed after restart")
-    check(not game.plugins.set_enabled("puffin.office", false) and game.locations.current() == "island",
+    check(not game.plugins.set_enabled("nooken.office", false) and game.locations.current() == "island",
         "Disabling Office returns to an island")
     check(game.locations.destination(office).is_empty() and db.objects[reception].name == "Design reception",
         "A disabled location disappears from Travel and keeps its saved furnishings")
-    check(not game.plugins.set_enabled("puffin.office", true), "Re-enable Office")
+    check(not game.plugins.set_enabled("nooken.office", true), "Re-enable Office")
     await _visit(office)
     check(db.area == studio and db.objects[reception].name == "Design reception",
         "A re-enabled location restores its own floor and furnishings")
@@ -277,7 +279,7 @@ func _dock_visit_office() -> void:
         "The dock opens an anchored switcher")
     if not menu: return
     var island := menu.find_child("DockDestination_bay", true, false) as Button
-    var office := menu.find_child("DockDestination_office", true, false) as Button
+    var office := menu.find_child("DockDestination_" + OfficeFixture.destination(), true, false) as Button
     var moon := menu.find_child("DockDestination_moon", true, false) as Button
     check(island and office and moon and island.icon and office.icon and moon.icon
         and island.get_theme_stylebox("normal").bg_color != office.get_theme_stylebox("normal").bg_color

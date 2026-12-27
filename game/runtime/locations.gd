@@ -73,7 +73,14 @@ func _name_used(kind: String, label: String, except: String) -> bool:
     return destinations().any(func(entry):
         return entry.kind == kind and entry.id != except and entry.name.nocasecmp_to(label) == 0)
 
-func save_instance(kind: String, label: String, id := "") -> Dictionary:
+func ensure_instance(kind: String, label: String, id: String) -> Dictionary:
+    var existing: Dictionary = _app.db.location_instances.get(id, {})
+    if existing:
+        return {"id": id} if existing.kind == kind else {"error": L10n.text("This location is unavailable.")}
+    return save_instance(kind, label, "", id)
+
+
+func save_instance(kind: String, label: String, id := "", new_id := "") -> Dictionary:
     if _app.busy or not _templates.has(kind):
         return {"error":L10n.text("This location type is unavailable.")}
     label = label.strip_edges()
@@ -85,7 +92,7 @@ func save_instance(kind: String, label: String, id := "") -> Dictionary:
     var patch := {}
     var creating := id.is_empty()
     if creating:
-        id = _app.db.native.uid()
+        id = new_id if new_id else _app.db.native.uid()
         var areas := {}
         var definitions := {}
         for template: String in _templates[kind]:
@@ -279,7 +286,7 @@ func _arrive(entry: Dictionary, target: String, saved: Array, reuse_saved: bool)
     if reuse_saved and saved:
         _app.stage.arrive(target, Vector2(saved[1], saved[2]), saved[3])
     else:
-        var spawn: Vector2 = entry.get("spawn", Vector2(.16, 4.95))
+        var spawn: Vector2 = _app.db.location_areas.get(target, {}).get("spawn", entry.get("spawn", Vector2(.16, 4.95)))
         _app.stage.arrive(target, spawn, PI)
 
 

@@ -25,7 +25,7 @@ after glTF flips the V coordinate.
 * [Glaze](../../game/features/objects/glaze.gdshader) uses Blender UVs
   `(dye + 0.25, 0.75 - finish)` on the `Glaze` layer. The `Underpaint`
   float colours combine linear tint and contact shading.
-* [Skyline](../../plugins/office/godot/skyline.gdshader) uses `Window grid`
+* [Skyline](../../game/plugins/host/location/waterfront/skyline.gdshader) uses `Window grid`
   UVs `(family + 0.25, 0.75 - seed)`. In the `Facade` float colours, R and G
   hold normalized window coordinates. B and A hold the column and row counts
   divided by 255.
@@ -46,7 +46,7 @@ The `Runner tape` group fits under the sloped rail. At the opposite edge,
 pass 8 mm apart in depth. Scrub the shape key to check the moving folds.
 
 Keep `Tailoring` U in metres from the centre edge and V running from 0 at
-the hem to 1 at the tape. The [braid and tie](../../plugins/office/godot/curtain.gdshader)
+the hem to 1 at the tape. The [braid and tie](../../game/plugins/host/location/waterfront/curtain.gdshader)
 follow these UVs. Paint the two fold values in the red and green channels
 of `Fold shade`, in the same order as the keys. The exporter stores the
 gathered X and depth in a second UV set and the upward movement (0–10 cm)
@@ -55,7 +55,7 @@ in blue. Both panels use the same mesh and opaque cloth shader.
 ## Export
 
 Save the sources and run these commands from the repository root. The first
-updates missing or changed files in [the plugin](../../plugins/office/godot/meshes/).
+updates missing or changed files in [the waterfront environment](../../game/plugins/host/location/waterfront/meshes/).
 The second compares all four GLBs byte for byte without writing to the plugin.
 Use the same Blender release for this comparison.
 

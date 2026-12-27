@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_never, fog_disabled;
-#include "res://plugins/external/office/atmosphere.gdshaderinc"
+#include "res://plugins/host/location/waterfront/atmosphere.gdshaderinc"
 
 varying vec2 pane;
 varying vec3 position;

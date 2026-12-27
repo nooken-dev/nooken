@@ -1,6 +1,6 @@
 shader_type sky;
-#include "res://plugins/external/office/atmosphere.gdshaderinc"
-#include "res://plugins/external/office/glazing.gdshaderinc"
+#include "res://plugins/host/location/waterfront/atmosphere.gdshaderinc"
+#include "res://plugins/host/location/waterfront/glazing.gdshaderinc"
 
 #include "res://assets/shaders/brushwork.gdshaderinc"
 
