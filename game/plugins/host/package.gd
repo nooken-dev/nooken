@@ -5,8 +5,7 @@ const Palette := preload("res://ui/palette.gd")
 const InterfaceSpec := preload("res://ui/interface_spec.gd")
 const Release := preload("res://runtime/release_version.gd")
 
-# Older readers reject this manifest API before they could ignore min_game_version.
-const API := 2
+const API := 1
 const MAX_BYTES := 16 * 1024 * 1024
 const GROUPS := ["commands", "models", "characters", "playable_characters", "wearables", "viewers"]
 const EVENTS := ["area_entered", "item_used", "interval", "walking_path_drawn"]
@@ -173,9 +172,7 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
 
 
 static func _compatibility_error(api: Variant, minimum: Variant) -> String:
-    if api == 1:
-        return L10n.text("Install an updated ZIP that uses plugin API 2 and declares min_game_version.")
-    if api != API:
+    if not (api is int or api is float) or api != API:
         return L10n.text("This plugin requires a different Nooken plugin API.")
     return Release.minimum_error(minimum)
 

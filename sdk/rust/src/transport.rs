@@ -2,12 +2,10 @@
 
 mod path;
 
-use crate::{Area, ContributionId, Event, FileOpen, Input, Metrics, Plugin, Reply, WalkingPath};
+use crate::{API, Area, ContributionId, Event, FileOpen, Input, Metrics, Plugin, Reply, WalkingPath};
 use serde::Deserialize;
 use std::borrow::Cow;
 
-/// The current version in the host's event envelope.
-const EVENT_API: u32 = 2;
 /// Byte limit the host applies to each request and reply.
 const MESSAGE_BYTES: usize = 16 * 1024;
 /// The guest's input region in Wasm linear memory.
@@ -96,7 +94,7 @@ impl<'event> Envelope<'event> {
         self,
         path: Option<WalkingPath>,
     ) -> Option<Input<'event, Implementation::Command, Implementation::Viewer>> {
-        if self.api != EVENT_API {
+        if self.api != API {
             return None;
         }
         let data = self.data;

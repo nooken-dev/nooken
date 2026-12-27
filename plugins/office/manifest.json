@@ -1,9 +1,9 @@
 {
   "id": "puffin.office",
   "name": "Office",
-  "version": "1.1.0",
-  "build_api": 2,
-  "min_game_version": "1.6.0",
+  "version": "1.1.1",
+  "build_api": 1,
+  "min_game_version": "1.6.1",
   "description": "Travel to a two-floor office with workstations, meeting rooms, elevators and its own Builder collection.",
   "permissions": [],
   "badge": "work"

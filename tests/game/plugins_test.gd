@@ -16,8 +16,7 @@ const Assets := preload("res://plugins/host/assets.gd")
 const HudCatalog := preload("res://ui/hud_shortcut_catalog.gd")
 const Package := preload("res://plugins/host/package.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
-# Import-free guest. Allocate at byte 1024 and return the JSON at byte zero.
-const WASM := "0061736d01000000010c0260017f017f60027f7f017e03030200010503010001072803066d656d6f727902000c70756666696e5f616c6c6f6300000c70756666696e5f6576656e7400010a0d0205004180080b050042fc000b0b8201010041000b7c7b22737461747573223a22514120706c7567696e20737461747573222c2270726576696577223a7b227469746c65223a225061636b65742070726576696577222c2274657874223a2254686520706c7567696e206f70656e6564207468652066696c652e227d2c22736f756e64223a22737461725f6368696d65227d"
+const QA_GUEST := "res://qa/fixtures/plugin_qa.wasm"
 
 var _app: Node
 var _checks := 0
@@ -784,7 +783,8 @@ func _stock_furniture() -> void:
 func _retired_theme() -> void:
     var plugins = _app.plugins
     var id := "example.breakwater"
-    var manifest := {"id": id, "name": "Retired theme fixture", "api": 1, "version": "1.0.0",
+    var manifest := {"id": id, "name": "Retired theme fixture", "api": Package.API, "version": "1.0.0",
+        "min_game_version": "1.6.1",
         "permissions": ["host_theme"], "host_theme": {"colors": {"shared": {"fog": "#f3f6fa"}}}}
     var path: String = plugins.plugins_directory().path_join("plugin-" + id + ".zip")
     _check(_zip(path, {"plugin.json": JSON.stringify(manifest).to_utf8_buffer()}), "Seed a retired ZIP in the profile")
@@ -1028,6 +1028,8 @@ func _localized_package() -> void:
 
 
 func _package(path: String, version: String, api := Package.API) -> bool:
+    var guest := FileAccess.get_file_as_bytes(QA_GUEST)
+    if guest.is_empty(): return false
     var icon := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
     icon.fill(Color.WHITE)
     var manifest := {"id": ID, "name": "Plugin QA", "version": version, "api": api, "min_game_version": "1.1.0",
@@ -1049,7 +1051,7 @@ func _package(path: String, version: String, api := Package.API) -> bool:
         "characters": [{"id": "visitor", "name": "Triangle visitor", "asset": "model.glb"}],
         "wearables": [{"id": "wrist", "name": "Wrist triangle", "asset": "wrist.glb", "socket": "left_wrist"}]}
     var files := {"plugin.json": JSON.stringify(manifest).to_utf8_buffer(), "icon.png": icon.save_png_to_buffer(),
-        "plugin.wasm": WASM.hex_decode(), "model.glb": _glb(.3), "wrist.glb": _glb(.09)}
+        "plugin.wasm": guest, "model.glb": _glb(.3), "wrist.glb": _glb(.09)}
     return _zip(path, files)
 
 

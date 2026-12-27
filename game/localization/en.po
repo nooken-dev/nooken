@@ -15183,11 +15183,7 @@ msgstr "Right-click or press Shift + F10 to choose a location"
 msgid "Local controls"
 msgstr "Local controls"
 
-msgid "Use a build extension with build_api 2 and a declared min_game_version."
-msgstr "Use a build extension with build_api 2 and a declared min_game_version."
 
-msgid "Install an updated ZIP that uses plugin API 2 and declares min_game_version."
-msgstr "Install an updated ZIP that uses plugin API 2 and declares min_game_version."
 
 msgid "Declare min_game_version as a Nooken version such as 1.1.0."
 msgstr "Declare min_game_version as a Nooken version such as 1.1.0."

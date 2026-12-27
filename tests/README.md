@@ -32,7 +32,7 @@ bash scripts/launch/linux.sh --prepare
 godot --headless --path "$qa/build/island" --audio-driver Dummy --script res://qa/plugins_test.gd
 ```
 
-Run `res://qa/plugin_versions_test.gd` with a rendered window to verify version checks in Settings, ZIP installation, terminal inspection, and profile reopen after game upgrades and rollbacks. The suite uses the packaged base version and simulates other base versions in its isolated process.
+The plugin suite installs a [Rust SDK guest](plugins/fixtures/qa/README.md) to exercise real Wasm commands, file previews, and effects. Run `res://qa/plugin_versions_test.gd` with a rendered window to verify the Plugin API and minimum game version in Settings, ZIP installation, terminal inspection, and profile reopen after game upgrades and rollbacks. The suite uses the packaged base version and simulates other base versions in its isolated process.
 
 Use the [window management test guide](linux/window_management/README.md) for the Rust and Smithay checks, ten core game suites, the extended application tests, the four-app scenario, multi-monitor testing, evidence capture and paired comparisons. The [display runner](linux/window_displays.py) creates a private Sway session for `res://qa/displays_test.gd`. It moves a live client between outputs, checks keyboard focus with the pointer on the other monitor and simulates a disconnect.
 

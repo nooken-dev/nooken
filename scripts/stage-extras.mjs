@@ -6,6 +6,7 @@ const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)))
 const source = process.env.NOOKEN_PLUGIN_SOURCE || join(root, 'plugins')
 const project = join(root, 'game')
 const known = ['christmas', 'hermes', 'office', 'moon', 'snapmaker', 'tailscale']
+const buildApi = 1
 
 function versionParts(value) {
     if (typeof value !== 'string') return null
@@ -16,8 +17,8 @@ function versionParts(value) {
 function checkCompatibility(name) {
     const path = join(source, name, 'manifest.json')
     const manifest = JSON.parse(readFileSync(path, 'utf8'))
-    if (manifest?.id !== 'puffin.' + name || manifest?.build_api !== 2 || !versionParts(manifest.version)) {
-        throw Error(path + ' must declare its plugin ID, build_api 2, and version')
+    if (manifest?.id !== 'puffin.' + name || manifest?.build_api !== buildApi || !versionParts(manifest.version)) {
+        throw Error(path + ' must declare its plugin ID, build_api ' + buildApi + ', and version')
     }
     const minimum = versionParts(manifest.min_game_version)
     if (!minimum) throw Error(path + ' must declare min_game_version as a version such as 1.1.0')
