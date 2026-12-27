@@ -4,6 +4,7 @@ signal changed
 
 const U := preload("res://ui/paint.gd")
 const Package := preload("res://plugins/host/package.gd")
+const InstallRequests := preload("res://plugins/host/install_requests.gd")
 const Assets := preload("res://plugins/host/assets.gd")
 const Content := preload("res://plugins/host/content.gd")
 const FileViewers := preload("res://plugins/host/file_viewers.gd")
@@ -29,6 +30,7 @@ const STATUS_LIMIT := 4
 const INTERVAL_SECONDS := 2.0
 
 var _app
+var install_requests: InstallRequests
 var player_characters := PlayerCharacters.new()
 var _archive: RefCounted
 var _runner: RefCounted
@@ -187,6 +189,35 @@ func installed_package_digest(id: String) -> String:
     return _records.get(id, {}).get("digest", "")
 
 
+## Only trusted build manifests can associate a repository with a built-in extension.
+func catalog_plugin(item: Dictionary) -> Dictionary:
+    var local := {}
+    for entry: Dictionary in list_plugins():
+        if not entry.bundled:
+            if entry.id == item.manifest_id: local = entry
+            continue
+        if item.type == "source" and entry.id == "puffin." + item.slug and entry.id == item.manifest_id \
+                and item.source_url == "https://github.com/nooken-dev/nooken/tree/main/plugins/" + item.slug:
+            return entry
+        var listing: Dictionary = _records[entry.id].manifest.get("catalog", {})
+        if item.type == "external" and listing.get("slug") == item.slug and listing.get("manifest_id") == item.manifest_id \
+                and listing.get("source_url") == item.source_url:
+            return entry
+    return local
+
+
+func install_download(bytes: PackedByteArray, item: Dictionary, previous: String) -> String:
+    var data := _inspect_package(bytes)
+    if data.has("error"): return data.error
+    var id: String = data.manifest.id
+    if id != item.manifest_id or data.manifest.version != item.version:
+        return L10n.text("The ZIP doesn’t match the plugin ID and version in the catalog.")
+    if _records.get(id, {}).get("bundled", false) or installed_package_digest(id) != previous:
+        return L10n.text("The installed plugin changed. Review it again.")
+    if previous == data.digest: return L10n.text("This package is already installed.")
+    return _install_package(data)
+
+
 func install_package(path: String) -> String:
     var data := _read_package(path)
     if data.has("error"): return data.error
@@ -196,7 +227,10 @@ func install_package(path: String) -> String:
 
 
 func _read_package(path: String) -> Dictionary:
-    var bytes := Package.bytes_at(path)
+    return _inspect_package(Package.bytes_at(path))
+
+
+func _inspect_package(bytes: PackedByteArray) -> Dictionary:
     var data := Package.read(bytes, _archive, true)
     var manifest: Dictionary = data.get("manifest", {})
     if manifest.get("id") in RETIRED_PACKAGES:
@@ -595,6 +629,10 @@ func _open_runner() -> bool:
 
 func _on_started() -> void:
     _running = true
+    if _app.qa_path.is_empty() and not OS.has_feature("web"):
+        install_requests = InstallRequests.new()
+        add_child(install_requests)
+        install_requests.start_listening(_app)
     for id: String in _active:
         if not _records[id].bundled: _start_external(id)
 

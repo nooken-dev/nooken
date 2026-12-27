@@ -225,7 +225,7 @@ function go(id,replace=false,keyboardActivation=false,destination=''){
   if(printerPairBook())cat=cats.indexOf(settingOwners.devices)
   render(true)
   if(id==='motion-states')jumpTo('sink-motion')
-  if(id==='remove_layout')content.querySelector('.cancel')?.focus({preventScroll:true})
+  if(id==='remove_layout'||id==='plugin_install')content.querySelector('.cancel')?.focus({preventScroll:true})
   else if(id==='name_layout')content.querySelector('[data-store=layoutNameDraft]')?.select()
   else if(!closed&&keyboard&&!['launcher','app_library','app_key_shortcut','keys','window_name','islands','location_types','location_form','island_map','region_form'].includes(id)){
     const initial=editHudFromSettings?content.querySelector('.hud-edit-page [data-set^="corner:"][aria-pressed="true"]'):
@@ -242,6 +242,8 @@ function defaultParent(){
   if(view==='device_edit'||view==='device_link')return 'device_detail'
   if(guide||closed||isSettings()||view==='index')return ''
   if(pluginForPage(view))return 'plugins'
+  if(view==='plugin_catalog')return 'plugins'
+  if(view==='plugin_install')return 'plugin_catalog'
   return settingsDetail()?cats[cat]:''
 }
 function back(keyboard=false){
@@ -721,6 +723,11 @@ function filter(field,stockPage=0){
 document.addEventListener('input',e=>{
   const el=e.target
   if(el.hasAttribute('data-filter'))filter(el)
+  if(el.dataset.filter==='catalog'){
+    const match=catalogSamples.find(item=>['nooken plugin install '+item.slug,'nooken://install/'+item.slug,
+      'https://plugins.nooken.dev/'+(item.slug==='office'?'office/':'plugin/?slug='+item.slug)].includes(el.value.trim()))
+    if(match){el.value='';commands.reviewPlugin(match.slug)}
+  }
   if(el.dataset.filter==='devices')deviceQuery=el.value
   if(el.dataset.store)values[el.dataset.store]=el.value
   if(el.hasAttribute('data-unit')){

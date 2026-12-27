@@ -4,6 +4,7 @@ const U := preload("res://ui/paint.gd")
 const Book := preload("res://ui/menu_book.gd")
 const Directory := preload("res://ui/menu_directory.gd")
 const Layout := preload("res://ui/menu_layout.gd")
+const CatalogPage := preload("res://ui/settings/plugin_catalog.gd")
 const WARNING := &"settings.warning_text"
 
 var _options
@@ -19,11 +20,18 @@ var _prompt: VBoxContainer
 var _remove_action: Button
 var _editor_scroll := 0
 var sample_package_picker := Callable()
+var sample_catalog := Callable()
 
 
 func setup(options) -> void:
     _options = options
     _options.app.pages["plugin_details"] = details
+    _options.app.pages["plugin_catalog"] = catalog
+    _options.app.pages["plugin_install"] = catalog
+
+
+func catalog(params: Dictionary) -> void:
+    CatalogPage.new().setup(_options, params, sample_catalog)
 
 
 func draw(params: Dictionary) -> void:
@@ -35,7 +43,8 @@ func draw(params: Dictionary) -> void:
     _list = _directory.rows
     _add_feedback(box)
     var actions := Layout.flow(box, U.GAP)
-    var install := U.primary(actions, L10n.text("Install from ZIP"), _pick_package, "plus")
+    U.primary(actions, L10n.text("Browse plugins"), _options.app.open.bind("plugin_catalog"), "find").name = "BrowsePlugins"
+    var install := U.secondary(actions, L10n.text("Install from ZIP"), _pick_package, "plus")
     install.name = "InstallPlugin"
     _refresh()
 

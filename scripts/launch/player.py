@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import platform
+import pwd
 import re
 import shutil
 import signal
@@ -317,6 +318,83 @@ def seed():
         return publish(candidate, commit)
 
 
+def register_windows_link(program, distro, user):
+    # Windows invokes the Linux launcher directly. Keep the URI a single argument
+    # after --exec and out of both PowerShell and the Linux shell.
+    if not all(re.fullmatch(r"[\w.-]+", part) for part in (distro, user)):
+        return
+    if not re.fullmatch(r"/[\w./-]+", str(program)):
+        return
+    reg = shutil.which("reg.exe")
+    if not reg:
+        return
+    key = r"HKCU\Software\Classes\nooken"
+
+    def registry(*args):
+        return subprocess.run([reg, *args], capture_output=True, timeout=5).returncode
+
+    if registry("query", key) != 1:
+        return  # Preserve an existing association.
+    # WSL treats quotes around a space-free distribution name literally.
+    command = (rf'"%SystemRoot%\System32\wsl.exe" --distribution {distro} --user {user} '
+               f'--exec {program} --plugin-link "%1"')
+    if not registry("add", key + r"\shell\open\command", "/ve", "/t", "REG_EXPAND_SZ", "/d", command, "/f"):
+        registry("add", key, "/ve", "/d", "URL:Nooken", "/f")
+        registry("add", key, "/v", "URL Protocol", "/d", "", "/f")
+
+
+def install_plugin_handler(release):
+    launcher = release / "platform/linux/desktop/start-player"
+    if not launcher.is_file():
+        return
+    program = HOME / ".local/bin/nooken"
+    program.parent.mkdir(parents=True, exist_ok=True)
+    if not program.exists() and not program.is_symlink():
+        shutil.copyfile(launcher, program)
+        program.chmod(0o755)
+    if not program.is_file() or program.read_bytes() != launcher.read_bytes():
+        return  # Leave personal launchers and their associations alone.
+    apps = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "applications"
+    apps.mkdir(parents=True, exist_ok=True)
+    entry = apps / "nooken-plugin.desktop"
+    quoted = ''.join('\\' + char if char in '\\"$`' else char for char in str(program))
+    command = quoted.replace('\\', '\\\\').replace('%', '%%')
+    content = ('[Desktop Entry]\nType=Application\nName=Nooken\nNoDisplay=true\n'
+               f'Exec="{command}" --plugin-link %u\nMimeType=x-scheme-handler/nooken;\n')
+    if not entry.is_file() or entry.read_text() != content:
+        entry.write_text(content)
+        if shutil.which("update-desktop-database"):
+            subprocess.run(["update-desktop-database", apps], check=False)
+    distro = os.environ.get("WSL_DISTRO_NAME")
+    if distro and ROOT == Path.home() / ".local/opt/puffin-bay/player" and HOME == Path.home():
+        register_windows_link(program, distro, pwd.getpwuid(os.getuid()).pw_name)
+
+
+def request_plugin(arguments):
+    if len(arguments) == 3 and arguments[:2] == ["plugin", "install"]:
+        slug = arguments[2]
+    elif len(arguments) == 2 and arguments[0] == "--plugin-link" and arguments[1].startswith("nooken://install/"):
+        slug = arguments[1].removeprefix("nooken://install/")
+    else:
+        raise UpdateError("Use nooken plugin install <catalog-slug>.")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,199}", slug):
+        raise UpdateError("Invalid plugin identifier.")
+    folder = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "GameOS/Puffin Bay"
+    folder.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=folder) as work:
+        request = Path(work) / "plugin-install.request"
+        request.touch(mode=0o600)
+        request.write_text("nooken://install/" + slug)
+        request.replace(folder / request.name)
+    print("Review the plugin in Nooken.")
+    try:
+        with lock("player.lock"):
+            pass
+    except UpdateError:
+        return 0  # The running player picks up the request.
+    return launch([])
+
+
 def install_agent_links(release):
     # All these links follow one installation pointer, including during a rollback.
     # Existing personal skills and command files remain in place.
@@ -372,6 +450,10 @@ def launch_one(release, arguments, activate, recovered=False):
     commit = release.name
     print(f"Nooken {commit[:7]}/dev", flush=True)
     env = runtime_env(release)
+    try:
+        install_plugin_handler(release)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        print(f"Couldn’t register Nooken links: {error}", file=sys.stderr)
     update_script = release / "scripts/launch/player.py"
     if not update_script.is_file():
         update_script = Path(__file__).resolve()
@@ -458,6 +540,8 @@ def main(args):
     if args and args[0] == "launch":
         # Terminating the supervisor also closes the process group it launched.
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+        if args[1:2] in (["plugin"], ["--plugin-link"]):
+            return request_plugin(args[1:])
         return launch(args[1:])
     if len(args) == 2 and args[0] == "check":
         current = revision(args[1])

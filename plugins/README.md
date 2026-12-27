@@ -15,7 +15,7 @@ See the [plugin manual](../docs/Plugins.md) for installation, permissions and th
 | [Neutral UI](neutral-theme/) and [Harbor Paint](harbor-paint/) | Examples of themes players can install from ZIP |
 | [Harbor Robot](harbor-robot/) | A playable character with a complete set of [named animation clips](../docs/CharacterAnimations.md) |
 
-Christmas, Hermes Agent, Office, Moon, Snapmaker U1, and Tailscale use Nooken's internal Godot interfaces. Their versioned source archives are build inputs. Linux development updates include Hermes Agent, Office, Moon, and Snapmaker U1. Core-only builds include Phone and the plugins in `game/plugins/bundled/`. Manage these extensions under **Settings → Integrations → Plugins**. Test fixtures and the example Wasm guest live under [tests](../tests/).
+Christmas, Hermes Agent, Office, Moon, Snapmaker U1, and Tailscale use Nooken's internal Godot interfaces. Their versioned source archives are build inputs. Linux development updates include all six extensions. Core-only builds include Phone and the plugins in `game/plugins/bundled/`. Manage these extensions under **Settings → Integrations → Plugins**. Test fixtures and the example Wasm guest live under [tests](../tests/).
 
 To package a first-party extension, update its `manifest.json` version and set `min_game_version` to the first Nooken release with the base features it uses. Use `build_api: 1`. The build checks compatibility before staging the extension. Run one command from the root.
 
@@ -28,10 +28,10 @@ python3 scripts/package-plugin.py snapmaker
 python3 scripts/package-plugin.py tailscale
 ```
 
-Each command writes one `puffin-<name>-<version>-source.zip` to `target/plugins/`. To use a release, unpack it under a trusted source directory and set `NOOKEN_PLUGIN_SOURCE` to that directory. Set `NOOKEN_EXTERNAL_PLUGINS` to a comma-separated selection, `all` for every available extension, or `none` for the core game. Then run the usual launcher or platform build. For example, after unpacking the Christmas ZIP under `~/puffin-plugins`, run:
+Each command writes one `puffin-<name>-<version>-source.zip` to `target/plugins/`. To use a release, unpack it under a trusted source directory and set `NOOKEN_PLUGIN_SOURCE` to that directory. Set `NOOKEN_EXTERNAL_PLUGINS` to a comma-separated selection, `all` for every available extension, or `none` for the core game. Then run the usual launcher or platform build. Players can open the Christmas catalog entry in the managed Linux or WSL player with
 
 ```sh
-NOOKEN_PLUGIN_SOURCE="$HOME/puffin-plugins" NOOKEN_EXTERNAL_PLUGINS=christmas bash scripts/launch/linux.sh
+nooken plugin install christmas
 ```
 
 The build stages selected scripts and assets in the Godot project. Local Linux development and Windows `Setup.cmd --dev` include available extensions by default. Packaged Windows and macOS builds take the same selection variables.
