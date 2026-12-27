@@ -64,4 +64,4 @@ jobs:
           fi
           gh release create "$tag" release/hermes.zip release/hermes-observer.zip release/hermes-ui-guide.html \
             --target "$GITHUB_SHA" --latest=false --title "Hermes Agent $version" \
-            --notes "Install hermes.zip in Nooken 1.6.4 or later. Download [the UI guide]($guide) and open it offline. See the [setup guide](https://github.com/$GITHUB_REPOSITORY/tree/$tag/plugins/hermes) for installing the local observer."
+            --notes "Install hermes.zip in Nooken 1.7.1 or later. Download [the UI guide]($guide) and open it offline. See the [setup guide](https://github.com/$GITHUB_REPOSITORY/tree/$tag/plugins/hermes) for installing the local observer."

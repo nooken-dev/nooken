@@ -362,7 +362,7 @@ return true
 }
 document.addEventListener('keydown',e=>{
   if(bay.tutorialKey(e))return
-  if(e.key==='Enter'&&!e.isComposing&&e.target.matches('[data-filter]')&&bay.currentView()==='plugins'){
+  if(e.key==='Enter'&&!e.isComposing&&e.target.matches('[data-filter]')&&['plugins','plugin_catalog'].includes(bay.currentView())){
     const first=content.querySelector('.directory-list .plugin-row:not([hidden]):not(:disabled)')
     if(first){e.preventDefault();first.focus();first.click()}
     return

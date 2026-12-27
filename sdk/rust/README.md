@@ -30,7 +30,7 @@ Use `FileOpen::sample_prefix` to bound file preview work and `WalkingPath::point
 
 ## Develop the SDK
 
-On Nooken 1.6.4, ZIPs can declare `Permission::LoopbackHttp` for a local companion. Match `Event::LocalResponse` to read its status and return `Reply::open_local_page` from the matching player command. `Reply::visitors` renders session-only island visitors from a declared GLB. [Local companion and visitor manifest](../../docs/Plugins.md#loopback-services-and-visitors)
+On Nooken 1.7.1, ZIPs can declare `Permission::LoopbackHttp` for a local companion. Match `Event::LocalResponse` to read its status and return `Reply::open_local_page` from the matching player command. `Reply::visitors` renders session-only island visitors from a declared GLB. [Local companion and visitor manifest](../../docs/Plugins.md#loopback-services-and-visitors)
 
 Run `cargo test --locked --manifest-path sdk/rust/Cargo.toml` from the Nooken checkout. The Hello Island crate links this directory as a Cargo path dependency so it can exercise local SDK changes.
 

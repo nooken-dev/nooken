@@ -1,12 +1,16 @@
 # Nooken plugins
 
-Use **Settings → Integrations → Plugins → Install from ZIP…** to install a plugin. Review any permissions it requests and select **Enable**. Open its entry in Plugins to use its commands, place models and characters, or preview playable characters.
+Open **Settings → Integrations → Plugins → Browse plugins**. Search by name, publisher or ID and press Enter to review a result. **View on web** opens its [catalog listing](https://plugins.nooken.dev/). You can also paste a listing URL or install command into the search field.
+
+On the website, choose **Install in Nooken** to open a review in the desktop player. If Nooken is running, copy the install command and return to the game. You can cancel without changing your plugins. To turn off automatic clipboard detection, set `detect_install_commands = false` under `[plugins]` in your local configuration.
+
+For extensions included in your build, review the included version and choose **Enable** or **Open settings**. For a download, choose **Install**, review the installed package’s permissions and select **Enable**. To use a ZIP you already have, choose **Install from ZIP** in Plugins.
 
 Trusted location extensions register a location type with Travel. Keep the type ID and floor template IDs stable across releases. Set `default_instance` to `false` for a new type that starts empty, and use `starter_layout(areas)` to furnish each saved destination. The host supplies a map from floor templates to that destination's saved area IDs and commits the returned layout together with the location. Use those area IDs for furnishing, navigation, and per-floor preferences. See the [Office](../plugins/office/godot/plugin.gd) and [Moon](../plugins/moon/godot/plugin.gd) extensions.
 
 Find the first-party source packages, supported builds and packaging commands in the [plugin source index](../plugins/README.md).
 
-**Hermes Agent** is an installable plugin for Nooken 1.6.4 or later. Download the ZIP from the [catalog](https://plugins.nooken.dev/plugin/?slug=hermes) and follow the [setup guide](../plugins/hermes/). Install and enable the ZIP, run the local companion, and select Hermes on the island or press **E** nearby to open the official Webapp.
+**Hermes Agent** is an installable plugin for Nooken 1.7.1 or later. Download the ZIP from the [catalog](https://plugins.nooken.dev/plugin/?slug=hermes) and follow the [setup guide](../plugins/hermes/). Install and enable the ZIP, run the local companion, and select Hermes on the island or press **E** nearby to open the official Webapp.
 
 **Moon** adds [rocket travel and a lunar outpost](IslandGuide.md#fly-to-the-moon). It starts enabled in builds that include it. Use `moon_enabled = false` under `[plugins]` to change the initial choice for new profiles. Disabling Moon in Settings returns you to Island and keeps your lunar rooms, furnishings and reserved pocket items in the save.
 
@@ -24,13 +28,15 @@ The bundled **Nooken Watch** and **VR Headset** are enabled by default. You can 
 
 ## Install from the terminal
 
-With a single Linux or PuffinBay WSL island running and game agent tools enabled, run this from the directory containing your downloaded add-on ZIP.
+After opening the managed Linux or PuffinBay WSL player once, run the command shown on a plugin’s page in the Linux terminal. For example, to review [Snapmaker U1](https://plugins.nooken.dev/plugin/?slug=milewski-nooken-snapmaker-u1-plugin), run
 
 ```sh
-~/.local/bin/nooken-mcp --install-plugin ./harbor-notes.zip
+nooken plugin install milewski-nooken-snapmaker-u1-plugin
 ```
 
-Open **Settings → Integrations → Plugins** to review and enable the add-on. In a prepared source checkout, run `bash platform/linux/mcp/launch.sh --install-plugin /path/to/plugin.zip` from the repository root. Use the game’s ZIP installer to replace an installed version.
+The command and the matching `nooken://install/milewski-nooken-snapmaker-u1-plugin` link open the same confirmation. If the player is closed, the launcher starts it. The command lives in `~/.local/bin`.
+
+For a local ZIP with agent tools enabled and one running island, use `~/.local/bin/nooken-mcp --install-plugin ./harbor-notes.zip`. Review and enable the add-on in Plugins.
 
 ## Package format
 
@@ -247,7 +253,7 @@ Use the `nooken-plugin-sdk` crate to write a Wasm guest. Implement `Plugin::on_e
 
 ## Loopback services and visitors
 
-Nooken 1.6.4 supports ZIPs that connect to a local companion. Declare `loopback_http` and a `local_service` with a port from 1024 to 65535. The host displays the exact URLs with the permission before the player enables the package.
+Nooken 1.7.1 supports ZIPs that connect to a local companion. Declare `loopback_http` and a `local_service` with a port from 1024 to 65535. The host displays the exact URLs with the permission before the player enables the package.
 
 ~~~json
 {

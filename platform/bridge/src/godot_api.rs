@@ -392,6 +392,16 @@ impl IslandBridge {
 
     #[cfg(target_os = "linux")]
     #[func]
+    fn desktop_plugin_copy(&mut self) -> GString {
+        answer(
+            self.spatial_desktop
+                .request_plugin_copy()
+                .and_then(|source| self.tasks.paste(&self.root, source)),
+        )
+    }
+
+    #[cfg(target_os = "linux")]
+    #[func]
     fn desktop_paste(&mut self) -> GString {
         answer(
             self.spatial_desktop

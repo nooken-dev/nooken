@@ -100,7 +100,7 @@ const settingsPages={
       settingsLink('tutorial','Practice walking, building and using apps on this island.','Replay tutorial','reload'))+
     block(preferenceChoices('cursor',[],['pointer','glove'])),
   connectivity:()=>rows(settingsLink('connections','Find networks and manage connections.','Wi-Fi','wifi'),settingsLink('bluetooth','Pair and manage nearby devices.','Bluetooth','bluetooth'),values.tailscalePlugin?settingsLink('tailscale','View connected devices on your network.','Tailscale','link'):''),
-  integrations:()=>rows(settingsLink('plugins','Manage installed plugins and their preferences.'),settingsLink('devices','Connect devices to objects on the island.')),
+  integrations:()=>rows(settingsLink('plugins','Browse, install and manage plugins.'),settingsLink('devices','Connect devices to objects on the island.')),
   agents:()=>rows(settingsLink('agent_access','Manage permissions for connected agents.'))+characterRules(),
   system:()=>`<div class="settings-system">
     <div class="window-settings-scroll">
@@ -1175,7 +1175,7 @@ const plugins=[
   {id:'printer_settings',key:'printerPlugin',label:'Snapmaker U1',startup:'snapmaker',ico:'snapmaker_u1',device:'printer_camera',
     pages:['device_detail','device_preview','printer_camera'],
     summary:'See live print status in the HUD and on linked printer props.',reading:'Pair a printer',
-    access:'Connect to saved local IP addresses and ports, Show a status line on the island HUD',options:()=>printerPluginOptions()},
+    access:'Connect to saved local IP addresses and ports',options:()=>printerPluginOptions()},
   {id:'tailscale_settings',key:'tailscalePlugin',label:'Tailscale',startup:'tailscale',ico:'link',art:'tailscale',device:'tailscale',
     summary:'Wear a pendant that shows your tailnet and controls your computer’s Tailscale client.',reading:'Connected',
     access:'Read and control the local Tailscale client, use Taildrop, and open SSH sessions',
@@ -1217,7 +1217,36 @@ const installed=()=>plugins.filter(p=>!p.archive||installedSamples.has(p.id)).ma
     <b class="sink-tag ${values[p.key]?'ready':''}">${values[p.key]?'Enabled':'Disabled'}</b>${icon('right')}</button>`).join('')
 register('plugins','Plugins','group',()=>search('Find an installed plugin')+
   `<div class="directory-list">${installed()}</div>`+empty+
-  actions(act('Install from ZIP','chooseSampleZip','plus','primary')),'plugin configuration preferences')
+  actions(to('plugin_catalog','Browse plugins','find','primary'),act('Install from ZIP','chooseSampleZip','plus')),'plugin configuration preferences')
+const catalogSamples=[
+  {id:'office_settings',slug:'office',publisher:'Nooken',version:'1.1.1',description:'Visit two floors of studios, desks and meeting rooms.'},
+  {id:'printer_settings',slug:'milewski-nooken-snapmaker-u1-plugin',publisher:'milewski',version:'1.0.2',
+    description:'See print progress, temperatures, and camera previews from a paired Snapmaker U1 in Nooken.'}
+]
+let reviewing=catalogSamples[1]
+const pluginWeb=()=>to('browser','View on web','browser')
+register('plugin_catalog','Browse plugins','find',()=>search('Search plugins or paste an install command','catalog')+
+  '<div class="directory-list">'+catalogSamples.map(item=>{
+    const p=pluginForPage(item.id)
+    return `<button class="entry bay-entry plugin-row" data-act="reviewPlugin:${item.slug}" data-search="${item.slug}">
+      ${pluginBadge(p)}<span><b>${esc(p.label)}</b><small>${esc(item.publisher+' · '+item.description)}</small></span>${icon('right')}</button>`
+  }).join('')+'</div>'+empty+actions(pluginWeb()),'install catalog publisher')
+commands.reviewPlugin=slug=>{
+  reviewing=catalogSamples.find(item=>item.slug===slug)
+  go('plugin_install')
+}
+register('plugin_install','Review plugin','group',()=>{
+  const p=pluginForPage(reviewing.id),enabled=values[p.key]
+  const detail=[reviewing.publisher+' · v'+reviewing.version,reviewing.description,
+    'Included in this game · v'+gameData.buildPluginReleases[p.startup].version,p.access?'Access · '+p.access:''].filter(Boolean)
+  return card('',`<h3>${esc(enabled?p.label:'Enable '+p.label+'?')}</h3><p>${detail.map(esc).join('<br>')}</p>`,
+    decisions(act('Cancel','back','','cancel'),pluginWeb(),act(enabled?'Open settings':'Enable','confirmPlugin','right','primary')))
+},'install plugin review permissions')
+commands.confirmPlugin=()=>{
+  const p=pluginForPage(reviewing.id)
+  values[p.key]=true
+  go(p.id,true)
+}
 group('Plugin settings','group')
 for(const p of plugins){
   const release=p.startup?gameData.buildPluginReleases[p.startup]:p

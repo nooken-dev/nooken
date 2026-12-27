@@ -7121,9 +7121,6 @@ msgstr "Laboratório Maker"
 msgid "Manage contents"
 msgstr "Gerenciar conteúdo"
 
-msgid "Manage installed plugins and their preferences."
-msgstr "Gerencie plugins instalados e suas preferências."
-
 msgid "Manage links"
 msgstr "Gerenciar links"
 
@@ -15278,7 +15275,76 @@ msgstr "Tonalidade translúcida atrás do texto selecionado nos campos. Atualiza
 msgid "Menu, control and selection shades. Repaints on save."
 msgstr "Tons de menus, controles e seleção. Atualiza ao salvar."
 
-#: game/plugins/host/manager.gd:685
+msgid "This extension isn’t included in this build of Nooken."
+msgstr "Esta extensão não está incluída nesta versão do Nooken."
+
+msgid "The publisher hasn’t provided an installable ZIP."
+msgstr "O publicador não forneceu um ZIP para instalação."
+
+msgid "The ZIP doesn’t match the plugin ID and version in the catalog."
+msgstr "O ID ou a versão do plugin no ZIP difere do catálogo."
+
+msgid "The installed plugin changed. Review it again."
+msgstr "O plugin instalado mudou. Confira os dados novamente."
+
+msgid "Browse plugins"
+msgstr "Explorar plugins"
+
+msgid "Review plugin"
+msgstr "Revisar plugin"
+
+msgid "Search plugins or paste an install command"
+msgstr "Busque plugins ou cole um comando de instalação"
+
+msgid "Loading plugins…"
+msgstr "Carregando plugins…"
+
+msgid "Invalid plugin link."
+msgstr "Link de plugin inválido."
+
+msgid "View on web"
+msgstr "Ver na web"
+
+msgid "Install %s?"
+msgstr "Instalar %s?"
+
+msgid "Install"
+msgstr "Instalar"
+
+msgid "Enable %s?"
+msgstr "Ativar %s?"
+
+msgid "Open settings"
+msgstr "Abrir configurações"
+
+msgid "Enable"
+msgstr "Ativar"
+
+msgid "Included in this game · v%s"
+msgstr "Incluído no jogo · v%s"
+
+msgid "Replace %s?"
+msgstr "Substituir %s?"
+
+msgid "Download from %s. Review the installed plugin before enabling it."
+msgstr "Baixe de %s. Revise o plugin instalado antes de ativá-lo."
+
+msgid "Downloading plugin…"
+msgstr "Baixando plugin…"
+
+msgid "Couldn’t download the plugin. Check your connection and try again."
+msgstr "Não foi possível baixar o plugin. Verifique a conexão e tente novamente."
+
+msgid "Couldn’t load the plugin catalog. Check your connection and try again."
+msgstr "Não foi possível carregar o catálogo de plugins. Verifique a conexão e tente novamente."
+
+msgid "Browse, install and manage plugins."
+msgstr "Explore, instale e gerencie plugins."
+
+msgid "Recognize catalog commands and links on returning to Nooken or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change."
+msgstr "Reconhece comandos e links do catálogo ao voltar ao Nooken ou copiar em um app do jogo. Com true, apenas abre a tela de revisão. Com false, desativa a detecção na próxima cópia ou mudança de foco."
+
+#: game/plugins/host/manager.gd:723
 msgid "Open this plugin’s local page in the Linux or WSL desktop player."
 msgstr "Abra a página local deste plugin no aplicativo para Linux ou WSL."
 

@@ -739,6 +739,30 @@
       "web": {"route": "plugins"}
     },
     {
+      "id": "settings-plugins-catalog",
+      "category": "Settings",
+      "native": {
+        "page": "plugin_catalog",
+        "steps": [{"action": "type", "target": "DirectorySearch", "value": "snapmaker"}],
+        "assertions": [{"target": "Catalog_milewski-nooken-snapmaker-u1-plugin", "expect": {"visible": true}}]
+      },
+      "web": {
+        "route": "plugin_catalog",
+        "steps": [{"action": "type", "target": "#content .bay-search input", "value": "snapmaker"}],
+        "expect": {"visible": [".plugin-row[data-act^='reviewPlugin:milewski']"]}
+      }
+    },
+    {
+      "id": "settings-plugins-confirm",
+      "category": "Settings",
+      "native": {
+        "page": "plugin_install",
+        "args": {"slug": "milewski-nooken-snapmaker-u1-plugin"},
+        "assertions": [{"target": "ConfirmPluginInstall", "expect": {"visible": true}}]
+      },
+      "web": {"route": "plugin_install", "expect": {"visible": ["[data-act='confirmPlugin']"]}}
+    },
+    {
       "id": "settings-plugins-filtered",
       "category": "Settings",
       "native": {

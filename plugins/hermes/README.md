@@ -4,11 +4,11 @@ Meet Hermes on the island, see when she's thinking or using a tool, and open the
 
 ![Hermes beside the player on the island](media/hermes-island.webp)
 
-[Plugin page](https://plugins.nooken.dev/plugin/?slug=hermes) · [Watch the installation and activity demo](media/hermes-demo.mp4) · [UI guide](https://dashboard.nooken.dev/downloads/hermes/1.4.0/guide.html#guide-hermes)
+[Plugin page](https://plugins.nooken.dev/plugin/?slug=hermes) · [Watch the island demo and dashboard launch](media/hermes-demo.mp4) · [UI guide](https://dashboard.nooken.dev/downloads/hermes/1.4.0/guide.html#guide-hermes)
 
 ## Install
 
-1. Use Nooken **1.6.4** or later on Linux or in the PuffinBay WSL distribution. Install [Hermes Agent](https://github.com/NousResearch/hermes-agent) with `hermes webapp` in the same environment.
+1. Use Nooken **1.7.1** or later on Linux or in the PuffinBay WSL distribution. Install [Hermes Agent](https://github.com/NousResearch/hermes-agent) with `hermes webapp` in the same environment.
 2. Download [hermes.zip](https://dashboard.nooken.dev/downloads/hermes/1.4.0/hermes.zip). In **Settings → Integrations → Plugins**, choose **Install from ZIP**, open **Hermes Agent**, review its access, and enable it.
 3. Download and extract the [Hermes companion](https://dashboard.nooken.dev/downloads/hermes/1.4.0/hermes-observer.zip). In the extracted folder, install the observer in the Hermes profile and launch the companion.
 

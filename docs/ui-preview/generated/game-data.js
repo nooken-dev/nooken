@@ -783,7 +783,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "1.6.4",
+  "gameVersion": "1.7.1",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
@@ -841,6 +841,8 @@ const gameData = {
       "devices": "integrations",
       "plugins": "integrations",
       "watch_settings": "integrations",
+      "plugin_catalog": "integrations",
+      "plugin_install": "integrations",
       "agent_access": "agents",
       "connections": "connectivity",
       "config": "system",
@@ -854,6 +856,8 @@ const gameData = {
       "hud_animation": "HUD animation",
       "app_shortcuts": "App shortcuts",
       "plugins": "Plugins",
+      "plugin_catalog": "Browse plugins",
+      "plugin_install": "Review plugin",
       "sound_detail": "Footsteps",
       "system_panel": "Computer settings",
       "config": "Stock settings",
@@ -2644,7 +2648,7 @@ const gameData = {
     "api": 1,
     "name": "Hermes Agent",
     "version": "1.4.0",
-    "min_game_version": "1.6.4",
+    "min_game_version": "1.7.1",
     "description": "Meet Hermes on the island, follow her activity, and open the official Hermes Webapp.",
     "category": "agents",
     "icon": "media/hermes.png",
@@ -2674,7 +2678,12 @@ const gameData = {
         "type": "video",
         "path": "media/hermes-demo.mp4",
         "poster": "media/hermes-working.webp",
-        "caption": "Installing the plugin and following a simulated session"
+        "caption": "Enable Hermes, see her island activity, and click her to open the Hermes Webapp in Chrome"
+      },
+      {
+        "type": "image",
+        "path": "media/hermes-dashboard.webp",
+        "caption": "The official Hermes Webapp after clicking Hermes on the island"
       }
     ],
     "local_service": {
@@ -2929,6 +2938,13 @@ const gameData = {
       "agent_tools_enabled",
       "true",
       "Let connected local agents use the game tools over the private local MCP inbox. Set false to close the inbox and refuse agent requests. Applies within about a second while the game is running.",
+      "game.toml"
+    ],
+    [
+      "plugins",
+      "detect_install_commands",
+      "true",
+      "Recognize catalog commands and links on returning to Nooken or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change.",
       "game.toml"
     ],
     [
@@ -27573,7 +27589,9 @@ const gameData = {
     "drawer": "project drawer",
     "launcher": "quick find",
     "window_name": "quick find",
+    "plugin_catalog": "plugin settings",
     "watch_settings": "plugin settings",
+    "plugin_install": "plugin settings",
     "t3": "t3 desk",
     "island_map": "travel",
     "region_form": "travel",
