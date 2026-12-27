@@ -43,7 +43,8 @@ jobs:
   linux:
     needs: source
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # A cold engine cache builds both the editor and the release template.
+    timeout-minutes: 240
     permissions:
       contents: write
     env:
@@ -77,15 +78,17 @@ jobs:
         run: |
           engine="$HOME/.cache/puffin/wayland-engine/godot-4.8"
           source scripts/launch/wayland-engine.sh
-          if ! nooken_direct_moves "$engine" || ! nooken_engine_has "$engine" wayland-wakeup ||
-             ! nooken_engine_has "$engine" nooken-env; then
+          if ! nooken_engine_current "$engine" || ! nooken_engine_current "$engine-run"; then
             JOBS="$(nproc)" bash platform/linux/build-godot.sh
           fi
           nooken_package_engine "$engine" build/engine/godot
+          nooken_package_engine "$engine-run" build/engine/godot-run
       - name: Exercise engine shutdown during output changes and background work
         run: |
-          python3 -B tests/linux/wayland_shutdown.py --godot build/engine/godot \
-            --out "$RUNNER_TEMP/wayland-shutdown" --runs 10
+          for binary in godot godot-run; do
+            python3 -B tests/linux/wayland_shutdown.py --godot "build/engine/$binary" \
+              --out "$RUNNER_TEMP/wayland-shutdown-$binary" --runs 10
+          done
       - name: Build and boot-test the Linux player
         run: |
           export CARGO_TARGET_DIR="$RUNNER_TEMP/puffin-cargo"
@@ -98,8 +101,10 @@ jobs:
           bash scripts/launch/linux.sh --prepare
           qa=$(mktemp -d)
           printf '[game.session]\nagent_tools_enabled = false\ntutorial_enabled = false\n[plugins]\nsnapmaker_enabled = true\nhermes_enabled = true\n' > "$qa/smoke.toml"
-          XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state" \
-            NOOKEN_GAME_CONFIG="$qa/smoke.toml" NOOKEN_PLAYER_PREPARED=1 NOOKEN_QA_REQUIRE_SNAPMAKER=1 NOOKEN_QA_REQUIRE_OFFICE=1 NOOKEN_QA_REQUIRE_MOON=1 NOOKEN_QA_REQUIRE_HERMES=1 \
+          # Force normal discovery from build/engine, with no private engine in the way.
+          XDG_CACHE_HOME="$qa/cache" XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config" XDG_STATE_HOME="$qa/state" \
+            NOOKEN_GAME_CONFIG="$qa/smoke.toml" NOOKEN_PLAYER_PREPARED=1 NOOKEN_QA_REQUIRE_RELEASE=1 \
+            NOOKEN_QA_REQUIRE_SNAPMAKER=1 NOOKEN_QA_REQUIRE_OFFICE=1 NOOKEN_QA_REQUIRE_MOON=1 NOOKEN_QA_REQUIRE_HERMES=1 \
             timeout 150 bash scripts/launch/linux.sh --update-smoke
       - name: Publish the Linux ZIP
         env:
@@ -111,10 +116,10 @@ jobs:
             exit 0
           fi
           printf '%s\n' "$GITHUB_SHA" > .revision
-          # Older updaters unpack in archive order. Write the executable
-          # first so its capability markers cannot predate it on disk.
-          zip -q "$asset" build/engine/godot
+          # Older updaters unpack in archive order. Write both executables
+          # first so their capability markers cannot predate them on disk.
+          zip -q "$asset" build/engine/godot build/engine/godot-run
           zip -qr "$asset" .revision scripts/launch platform/linux tests/game/update_smoke.gd build \
-            -x 'build/engine/godot' 'platform/linux/*/target/*' 'build/island/.godot/editor/*' \
+            -x 'build/engine/godot' 'build/engine/godot-run' 'platform/linux/*/target/*' 'build/island/.godot/editor/*' \
                'build/import.log' 'build/compositor/*.c' 'build/compositor/*.h'
           gh release upload "$tag" "$asset"
