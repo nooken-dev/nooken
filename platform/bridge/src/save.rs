@@ -90,10 +90,12 @@ pub fn island<T: serde::Serialize + Sync>(root: &Path, previous: Option<&T>, cur
             }
 
             if let (Ok(last), Ok(next)) = (last, next) {
-
-                last.persist(&backup).map_err(|e| e.error.to_string())?;
-                return next.persist(&path).map_err(|e| e.error.to_string());
-
+                // Creating the first backup entry may itself need directory space.
+                match last.persist(&backup) {
+                    Ok(()) => return next.persist(&path).map_err(|e| e.error.to_string()),
+                    Err(e) if capacity_error(&e.error) => {}
+                    Err(e) => return Err(e.error.to_string()),
+                }
             }
 
         }
