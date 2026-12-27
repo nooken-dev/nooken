@@ -211,6 +211,12 @@ function openDialog(heading, markup, initialFocus = '.picked', variant = '') {
   const initial = modal.querySelector(initialFocus) || modal.querySelector('button')
   initial.focus()
 }
+function trialApps() {
+  const content = '<p>This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooken on a Linux computer or in a Linux virtual machine.*</p>' +
+    '<p class="muted">* WSL 2 and UTM can only manage apps installed inside Linux. Shortcuts may conflict and graphics can be slower.</p>' +
+    '<div class="actions">' + action('Got it','cancel','check','primary') + '</div>'
+  openDialog('Apps need the Linux edition',content,'.actions button','confirmation')
+}
 function confirmAction(heading, description, button) {
   const markup = '<p>' + description + '</p><div class="actions">' + cancelAction + button + '</div>'
   openDialog(heading, markup, '.actions .cancel', 'confirmation')
@@ -285,7 +291,7 @@ if(task==='island'){modal.close();island()}
 if(task==='kitchen')navigate(kitchenChapter)
 if(task==='prev'||task==='next')turnChapter(task==='next'?1:-1)
 if(task==='try')toast('Preview updated')
-if(task==='trial_apps')bay.toast('For the full version, run on Linux.','desktop')
+if(task==='trial_apps')trialApps()
 if(task==='reset'){Object.assign(values,{volume:100,effects:73,ambience:57,footsteps:100,typing:66});bay.unmute();render(false,'[data-do="reset"]');toast('Volume levels reset')}
 }
 })

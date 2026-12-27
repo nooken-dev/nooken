@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Install the root-owned files for Nooken's optional boot target."""
+"""Install the root-owned files for Nooken's login session and optional boot target."""
 
 import argparse
 import fcntl
@@ -19,6 +19,15 @@ SOURCE = Path(__file__).resolve().parent
 TARGET = "puffin-bay-desktop.target"
 SERVICE = "puffin-bay-greeter.service"
 STATE = CONFIG / "previous-boot.json"
+ENTRY = Path("/usr/share/wayland-sessions/nooken.desktop")
+SESSION_ENTRY = """[Desktop Entry]
+Name=Nooken
+Comment=Start Nooken in its own Wayland session
+Exec=/etc/puffin-bay/desktop/session
+TryExec=/etc/puffin-bay/desktop/session
+Type=Application
+DesktopNames=Nooken
+"""
 
 
 def systemctl(*args):
@@ -37,7 +46,8 @@ def write(path, content, mode=0o644):
 def package_paths(distro):
     if distro == "ubuntu":
         return "/usr/sbin/greetd", "/usr/sbin/agreety", "_greetd", 7
-    return "/usr/bin/greetd", "/usr/bin/agreety", "greeter", 1
+    user = "greetd" if distro == "fedora" else "greeter"
+    return "/usr/bin/greetd", "/usr/bin/agreety", user, 1
 
 
 def provision_ubuntu_greetd(greetd):
@@ -59,14 +69,68 @@ def lock_policy_ok(path):
     return path.is_file() and info.st_uid == 0 and not (info.st_mode & 0o022)
 
 
-def configure(user, distro, unsupported_gpu):
+def install_session(distro, unsupported_gpu):
+    lock_policy = PAM / "puffin-bay-lock"
+    if not lock_policy.exists() and not lock_policy.is_symlink():
+        write(lock_policy, "#%PAM-1.0\n" + (
+            "@include common-auth\n@include common-account\n" if distro == "ubuntu"
+            else "auth include system-auth\naccount include system-auth\n"))
+    if not lock_policy_ok(lock_policy):
+        raise ValueError(f"Check the ownership and permissions of {lock_policy}.")
+
+    for name, mode in (("session", 0o755), ("display.conf", 0o644),
+                       ("graphical-session", 0o644), ("shortcuts.py", 0o644)):
+        write(CONFIG / name, (SOURCE / name).read_bytes(), mode)
+    # install.sh runs under umask 077, so new folders start as 0700. greetd
+    # starts the session as the player, who must be able to reach it.
+    for folder in (CONFIG.parent, CONFIG):
+        folder.chmod(0o755)
+    gpu_flag = CONFIG / "unsupported-gpu"
+    if unsupported_gpu:
+        write(gpu_flag, "")
+    else:
+        gpu_flag.unlink(missing_ok=True)
+
+
+def check_entry():
+    if ENTRY.is_symlink() or (ENTRY.exists() and (
+            not ENTRY.is_file() or ENTRY.read_bytes() != SESSION_ENTRY.encode())):
+        raise ValueError(f"Refusing to change an existing session at {ENTRY}.")
+
+
+def register_login(user, distro, unsupported_gpu):
+    check_entry()
+    if STATE.exists() or systemctl("get-default") == TARGET:
+        raise ValueError("Restore the previous desktop before adding a login session.")
+    if not all(os.access("/usr/bin/" + binary, os.X_OK) for binary in ("sway", "swayidle")):
+        raise ValueError("Install Sway and swayidle before registering the session.")
+    check_account(user)
+    install_session(distro, unsupported_gpu)
+    # Publish last. Login managers can discover this file as soon as it exists.
+    if not ENTRY.parent.exists():
+        ENTRY.parent.mkdir()
+        ENTRY.parent.chmod(0o755)
+    write(ENTRY, SESSION_ENTRY)
+
+
+def remove_login():
+    check_entry()
+    ENTRY.unlink(missing_ok=True)
+    # A running session still uses the shared locker and compositor files.
+
+
+def check_account(user):
     account = pwd.getpwnam(user)
     if account.pw_uid == 0 or not all(ch.isascii() and (ch.isalnum() or ch in "-_") for ch in user):
         raise ValueError("Choose a regular Linux account for the Nooken session.")
-    greetd, agreety, greeter, vt = package_paths(distro)
     status = subprocess.check_output(["/usr/bin/passwd", "-S", user], text=True).split()
     if len(status) < 2 or status[1] not in {"P", "PS"}:
-        raise ValueError("Set a Linux account password before enabling the boot lock.")
+        raise ValueError("Set a Linux account password before enabling the session lock.")
+
+
+def configure(user, distro, unsupported_gpu):
+    check_account(user)
+    greetd, agreety, greeter, vt = package_paths(distro)
     if distro == "ubuntu":
         provision_ubuntu_greetd(greetd)
     pwd.getpwnam(greeter)
@@ -90,26 +154,7 @@ session required pam_env.so conffile={CONFIG}/session.env readenv=0
 session include greetd
 """)
     write(CONFIG / "session.env", "XDG_SESSION_TYPE DEFAULT=wayland\nXDG_SESSION_DESKTOP DEFAULT=Nooken\n")
-    lock_policy = PAM / "puffin-bay-lock"
-    if not lock_policy.exists() and not lock_policy.is_symlink():
-        write(lock_policy, "#%PAM-1.0\n" + (
-            "@include common-auth\n@include common-account\n" if distro == "ubuntu"
-            else "auth include system-auth\naccount include system-auth\n"))
-    if not lock_policy_ok(lock_policy):
-        raise ValueError(f"Check the ownership and permissions of {lock_policy}.")
-
-    for name, mode in (("session", 0o755), ("display.conf", 0o644),
-                       ("graphical-session", 0o644), ("shortcuts.py", 0o644)):
-        write(CONFIG / name, (SOURCE / name).read_bytes(), mode)
-    # install.sh runs under umask 077, so new folders start as 0700. greetd
-    # starts the session as the player, who must be able to reach it.
-    for folder in (CONFIG.parent, CONFIG):
-        folder.chmod(0o755)
-    gpu_flag = CONFIG / "unsupported-gpu"
-    if unsupported_gpu:
-        write(gpu_flag, "")
-    else:
-        gpu_flag.unlink(missing_ok=True)
+    install_session(distro, unsupported_gpu)
 
     session = CONFIG / "session"
     write(CONFIG / "greetd.toml", f"""[terminal]
@@ -171,10 +216,12 @@ def restore():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
-    install = actions.add_parser("install")
-    install.add_argument("user")
-    install.add_argument("distro", choices=("omarchy", "arch", "ubuntu"))
-    install.add_argument("--allow-unsupported-gpu", action="store_true")
+    for action in ("install", "login"):
+        install = actions.add_parser(action)
+        install.add_argument("user")
+        install.add_argument("distro", choices=("omarchy", "arch", "ubuntu", "fedora"))
+        install.add_argument("--allow-unsupported-gpu", action="store_true")
+    actions.add_parser("remove-login")
     actions.add_parser("restore")
     args = parser.parse_args()
     if os.geteuid() != 0:
@@ -184,6 +231,10 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX)
             if args.action == "restore":
                 restore()
+            elif args.action == "remove-login":
+                remove_login()
+            elif args.action == "login":
+                register_login(args.user, args.distro, args.allow_unsupported_gpu)
             else:
                 configure(args.user, args.distro, args.allow_unsupported_gpu)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:

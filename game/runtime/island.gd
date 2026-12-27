@@ -341,6 +341,7 @@ func desktop_workspace() -> String:
 
 func open_project(key: String, page := "", values := {}) -> void:
     if not db.projects.has(key): return
+    if page in HOST_APP_PAGES and not allow_host_apps(): return
     close_all()
     if db.active!=key:
         db.active=key
@@ -578,7 +579,7 @@ func open_desktop():
 
 func allow_host_apps() -> bool:
     if not Platform.trial(): return true
-    toast(Platform.TRIAL_LINUX_NOTICE,"desktop")
+    if mode != "trial_apps": open("trial_apps")
     return false
 
 ## Travel suspends the hosted client's keyboard while keeping its surface visible.

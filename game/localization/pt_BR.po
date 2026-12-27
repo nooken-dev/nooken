@@ -477,6 +477,9 @@ msgstr "%s duas vezes. A cada vez, %s."
 msgid "%s unavailable"
 msgstr "%s indisponível"
 
+msgid "* WSL 2 and UTM can only manage apps installed inside Linux. Shortcuts may conflict and graphics can be slower."
+msgstr "* No WSL 2 e no UTM, só é possível gerenciar apps instalados no Linux. Pode haver conflitos de atalhos e perda de desempenho gráfico."
+
 msgid "+  Copy here"
 msgstr "+ Copie aqui"
 
@@ -807,6 +810,9 @@ msgstr "Animação do HUD, da grade de atalhos, do dock de aplicativos e das jan
 msgid "Appears when the display supports brightness control."
 msgstr "Aparece quando a tela permite ajustar o brilho."
 
+msgid "Apps need the Linux edition"
+msgstr "Os apps precisam da edição para Linux"
+
 msgid "Apricot"
 msgstr "Damasco"
 
@@ -849,6 +855,9 @@ msgstr "Mostre os nomes quando houver espaço. No dock de largura total, central
 msgid "Full width"
 msgstr "Largura total"
 
+msgid "Got it"
+msgstr "Entendi"
+
 msgid "Limited connection"
 msgstr "Conexão limitada"
 
@@ -884,6 +893,9 @@ msgstr "Trocar de computador"
 
 msgid "The dimensions below use canvas pixels and update the dock on save. HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. The default (-1) aligns a fitted dock with the shortcut row and insets a full bar by 8. Updates on save."
 msgstr "As dimensões abaixo usam pixels da área de desenho e atualizam o dock ao salvar. Espaçamento do HUD · Distância da borda escolhida na ilha, de -1 a 96 pixels da área de desenho. O padrão (-1) alinha o dock ajustado ao conteúdo à fileira de atalhos e mantém uma margem de 8 no dock de largura total. Atualiza ao salvar."
+
+msgid "This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooken on a Linux computer or in a Linux virtual machine.*"
+msgstr "Esta demonstração não abre nem gerencia os apps do Windows ou do Mac. Para usar o gerenciador de janelas, instale o Nooken em um computador com Linux ou em uma máquina virtual com Linux.*"
 
 msgid "Use smaller icons and numbered workspaces. Hover to see names."
 msgstr "Use ícones menores e áreas de trabalho numeradas. Passe o ponteiro para ver os nomes."
@@ -8070,9 +8082,6 @@ msgstr "Abra outra janela para o aplicativo destacado."
 
 msgid "Open apps and screens."
 msgstr "Abra aplicativos e telas."
-
-msgid "Open apps and windows    F8"
-msgstr "Abra aplicativos e janelas F8"
 
 msgid "Open apps inside the island"
 msgstr "Abra aplicativos dentro da ilha"

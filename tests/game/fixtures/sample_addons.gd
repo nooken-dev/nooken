@@ -65,7 +65,7 @@ func attach(game: Node) -> String:
     _letter_asset = _game.db.objects.get(LETTER, {}).get("asset", "")
     _game.pages[PICKER] = _draw_picker
     _game.modules.options.plugin_settings.sample_package_picker = _choose_zip
-    _game.modules.options.plugin_settings.sample_catalog = preload("res://qa/fixtures/plugin_catalog.gd").get_page
+    _game.modules.options.plugin_settings.sample_catalog = preload("plugin_catalog.gd").get_page
     _game.screen_change.connect(_leave_picker)
     _manager.changed.connect(_sync_viewer)
     _sync_viewer()

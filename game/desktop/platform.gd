@@ -1,6 +1,8 @@
 extends RefCounted
 ## App ownership is independent of the OS presenting the game.
-const TRIAL_LINUX_NOTICE := "For the full version, run on Linux."
+
+static func trial_notice() -> String:
+    return L10n.text("Apps need the Linux edition")
 
 
 static func trial() -> bool:

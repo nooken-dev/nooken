@@ -32,6 +32,35 @@ class PlayerUpdateTest(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
+    def test_install_from_tag_without_git_checkout(self):
+        source = self.home / "nooken-1.7.0"
+        for folder in ("game", "platform/bridge", "platform/linux", "platform/window-manager", "plugins",
+                       "scripts/launch", "tests/game"):
+            (source / folder).mkdir(parents=True)
+        for name in ("scripts/stage-extras.sh", "tests/game/update_smoke.gd", "platform/linux/install.sh",
+                     "game/project.godot", ".revision", "unrelated"):
+            (source / name).write_text(NEW)
+        with patch.object(player, "SOURCE", source), patch.object(player, "build") as build, \
+                patch.object(player, "validate") as verify, patch.object(subprocess, "run") as run:
+            installed = player.seed()
+            self.assertEqual(installed, self.root / "releases" / NEW)
+            self.assertTrue((installed / "platform/linux/install.sh").is_file())
+            self.assertFalse((installed / "unrelated").exists())
+            self.assertEqual(player.seed(), installed)
+            build.assert_called_once()
+            verify.assert_called_once()
+            run.assert_not_called()
+            (source / ".revision").write_text("../unexpected")
+            with self.assertRaises(player.UpdateError):
+                player.seed()
+
+    def test_anonymous_public_request_has_no_authorization_header(self):
+        with patch.object(player, "build_opener") as opener:
+            player.github("/commits/main", "")
+            request = opener.return_value.open.call_args.args[0]
+            self.assertEqual(request.full_url, "https://api.github.com/repos/nooken-dev/nooken/commits/main")
+            self.assertIsNone(request.get_header("Authorization"))
+
     def release(self, commit):
         folder = self.root / "releases" / commit
         mcp = folder / "platform/linux/mcp"
