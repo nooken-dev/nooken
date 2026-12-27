@@ -51,6 +51,14 @@ static func _paint(style: int) -> ShaderMaterial:
     return _skins[style]
 
 
+## Backless version of the field chair. Only visiting workers unpack it.
+static func bramble_stool(style: int) -> MeshInstance3D:
+    var stool := MeshInstance3D.new()
+    stool.mesh = _geometry("bramble_stool")
+    stool.material_override = _paint(style)
+    return stool
+
+
 static func make(kind: String, style: int = 0) -> Node3D:
     var node := MeshInstance3D.new()
     if kind not in IDS:

@@ -776,8 +776,7 @@ func _options() -> void:
     _focus_menu(current)
 
 func _option(list: Control, key: String, icon: String, title: String, hint: String, action: Callable, active := false) -> Button:
-    var button := U.button(list,"",action,U.FACE,U.INK,"",U.ACTION,0)
-    U.set_choice(button, active)
+    var button := U.choice_tile(list,action,active)
     button.name = key
     button.accessibility_name = title + ("    " + hint if hint else "")
     var row := U.row(button,U.SM)

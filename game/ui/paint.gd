@@ -1048,6 +1048,15 @@ static func shortcut_tile(parent: Node, act: Callable, height: Variant, selected
     return tile
 
 
+# The caller supplies the contents. Install the choice faces before attaching the tile.
+static func choice_tile(parent: Node, act: Callable, active := false) -> Button:
+    var spec: Array = BUTTONS[ACTION]
+    var tile := _button_control(ACTION,spec[2],spec[3])
+    set_choice(tile,active)
+    _attach_button(parent,tile,act,"",INK,true)
+    return tile
+
+
 static func _button_control(height: Variant, px: Variant, symbol_size: Variant) -> Button:
     var c := Button.new()
     min_height(c,height)
