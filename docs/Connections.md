@@ -10,6 +10,8 @@ Earlier versions stored Pip conversations in `projects.json` and replies in `tas
 
 Enable **Snapmaker U1** in **Settings → Integrations → Plugins**, then return to **Integrations** and choose **Devices → Pair printer**. Use the printer’s private IPv4 address, optionally followed by a port. The Moonraker adapter uses HTTP on port 7125 by default. Use a trusted local network. It reads status, progress, temperatures, toolhead position and available print details. It can display an available model thumbnail. A stylized printer in the world reflects supported status fields.
 
+Selecting **Pair** saves the exact address and port that Snapmaker U1 connects to. For example, entering `192.168.1.50` uses port 7125, while entering `192.168.1.50:7126` uses port 7126. In **Devices**, open the printer and choose **Edit printer** to change the address or remove the connection.
+
 Once paired, the U1 appears in the bottom-left HUD widget stack. A ring shows print progress. It switches to a bar when space is tight. Four dots below the status show the reported colors of spools 1 through 4, from left to right. An outline marks the active color even when the spool is behind the printer. The selected spool turns while printing and stops when paused or when **Reduce motion** is on. If the slicer supplies a preview, it appears on the illustrated print bed.
 
 Hover for the filename, layer count, spool numbers, materials and colors. Colors taken from the print file are labeled as slicer data. Select the body of the widget to open the printer in Devices.

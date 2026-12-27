@@ -783,7 +783,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "1.6.1",
+  "gameVersion": "1.6.2",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
@@ -817,8 +817,8 @@ const gameData = {
     },
     "snapmaker": {
       "id": "puffin.snapmaker",
-      "version": "1.0.3",
-      "min_game_version": "1.6.1"
+      "version": "1.0.4",
+      "min_game_version": "1.6.2"
     },
     "tailscale": {
       "id": "puffin.tailscale",
