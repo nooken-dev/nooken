@@ -120,9 +120,6 @@ class Room:
 # Store only the points on the outer surface of the larger rigid parts.
 # For small features an oriented box is already within a few millimetres.
 class Part:
-	static var _native_support := ClassDB.class_exists(&"IslandBridge") \
-		and ClassDB.class_has_method(&"IslandBridge", &"clearance_support")
-
 	var node: MeshInstance3D
 	var group := 0
 	var bounds: AABB
@@ -130,6 +127,9 @@ class Part:
 	var frame: Transform3D
 	var low: float
 	var high: float
+
+	static var _native_support := ClassDB.class_exists(&"IslandBridge") \
+		and ClassDB.class_has_method(&"IslandBridge", &"clearance_support")
 
 	func _init(part: MeshInstance3D, fitted := true) -> void:
 		node = part
