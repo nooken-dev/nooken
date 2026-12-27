@@ -14,6 +14,7 @@ var _stretch: Tween
 var _shape := []
 var _visible := {}
 var _current_workspace := &""
+var _workspace_motion: Tween
 
 
 func setup(dock) -> void:
@@ -111,11 +112,28 @@ func _slide_mark(source: StringName, target: StringName, style: String, duration
     var mark := current.get_node("WorkspaceMark") as Control
     if style == "fade":
         mark.modulate.a = 0.
-        U.motion(mark,func(alpha: float): mark.modulate.a = alpha,0.,1.,duration)
+        _workspace_motion = U.motion(mark,func(alpha: float): mark.modulate.a = alpha,0.,1.,duration)
         return
     var goal := mark.position
     mark.position.x += roundf(previous.get_global_rect().get_center().x - current.get_global_rect().get_center().x)
-    U.motion(mark,mark.set_position,mark.position,goal,duration)
+    _workspace_motion = U.motion(mark,mark.set_position,mark.position,goal,duration)
+
+
+# Replacing the shelf cancels held actions and finishes entry and hover animations.
+func settled() -> bool:
+    if _workspace_motion and _workspace_motion.is_valid(): return false
+    for key in _visible:
+        if not is_instance_valid(_visible[key]): return false
+        var button: Button = _visible[key]
+        if button.modulate.a != 1.: return false
+        if button.button_pressed and (button != _dock._activating or not button.is_hovered()): return false
+        if button.has_meta(&"number"):
+            var mark := button.get_node_or_null("WorkspaceMark")
+            if mark and mark.has_meta(&"fade") and mark.get_meta(&"fade").is_valid(): return false
+        if button.has_meta(&"paint_state"):
+            var face := button.get_theme_stylebox("normal") as U.Surface
+            if face and face.transition and face.transition.get_ref(): return false
+    return true
 
 
 func _transition(before: Vector2, goal: float, previous: Array) -> void:

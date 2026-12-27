@@ -323,9 +323,13 @@ func set_playable_model(scene: PackedScene) -> void:
 		_mount_character_equipment(true)
 
 
-func _accessory_joint(socket: StringName) -> Node3D:
-	var custom := _playable.animation.socket(socket) if _playable and _playable.animation else null
-	return custom if custom else _part.get(socket)
+func _accessory_joint(socket: StringName, id: StringName, use_model := true) -> Node3D:
+	if use_model and _playable:
+		var custom := _playable.animation.socket(socket) if _playable.animation else null
+		return custom if custom else _part.get(socket)
+	if _courier and socket == &"ForearmL" and id == &"puffin.watch":
+		return _courier.watch_mount
+	return _part.get(socket)
 
 
 func _mount_character_equipment(use_model: bool) -> void:
@@ -333,7 +337,7 @@ func _mount_character_equipment(use_model: bool) -> void:
 		var item := get_accessory(id)
 		if not item: continue
 		var socket: StringName = _accessory_sockets[id]
-		var joint: Node3D = _accessory_joint(socket) if use_model else _part[socket]
+		var joint := _accessory_joint(socket, id, use_model)
 		if item.get_parent() != joint:
 			item.reparent(joint, false)
 
@@ -395,7 +399,7 @@ func set_agent_outfit(palette: int, accessory: int) -> void:
 
 func attach_accessory(id: StringName, socket: StringName, accessory: Node3D, include_clearance := false) -> bool:
 	if not _part.has(socket) or not accessory or accessory.get_parent() or get_accessory(id): return false
-	_accessory_joint(socket).add_child(accessory)
+	_accessory_joint(socket, id).add_child(accessory)
 	_accessories[id] = accessory
 	_accessory_sockets[id] = socket
 	if include_clearance:
@@ -1105,7 +1109,11 @@ func _arm(i: int, breath: float) -> void:
 	var lap := maxf(.0, _sit - amount - hello - _joy)
 	var target := Vector3(s * .148, .118, .185 + .01 * s) * lap
 	if checking > .0001:
-		target += Vector3(.012, .261 + .006 * breath, .275) * checking
+		var glance := Vector3(.012, .261 + .006 * breath, .275)
+		if _courier and not _playable:
+			# Clear the visible watch case from the chin as the head looks down.
+			glance += Vector3(.0, -.038, .033)
+		target += glance * checking
 	amount += lap
 	if _work > .0001:
 		target += _typing_target(s, typing) * _work

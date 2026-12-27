@@ -41,6 +41,7 @@ var sway := 0.0
 var bounce := 0.0
 var turn := 0.0
 var _cycle := 0.0
+var support := .0
 var _period := .0
 var _initialized := false
 var _previous_origin := Vector3.ZERO
@@ -138,7 +139,7 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 		sway *= .65
 		swing *= lerpf(.75, 1., run)
 	bounce = cos(2. * phase) * move
-	var support := .5 * duty
+	support = .5 * duty
 	# Walk tall over the support foot. Shift the peak into flight as the
 	# stride opens into a run without losing the bounce between speeds.
 	var height := -.026 * move - .008 * jog - .009 * run + dip
