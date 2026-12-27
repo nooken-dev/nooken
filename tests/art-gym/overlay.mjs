@@ -135,7 +135,7 @@ export class Overlay {
       ctx.beginPath()
       ctx.rect(0, 0, this.studio.width, h)
       ctx.clip()
-      for (const [i, chain] of paths.entries()) {
+      for (const [i, chain] of (joints.chains || paths).entries()) {
         const points = chain.filter(key => joints[key]).map(key => this.studio.project(joints[key]))
         if (points.length < 2) continue
         const color = i === 0 ? '#fff4bc' : i % 2 ? '#56ecc2' : '#ff9c59'
@@ -145,7 +145,7 @@ export class Overlay {
           stroke(ctx, color)
           for (const p of points) {
             ctx.beginPath()
-            ctx.arc(...p, 4, 0, Math.PI * 2)
+            ctx.arc(...p, joints.chains ? 2.1 : 4, 0, Math.PI * 2)
             ctx.fillStyle = color
             ctx.fill()
             ctx.lineWidth = 1.5
@@ -153,7 +153,7 @@ export class Overlay {
             ctx.stroke()
           }
         }
-        if (this.action && i > 0) {
+        if (this.action && (i > 0 || joints.chains)) {
           if (i >= 3 && joints.Head) points.unshift(this.studio.project(joints.Head))
           ctx.beginPath()
           ctx.moveTo(...points[0])

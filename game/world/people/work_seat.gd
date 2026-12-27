@@ -13,7 +13,7 @@ var _end: Transform3D
 var _timer := .0
 var _chair: Node3D
 
-func enter(actor: Node3D, chair: Node3D, keys: Node3D, hips: Vector3, computer: Node3D) -> bool:
+func enter(actor: Node3D, chair: Node3D, keys: Node3D, hips: Vector3, computer: Node3D, size := 1.) -> bool:
 	leave()
 	if not is_instance_valid(chair) or not is_instance_valid(keys):
 		return false
@@ -23,7 +23,8 @@ func enter(actor: Node3D, chair: Node3D, keys: Node3D, hips: Vector3, computer: 
 	# chair across the room to answer a nearby, unrelated station.
 	if local.z < .33 or absf(local.y - .86) > .055 or chair.global_basis.z.dot(face) < .7:
 		return false
-	var at := keys.global_position - face * HIP_DISTANCE
+	# Leave room behind the desk apron for the longer thighs.
+	var at := keys.global_position - face * (HIP_DISTANCE + .27 * maxf(.0, size - 1.))
 	at.y = chair.global_position.y + hips.y
 	_end = Transform3D(Basis(Vector3.UP, atan2(face.x, face.z)), at)
 	var delta := (_end * -hips) - chair.global_position

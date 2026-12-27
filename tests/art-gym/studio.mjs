@@ -6,6 +6,7 @@ import {
   SRGBColorSpace, Vector3, WebGLRenderer
 } from 'three'
 import { release } from './resources.mjs'
+import { inspector, weightedBones } from './skin.mjs'
 
 export const surfaces = { lit: 'Paint', clay: 'Clay', wire: 'Edges', normals: 'Normals', uv: 'UV grid', silhouette: 'Silhouette' }
 export const lamps = {
@@ -123,6 +124,7 @@ export class Studio {
     this.parallel = new OrthographicCamera()
     this.home = new Vector3()
     this.pan = new Vector3()
+    this.skin = inspector()
     this.materials = {
       clay: new MeshStandardMaterial({ color: 0xe6ccad, roughness: .82, side: DoubleSide }),
       normals: new MeshNormalMaterial({ side: DoubleSide }),
@@ -155,6 +157,11 @@ export class Studio {
   }
 
   mount(subject, prop) {
+    this.skin.clear()
+    const suit = !prop && subject.root.getObjectByName('Courier')
+    this.bones = suit?.isSkinnedMesh ? weightedBones(subject.root) : []
+    this.skin.joint.value = this.bones[0]?.index ?? 0
+    if (!(this.mode in surfaces)) this.mode = 'lit'
     if (subject !== this.subject) {
       release(this.subject)
       this.subject = subject
@@ -165,7 +172,7 @@ export class Studio {
     this.parts = new Map()
     this.mapped = new Map()
     subject.root.traverse(node => {
-      if (!node.isMesh) return
+      if (!node.isMesh || !node.layers.mask) return
       const name = node.name || node.parent?.name || 'Mesh'
       let label = name
       let i = 1
@@ -307,8 +314,14 @@ export class Studio {
     try {
       if (this.solo || this.mode !== 'lit') {
         for (const [name, node] of this.parts) {
-          originals.push([node, node.material, node.layers.mask])
+          originals.push([node, node.material, node.layers.mask, node.geometry])
           if (this.solo && name !== this.solo) node.layers.disableAll()
+          else if (this.mode === 'weights') {
+            node.material = node.isSkinnedMesh ? this.skin.weights : this.materials.flat
+          } else if (this.mode === 'cage' && node.material.name === 'Courier') {
+            node.geometry = this.skin.geometry(node.geometry)
+            node.material = this.skin.cage
+          } else if (this.mode === 'cage') node.layers.disableAll()
           else if (this.mode !== 'lit') {
             const material = this.mode === 'uv' && !this.mapped.get(node) ? 'flat' : this.mode
             node.material = this.materials[material]
@@ -317,7 +330,8 @@ export class Studio {
       }
       this.renderer.render(this.scene, this.camera)
     } finally {
-      for (const [node, material, mask] of originals) {
+      for (const [node, material, mask, geometry] of originals) {
+        node.geometry = geometry
         node.material = material
         node.layers.mask = mask
       }

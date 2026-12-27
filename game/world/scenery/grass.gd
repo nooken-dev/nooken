@@ -7,12 +7,13 @@ const PPM := 4
 const FIELD_PLOTS := FIELD / 4
 const DETAIL_SIDE := 8
 var paint := ShaderMaterial.new()
-var _coast: Image
+# All regions use the same meadow. Only layout's copy gets furniture cutouts.
+var _coast: Image = preload("res://world/scenery/grass_coast.res")
 var _clearance: ImageTexture
 var _feet := Vector2.INF
 
 
-func setup(land: Node3D) -> void:
+func setup(_land: Node3D) -> void:
 	name = "Grass"
 	paint.shader = preload("res://world/scenery/grass.gdshader")
 	paint.set_shader_parameter("span", 2. * DETAIL_SIDE)
@@ -40,17 +41,6 @@ func setup(land: Node3D) -> void:
 			at = Vector3(index % DETAIL_SIDE, 0., floori(float(index) / DETAIL_SIDE)) * 2.
 		multimesh.set_instance_transform(i, Transform3D(turn, at))
 	multimesh.custom_aabb = AABB(Vector3(-24., -.3, -20.), Vector3(48., 1., 40.))
-	# Only the beach slopes. Encode the small drop to the lip in the same
-	# map that clips the blades at the shore and under outdoor furniture.
-	var size := FIELD * PPM
-	_coast = Image.create_empty(size.x, size.y, false, Image.FORMAT_R8)
-	_coast.fill(Color.WHITE)
-	for y in size.y:
-		for x in size.x:
-			var p := (Vector2(x, y) + Vector2(.5, .5) - Vector2(size)*.5) / PPM
-			if absf(p.x) < land.FLAT.x and absf(p.y) < land.FLAT.y: continue
-			var level: float = land.ground_height(p)
-			_coast.set_pixel(x, y, Color(clampf(1. + level * 7., 0., 1.), 0., 0.))
 	_clearance = ImageTexture.create_from_image(_coast)
 	paint.set_shader_parameter("clearance", _clearance)
 

@@ -23,6 +23,11 @@ class Foot:
 	var side := 1.0
 	var pitch := 0.0
 	var in_air := .0
+	# The visible shoes and the shared attachment targets have different
+	# ankle pivots. Expose the same rolling footprint to both.
+	var footprint := Vector3.ZERO
+	var incline := Vector3.UP
+	var flight := .0
 
 var feet: Array[Foot] = []
 var landed := false
@@ -104,16 +109,22 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 	var local_speed := clampf(pace / scale, .0, 6.5) * (1. - seat)
 	speed = lerpf(speed, local_speed, 1. - exp(-19. * dt))
 	turn = lerpf(turn, clampf(yaw_step / maxf(dt, .001) * .105, -1., 1.), 1. - exp(-10. * dt))
-	move = smoothstep(.02, .86, speed) * (1. - seat)
-	jog = smoothstep(1.08, 2.48, speed) * move
-	run = smoothstep(2.53, 5.46, speed) * move
+	# Plant the courier's feet and blend the running action at the island's
+	# walking/running speeds. Leg reach and stride stay in skeleton space.
+	var action_speed := speed * scale if _courier else speed
+	move = smoothstep(.02, .86, action_speed) * (1. - seat)
+	jog = smoothstep(1.08, 2.48, action_speed) * move
+	run = smoothstep(2.53, 5.46, action_speed) * move
 	var cadence := .80 + .515 * sqrt(speed) + .088 * speed + .12 * jog * (1. - run)
 	cadence *= Config.number("world.animation", "footstep_cadence", 1., .8, 1.6)
 	var rate := smoothstep(.02, .18, speed)
 	var stride := speed * rate / cadence
 	# Two steps per cycle. Keep the planted stride within leg reach.
 	# Faster travel shortens contact and adds an aerial interval.
-	var duty := minf(.572, (.354 + .044 * jog - .008 * run) / maxf(stride, .001))
+	var support_span := .354 + .044 * jog - .008 * run
+	if _courier:
+		support_span = .354 + .072 * jog - .035 * run
+	var duty := minf(.572, support_span / maxf(stride, .001))
 	if speed < .02:
 		# Start the next stride under the hip, even after braking mid-swing.
 		_cycle = roundf(_cycle * 2.) * .5
@@ -170,6 +181,10 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 	var lift := 0.
 	var behind := (.26 + .052 * jog + .096 * run) * move
 	var heel := (-.27 - .10 * jog - .095 * run) * move
+	if _courier:
+		behind = (.28 + .11 * jog + .017 * run) * move
+		heel = (-.24 - .068 * jog - .095 * run) * move
+	foot.flight = .0
 	var pitch := _roll(u, duty, heel, behind)
 	var z: float
 	var effort := 1.
@@ -181,6 +196,7 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 		var t := (u - duty) / (1. - duty)
 		# Ease downhill before the heel meets the bank, and unload the
 		# trailing toe gradually. The support constraint remains exact on land.
+		foot.flight = t
 		arriving = t > .5
 		effort = 1. - smoothstep(.0, .28, t) + smoothstep(.66, .986, t)
 		z = span * (smoothstep(0., 1., t) - .5)
@@ -198,7 +214,8 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 		var local := inverse * foot.mark
 		# Release a planted shoe during an abrupt reversal or side collision.
 		var change := wrapf(foot.heading - heading, -PI, PI)
-		var keep := move * (1. - smoothstep(.28, .91, absf(change))) * (1. - smoothstep(.67, 1., u / duty))
+		# A longer stride also holds contact longer in a slow turn.
+		var keep := move * (1. - smoothstep(.28, .91, absf(change) / maxf(1., scale))) * (1. - smoothstep(.67, 1., u / duty))
 		local.y = .0
 		var offset := (local - footprint).limit_length(.038) * keep
 		footprint += offset
@@ -255,6 +272,11 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 		# every corner of the sole. Retain at least half the foot clearance.
 		var rise := maxf(.0, clearance - SHIN)
 		lift -= rise * lift / (lift + 2. * rise + .00001) * (1. - effort)
+	# Undo the target shoe's roll on the fitted plane. The dressed rig
+	# rolls around a different point on the same plane.
+	foot.footprint = footprint
+	foot.footprint.y = normal.dot(foot.target - footprint) + lift
+	foot.incline = normal
 	foot.in_air = lift
 	foot.target.y += lift + clearance
 	# Both hips follow the lower of the two support constraints. Never scale

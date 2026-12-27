@@ -10,7 +10,7 @@ const displays = {
   printer: [.234,.744,.437,.157,.097,'regatta'],
   frame: [0,.459,.123,.689,.540,'regatta'],
   wall_frame: [0,.520,.040,1.13,.850,'stillwater'],
-  photo: [0,.316,.038,.405,.357,'launch-island'],
+  photo: [0,.316,.038,.405,.357,'nooken-coast'],
   hub: [-.124,.222,.249,.392,.2205,'harvest'],
   meeting_tv: [0,1.352,.106,2.208,1.242,'cove'],
   handout: [.007,.025,0,.304,.228,'regatta'],
@@ -84,7 +84,7 @@ export async function decorate(item, style, root, io) {
   const { kind } = item
   if (displays[kind]) {
     const [x, y, z, w, h, image = cinema[style]] = displays[kind]
-    const file = image === 'launch-island' ? 'game/assets/art/' : 'game/features/cinema/'
+    const file = image === 'nooken-coast' ? 'game/assets/art/' : 'game/features/cinema/'
     const map = await io.image(file + image + '.png')
     map.flipY = true
     map.needsUpdate = true

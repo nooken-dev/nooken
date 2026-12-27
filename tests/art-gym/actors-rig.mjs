@@ -2,39 +2,6 @@ import * as THREE from 'three'
 
 export const limbs = ['ThighL','CalfL','FootL','ThighR','CalfR','FootR','ArmL','ForearmL','HandL','ArmR','ForearmR','HandR']
 
-// Kitt's GLB stores a flattened skeleton, while the live joints are nested.
-export function courierRig(player, portal) {
-  const skin = portal.getObjectByName('Courier')
-  const links = ['Body', 'Head', ...limbs].map(name => {
-    const bone = skin.skeleton.getBoneByName(name)
-    const part = player.getObjectByName(name)
-    return { bone, part, rest: new THREE.Matrix4().makeRotationFromQuaternion(bone.quaternion) }
-  })
-  skin.frustumCulled = false
-  const matrix = new THREE.Matrix4()
-  const inverse = new THREE.Matrix4()
-  return {
-    pose() {
-      player.updateWorldMatrix(true, true)
-      inverse.copy(player.matrixWorld).invert()
-      for (const { part, bone, rest } of links) {
-        matrix.multiplyMatrices(inverse, part.matrixWorld).multiply(rest)
-        matrix.decompose(bone.position, bone.quaternion, bone.scale)
-      }
-    },
-    // For the embedded GoThere clip the armature drives the rigid attachments.
-    travel() {
-      for (const { part, bone, rest } of links) {
-        if (!['Head','FootL','FootR'].includes(part.name)) continue
-        player.attach(part)
-        bone.updateMatrix()
-        matrix.copy(rest).invert().premultiply(bone.matrix)
-        matrix.decompose(part.position, part.quaternion, part.scale)
-      }
-    }
-  }
-}
-
 export function messengerRig(resident, messenger) {
   const part = name => resident.getObjectByName(name)
   const body = messenger.getObjectByName('Torso')

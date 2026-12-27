@@ -41,8 +41,10 @@ if (!entry) throw Error('Harbor Notes is missing its marker')
 add(marker + '#marker.glb', archive[entry])
 for (const name of ['beacon', 'blossom', 'cove', 'harvest', 'regatta', 'stillwater']) add('game/features/cinema/' + name + '.png')
 add('game/features/board/cork.png')
-add('game/assets/art/launch-island.png')
-add('game/world/people/courier_face.png')
+add('game/assets/art/nooken-coast.png')
+for (const name of readdirSync(join(root, 'game/world/people'))) {
+  if (/^kitt_.*\.(jpg|png)$/.test(name)) add('game/world/people/' + name)
+}
 add('tests/art-gym/tracks/actors.bin')
 
 const ink = source('game/ui/ink.gd').toString().split('const STROKES := {')[1].split('}')[0]

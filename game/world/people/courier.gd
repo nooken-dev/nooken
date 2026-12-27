@@ -1,21 +1,26 @@
 extends RefCounted
-## The island's procedural targets drive the same skin as the Blender trip.
-## Keep the convex joint meshes for contact queries and draw the continuous
-## skinned surface once. Shoes and the morphable head are rigid attachments.
+## The existing contact targets also serve installed character plugins.
+## Only the imported Mixamo bones carry weights on the visible player.
+const SourceRig = preload("res://world/people/kitt_rig.gd")
 const MODEL = preload("res://world/people/kitt_portal.glb")
+# The fitted FBX measures 1.41 m in rig space. Keep the original joint
+# coordinates for animation and bring the cap to 1.78 m in the world.
+const WORLD_SCALE := 1.26
 const FABRIC = preload("res://world/people/courier.gdshader")
 const RUN: Animation = preload("res://world/people/courier_run.tres")
 const WAVE: Animation = preload("res://world/people/courier_wave.tres")
 enum { BLINK_L, BLINK_R, LIFT_L, LIFT_R, RIGHT, LEFT, UP, DOWN, LAUGH, OOH, FOCUS, WORRY,
 	JAW, SWEEP_L, SWEEP_R, SMILE_LID_L, SMILE_LID_R }
 enum ClipTrack { LAUGH = 6, BLINK, LIFT_L, LIFT_R }
-const BASE = preload("res://world/people/palettes.gd").SWATCHES[0]
 const JOINTS := [&"Body", &"ArmL", &"ForearmL", &"HandL", &"ArmR", &"ForearmR", &"HandR",
 	&"ThighL", &"CalfL", &"FootL", &"ThighR", &"CalfR", &"FootR", &"Head"]
-const WEAR := [&"Head", &"Locks", &"LocksFree", &"HatPost", &"FootL", &"FootR"]
+const FITTINGS := [&"Locks", &"LocksFree", &"HatPost"]
 
 var material := ShaderMaterial.new()
 var skeleton: Skeleton3D
+var source: SourceRig
+var hands: Array[MeshInstance3D] = []
+var grip := Vector2.ZERO
 var suit: MeshInstance3D
 var face: MeshInstance3D
 var _joints: Array[Node3D] = []
@@ -33,38 +38,38 @@ var _jaw := .0
 var _jaw_follow := 1.
 
 
+static func dress_layers(rig: Skeleton3D, paint: Material, bounds: AABB) -> void:
+	for layer in rig.get_children():
+		if layer is MeshInstance3D:
+			layer.material_override = paint
+			layer.custom_aabb = bounds
+			layer.lod_bias = 3.
+
+
 func _init(root: Node3D, parts: Dictionary) -> void:
 	material.shader = FABRIC
-	material.set_shader_parameter("portrait", preload("res://world/people/courier_face.png"))
+	material.set_shader_parameter("albedo_map", preload("res://world/people/kitt_albedo.jpg"))
+	material.set_shader_parameter("normal_map", preload("res://world/people/kitt_normal.jpg"))
+	material.set_shader_parameter("expression_map", preload("res://world/people/kitt_expression.png"))
 	var model: Node3D = MODEL.instantiate()
 	root.add_child(model)
 	skeleton = model.get_node("Kitt/Skeleton3D")
 	suit = skeleton.get_node("Courier")
-	suit.material_override = material
-	suit.custom_aabb = AABB(Vector3(-.95,-.3,-.65),Vector3(1.9,2.,1.6))
-	face = parts.Head
-	for key in WEAR:
-		parts[key].material_override = material
-	for key in JOINTS:
+	source = SourceRig.new(skeleton)
+	dress_layers(skeleton, material, AABB(Vector3(-.95,-.3,-.65),Vector3(1.9,2.,1.6)))
+	face = skeleton.get_node("KittFace")
+	hands.assign([skeleton.get_node("KittArmL"), skeleton.get_node("KittArmR")])
+	for key in JOINTS + FITTINGS:
 		var node: MeshInstance3D = parts[key]
-		if key not in WEAR:
-			node.layers = 0
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.layers = 0
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if key in FITTINGS: continue
 		var i := skeleton.find_bone(key)
 		_indices.append(i)
 		_bases.append(skeleton.get_bone_global_rest(i).basis)
 		_parents.append(_joints.find(node.get_parent()))
 		_joints.append(node)
 		_poses.append(Transform3D.IDENTITY)
-
-
-func dress(row: Array) -> void:
-	var dyes := PackedVector3Array([Vector3.ONE])
-	for i in [1, 4, 7, 8, 11, 6, 0]:
-		var c := Color.from_string(row[i],Color.WHITE).srgb_to_linear()
-		var base := Color.from_string(BASE[i],Color.WHITE).srgb_to_linear()
-		dyes.append(Vector3(c.r/base.r, c.g/base.g, c.b/base.b))
-	material.set_shader_parameter("dyes", dyes)
 
 
 func advance(actor, dt: float) -> void:
@@ -94,7 +99,7 @@ func _blend(clip: Animation, time: float, first: int, weight: float,
 
 
 func pose(actor) -> void:
-	# The Blender armature is flattened to preserve independent limb scales.
+	# Resolve the island targets, then retarget in the FBX rest frames.
 	for i in _joints.size():
 		var pose_local := _joints[i].transform
 		if _parents[i] >= 0:
@@ -105,8 +110,13 @@ func pose(actor) -> void:
 	var close: float = .12 + .78 * actor._gait.run + .34 * actor._gait.move
 	close *= 1. - maxf(actor._work, maxf(actor._joy, actor._wave))
 	close = maxf(close, .6 * actor._carry + .31 * actor._pickup)
-	suit.set_blend_shape_value(0,clampf(close,0.,1.))
-	suit.set_blend_shape_value(1,clampf(close + .41 * actor._phone,0.,1.))
+	grip = Vector2(close, close + .41 * actor._phone).clampf(.0, 1.)
+	for side in 2:
+		hands[side].set_blend_shape_value(0, grip[side])
+	var free := 1. - clampf(actor._work + actor._phone + actor._carry + actor._motion +
+		actor._wave + actor._joy + actor._sleepy + actor._thinking + actor._checking +
+		actor._stow + actor._remote + actor._sit + actor._knockout, .0, 1.)
+	source.apply(grip, actor._gait, free, actor._sit)
 
 
 func expression(actor, blink: float, smile: float, x: float, y: float, other_eye := -1.) -> void:
@@ -141,6 +151,7 @@ func look(closed: Vector2, arch: float, gaze: Vector2, brows: Vector2) -> void:
 	var pose := Vector3(closed.x, closed.y, arch)
 	if _lids != pose:
 		_lids = pose
+		face.set_instance_shader_parameter(&"lids", pose)
 		# The midpoint is a sculpted pose on the globe. From there each lid
 		# settles into either the relaxed blink or the raised cheek contour.
 		for side in 2:
@@ -149,7 +160,6 @@ func look(closed: Vector2, arch: float, gaze: Vector2, brows: Vector2) -> void:
 			face.set_blend_shape_value(SWEEP_L + side, 1. - absf(2. * t - 1.))
 			face.set_blend_shape_value(BLINK_L + side, shut * (1. - arch))
 			face.set_blend_shape_value(SMILE_LID_L + side, shut * arch)
-		face.set_instance_shader_parameter(&"lids", closed)
 	gaze = gaze.limit_length(.6) * (1. - smoothstep(.58, 1., minf(closed.x, closed.y)))
 	face.set_blend_shape_value(RIGHT, maxf(gaze.x, .0))
 	face.set_blend_shape_value(LEFT, maxf(-gaze.x, .0))
@@ -160,9 +170,9 @@ func look(closed: Vector2, arch: float, gaze: Vector2, brows: Vector2) -> void:
 
 
 func mouth(laugh: float, purse: float, focus: float, worry: float, jaw: float) -> void:
-	# The four lip targets share the same corners and interior. The chin and
-	# lower teeth have their own movement, independent of that blend.
+	# The lip shapes share corners. The jaw opens independently.
 	var weight := 1. / maxf(1., laugh + purse + focus + worry)
+	face.set_instance_shader_parameter(&"lips", Vector2(clampf(jaw, .0, 1.), weight * purse))
 	face.set_blend_shape_value(LAUGH, weight * laugh)
 	face.set_blend_shape_value(OOH, weight * purse)
 	face.set_blend_shape_value(FOCUS, weight * focus)

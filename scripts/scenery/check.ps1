@@ -77,6 +77,12 @@ if ($LASTEXITCODE -ne 0) {
     throw "Scenery import failed. See $editorLog"
 }
 
+$coastTest = Join-Path $project 'tests/game/grass_coast_test.gd'
+& $Godot --path $fixture --headless --log-file (Join-Path $fixture 'grass-coast.log') --script $coastTest
+if ($LASTEXITCODE -ne 0) {
+    throw "Grass coast checks exited with code $LASTEXITCODE."
+}
+
 $options = @('--path', $fixture, '--log-file', (Join-Path $fixture 'check.log'), '--script', 'res://check.gd')
 if ($Benchmark) {
     $options += @('--position', '4740,150', '--resolution', $Resolution, '--disable-vsync', '--audio-driver', 'Dummy', '--', 'benchmark')
