@@ -19,42 +19,48 @@ function chain(name) {
 }
 
 export function agentSurface(root, style) {
-  const mesh = root.getObjectByProperty('isSkinnedMesh', true)
+  const meshes = []
+  root.traverse(node => { if (node.isSkinnedMesh) meshes.push(node) })
+  const mesh = meshes[0]
   if (!mesh || morphs.some(name => !Object.hasOwn(mesh.morphTargetDictionary ?? {}, name))) {
     throw Error('Agent surface is missing its crew skin or facial morphs')
   }
-  mesh.name = 'Textured skin'
-  mesh.frustumCulled = false
-  const material = mesh.material
-  material.roughness = .74
-  material.vertexColors = true
-  material.defines = { ...material.defines, USE_UV1: '' }
   const lids = { value: new Vector2() }
   const coat = { value: new Color(colors[style - 1] ?? '#ffffff') }
   const coatEnabled = { value: Number(style > 0) }
-  material.customProgramCacheKey = () => 'agent artwork'
-  material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { lids, coat, coatEnabled })
-    shader.vertexShader = 'varying vec2 eyeUv;\n' + shader.vertexShader.replace(
-      '#include <uv_vertex>', '#include <uv_vertex>\n eyeUv = uv1;')
-    shader.fragmentShader = `
-      uniform vec2 lids;
-      uniform vec3 coat;
-      uniform float coatEnabled;
-      varying vec2 eyeUv;
-      ${lidShader}
-    ` + shader.fragmentShader.replace('#include <color_fragment>', `
-      float value = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
-      diffuseColor.rgb = agent_lid(diffuseColor.rgb, eyeUv, vColor.rgb, lids);
-      diffuseColor.rgb = mix(diffuseColor.rgb, coat * (.47 + .83 * sqrt(value)), vColor.a * coatEnabled);
-    `)
+  for (const part of meshes) {
+    const material = part.material
+    part.name = meshes.length === 1 ? 'Textured skin' : material.name
+    part.frustumCulled = false
+    material.roughness = .74
+    material.vertexColors = true
+    material.defines = { ...material.defines, USE_UV1: '' }
+    material.customProgramCacheKey = () => 'agent artwork'
+    material.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, { lids, coat, coatEnabled })
+      shader.vertexShader = 'varying vec2 eyeUv;\n' + shader.vertexShader.replace(
+        '#include <uv_vertex>', '#include <uv_vertex>\n eyeUv = uv1;')
+      shader.fragmentShader = `
+        uniform vec2 lids;
+        uniform vec3 coat;
+        uniform float coatEnabled;
+        varying vec2 eyeUv;
+        ${lidShader}
+      ` + shader.fragmentShader.replace('#include <color_fragment>', `
+        float value = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
+        diffuseColor.rgb = agent_lid(diffuseColor.rgb, eyeUv, vColor.rgb, lids);
+        diffuseColor.rgb = mix(diffuseColor.rgb, coat * (.47 + .83 * sqrt(value)), vColor.a * coatEnabled);
+      `)
+    }
   }
 
   const shape = name => mesh.morphTargetDictionary[name]
   function apply({ closed, laugh, jaw }) {
     lids.value.set(...closed).clampScalar(0, 1)
-    for (const [i, value] of [...closed, laugh, jaw].entries()) {
-      mesh.morphTargetInfluences[shape(morphs[i])] = MathUtils.clamp(value, 0, 1)
+    for (const part of meshes) {
+      for (const [i, value] of [...closed, laugh, jaw].entries()) {
+        part.morphTargetInfluences[shape(morphs[i])] = MathUtils.clamp(value, 0, 1)
+      }
     }
   }
 
@@ -114,5 +120,6 @@ export function agentSurface(root, style) {
     return { affected, world }
   }
 
-  return { root, mesh, apply, focus, joint, rotate, texture: material.map }
+  const atlases = meshes.map(part => ({ name: part.name, texture: part.material.map }))
+  return { root, mesh, apply, focus, joint, rotate, atlases }
 }

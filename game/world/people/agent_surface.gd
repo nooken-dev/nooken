@@ -47,14 +47,15 @@ func mount(parent: Node3D, source: PackedScene, parts: Dictionary) -> void:
 	_mesh = visual.find_children("*", "MeshInstance3D", true, false)[0]
 	_mesh.lod_bias = 2.
 	_mesh.custom_aabb = AABB(Vector3(-.96, -.54, -.86), Vector3(1.92, 2.84, 1.92))
-	var material := _mesh.mesh.surface_get_material(0) as StandardMaterial3D
-	var texture := material.albedo_texture
-	if not _materials.has(texture):
-		var paint := ShaderMaterial.new()
-		paint.shader = FABRIC
-		paint.set_shader_parameter(&"artwork", texture)
-		_materials[texture] = paint
-	_mesh.material_override = _materials[texture]
+	for surface in _mesh.mesh.get_surface_count():
+		var material := _mesh.mesh.surface_get_material(surface) as StandardMaterial3D
+		var texture := material.albedo_texture
+		if not _materials.has(texture):
+			var paint := ShaderMaterial.new()
+			paint.shader = FABRIC
+			paint.set_shader_parameter(&"artwork", texture)
+			_materials[texture] = paint
+		_mesh.set_surface_override_material(surface, _materials[texture])
 	var local := _skeleton.global_transform.affine_inverse()
 	_arm_parent.resize(_skeleton.get_bone_count())
 	_arm_parent.fill(-1)
@@ -184,10 +185,15 @@ func palm(side: int) -> Vector3:
 func fall_bounds(frame: Transform3D) -> AABB:
 	var mesh := _mesh.mesh
 	if not _floor_samples.has(mesh):
-		var arrays := mesh.surface_get_arrays(0)
-		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		_floor_samples[mesh] = [vertices, arrays[Mesh.ARRAY_BONES], arrays[Mesh.ARRAY_WEIGHTS],
-			_depth_samples(vertices)]
+		var vertices := PackedVector3Array()
+		var indices := PackedInt32Array()
+		var skin_weights := PackedFloat32Array()
+		for surface in mesh.get_surface_count():
+			var arrays := mesh.surface_get_arrays(surface)
+			vertices.append_array(arrays[Mesh.ARRAY_VERTEX])
+			indices.append_array(arrays[Mesh.ARRAY_BONES])
+			skin_weights.append_array(arrays[Mesh.ARRAY_WEIGHTS])
+		_floor_samples[mesh] = [vertices, indices, skin_weights, _depth_samples(vertices)]
 	var samples: Array = _floor_samples[mesh]
 	var points: PackedVector3Array = samples[0]
 	var bones: PackedInt32Array = samples[1]

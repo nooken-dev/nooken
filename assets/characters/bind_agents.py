@@ -74,7 +74,7 @@ class Gltf:
         accessor = self.doc["accessors"][slot]
         view = self.doc["bufferViews"][accessor["bufferView"]]
         offset = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
-        dtype = {5123: "<u2", 5125: "<u4", 5126: "<f4"}[accessor["componentType"]]
+        dtype = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}[accessor["componentType"]]
         assert "byteStride" not in view
         return np.frombuffer(self.data, dtype=dtype, offset=offset,
                              count=accessor["count"] * width).reshape(-1, width).copy()
@@ -244,7 +244,13 @@ def vertex_bindings(kind, pts, triangles):
     for side in (left, ~left):
         weights.extend((below * leg * side * (1. - knee),
                         below * leg * side * knee * (1. - ankle), below * leg * side * knee * ankle))
-    full = np.column_stack(weights)
+    joints, skin = pack_skin(np.column_stack(weights))
+    coat = smooth(.382, .481, y) * (1. - smooth(neck_height - .021, neck_height + .035, y))
+    coat *= (1. - hands) * (1. - tail)
+    return joints, skin, coat
+
+
+def pack_skin(full):
     midpoints = []
     for chain in ARM_JOINTS:
         for a, b in zip(chain, chain[1:]):
@@ -258,9 +264,7 @@ def vertex_bindings(kind, pts, triangles):
     joints = np.argsort(-full, axis=1)[:, :4]
     weights = np.take_along_axis(full, joints, axis=1)
     weights /= weights.sum(axis=1, keepdims=True)
-    coat = smooth(.382, .481, y) * (1. - smooth(neck_height - .021, neck_height + .035, y))
-    coat *= (1. - hands) * (1. - tail)
-    return joints.astype("<u2"), weights.astype("<f4"), coat
+    return joints.astype("<u2"), weights.astype("<f4")
 
 
 def skin_joints(file, kind):
@@ -274,6 +278,10 @@ def skin_joints(file, kind):
         pivots["ShoulderBlend" + side] = pivots["Arm" + side]
         pivots["ElbowBlend" + side] = pivots["Forearm" + side]
         pivots["WristBlend" + side] = pivots["Hand" + side]
+    return skin_at(file, pivots)
+
+
+def skin_at(file, pivots):
     inverse = np.repeat(np.eye(4, dtype="<f4").reshape(1, 16), len(JOINTS), axis=0)
     nodes = []
     for i, name in enumerate(JOINTS):
@@ -304,8 +312,8 @@ def lid_surface(u, v, z, sample, rx, ry, tilt):
     return depth, normal
 
 
-def eyelids(kind, pts, normals):
-    left, right, upper, lower, face_z = EYES[kind]
+def eyelids(kind, pts, normals, profile=None):
+    left, right, upper, lower, face_z = profile or EYES[kind]
     x, y, z = pts.T
     front = smooth(face_z - .018, face_z + .026, z)
     coords = np.empty((len(pts), 2), dtype="<f4")
@@ -422,17 +430,29 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--character", choices=FITS, action="append")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     stale = []
     with TemporaryDirectory() as temp:
-        for name in FITS:
+        for name in args.character or FITS:
             relative = (f"game/world/people/agents/{name}.glb" if name != "hermes"
                         else "plugins/hermes/godot/character/hermes_tripo.glb")
-            source = Path(temp) / f"{name}.glb"
-            export_scan(name, source)
             output = args.out / relative
             generated = Path(temp) / relative if args.check else output
-            build(name, source, generated)
+            if name == "rabbit":
+                sys.path.insert(0, str(Path(__file__).resolve().parent))
+                import rabbit_layers
+                rabbit_layers.build(sys.modules[__name__], ROOT / "assets/characters/sources/rabbit",
+                                    Path(temp), generated)
+                if args.check:
+                    for motion in ("rabbit_wave.tres", "rabbit_walk.tres"):
+                        existing = output.with_name(motion)
+                        if not existing.exists() or existing.read_bytes() != generated.with_name(motion).read_bytes():
+                            stale.append(str(existing.relative_to(args.out)))
+            else:
+                source = Path(temp) / f"{name}.glb"
+                export_scan(name, source)
+                build(name, source, generated)
             if args.check and (not output.exists() or output.read_bytes() != generated.read_bytes()):
                 stale.append(relative)
             else:

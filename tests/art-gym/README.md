@@ -11,7 +11,7 @@ npm ci --prefix tests/art-gym
 npm run build --prefix tests/art-gym
 ```
 
-Open **`target/art-gym/index.html`** in a browser with WebGL 2. The Gym opens with Rabbit. Use **Subject** to choose the other six animals, Hermes or Kitt. The HTML includes Three.js, the models, artwork, typeface and recorded motion, so it works offline from disk. Rebuild after changing the art.
+Open **`target/art-gym/index.html`** in a browser with WebGL 2. The Gym opens with Rabbit. In **Inspect**, isolate her body, sweater, trousers or shoes and open the matching texture atlas. Use **Subject** to choose the other six animals, Hermes or Kitt. The HTML includes Three.js, the models, artwork, typeface and recorded motion, so it works offline from disk. Rebuild after changing the art.
 
 Append a fragment to the file URL to start at a specific subject. For example, use `#object=computer&style=1&clip=turn&frame=36` or `#actor=player&view=face&clip=wink&frame=30`. Styles and frames start at zero. The address bar tracks the current subject, style and clip. Add a frame manually to share an exact moment.
 

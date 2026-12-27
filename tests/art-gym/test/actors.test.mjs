@@ -29,14 +29,16 @@ for (const { id } of cast.filter(actor => actor.id !== 'player')) {
   test(id + ' keeps the waist independent of the arms and localizes the lids', () => {
     const { model, read } = readModel(id)
     const { attributes, targets } = model.meshes[0].primitives[0]
+    const waistAttrs = id === 'rabbit' ? model.meshes[0].primitives[2].attributes : attributes
     assert.ok(Number.isInteger(attributes.TEXCOORD_1), 'each eye needs a fitted material patch')
     const points = read(attributes.POSITION, Float32Array, 3)
-    const joints = read(attributes.JOINTS_0, Uint16Array, 4)
-    const weights = read(attributes.WEIGHTS_0, Float32Array, 4)
+    const waistPoints = read(waistAttrs.POSITION, Float32Array, 3)
+    const joints = read(waistAttrs.JOINTS_0, Uint16Array, 4)
+    const weights = read(waistAttrs.WEIGHTS_0, Float32Array, 4)
     const names = model.skins[0].joints.map(j => model.nodes[j].name)
     let waist = 0
-    for (let i = 0; i < points.length / 3; i++) {
-      const [x, y, z] = points.subarray(i * 3, i * 3 + 3)
+    for (let i = 0; i < waistPoints.length / 3; i++) {
+      const [x, y, z] = waistPoints.subarray(i * 3, i * 3 + 3)
       if (Math.abs(x) >= .25 || y <= .35 || y >= .435 || z <= .09) continue
       waist++
       for (let j = i * 4; j < i * 4 + 4; j++) {
@@ -144,14 +146,44 @@ test('the waving elbows retain their surface orientation at close range', () => 
   }
 })
 
+test('Rabbit uses separately textured clothing, with one rigid skin joint per shoe', () => {
+  const { model, read } = readModel('rabbit')
+  const parts = model.meshes[0].primitives
+  assert.deepEqual(parts.map(part => model.materials[part.material].name),
+    ['Rabbit body', 'Sweater', 'Trousers', 'Shoes'])
+  assert.equal(new Set(parts.map(part => model.materials[part.material].pbrMetallicRoughness.baseColorTexture.index)).size, 4)
+  for (const { attributes } of parts) {
+    assert.ok(read(attributes.TEXCOORD_0, Float32Array, 2).length > 100)
+  }
+  const { attributes } = parts[3]
+  const points = read(attributes.POSITION, Float32Array, 3)
+  const joints = read(attributes.JOINTS_0, Uint16Array, 4)
+  const weights = read(attributes.WEIGHTS_0, Float32Array, 4)
+  const names = model.skins[0].joints.map(j => model.nodes[j].name)
+  for (let i = 0; i < points.length / 3; i++) {
+    assert.equal(weights[4 * i], 1)
+    assert.equal(names[joints[4 * i]], points[i * 3] < 0 ? 'FootL' : 'FootR')
+  }
+  const knit = parts[1].attributes
+  const knitPoints = read(knit.POSITION, Float32Array, 3)
+  const knitJoints = read(knit.JOINTS_0, Uint16Array, 4)
+  const knitWeights = read(knit.WEIGHTS_0, Float32Array, 4)
+  for (let i = 0; i < knitPoints.length / 3; i++) {
+    if (knitPoints[3 * i + 1] > .605) continue
+    assert.equal(names[knitJoints[4 * i]], 'Body')
+    assert.equal(knitWeights[4 * i], 1)
+  }
+})
+
 test('every regenerated actor plants both shoes during the wave and lands on the visible scan', () => {
   const motion = readMotion()
   for (const { id } of cast.filter(actor => actor.id !== 'player')) {
     const { model, read } = readModel(id)
-    const { attributes } = model.meshes[0].primitives[0]
-    const points = read(attributes.POSITION, Float32Array, 3)
-    const joints = read(attributes.JOINTS_0, Uint16Array, 4)
-    const weights = read(attributes.WEIGHTS_0, Float32Array, 4)
+    const surfaces = model.meshes[0].primitives.map(({ attributes }) => ({
+      points: read(attributes.POSITION, Float32Array, 3),
+      joints: read(attributes.JOINTS_0, Uint16Array, 4),
+      weights: read(attributes.WEIGHTS_0, Float32Array, 4)
+    }))
     const skin = model.skins[0]
     const names = skin.joints.map(j => model.nodes[j].name)
     const inverse = read(skin.inverseBindMatrices, Float32Array, 16)
@@ -159,16 +191,18 @@ test('every regenerated actor plants both shoes during the wave and lands on the
     function contact(clip, frame) {
       const matrices = skinMatrices(motion, id, names, inverse, clip, frame)
       const lowest = [Infinity, Infinity]
-      for (let i = 0; i < points.length / 3; i++) {
-        const [x, y, z] = points.subarray(i * 3, i * 3 + 3)
-        if (clip === 'wave' && y > .035) continue
-        let height = 0
-        for (let j = i * 4; j < i * 4 + 4; j++) {
-          const m = matrices[joints[j]].elements
-          height += (m[1] * x + m[5] * y + m[9] * z + m[13]) * weights[j]
+      for (const { points, joints, weights } of surfaces) {
+        for (let i = 0; i < points.length / 3; i++) {
+          const [x, y, z] = points.subarray(i * 3, i * 3 + 3)
+          if (clip === 'wave' && y > .035) continue
+          let height = 0
+          for (let j = i * 4; j < i * 4 + 4; j++) {
+            const m = matrices[joints[j]].elements
+            height += (m[1] * x + m[5] * y + m[9] * z + m[13]) * weights[j]
+          }
+          const side = Number(x > 0)
+          lowest[side] = Math.min(lowest[side], height)
         }
-        const side = Number(x > 0)
-        lowest[side] = Math.min(lowest[side], height)
       }
       return lowest
     }

@@ -21,6 +21,8 @@ const _SWATCHES := preload("res://world/people/palettes.gd").SWATCHES
 const _COATS := preload("res://world/people/palettes.gd").COATS
 const _WARDROBE := preload("res://world/people/agent_wardrobe.gd")
 const AgentSurface := preload("res://world/people/agent_surface.gd")
+const RABBIT_WAVE: Animation = preload("res://world/people/agents/rabbit_wave.tres")
+const RABBIT_WALK: Animation = preload("res://world/people/agents/rabbit_walk.tres")
 const AGENT_PALETTES := _WARDROBE.PALETTE_COUNT
 const AGENT_ACCESSORIES := _WARDROBE.COUNT
 const AGENT_ACCENTS := _WARDROBE.ACCENTS
@@ -170,6 +172,7 @@ var _rng := RandomNumberGenerator.new()
 var _age := 0.0
 var _blink := 0.0
 var _wave := 0.0
+var _wave_time := .0
 var _phone := 0.0
 var _work := 0.0
 var _carry := 0.0
@@ -285,6 +288,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_motion = .0
 	_seated = false
 	_wave = 0.0
+	_wave_time = .0
 	_phone = 0.0
 	_checking = .0
 	_wrist_follow = .0
@@ -304,6 +308,9 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	if surface:
 		_agent_surface = AgentSurface.new()
 		_agent_surface.mount(_model, surface, _part)
+		if kind == "rabbit" and _part.has(&"Pencil"):
+			_pen_rest.origin.x *= .80
+			_pen_rest.origin.z += .026
 		_dress_agent_surface()
 	_props_stowed = false
 	pose(.0, "", .0)
@@ -662,6 +669,10 @@ func _actions(action: String, seated: bool, dt: float, seat_weight: float) -> vo
 	_work = tasks.z
 	_carry = tasks.w
 	_wave = photos.x
+	if face == "wave":
+		_wave_time += dt
+	elif _wave < .001:
+		_wave_time = .0
 	_joy = photos.y
 	_joy_time = _joy_time + dt if _joy > .001 else .0
 	_thinking = photos.z
@@ -1097,6 +1108,14 @@ func _arm(i: int, breath: float) -> void:
 	var sleeve := idle_arm
 	var cuff := idle_elbow
 	var wrist_roll := .0
+	var rabbit := kind == "rabbit" and _agent_surface != null
+	if rabbit and _gait.move > .01:
+		# Transfer Tripo's upper-body walk in step with the island's gait.
+		# Foot placement stays driven by the ground contact solver.
+		var phase := fposmod(_gait._cycle, 1.) * RABBIT_WALK.length
+		var blend := .56 * _gait.move * (1. - _gait.run)
+		sleeve = _mix_joint(sleeve, RABBIT_WALK, 3 * i, phase, blend)
+		cuff = _mix_joint(cuff, RABBIT_WALK, 3 * i + 1, phase, blend)
 	if hello > .0:
 		var shake := _age * 9.81 + sin(2.37 * _age)
 		if _agent_surface:
@@ -1104,6 +1123,10 @@ func _arm(i: int, breath: float) -> void:
 			sleeve = sleeve.lerp(Vector3(.10, -.21 * s, s * (1.36 + .065 * sin(shake))), hello)
 			cuff = cuff.lerp(Vector3(-.18, .0, s * ((.35 if wing else .42) + .12 * sin(shake + .53))), hello)
 			wrist_roll = (.08 if wing else .145) * hello * sin(shake + .053)
+			if rabbit:
+				var time := pingpong(_wave_time, RABBIT_WAVE.length)
+				sleeve = _mix_joint(sleeve, RABBIT_WAVE, 0, time, .76 * hello)
+				cuff = _mix_joint(cuff, RABBIT_WAVE, 1, time, .68 * hello)
 		else:
 			var flap := .23 if kind == "puffin" or kind == "owl" else .0
 			var wave_angle := 1.579 if kind == "player" else 1.772
@@ -1125,6 +1148,10 @@ func _arm(i: int, breath: float) -> void:
 	var elbow_basis := Basis.from_euler(cuff)
 	var wrist_basis := Basis.from_euler(Vector3(.16 * _carry + (.145 + .153 * typing) * _work, .0,
 		s * (wrist_roll + .145 * _joy)))
+	if rabbit and hello > .0:
+		var time := pingpong(_wave_time, RABBIT_WAVE.length)
+		wrist_basis = Basis(wrist_basis.get_rotation_quaternion().slerp(
+			RABBIT_WAVE.rotation_track_interpolate(2, time), .45 * hello))
 	var checking := _checking if not right else .0
 	var amount := _work + _remote + _phone + _carry + _thinking + _sleepy + checking
 	if amount == .0 and _sit == .0 and _motion == .0 and not _daily.active and not _field and not _courier:
@@ -1232,6 +1259,11 @@ func _arm(i: int, breath: float) -> void:
 		var wrist := ((upper.basis * lower.basis).transposed() * desired).orthonormalized()
 		hand.basis = hand.basis.slerp(wrist, grip).orthonormalized()
 	_palms[i] = _part[&"Body"].transform * upper.transform * lower.transform * hand.transform * Vector3(.0, -.042, .006)
+
+
+static func _mix_joint(pose: Vector3, clip: Animation, joint: int, at: float, amount: float) -> Vector3:
+	return Basis(Basis.from_euler(pose).get_rotation_quaternion().slerp(
+		clip.rotation_track_interpolate(joint, at), amount)).get_euler()
 
 
 func _field_palm(i: int) -> Vector3:

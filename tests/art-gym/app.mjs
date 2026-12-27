@@ -551,8 +551,9 @@ function inspect(add) {
   if (stage.hasCage) modes.cage = 'Cage edges'
   if (stage.bones.length) modes.weights = 'Skin weights'
   add(heading('Surface'), choices(modes, stage.mode, surface, 'choice-grid'))
-  if (stage.subject.agent) {
-    const texture = stage.subject.agent.texture.image
+  const atlases = stage.subject.agent?.atlases ?? []
+  for (const { name, texture: map } of atlases) {
+    const texture = map.image
     const atlas = tag('details', 'atlas')
     const canvas = tag('canvas')
     canvas.width = texture.width
@@ -560,7 +561,8 @@ function inspect(add) {
     canvas.setAttribute('role', 'img')
     canvas.setAttribute('aria-label', 'Base color texture')
     canvas.getContext('2d').drawImage(texture, 0, 0)
-    atlas.append(tag('summary', '', `Texture atlas · ${texture.width} × ${texture.height}`), canvas)
+    const part = atlases.length > 1 ? ` · ${name}` : ''
+    atlas.append(tag('summary', '', `Texture atlas${part} · ${texture.width} × ${texture.height}`), canvas)
     add(atlas)
   }
   if (stage.mode === 'weights') {
