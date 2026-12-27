@@ -544,7 +544,7 @@ def game_sources():
         if relative[0] in (".godot", "addons", "qa") or relative[:2] == ("plugins", "external"):
             continue
         yield path
-    for name in ("christmas", "hermes", "office", "moon", "snapmaker", "tailscale"):
+    for name in ("christmas", "office", "moon", "snapmaker", "tailscale"):
         yield from sorted((ROOT / "plugins" / name / "godot").rglob("*.gd"))
 
 
@@ -781,8 +781,7 @@ def game_data(stock, asset, cursors):
         "printerCamera": asset(SOURCE / "assets/printer-camera.webp"),
         "printerPortrait": asset(SOURCE / "assets/printer-portrait.webp"),
         "hermes": {
-            **json.loads(source(ROOT / "plugins/hermes/manifest.json")),
-            "enabled": game_settings["plugins"]["hermes_enabled"],
+            **json.loads(source(ROOT / "plugins/hermes/plugin.json")),
             "portraits": {state: asset(SOURCE / f"assets/hermes-{state}.webp")
                           for state in ("idle", "thinking", "working", "attention", "speaking")},
         },

@@ -391,8 +391,8 @@ function pluginGuide(){
       actions(to('tailscale_settings','Tailscale settings','link'),to('tailscale','Open Tailscale','eye')))+
     text('Playable characters','Install and enable a character ZIP in Plugins. The installer checks all 26 required animation clips in each playable model and lists any missing clips. Open the installed plugin, select Preview next to its character and choose Play as character. Harbor Robot includes its own clips for walking, using items, posing, and travel. Nooken restores your saved character when its package is enabled again.',
       actions(act('Try Harbor Robot','tryHarborRobot','person')))+
-    text('Hermes Agent','The plugin starts Hermes in the background. Hermes shares the other island agents’ walk, work poses, and status bubbles. Each delegated subagent appears and leaves with the same spell. Hermes walks over for setup or a reply and can signal you beside an open app. Click her or press E when Set up Hermes or Respond to Hermes appears to open the official Hermes Webapp in the hosted browser.',
-      actions(act('Show first setup','hermesSetup','agent'),act('Show sample activity','hermesActivity','agent'),to('hermes_settings','Hermes Agent settings','settings')))+
+    text('Hermes Agent','Install the Hermes Agent ZIP to bring a Hermes visitor to the island.',
+      actions(to('guide-hermes','Hermes Agent guide','agent')))+
     text('Shared Objects','Ask an agent to import a 3D piece or collection through Nooken MCP. New collections appear in the Build catalog and Builder while the island stays open. Search by the piece or collection name. The preview includes a sample Harbor Workshop collection.',
       actions(to('build','Build catalog','build')))+
     text('Walking paths','In the game, hold the left mouse button on open ground and drag to draw a walking line. Add-ons can request access to the completed pointer stroke and play a sound effect.')+
@@ -503,10 +503,19 @@ content.addEventListener('input',event=>{
     $('#guide-symbols').innerHTML=symbolGrid()
   }
 })
+function hermesGuide(){
+  return text('Install Hermes Agent','Open Plugins and choose Install from ZIP. In Hermes settings, review dependency setup for the Ubuntu packages and official publisher instructions. Enable Hermes Agent, then select her on the island or use Run to open her Webapp.',
+    actions(to('plugins','Plugins','group','primary'),to('hermes_settings','Hermes Agent settings','settings')))+
+  text('Meet Hermes','Click the visitor or press E nearby to open the official Webapp in the hosted Linux or WSL browser. Hermes approaches for setup and when a run needs your input. The local observer supplies the Thinking, Using a tool and Writing a reply states and shows delegated helpers as visitors.',
+    actions(act('Show first setup','hermesSetup','agent'),act('Show sample activity','hermesActivity','agent')))+
+  text('Access and controls','The plugin reads activity from the local Hermes companion and opens its configured dashboard when you select the command. Disable it to remove Hermes and her helpers. The settings and commands use the shared Paint controls, including the keyboard focus ring and compact settings navigation.',
+    actions(to('guide-buttons','Buttons & states','pointer'),to('guide-navigation','Navigation','list')))
+}
+
 const pages={
   guide:materials,'guide-composition':composition,'guide-type':typeAndSpacing,'guide-buttons':buttonGuide,'guide-fields':fields,
   'guide-navigation':navigation,'guide-symbols':symbolsAndLists,'guide-hud':hud,
-  'guide-plugins':pluginGuide,'guide-variables':variableIndex
+  'guide-plugins':pluginGuide,'guide-hermes':hermesGuide,'guide-variables':variableIndex
 }
 return ()=>`<div class="bay-page guide-page">${pages[chapterIds[page]]()}
   <div class="row pagefoot"><button data-do="prev">${icon('left')}Previous</button>

@@ -1153,8 +1153,38 @@ const robotPlugin={id:'harbor_robot_settings',key:'harborRobotPlugin',label:game
   actions:()=>addonEntry(robotPlugin.label,'Playable character','person','Preview','previewHarborRobot')}
 const robotActive=()=>installedSamples.has(robotPlugin.id)&&values[robotPlugin.key]
 const installedSamples=new Set([samplePlugin.id])
+const hermesPlugin={...gameData.hermes,id:'hermes_settings',key:'hermesPlugin',label:gameData.hermes.name,
+  ico:'agent',archive:'hermes.zip',summary:gameData.hermes.description,
+  access:'Connect to a local HTTP service, http://127.0.0.1:37453/activity, http://127.0.0.1:37453/dashboard',
+  actions:()=>card('Commands',sub('Open Hermes dashboard','',act('Run','openHermesDashboard','play')))}
 let removingSamplePlugin=''
+let reviewingSampleSetup=''
 let pluginEditorScroll=0
+function dependencyPrompt(plugin){
+  const {ubuntu_packages:packages,publisher}=plugin.setup
+  return '<section class="settings-change">'+card('Dependencies for '+plugin.label,
+    (packages.length?'<h3>Ubuntu archive packages</h3>'+hint(packages.join(', '))+
+      hint('APT will review the packages and any additional dependencies in Terminal. Ubuntu may ask for administrator approval.')+
+      actions(act('Open Ubuntu installer','previewDependencyInstaller','terminal','primary')):'')+
+    (publisher?.name?'<h3>'+esc('Publisher setup · '+publisher.name)+'</h3>'+hint(publisher.url)+
+      (publisher.command?hint('This command runs software from the publisher as your user. Review the source before running it.')+
+        '<pre>'+esc(publisher.command)+'</pre>':'')+actions(to('browser','Open setup instructions','browser'),
+        publisher.command?act('Copy setup command','copyDependencyCommand','copy'):''):'')+
+    actions(act('Back','closeSampleSetup','left','cancel')))+'</section>'
+}
+commands.reviewSampleSetup=()=>{
+  reviewingSampleSetup=view
+  render(true,'[data-act=closeSampleSetup]')
+}
+commands.closeSampleSetup=()=>{
+  reviewingSampleSetup=''
+  render(true,'[data-act=reviewSampleSetup]')
+}
+commands.previewDependencyInstaller=()=>toast('The game opens Terminal to review the Ubuntu packages.')
+commands.copyDependencyCommand=()=>{
+  const command=pluginForPage(reviewingSampleSetup)?.setup?.publisher?.command
+  if(command)navigator.clipboard.writeText(command).then(()=>toast('Setup command copied.'))
+}
 function removalPrompt(plugin){
   const detail='This deletes the installed package. To use it again, reinstall it from a ZIP file.'
   return '<section class="settings-change">'+settingsDecisionCard('remove-plugin','Remove '+plugin.label+'?',
@@ -1170,9 +1200,7 @@ const plugins=[
   {id:'visor_settings',key:'visorPlugin',label:'VR Headset',startup:'visor',ico:'visor',device:'visor',
     summary:'Wear the headset to see, use, and arrange live app screens on the island.',reading:'Ready for Work Focus',
     options:()=>card('Headset',set('visor','Wear headset','Equip the headset when you enter the island.'))},
-  {id:'hermes_settings',key:'hermesPlugin',label:gameData.hermes.name,startup:'hermes',ico:'agent',
-    summary:gameData.hermes.description,version:gameData.hermes.version,
-    access:gameData.hermes.access.join(', ')},
+  hermesPlugin,
   {id:'printer_settings',key:'printerPlugin',label:'Snapmaker U1',startup:'snapmaker',ico:'snapmaker_u1',device:'printer_camera',
     pages:['device_detail','device_preview','printer_camera'],
     summary:'See live print status in the HUD and on linked printer props.',reading:'Pair a printer',
@@ -1208,6 +1236,7 @@ const available=id=>{
 const pluginLink=id=>{const p=pluginForDevice(id);return entry(p.id,'',p.label+' settings','settings')}
 const pluginBadge=p=>badge(p.art||p.ico)
 function pluginSearchTerms(p){
+  if(p===hermesPlugin)return [p.label,p.summary,gameData.hermes.id].join(' ')
   const manifest=p.startup?gameData.buildPluginReleases[p.startup]:
     p.themeId?interfaceThemes[p.themeId]:p===robotPlugin?gameData.harborRobot:gameData.samplePluginRelease
   return [p.label,p.summary,manifest.id,manifest.name].filter(Boolean).join(' ')
@@ -1252,11 +1281,12 @@ for(const p of plugins){
   const release=p.startup?gameData.buildPluginReleases[p.startup]:p
   register(p.id,p.label+' settings',p.ico,()=>p.archive&&!installedSamples.has(p.id)?
     hint('Open Plugins to install this package.')+actions(to('plugins','Plugins','group')):
-    removingSamplePlugin===p.id?removalPrompt(p):
+    removingSamplePlugin===p.id?removalPrompt(p):reviewingSampleSetup===p.id?dependencyPrompt(p):
     card('',`<div class="plugin-title">${pluginBadge(p)}${set(p.key,p.themeId?'Enable '+p.label:'Enable plugin',p.summary)}</div>`,
       hint((p.archive?'Installed':'Built in')+' · '+release.version)+
       '<p class="plugin-minimum-version">Requires Nooken '+esc(release.min_game_version)+' or later</p>'+hint(p.access?'Access · '+p.access:''),
-      values[p.key]?p.actions?.()||'':'')+
+      (p.setup?actions(act('Review dependency setup','reviewSampleSetup','check')):'')+
+      (values[p.key]?p.actions?.()||'':''))+
     (p.themeId?hint(activeInterfaceId()===p.themeId?'This interface is in use.':values[p.key]?
       'Another enabled interface takes precedence.':'Enable this plugin to use its interface.'):
       values[p.key]?(p.options?.()||''):hint('Enable this plugin to use its controls. Your preferences will be kept.'))+
@@ -1265,6 +1295,8 @@ for(const p of plugins){
 }
 commands.chooseSampleZip=()=>openDialog('Choose a Nooken plugin package',
   card('',sub(samplePlugin.archive,'Sample package',act('Install','installSamplePlugin','plus','primary')),
+    sub(hermesPlugin.archive,'Agent plugin',
+      button('Install','data-act="installSamplePlugin:hermes_settings" aria-label="Install Hermes Agent"','plus','primary')),
     ...interfacePlugins.map(plugin=>sub(plugin.archive,'Interface theme',
       button('Install',`data-act="installSamplePlugin:${plugin.id}" aria-label="Install ${esc(plugin.label)}"`,'plus','primary'))),
     sub(robotPlugin.archive,'Playable character',button('Install',`data-act="installSamplePlugin:${robotPlugin.id}" aria-label="Install Harbor Robot"`,'plus','primary'))),

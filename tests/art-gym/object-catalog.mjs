@@ -316,7 +316,7 @@ shelf('Visitors', 'plugins/harbor-robot', [
   ['harbor-robot', 'Harbor Robot', 1, 'Idle', [15, 12]],
 ])
 
-shelf('Visitors', 'plugins/hermes/godot/character', [
+shelf('Visitors', 'tests/game/fixtures/messenger_art', [
   ['messenger', 'Hermes', 1, '', [15, 12]],
 ])
 

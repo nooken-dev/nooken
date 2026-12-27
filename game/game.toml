@@ -36,9 +36,6 @@ agent_tools_enabled = true
   # Recognize catalog commands and links on returning to Nooken or copying in a hosted app.
   # True opens a review only. False disables clipboard detection on the next copy or focus change.
   detect_install_commands = true
-  # Show the Hermes visitor if the extension is included. Off by default.
-  # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
-  hermes_enabled = false
 # Offer the Office location and its indoor Builder collection (true or false, default true).
 # Read at startup if no choice is saved. Changing this in Plugins takes effect immediately.
 # Switching it off returns you to Island and keeps both furnished floors in the save.
@@ -62,11 +59,6 @@ snapmaker_enabled = false
 # Offer Tailscale when the extension is included. Off by default.
 # Read at island startup. Settings → Integrations → Plugins applies changes immediately.
 tailscale_enabled = false
-
-[plugins.hermes]
-  # HTTPS or loopback HTTP address of an existing official Hermes dashboard. Empty starts the local Hermes Webapp in the background.
-  # Applies on save. The dashboard always opens inside the Linux or WSL desktop player.
-  dashboard_url = ""
 
 [plugins.file_viewers]
 # Optional preference per extension, lowercase without a dot. Use "plugin.id:viewer_id".

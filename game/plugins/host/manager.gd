@@ -10,6 +10,8 @@ const Content := preload("res://plugins/host/content.gd")
 const FileViewers := preload("res://plugins/host/file_viewers.gd")
 const PlayerCharacters := preload("res://plugins/host/player_characters.gd")
 const Optional := preload("res://plugins/host/optional.gd")
+const LocalService := preload("res://plugins/host/local_service.gd")
+const Visitors := preload("res://plugins/host/visitors.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const Release := preload("res://runtime/release_version.gd")
 const Platform := preload("res://desktop/platform.gd")
@@ -34,6 +36,8 @@ var player_characters := PlayerCharacters.new()
 var _archive: RefCounted
 var _runner: RefCounted
 var _content := Content.new()
+var _local_service := LocalService.new()
+var _visitors := Visitors.new()
 var file_viewers := FileViewers.new()
 var _timer := Timer.new()
 var _records: Dictionary[String, Dictionary] = {}
@@ -88,12 +92,15 @@ func setup(controller) -> void:
         DirAccess.make_dir_recursive_absolute(Platform.host_path(plugin_uploads_directory()))
     add_child(_content)
     _content.setup(_app, self)
+    _visitors.app = _app
+    add_child(_local_service)
+    _local_service.response.connect(_local_response)
     add_child(file_viewers)
     file_viewers.setup(_app, self)
     add_child(_timer)
     _timer.ignore_time_scale = true
     _timer.wait_time = INTERVAL_SECONDS
-    _timer.timeout.connect(_notify_event.bind("interval", {}))
+    _timer.timeout.connect(_on_interval)
     _app.started.connect(_on_started)
     _app.item_used.connect(_on_item_used)
     _app.stage.area_changed.connect(_on_area_changed)
@@ -126,11 +133,15 @@ func list_plugins() -> Array[Dictionary]:
         if record.bundled: permissions.assign(manifest.get("access", []))
         for permission: String in manifest.permissions:
             permissions.append(Optional.PERMISSIONS.get(permission, Package.PERMISSIONS.get(permission)))
+        var service: Dictionary = manifest.get("local_service", {})
+        if not service.is_empty():
+            for path: String in [service.status_path, service.page_path]:
+                if not path.is_empty(): permissions.append(service.origin + path)
         entries.append({"id": id, "name": name, "version": manifest.version, "badge": record.get("badge", "group"),
             "min_game_version": manifest.get("min_game_version", ""), "blocked": record.get("blocked", false),
             "description": description, "bundled": record.bundled, "enabled": _enabled(id),
             "active": _active.has(id), "error": record.error, "permissions": permissions.map(func(words): return L10n.text(words)),
-            "has_interface": has_interface})
+            "has_interface": has_interface, "setup": manifest.get("setup", {})})
     return entries
 
 
@@ -556,7 +567,12 @@ func _activate(id: String) -> String:
         _active[id] = {"node": instance, "pages": {}, "nodes": []}
         _app.db.active_plugins[id] = true
         add_child(instance)
-        instance.activate(_app, self)
+        var problem: Variant = instance.activate(_app, self)
+        if problem is String and not problem.is_empty():
+            _active.erase(id)
+            _app.db.active_plugins.erase(id)
+            instance.queue_free()
+            return problem
         return ""
     var bytes := Package.bytes_at(_path(id))
     var data := Package.read(bytes, _archive, true)
@@ -568,6 +584,10 @@ func _activate(id: String) -> String:
     if not problem.is_empty(): return problem
     if data.manifest.wasm and not _open_runner():
         return L10n.text("WebAssembly plugins are unavailable in this build.")
+    var visitor: Dictionary = data.manifest.visitor
+    if not visitor.is_empty():
+        problem = _visitors.prepare(id, data.files[visitor.asset])
+        if not problem.is_empty(): return problem
     _sequence += 1
     _active[id] = {"files": data.files, "generation": _sequence}
     var manifest: Dictionary = data.manifest
@@ -607,6 +627,8 @@ func _deactivate(id: String) -> void:
             child.queue_free()
         instance.queue_free()
     else:
+        _local_service.forget(id)
+        if _records[id].manifest.get("visitor", {}): _visitors.forget(id)
         _content.forget(id)
         player_characters.forget(id)
         _jobs = _jobs.filter(func(job: Dictionary): return job.plugin != id)
@@ -636,7 +658,9 @@ func _on_started() -> void:
 
 
 func _start_external(id: String) -> void:
-    if _records[id].manifest.wasm: _enqueue(id, "enabled", {})
+    var manifest: Dictionary = _records[id].manifest
+    if manifest.wasm: _enqueue(id, "enabled", {})
+    if manifest.local_service: _local_service.poll_service(id, manifest.local_service)
     _sync_timer()
 
 
@@ -668,10 +692,44 @@ func _notify_event(event: String, data: Dictionary) -> void:
 
 func _sync_timer() -> void:
     for id: String in _active:
-        if not _records[id].bundled and "interval" in _records[id].manifest.events:
+        if _records[id].bundled: continue
+        var manifest: Dictionary = _records[id].manifest
+        if "interval" in manifest.events or manifest.local_service.get("status_path", ""):
             if _timer.is_stopped() and _running and not _stopping: _timer.start()
             return
     _timer.stop()
+
+
+func _on_interval() -> void:
+    _notify_event("interval", {})
+    if _stopping: return
+    for id: String in _active:
+        if _records[id].bundled: continue
+        var service: Dictionary = _records[id].manifest.local_service
+        if service: _local_service.poll_service(id, service)
+
+
+func _local_response(id: String, body: Variant) -> void:
+    if _active.has(id) and _running and not _stopping: _enqueue(id, "local_response", {"body": body})
+
+
+func _visitor_command(id: String, command: String) -> void:
+    var problem := run_command(id, command)
+    if not problem.is_empty(): _app.toast(problem, "help")
+
+
+func _open_local_page(id: String, service: Dictionary) -> void:
+    var manifest: Dictionary = _records[id].manifest
+    if not manifest.get("setup", {}).is_empty() and not service.status_path.is_empty() and not _local_service.available(id):
+        var title := L10n.text("%s settings") % Package.localized(manifest, manifest.name, 60)
+        _app.open("plugin_details", {"plugin": id, "title": title})
+        _app.toast(L10n.text("Start the plugin’s local companion before opening its dashboard."), "help")
+        return
+    var workspace = _app.monitors.workspace
+    if _app.feeds.nested and is_instance_valid(workspace) and DisplayServer.get_name() != "headless":
+        workspace.open_web(workspace.launch_owner(), PackedStringArray([service.origin + service.page_path]), false)
+    else:
+        _app.toast(L10n.text("Open this plugin’s local page in the Linux or WSL desktop player."), "help")
 
 
 func _enqueue(id: String, event: String, data: Dictionary, receive := Callable()) -> bool:
@@ -736,9 +794,24 @@ func _receive(reply: String) -> void:
         var view: Variant = output.get("preview", {})
         job.receive.call(view if view is Dictionary else {"error": L10n.text("The plugin returned an invalid preview.")})
     var manifest: Dictionary = _records[id].manifest
+    var service: Dictionary = manifest.local_service
+    if output.get("open_local_page") == true and not service.get("page_path", "").is_empty() \
+            and job.event == "command" and job.data.command == service.command:
+        _open_local_page(id, service)
+    var visitor: Dictionary = manifest.visitor
+    if not visitor.is_empty() and output.has("visitors"):
+        var display := visitor.duplicate()
+        display.name = Package.localized(manifest, visitor.name, 60)
+        for command: Dictionary in manifest.commands:
+            if command.id == visitor.command: display.label = Package.localized(manifest, command.name, 60)
+        _visitors.update(id, display, output.visitors, _visitor_command.bind(id, visitor.command))
     if output.get("notice") is String:
         var notice := Package.localized(manifest, output.notice, 140).left(140).replace("\n", " ").replace("\r", " ")
-        if not notice.is_empty(): _app.toast(notice, "help")
+        if not notice.is_empty() and (job.event != "local_response" or notice != _active[id].get("local_notice", "")):
+            _app.toast(notice, "help")
+        if job.event == "local_response": _active[id].local_notice = notice
+    elif job.event == "local_response":
+        _active[id].erase("local_notice")
     if output.get("status") is String:
         _set_status(id, Package.localized(manifest, output.status, 80).left(80).replace("\n", " ").replace("\r", " "))
     if output.get("sound") is String and output.sound == "star_chime":
