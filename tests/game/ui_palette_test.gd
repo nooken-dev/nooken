@@ -35,6 +35,7 @@ func _exercise() -> void:
     var patch := folder.path_join("game.local.toml")
     OS.set_environment("NOOKEN_GAME_CONFIG_SOURCE",Config.MASTER)
     OS.set_environment("NOOKEN_GAME_CONFIG",patch)
+    _dynamic_colors()
     var app := App.new()
     app.qa_path = folder.path_join("save")
     root.add_child(app)
@@ -141,6 +142,41 @@ func _exercise() -> void:
     print("UI PALETTE %d individual colors, %d visible paint checks, %d contrast checks, %d failures" %
         [_role_checks,_visible_checks,_contrast_checks,_failures])
     quit(1 if _failures else 0)
+
+
+func _dynamic_colors() -> void:
+    var stock := U.background(U.PAPER)
+    var host := {"shared": {"paper": "#345678", "paper_text": "#123456"}}
+    var defaults := {"shared": {"paper": "#56789a"}}
+    var overrides := {"qa.tool": {"shared": {"paper_border": "#789abc"}}}
+    var role := &"plugins.qa.tool.paper"
+    _check(U.color(role) == stock, "Missing plugin paint falls back to a host role")
+    U.Palette.set_plugin_colors("qa.tool", defaults, {}, {})
+    U.Palette.set_plugin_colors("qa.theme", {}, overrides, host)
+    U.Palette.refresh_theme_packages()
+    _check(U.background(U.PAPER) == Color("345678") and U.foreground("paper") == Color("123456"),
+        "A host theme replaces a previously resolved role by usage")
+    _check(U.color(role) == Color("56789a") and U._border(role) == Color("789abc"),
+        "Plugin defaults and overrides supersede a previously resolved fallback")
+    host.shared.paper = "#cdef0180"
+    defaults.shared.paper = "#abcdef"
+    overrides["qa.tool"].shared.paper_border = "#fedcba"
+    _check(U.color(U.PAPER) == Color("cdef0180") and U.color(role) == Color("abcdef")
+        and U._border(role) == Color("fedcba"), "Paint sees in-place edits to all package color tables")
+    U.Palette.set_plugin_colors("qa.theme", {}, {}, {})
+    U.Palette.refresh_theme_packages()
+    _check(U.background(U.PAPER) == stock and U._border(role) == Color("abcdef"),
+        "Removing a theme restores host and plugin colors")
+    defaults.shared.paper = "#765432"
+    _check(U.color(role) == Color("765432"), "Plugin colors stay live without a host theme")
+    U.Palette.set_plugin_colors("qa.tool", {}, {}, {})
+    _check(U.color(role) == stock, "Removing plugin defaults restores the fallback")
+    var calls := []
+    var paint := func(usage: String) -> Color:
+        calls.append(usage)
+        return Color.RED if calls.size() == 1 else Color.BLUE
+    _check(U.color(paint) == Color.RED and U.color(paint) == Color.BLUE and U.foreground(paint) == Color.BLUE
+        and calls == ["surface", "surface", "text"], "Resolve callable paints afresh for each usage")
 
 
 func _save_patch(path: String, contents: String) -> bool:
@@ -426,12 +462,15 @@ func _color_roles(values: Dictionary, table: String, group: String,
             var reference := group+key
             _check(U.color(reference).is_equal_approx(original),"Resolve "+table+"."+key)
             var encoded := "#"+marker.to_html()
-            var entries: Dictionary = Config._sections.get_or_add(table,{})
-            var old: Variant = entries.get(key)
-            entries[key] = encoded
+            # Mirror a reload without notifying every control for every individual role.
+            var stock := Config._sections
+            var edited := stock.duplicate()
+            edited[table] = stock.get(table, {}).duplicate()
+            edited[table][key] = encoded
+            Config._replace_sections(edited, Config._local_sections)
             _check(U.color(reference).is_equal_approx(marker),"Change "+table+"."+key+" individually")
-            if old == null: entries.erase(key)
-            else: entries[key] = old
+            Config._replace_sections(stock, Config._local_sections)
+            _check(U.color(reference).is_equal_approx(original),"Restore "+table+"."+key+" individually")
             var name := "palette_test_"+encoded.right(2)
             pink_variables[name] = encoded
             current.append('%s = "$%s"' % [key,name])
