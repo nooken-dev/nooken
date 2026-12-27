@@ -18,7 +18,7 @@ const ARCHIVES := {
     NEUTRAL_UI: {"path": "res://assets/art/samples/addons/neutral-theme.zip", "title": "Neutral UI", "button": "InstallNeutralUiZip",
         "digest": "2941220a0dba42f3639e4affe6df6ec9339056a729b278943f055f55d6acbb67"},
     ROBOT: {"path": "res://assets/art/samples/addons/harbor-robot.zip", "title": "Harbor Robot", "button": "InstallHarborRobotZip",
-        "digest": "d52f42b87701861c1c4d53682a65f923e49b218487650492e8135cf6fa22f57b"},
+        "digest": "39a13a714a0b733f0e35a6afdf5907f65d7f939b4fcdbb186d820963d7a9023e"},
 }
 const VIEWER := "sample-letter"
 const PICKER := "addon_demo_packages"
