@@ -672,6 +672,17 @@ struct Patch {
     drive_rover: Option<String>,
 }
 
+impl Patch {
+    fn tiles_only(&self) -> bool {
+        // Account for every field so a new kind of edit cannot silently bypass validation.
+        matches!(self, Self {
+            islands, locations, pocket_slots: None, put, shelve, retrieve, remove, spill: false,
+            tiles, player: _, revision: _, drive_rover: None,
+        } if !tiles.is_empty() && islands.is_empty() && locations.is_empty() && put.is_empty()
+            && shelve.is_empty() && retrieve.is_empty() && remove.is_empty())
+    }
+}
+
 #[path = "archive.rs"]
 mod archive;
 #[path = "footpath.rs"]
@@ -1206,10 +1217,39 @@ impl Land {
 
         }
 
-        for (k, v) in &self.tiles {
+        self.validate_tiles(&self.tiles)
+    }
+
+    fn validate_tiles<'a>(&self, tiles: impl IntoIterator<Item = (&'a String, &'a Value)>) -> Result<(), String> {
+        for (k, v) in tiles {
             if !valid_tile(k, v, self) {
                 return Err("Remove flooring outside the new room first.".into());
             }
+        }
+
+        Ok(())
+    }
+
+    fn validate_player(&self, player: Option<(String, f32, f32)>, blocks: &BTreeMap<String, Vec<Obb>>) -> Result<(), String> {
+        if let Some((area, x, z)) = player {
+
+            let p = Vec2::new(x, z);
+            let limits = self.dimensions(&area).ok_or("Leave the room first.")?;
+
+            if !outdoors(&area) && (p.abs() + Vec2::splat(0.352)).cmpgt(limits).any() {
+                return Err("Move closer to the middle of the room first.".into());
+            }
+
+            if self.parked_rover_blocks(&area, p, 0.352)
+                || blocks.get(&area).is_some_and(|shapes| {
+                    shapes
+                        .iter()
+                        .any(|boundary| boundary.expel(p, 0.352).distance_squared(p) > 0.000002)
+                })
+            {
+                return Err("Step out of the way before placing this.".into());
+            }
+
         }
 
         Ok(())
@@ -1360,6 +1400,17 @@ impl Layout {
             return Err("The island changed. Please retry.".into());
         }
 
+        // Reads and commits have already validated the island. Paint cannot
+        // change a room, a support or the collision shapes under the player.
+        if !commit && patch.tiles_only() {
+
+            self.data.validate_tiles(patch.tiles.iter().filter(|(_, tile)| !tile.is_null()))?;
+            placement::preview_tiles(&self.data, &patch.tiles)?;
+            self.data.validate_player(patch.player, &self.blocks)?;
+            return Ok(json!({"ok":true,"revision":self.data.revision}));
+
+        }
+
         let mut next = self.data.clone();
 
         if patch.pocket_slots.is_some() {
@@ -1448,26 +1499,7 @@ impl Layout {
 
         let blocks = next.blocks();
 
-        if let Some((area, x, z)) = patch.player {
-
-            let p = Vec2::new(x, z);
-            let limits = next.dimensions(&area).ok_or("Leave the room first.")?;
-
-            if !outdoors(&area) && (p.abs() + Vec2::splat(0.352)).cmpgt(limits).any() {
-                return Err("Move closer to the middle of the room first.".into());
-            }
-
-            if next.parked_rover_blocks(&area, p, 0.352)
-                || blocks.get(&area).is_some_and(|shapes| {
-                    shapes
-                        .iter()
-                        .any(|boundary| boundary.expel(p, 0.352).distance_squared(p) > 0.000002)
-                })
-            {
-                return Err("Step out of the way before placing this.".into());
-            }
-
-        }
+        next.validate_player(patch.player, &blocks)?;
 
         if commit {
 
