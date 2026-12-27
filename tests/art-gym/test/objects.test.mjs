@@ -16,7 +16,8 @@ const read = path => readFileSync(join(base, path))
 test('every library entry has an unambiguous selection and an authored style', () => {
   assert.equal(new Set(objects.map(item => item.id)).size, objects.length)
   for (const item of objects) {
-    assert.match(item.path, /^(game|plugins)\/.+\.glb$/)
+    if (item.kind === 'messenger') assert.equal(item.path, 'tests/game/fixtures/messenger_art/messenger.glb')
+    else assert.match(item.path, /^(game|plugins)\/.+\.glb$/)
     assert.ok(item.group && item.label && item.kind)
     assert.ok(Number.isInteger(item.styles) && item.styles > 0, item.id)
     assert.equal(item.angle.length, 2)
@@ -30,7 +31,7 @@ test('every object and style mounts, isolates its assembly and seeks both ways',
   // tables as text. The test does not require an editor, GPU or user profile.
   const bundle = await build({
     absWorkingDir: base, entryPoints: ['tests/art-gym/objects.mjs'], bundle: true, write: false,
-    platform: 'node', format: 'esm', loader: { '.gd': 'text', '.gdshader': 'text' }
+    platform: 'node', format: 'esm', loader: { '.gd': 'text', '.gdshader': 'text', '.gdshaderinc': 'text' }
   })
   const { loadObject } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'))
   const loader = new GLTFLoader()
@@ -80,6 +81,21 @@ test('every object and style mounts, isolates its assembly and seeks both ways',
     sample(2.24)
     const again = sample(.73)
     assert.ok(first.min.distanceTo(again.min) + first.max.distanceTo(again.max) < .00001, label)
+    if (item.kind === 'kitt_portal') {
+      const face = subject.root.getObjectByName('KittFace')
+      const weight = name => face.morphTargetInfluences[face.morphTargetDictionary[name]]
+      assert.ok(weight('Worry') > .99 && weight('Ooh') === 0, 'worried in flight')
+      for (const arm of ['KittArmL', 'KittArmR']) {
+        assert.equal(subject.root.getObjectByName(arm).morphTargetInfluences[0], 0, 'open hands in flight')
+      }
+      sample(.22)
+      assert.ok(weight('Ooh') > .99 && weight('JawOpen') > .31 && weight('Worry') === 0,
+        'surprise at takeoff')
+      assert.ok(weight('LiftL') > .65 && weight('LiftR') > .65)
+      sample(0)
+      assert.ok(['LiftL', 'LiftR', 'Ooh', 'Worry', 'JawOpen'].every(name => weight(name) === 0),
+        'return to a neutral face after seeking')
+    }
     if (names[item.kind]) {
       const parts = new Set()
       subject.root.traverse(node => { if (node.isMesh) parts.add(node.name) })

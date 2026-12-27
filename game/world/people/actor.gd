@@ -491,10 +491,13 @@ func seat_offset(surface: Vector3) -> Vector3:
 		return surface - _model.transform * Vector3(.0, Bramble.SEAT, -.11)
 	var body: MeshInstance3D = _part.Body
 	var contact := _gait.seat_pelvis + Vector3.UP * body.mesh.get_aabb().position.y
-	# Seat Kitt 3 cm forward so the heels clear the lip while the
-	# shorts stay supported on the curved swivel cushion.
+	# Kitt sits on the curved edge of the cushion. Allow a little
+	# compression under the shorts while leaving room for both heels.
 	if _courier:
-		contact.z -= .030
+		if _playable:
+			contact.z -= .030
+		else:
+			contact += Vector3(.0, .016, -.014)
 	return surface - _model.transform * contact - Vector3.UP * .004
 
 

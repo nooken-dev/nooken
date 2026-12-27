@@ -23,7 +23,7 @@ This compares each export with its game or plugin file byte for byte. Drop `--ch
 
 ## Edit Kitt
 
-The first frame is the turnaround. Use the timeline markers for the 21 motion studies. Collection 10 holds the imported FBX and original textures for comparison. Unhide the Kitt armature and enable Bones in Overlays for Pose Mode. The 65 joints retain the FBX hierarchy, pivots and roll. The runtime converts the namespace separator from `:` to `_`.
+The first frame is the turnaround. The timeline markers lead to 36 island studies sampled at 30 fps, including carrying, sitting, typing and the seated gestures. Select the Kitt armature and switch to `GoThere` in the Action Editor for the flight and landing on frames 1–73. The action’s pose markers identify each beat. Collection 10 holds the imported FBX and original textures for comparison. Unhide the armature and enable Bones in Overlays for Pose Mode. The 65 joints retain the FBX hierarchy, pivots and roll. The runtime converts the namespace separator from `:` to `_`.
 
 The four-view source has open boundaries at the cuts between objects. Use it for fitting and texture projection. The playable model has 24 editable mesh parts. Each uses closed quad geometry. The cap crown, visor and back strap form a removable accessory above a complete crown of hair and the perimeter curls. Both eyes have individual rounded cages. The packed eye map projects the original portrait’s iris, warm sclera and upper lash line onto each cage. Keep the eye shapes relative to Basis, and check both the soft blink and raised cheeks so the closed lids cover the eyes. Edit the cages in rest position.
 
@@ -31,11 +31,13 @@ Each sleeve has a rolled edge and an inner lining. The shirt stays on the torso 
 
 The relaxed lip line belongs to the head’s basis shape. `Laugh` raises the corners and cheeks, while `JawOpen` opens the mouth independently. Compare At rest, Smile and Run in the Gym.
 
-The thighs continue up inside both rolled shorts legs. Keep the `Cuff lining` point attribute on the interior surface only. Scrub Walk and Run from below to check the open space around each thigh. The thigh should meet the hidden lining and the sock should clear the back of the hem. Each sneaker in collection 05 has separate canvas, rubber and lace meshes. All three parts follow the same foot bone, and the sole supplies the ground contact. Adjust the ankle blend on the sock in collection 07.
+The thighs continue up inside both rolled shorts legs. Keep the `Cuff lining` point attribute on the interior surface only. Scrub Walk and Run from below, then check Sit and Work from the side. The thigh should meet the hidden lining and the sock should clear the back of the hem. In Weight Paint, check how the hips influence the front of the shorts and shirt as the knees rise. Each sneaker in collection 05 has separate canvas, rubber and lace meshes. Keep the two rounded bands in each lace mesh closed and separate. All three parts follow the same foot bone, and the sole supplies the ground contact. Adjust the ankle blend on the sock in collection 07.
 
 Use one to four normalized weights per vertex. Preserve the `Surface` UVs when moving vertices. If you change the unwrap, reproject the packed color and normal maps before export. The head also uses `Portrait` for the projected eyelid and lip animation. Repack edited images in Blender.
 
-The game and the portal draw these same layers. `player.glb` remains the island contact and equipment rig. Its targets drive the imported skeleton through [kitt_rig.gd](../../game/world/people/kitt_rig.gd). Changes to the bone hierarchy or portal animation need updated bindings. Kitt’s run uses the [Mixamo Run clip from the Three.js animation example](https://threejs.org/examples/webgl_animation_skinning_blending.html). The runtime samples its arm drive, chest turn, pelvis motion and swing arc against the island’s foot contacts. The Blender timeline records those fitted poses. After changing locomotion, refresh the [Gym recordings](../../tests/art-gym/README.md).
+The game and the portal draw these same layers. `player.glb` remains the island contact and equipment rig. Its targets drive the imported skeleton through [kitt_rig.gd](../../game/world/people/kitt_rig.gd). Kitt’s run uses the [Mixamo Run clip from the Three.js animation example](https://threejs.org/examples/webgl_animation_skinning_blending.html). The runtime samples its arm drive, chest turn, pelvis motion and swing arc against the island’s foot contacts. The Blender timeline records those fitted poses. After changing island motion, refresh the [Gym recordings](../../tests/art-gym/README.md).
+
+For flight, edit the Mixamo rotation tracks and Hips location in `GoThere`. [The exporter](islander.py) samples those curves at the original glTF times and retains the portal, contact and expression tracks. The facial controls on this action preview the `Surprised` and `Worry` cues used by the game. Changes to the channel list, timing or bone hierarchy require updated bindings.
 
 ## Edit Bramble
 
@@ -57,7 +59,7 @@ Topology, socket, animation and weight changes require a new binding. Check the 
 
 The armature’s custom properties drive 17 keys on `Head` and a grip on each arm mesh. Duplicate or unlink the timeline action before keying a new take. Move a blink through `LidSweepL` or `LidSweepR` at half closure and fade the sweep down as the matching `Blink` or `SmileLid` key rises. The eye and mouth projections use the same weights in the game and the Gym.
 
-Edit keys relative to `Basis` with no vertex group mask. Keep the target names and order. Run the following from the repository root to check the reference bind, closed quad topology, weights, poses, and a reversible face and grip edit.
+Edit keys relative to `Basis` with no vertex group mask. Keep the target names and order. Run the following from the repository root to check the reference bind, closed quad topology, weights, eyelid coverage, clothing clearance and reversible edits to the face, grip and flight.
 
 ```sh
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tests/assets/check_kitt_rig.py

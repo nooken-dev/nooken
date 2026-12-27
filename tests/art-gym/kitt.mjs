@@ -1,5 +1,6 @@
 import { MathUtils, MeshBasicMaterial, MeshStandardMaterial, Vector2, Vector3 } from 'three'
 import { dressFabric } from './residents.mjs'
+import faceShader from '../../game/world/people/kitt_expression.gdshaderinc'
 
 // These share the game's atlas layout and tangent-space normal map.
 const textures = ['albedo.jpg', 'normal.jpg', 'expression.png', 'eyes.png']
@@ -31,7 +32,7 @@ function expression(head, eyes, aim, eyeLids, lids, lips, {
   }
   const open = 1 - MathUtils.smoothstep(Math.min(lids.x, lids.y), .58, 1)
   const scale = open * .6 / Math.max(.6, Math.hypot(gaze[0], gaze[1]))
-  aim.set(-.043 * gaze[0] * scale, .086 * gaze[1] * scale)
+  aim.set(gaze[0] * scale, gaze[1] * scale)
   values[keys.AimXPos] = Math.max(0, gaze[0] * scale)
   values[keys.AimXNeg] = Math.max(0, -gaze[0] * scale)
   values[keys.AimZPos] = Math.max(0, gaze[1] * scale)
@@ -71,20 +72,14 @@ export async function setupKitt({ player, portal, io }) {
       uniform sampler2D expressionMap;
       uniform vec3 lids;
       uniform vec2 lips;
+      ${faceShader}
     ` + shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
-      bool mouth = portraitUV.y > .64;
-      float amount = mouth ? max(lips.x, lips.y) : (portraitUV.x < .5 ? lids.x : lids.y);
-      float row = mouth ? float(lips.y > lips.x) : float(lids.z * max(0., 2. * amount - 1.) > .2);
-      float pose = clamp(amount, 0., 1.) * 9.;
-      vec2 tile = vec2(.1, .5);
-      vec2 uv = (portraitUV + vec2(floor(pose), row)) * tile;
-      vec2 dx = dFdx(portraitUV) * tile;
-      vec2 dy = dFdy(portraitUV) * tile;
-      vec4 a = textureGrad(expressionMap, uv, dx, dy);
-      vec4 b = textureGrad(expressionMap, uv + vec2(.1, 0.), dx, dy);
-      vec4 feature = mix(a, b, fract(pose));
+      vec4 feature = kitt_portrait(expressionMap, portraitUV, lids, lips);
       diffuseColor.rgb = mix(diffuseColor.rgb, feature.rgb, feature.a);
+    `).replace('#include <normal_fragment_maps>', `
+      #include <normal_fragment_maps>
+      normal = normalize(mix(normal, nonPerturbedNormal, kitt_purse(portraitUV, lips, feature.a)));
     `).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;')
   }
   const aim = new Vector2()
@@ -98,16 +93,12 @@ export async function setupKitt({ player, portal, io }) {
     material.onBeforeCompile = shader => {
       shader.uniforms.irisAim = { value: aim }
       shader.uniforms.eyeBlink = { value: blink }
-      shader.fragmentShader = 'uniform vec2 irisAim;\nuniform vec2 eyeBlink;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
-      vec2 cell = vec2(fract(vMapUv.x * 2.0), vMapUv.y);
-      float edge = (cell.x - .5) / .44;
-      float arc = max(0.0, 1.0 - edge * edge);
-      float shut = .5 + mix(.081, -.074, eyeBlink.y) * arc;
-      float top = mix(0.0, shut, eyeBlink.x);
-      float bottom = mix(1.0, shut, eyeBlink.x * eyeBlink.x);
-      if (cell.y < top || cell.y > bottom || eyeBlink.x >= .993) discard;
-      float travel = 1.0 - smoothstep(.16, .37, length(cell - vec2(.5)));
-      diffuseColor *= texture2D(map, vMapUv + travel * irisAim);
+      shader.fragmentShader = `
+        uniform vec2 irisAim;
+        uniform vec2 eyeBlink;
+        ${faceShader}
+      ` + shader.fragmentShader.replace('#include <map_fragment>', `
+        diffuseColor.rgb *= kitt_eye(map, vMapUv, irisAim, eyeBlink);
       `).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;')
     }
     return material

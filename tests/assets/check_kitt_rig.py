@@ -22,14 +22,19 @@ def check_cage(cage, separate_cords=False):
         assert all(v.is_manifold for v in bm.verts)
         assert min(p.calc_area() for p in bm.faces) > 1e-11
         assert bm.calc_volume(signed=True) > 0
-        visited = set()
-        todo = [next(iter(bm.verts))]
-        while todo:
-            v = todo.pop()
-            if v not in visited:
-                visited.add(v)
-                todo.extend(e.other_vert(v) for e in v.link_edges)
-        assert separate_cords or len(visited) == len(bm.verts)
+        remaining = set(bm.verts)
+        shells = 0
+        while remaining:
+            shells += 1
+            todo = [remaining.pop()]
+            while todo:
+                v = todo.pop()
+                for edge in v.link_edges:
+                    neighbor = edge.other_vert(v)
+                    if neighbor in remaining:
+                        remaining.remove(neighbor)
+                        todo.append(neighbor)
+        assert shells == (2 if separate_cords else 1), (cage.name, shells)
     finally:
         bm.free()
 
@@ -108,15 +113,58 @@ def check_bind(scene):
     assert all("mixamorig:" + name in used for name in (
         "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftLeg", "RightLeg",
         "LeftForeArm", "RightForeArm", "LeftHandIndex1", "RightHandIndex1"))
-    check_headgear({obj["landside_node"]: obj.data for obj in parts})
+    meshes = {obj["landside_node"]: obj.data for obj in parts}
+    check_headgear(meshes)
+    check_eyes(meshes)
     assert len(shapes) == 19 and all(k in scene.objects["Kitt"] for k in shapes)
-    assert len(scene.timeline_markers) >= 22
     assert set(scene["tripo_textures"]) == {"albedo", "normal", "expression", "eyes"}
     for name in scene["tripo_textures"].values():
         assert bpy.data.images[name].packed_file
     print(f"Checked {sum(len(o.data.polygons) for o in parts)} quads, {len(parts)} closed layers, "
           f"{len(used)} weighted joints, {len(shapes)} controls")
     return parts
+
+
+def check_eyes(meshes):
+    # The eye rims are embedded in the head. Test the visible front of the
+    # globe instead of treating all intersections with the face as faults.
+    face = meshes["KittFace"]
+    basis = read(face.vertices, "co")
+    triangles = read(face.loop_triangles, "vertices", 3, np.int32)
+    delta = {k.name: read(k.data, "co") - basis for k in face.shape_keys.key_blocks[1:]}
+    smile = basis + delta["Laugh"] + delta["JawOpen"] + delta["LiftL"] + delta["LiftR"]
+    poses = {"rest": basis, "smile": smile, "blink": smile + delta["LidSweepL"] + delta["LidSweepR"]}
+    for gaze in ("AimXPos", "AimXNeg", "AimZPos", "AimZNeg"):
+        poses[gaze] = smile + .6 * delta[gaze]
+    heads = {name: BVHTree.FromPolygons(v, triangles, all_triangles=True) for name, v in poses.items()}
+
+    for side in "LR":
+        eye = meshes["KittEye" + side]
+        vertices = read(eye.vertices, "co")
+        eye_tris = read(eye.loop_triangles, "vertices", 3, np.int32)
+        globe = BVHTree.FromPolygons(vertices, eye_tris, all_triangles=True)
+        center = (vertices.min(axis=0) + vertices.max(axis=0)) / 2
+        radius = np.ptp(vertices, axis=0) * .5
+        # Sample the central 90% of each radius on a regular disc.
+        for i in range(-6, 7):
+            for j in range(-6, 7):
+                if i * i + j * j > 36:
+                    continue
+                start = (center[0] + .15 * i * radius[0], -.4, center[2] + .15 * j * radius[2])
+                iris, *_ = globe.ray_cast(start, (0, 1, 0))
+                assert iris is not None, (side, start, "missing eye")
+                for name, head in heads.items():
+                    skin, *_ = head.ray_cast(start, (0, 1, 0))
+                    assert skin is not None and skin.y > iris.y, (name, side, start, "skin through eye")
+        # At full closure the entire eye must sit behind the relaxed or smiling lid.
+        for key, head in (("Blink" + side, basis), ("SmileLid" + side, smile)):
+            lid = BVHTree.FromPolygons(head + delta[key], triangles, all_triangles=True)
+            hidden = read(eye.shape_keys.key_blocks[key].data, "co")
+            closed = BVHTree.FromPolygons(hidden, eye_tris, all_triangles=True)
+            assert not lid.overlap(closed), (key, "eye intersects closed lid")
+            x, y, z = hidden.mean(axis=0)
+            skin, *_ = lid.ray_cast((x, -.4, z), (0, 1, 0))
+            assert skin is not None and skin.y < y, (key, "eyeball outside lid")
 
 
 def check_headgear(meshes):
@@ -149,16 +197,20 @@ def sleeve_lining(rig, obj, side):
             if t.normal.dot((t.center - start).project(axis) - (t.center - start)) > 0}
 
 
-def check_outfit(parts, graph, frame, lining, stride):
+def check_outfit(parts, graph, frame, lining):
     # Test the actual triangles of the turned-in lining. Checking height
     # alone can miss a calf or thigh cutting through the outside of a fold.
     trees = {}
     for name, obj in parts.items():
-        if not stride and not name.startswith(("Courier", "KittSleeve", "KittArm")):
-            continue
         mesh = obj.evaluated_get(graph).data
         triangles = read(mesh.loop_triangles, "vertices", 3, np.int32)
-        trees[name] = BVHTree.FromPolygons(read(mesh.vertices, "co"), triangles, all_triangles=True)
+        tree = BVHTree.FromPolygons(read(mesh.vertices, "co"), triangles, all_triangles=True)
+        trees[name] = tree
+        # A closed shell can still fold through itself at a joint or between laces.
+        if name.startswith(("Courier", "KittShorts", "KittArm", "KittLeg", "KittLaces")):
+            for i, j in tree.overlap(tree):
+                assert not set(triangles[i]).isdisjoint(triangles[j]), (frame, name, "self-intersection", i, j)
+    assert not trees["KittArmL"].overlap(trees["KittArmR"]), (frame, "hands crossed")
     for side in "LR":
         arm = trees["KittArm" + side]
         sleeve = trees["KittSleeve" + side]
@@ -166,8 +218,9 @@ def check_outfit(parts, graph, frame, lining, stride):
         hits = sleeve.overlap(arm)
         assert hits, (frame, side, "gap inside sleeve")
         assert all(i in lining[side] for i, _ in hits), (frame, side, "arm outside sleeve")
-        if not stride:
-            continue
+        for item in ("KittFace", "KittCurls", "KittVisor"):
+            assert not arm.overlap(trees[item]), (frame, side, "arm", item)
+            assert not sleeve.overlap(trees[item]), (frame, side, "sleeve", item)
         leg = trees["KittLeg" + side]
         shorts = trees["KittShorts"]
         hits = shorts.overlap(leg)
@@ -197,7 +250,8 @@ def check_motion(scene, parts):
     limits = {key: 0. for key in rig.keys() if key.startswith(("Blink", "Grip", "Jaw"))}
     peak = {}
     outfit = {o["landside_node"]: o for o in parts if o["landside_node"].startswith(
-        ("KittShorts", "KittSock", "KittShoe", "KittSole", "KittLaces", "KittArm", "KittLeg", "KittSleeve", "Courier"))}
+        ("KittShorts", "KittSock", "KittShoe", "KittSole", "KittLaces", "KittArm", "KittLeg",
+         "KittSleeve", "Courier", "KittFace", "KittCurls", "KittVisor"))}
     lining = {s: sleeve_lining(rig, outfit["KittSleeve" + s], s) for s in "LR"}
     shorts = outfit["KittShorts"].data
     inner = shorts.attributes["Cuff lining"].data
@@ -207,12 +261,17 @@ def check_motion(scene, parts):
                 and sign * t.center.x > .01 and abs(t.normal.z) < .5]
         assert wall and max(t.center.z for t in wall) - min(t.center.z for t in wall) > .022
     markers = sorted(scene.timeline_markers, key=lambda marker: marker.frame)
-    strides = {f for a, b in zip(markers, markers[1:]) if a.name in ("Walk", "Run")
-               for f in range(a.frame, b.frame - 4)}
-    assert len(strides) >= 118
+    studies = {
+        "Idle", "Blink", "Wink", "Asymmetric", "Look", "Smile", "Wave", "Joy", "Thinking", "Sleepy",
+        "Walk", "Run", "Pickup", "Place", "Tap", "Phone", "Inspect Wrist", "Build", "Hang", "Message",
+        "Fall", "Carry", "Carry Walk", "Carry Run", "Sit Down", "Sit", "Stand Up", "Work", "Stow",
+        "Move", "Greet", "Phone Sit", "Wave Sit", "Joy Sit", "Thinking Sit", "Sleepy Sit",
+    }
+    assert {m.name for m in markers[1:]} == studies
+    assert all(a.frame < b.frame <= scene.frame_end for a, b in zip(markers, markers[1:]))
     for frame in range(scene.frame_start, scene.frame_end + 1):
         scene.frame_set(frame)
-        check_outfit(outfit, graph, frame, lining, frame in strides)
+        check_outfit(outfit, graph, frame, lining)
         for key in limits:
             limits[key] = max(limits[key], rig[key])
         for bone in rig.pose.bones:
@@ -229,8 +288,16 @@ def check_motion(scene, parts):
         for name in ("Arm", "ForeArm", "Hand", "HandIndex1", "UpLeg", "Leg", "Foot"):
             assert peak["mixamorig:" + side + name] > .05, (side, name)
     assert min(limits.values()) > .5, limits
-    print(f"Verified sleeve clearance, bone lengths, deformed layers and controls over {scene.frame_end} frames")
-    print(f"Checked cuff, sock, sleeve and hand clearance in {len(strides)} walk/run poses")
+    print(f"Verified clearance, bone lengths, deformed layers and controls in {len(studies)} studies "
+          f"over {scene.frame_end} frames")
+    travel = bpy.data.actions["GoThere"]
+    rig.animation_data.action = travel
+    first, last = map(round, travel.frame_range)
+    assert first == 1 and last == 73
+    for frame in range(first, last + 1):
+        scene.frame_set(frame)
+        check_outfit(outfit, graph, frame, lining)
+    print(f"Verified flight and landing clearance over {last} GoThere frames")
 
 
 if __name__ == "__main__":

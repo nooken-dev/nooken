@@ -50,10 +50,18 @@ export async function loadCourier(io) {
   const { player, portal, paint, animations } = await kitt(io, 0)
   const mixer = new THREE.AnimationMixer(portal)
   const take = THREE.AnimationClip.findByName(animations, 'GoThere')
+  const surprised = portal.getObjectByName('Surprised')
+  const worried = portal.getObjectByName('Worry')
   mixer.clipAction(take).play()
   player.getObjectByName('Phone').visible = false
   function sample(seconds) {
     mixer.setTime(seconds)
+    // The portal action keys two expression bones. Match gust_trip.gd on every seek.
+    const shock = THREE.MathUtils.smoothstep(surprised.scale.x, .02, 1)
+    const worry = THREE.MathUtils.smoothstep(worried.scale.x, .02, 1)
+    const ooh = shock * (1 - worry)
+    const lift = .66 * Math.max(shock, worry)
+    paint.apply({ ooh, worry, jaw: .32 * ooh, brows: [lift, lift], grip: [0, 0] })
     player.updateMatrixWorld(true)
   }
   sample(0)
