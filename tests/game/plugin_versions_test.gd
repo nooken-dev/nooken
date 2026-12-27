@@ -51,18 +51,27 @@ func exercise() -> void:
         check(_zip(path, ID, "1.0.0", base, Package.API, [permission]), "Stage a ZIP declaring local network access")
         check("unsupported event or permission" in plugins.install_package(path) and not FileAccess.file_exists(installed),
             "ZIP packages cannot declare a source extension permission")
+    var legacy := {"id": ID, "name": "Legacy ZIP", "version": "1.0.0", "api": Package.API,
+        "min_game_version": base, "wasm": "guest.wasm",
+        "permissions": ["walking_path", "theme_overrides", "host_theme", "sound_effects", "hud", "notifications", "system_metrics"]}
+    var normalized := Package._manifest(legacy, {}, false)
+    check(not normalized.has("error") and normalized.permissions == ["system_metrics"],
+        "Legacy names load without adding permissions or discarding sensitive access")
     check(_zip(path, ID, "1.0.0", future), "Stage an add-on that needs a newer game")
     game.modules.options.plugin_settings._install(path)
     var feedback := _control("PluginFeedback") as Label
     check(feedback != null and feedback.is_visible_in_tree() and future in feedback.text and base in feedback.text
         and not FileAccess.file_exists(installed), "The ZIP installer explains both versions and leaves the profile untouched")
 
-    check(_zip(path, ID, "1.0.0", base), "Stage a package whose minimum matches the base")
+    check(_zip(path, ID, "1.0.0", base, Package.API, ["notifications", "hud"]),
+        "Stage a legacy package whose minimum matches the base")
     var inspection: Dictionary = plugins.agent_install_package(INCOMING, "", "", false)
     check(inspection.get("min_game_version") == base and inspection.has("digest"), "The agent can inspect a compatible ZIP")
     if not inspection.has("digest"):
         await done()
         return
+    check(inspection.get("permissions") == [] and not inspection.requires_review,
+        "Legacy presentation permissions do not trigger review on agent installation")
     var first: Dictionary = plugins.agent_install_package(INCOMING, inspection.digest, "", true)
     check(first.get("active", false), "The agent installs and enables at the exact minimum release")
     var first_digest := FileAccess.get_sha256(installed)

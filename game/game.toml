@@ -289,7 +289,7 @@ corner_scale = 1.0
 outline_smoothing_px = 1.5
 
 [ui.interface]
-# Let approved theme ZIPs apply their colors, metrics and interface recipes. Set false
+# Let enabled theme ZIPs apply their colors, metrics and interface recipes. Set false
 # in game.local.toml to restore stock Paint immediately while keeping plugin approvals.
 allow_theme_packages = true
 # With an active interface recipe, local [ui.interface.menu], [ui.interface.hud],

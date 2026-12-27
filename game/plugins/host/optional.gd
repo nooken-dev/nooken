@@ -75,6 +75,7 @@ static func _read_metadata(name: String) -> Dictionary:
         return {}
     var declared: Array[String] = []
     for permission: String in permissions:
+        if permission in Package.LEGACY_PERMISSIONS: continue
         # Keep existing source manifests working under the shared permission name.
         var key := "local_network" if permission == "printer_status" else permission
         if not PERMISSIONS.has(key) and not Package.PERMISSIONS.has(key):
