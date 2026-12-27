@@ -7,6 +7,7 @@ const LOCAL_PREFIX := "local."
 const Package := preload("res://plugins/host/package.gd")
 const BUILD_API := Package.API
 const Release := preload("res://runtime/release_version.gd")
+const PERMISSIONS := {"local_network": "Connect to saved local IP addresses and ports"}
 
 static var _definitions: Dictionary[String, Dictionary] = {}
 static var _scripts: Dictionary[String, GDScript] = {}
@@ -68,17 +69,26 @@ static func _read_metadata(name: String) -> Dictionary:
     if Release.components(manifest.get("version")).is_empty():
         push_error("Build extension %s needs a version such as 1.0.0." % name)
         return {}
+    var permissions: Variant = manifest.get("permissions", [])
+    if not permissions is Array or not permissions.all(func(value): return value is String):
+        push_error("Build extension %s needs a list of text values for permissions." % name)
+        return {}
+    var declared: Array[String] = []
+    for permission: String in permissions:
+        # Keep existing source manifests working under the shared permission name.
+        var key := "local_network" if permission == "printer_status" else permission
+        if not PERMISSIONS.has(key) and not Package.PERMISSIONS.has(key):
+            push_error("Build extension %s declares an unknown permission: %s." % [name, permission])
+            return {}
+        if key not in declared: declared.append(key)
+    manifest.permissions = declared
     if is_local:
-        for field: String in ["permissions", "access", "settings_sections"]:
+        for field: String in ["access", "settings_sections"]:
             var values: Variant = manifest.get(field, [])
             if not values is Array or not values.all(func(value): return value is String):
                 push_error("Local extension %s needs a list of text values for %s." % [name, field])
                 return {}
             manifest[field] = values
-        for permission: String in manifest.permissions:
-            if permission != "printer_status" and not Package.PERMISSIONS.has(permission):
-                push_error("Local extension %s declares an unknown permission: %s." % [name, permission])
-                return {}
     var api: Variant = manifest.get("build_api")
     var error := Release.minimum_error(manifest.get("min_game_version")) if (api is int or api is float) and api == BUILD_API \
         else L10n.text("This plugin requires a different Nooken plugin API.")

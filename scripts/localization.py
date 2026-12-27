@@ -75,6 +75,7 @@ GDSCRIPT_DATA = {
     "game/ui/hud_motion.gd": {"STYLES": "values"},
     "game/ui/tutorial_windows.gd": {"LESSONS": (0, 1, 2)},
     "game/plugins/host/package.gd": {"PERMISSIONS": "values"},
+    "game/plugins/host/optional.gd": {"PERMISSIONS": "values"},
     "game/plugins/host/content.gd": {"GROUPS": "first", "ACTIONS": "values"},
     "game/runtime/state.gd": {"POCKET_FULL": "values"},
 }

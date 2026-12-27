@@ -125,8 +125,7 @@ func list_plugins() -> Array[Dictionary]:
         if record.bundled: permissions.assign(manifest.get("access", []))
         if id == TAILSCALE: permissions.append(L10n.text("Read and control the local Tailscale client, use Taildrop, and open SSH sessions"))
         for permission: String in manifest.permissions:
-            permissions.append(L10n.text("Read print status from paired Moonraker addresses") if permission == "printer_status"
-                else Package.PERMISSIONS[permission])
+            permissions.append(Optional.PERMISSIONS.get(permission, Package.PERMISSIONS.get(permission)))
         if has_interface: permissions.append(L10n.text("Replace the game interface layout, fonts, and icons"))
         entries.append({"id": id, "name": name, "version": manifest.version, "badge": record.get("badge", "group"),
             "min_game_version": manifest.get("min_game_version", ""), "blocked": record.get("blocked", false),

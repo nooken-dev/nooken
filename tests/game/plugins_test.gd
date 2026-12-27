@@ -46,8 +46,11 @@ func _run() -> void:
         if not _entry(id).is_empty(): expected.append(id)
     expected.sort()
     _check(defaults == expected, "Fresh profiles enable only Nooken Watch, VR Headset and the included Moon and Office plugins")
-    if not _entry("puffin.snapmaker").is_empty():
-        _check(plugins.set_enabled("puffin.snapmaker", true).is_empty(), "Enable Snapmaker for the printer fixture")
+    var snapmaker := _entry(SNAPMAKER)
+    if not snapmaker.is_empty():
+        _check(L10n.text("Connect to saved local IP addresses and ports") in snapmaker.permissions,
+            "Snapmaker lists the shared local network permission")
+        _check(plugins.set_enabled(SNAPMAKER, true).is_empty(), "Enable Snapmaker for the printer fixture")
     _stock_furniture()
     _retired_theme()
     await _linked_desktop()

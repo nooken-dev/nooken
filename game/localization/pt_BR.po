@@ -13205,8 +13205,8 @@ msgstr "Use o desktop player Linux ou WSL para iniciar o serviço Hermes local."
 msgid "Use the network settings on your computer."
 msgstr "Use as configurações de rede no seu computador."
 
-msgid "Use the printer’s local IPv4 address. The default port is 7125."
-msgstr "Use o endereço IPv4 local da impressora. A porta padrão é 7125."
+msgid "Nooken connects to the local IPv4 address and port you save here. The default port is 7125."
+msgstr "O Nooken se conecta ao endereço IPv4 local e à porta que você salvar aqui. A porta padrão é 7125."
 
 msgid "Use the Windows logo key for Super"
 msgstr "Usar a tecla com o logotipo do Windows como Super"
@@ -14340,8 +14340,8 @@ msgstr "Uso da RAM"
 msgid "Read and control the local Tailscale client, use Taildrop, and open SSH sessions"
 msgstr "Ler e controlar o cliente Tailscale local, usar o Taildrop e abrir sessões SSH"
 
-msgid "Read print status from paired Moonraker addresses"
-msgstr "Ler o status das impressões nos endereços Moonraker pareados"
+msgid "Connect to saved local IP addresses and ports"
+msgstr "Conectar aos endereços IP locais e portas salvos"
 
 msgctxt "example.harbor-colors"
 msgid "Recolor Harbor Notes when enabled."
