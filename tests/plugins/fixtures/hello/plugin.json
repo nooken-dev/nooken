@@ -1,11 +1,10 @@
 {
   "id": "example.hello",
   "name": "Hello Island",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "api": 1,
-  "min_game_version": "1.6.1",
+  "min_game_version": "1.6.3",
   "description": "Say hello from the phone and show a line on the island HUD.",
   "wasm": "nooken_hello.wasm",
-  "commands": [{ "id": "hello", "name": "Say hello" }],
-  "permissions": ["notifications", "hud"]
+  "commands": [{ "id": "hello", "name": "Say hello" }]
 }

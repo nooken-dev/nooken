@@ -10,15 +10,15 @@ const NEUTRAL_UI := "milewski.neutral-ui"
 const ROBOT := "example.harbor-robot"
 const ARCHIVES := {
     NOTES: {"path": "res://assets/art/samples/addons/harbor-notes.zip", "title": "Harbor Notes", "button": "InstallHarborNotesZip",
-        "digest": "1dc14962cd85dd4ca0906dbf051d1a4baf3a5ce782cda4b353dde3d682952c60"},
+        "digest": "04eabd6fdffb2d1d6baf9a1dcb97c24381b5bf615cab15d781ca48eb199b7d8f"},
     COLORS: {"path": "res://assets/art/samples/addons/harbor-colors.zip", "title": "Harbor Colors", "button": "InstallHarborColorsZip",
-        "digest": "8650aa0ee07a337e6bc58dbdda403ebcfb200eed4965e573a26c22d208440f8e"},
+        "digest": "5c3ff11ade734649b21a775a4d8398013d7bdedad5f125b7cc48db964a8dd536"},
     PAINT: {"path": "res://assets/art/samples/addons/harbor-paint.zip", "title": "Harbor Paint", "button": "InstallHarborPaintZip",
-        "digest": "61c48ff773521775dc0b9961212b4b97a70d598ad1ea18480704db5797a2a8dd"},
+        "digest": "991ae168ff4b4699c6dd0dbda3e50d6be754fccfbefe7e07f43d19de9a400aa3"},
     NEUTRAL_UI: {"path": "res://assets/art/samples/addons/neutral-theme.zip", "title": "Neutral UI", "button": "InstallNeutralUiZip",
-        "digest": "68b18a57c64706f4557fba26ac9102156a14b3b1d2fc04f139d216e3690c9f2c"},
+        "digest": "2941220a0dba42f3639e4affe6df6ec9339056a729b278943f055f55d6acbb67"},
     ROBOT: {"path": "res://assets/art/samples/addons/harbor-robot.zip", "title": "Harbor Robot", "button": "InstallHarborRobotZip",
-        "digest": "d743c9283eeb4759319f6a091a598be71dadac7ec9fc698b1e46469ff4f32851"},
+        "digest": "d52f42b87701861c1c4d53682a65f923e49b218487650492e8135cf6fa22f57b"},
 }
 const VIEWER := "sample-letter"
 const PICKER := "addon_demo_packages"

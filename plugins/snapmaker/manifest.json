@@ -1,10 +1,10 @@
 {
   "id": "puffin.snapmaker",
   "name": "Snapmaker U1",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "build_api": 1,
   "min_game_version": "1.6.2",
   "description": "See live print status in the HUD and on linked printer props.",
-  "permissions": ["local_network", "hud"],
+  "permissions": ["local_network"],
   "badge": "snapmaker_u1"
 }
