@@ -25,7 +25,7 @@ const VIEWS := [
     {"page":"plugin_details", "args":{"plugin":"puffin.watch"}},
     {"page":"plugin_details", "args":{"plugin":"puffin.visor"}},
     {"page":"plugin_details", "args":{"plugin":"puffin.tailscale"}},
-    {"page":"plugin_details", "args":{"plugin":"puffin.office"}},
+    {"page":"plugin_details", "args":{"plugin":"nooken.office"}},
     {"page":"plugin_details", "args":{"plugin":"puffin.moon"}},
 ]
 var _profile: String

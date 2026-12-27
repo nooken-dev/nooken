@@ -8,7 +8,7 @@ path="res://.godot/imported/curtains.glb-26987c3e864f9ac1fcde56308d75309c.scn"
 
 [deps]
 
-source_file="res://plugins/external/office/meshes/curtains.glb"
+source_file="res://plugins/host/location/waterfront/meshes/curtains.glb"
 dest_files=["res://.godot/imported/curtains.glb-26987c3e864f9ac1fcde56308d75309c.scn"]
 
 [params]

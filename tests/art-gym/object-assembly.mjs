@@ -48,7 +48,7 @@ async function office(kind, put, root, io) {
     if (kind.startsWith('window')) {
       put(kind)
       put('glass' + width)
-      const curtains = await io.model('plugins/office/godot/meshes/curtains.glb')
+      const curtains = await io.model('game/plugins/host/location/waterfront/meshes/curtains.glb')
       put = library(curtains.scene, root)
     }
     for (const side of [-1, 1]) {

@@ -1,4 +1,6 @@
 extends "res://qa/ui_test.gd"
+
+const OfficeFixture := preload("res://qa/fixtures/office_location.gd")
 ## Uncapped, repeatable renderer comparison. Requires the staged Office and Moon.
 const FRAMES := 540
 
@@ -10,7 +12,7 @@ func exercise() -> void:
     db.settings.merge({"quality":2, "focus":true, "cinematic":true, "reduced_motion":false}, true)
     game.stage.apply_graphics()
     game.close_all()
-    for id in ["puffin.office", "puffin.moon"]:
+    for id in ["nooken.office", "puffin.moon"]:
         var location = game.plugins.plugin(id)
         if not location or location.prepare():
             check(false, "Prepare " + id)
@@ -27,9 +29,9 @@ func exercise() -> void:
     Engine.max_fps = 0
     print("Device ", RenderingServer.get_video_adapter_name(), " ", root.size, " Q", game.stage.light.quality)
     await sample("cottage", "cottage", Vector2(0,2.5), 0., 22., 8.4)
-    await sample("lobby", "@office", Vector2(0,8.95), 0., 29., 10.)
-    await sample("windows", "@office", Vector2(1,-8.45), -.42, 9., 5.55)
-    await sample("studio", "@office_annex", Vector2(0,1.5), .31, 23., 9.4)
+    await sample("lobby", OfficeFixture.floor(OfficeFixture.RECEPTION), Vector2(0,8.95), 0., 29., 10.)
+    await sample("windows", OfficeFixture.floor(OfficeFixture.RECEPTION), Vector2(1,-8.45), -.42, 9., 5.55)
+    await sample("studio", OfficeFixture.floor(OfficeFixture.STUDIO), Vector2(0,1.5), .31, 23., 9.4)
     await sample("landing", "@moon", Vector2(0,2.5), 0., 14., 11.)
     await sample("ridge", "@moon", Vector2(11.,-15.), -.31, 11., 8.)
     await sample("habitat", "moon_home", Vector2(0,2.4), .22, 17., 8.)

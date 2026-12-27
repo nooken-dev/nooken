@@ -58,7 +58,7 @@ static func material(style: int) -> ShaderMaterial:
 # once so an individual item never instantiates the rest of its collection.
 static func mesh(library: String, key: String) -> ArrayMesh:
     if not _meshes.has(library):
-        var source := load("res://plugins/external/office/meshes/%s.glb" % library) as PackedScene
+        var source := load("res://plugins/host/location/waterfront/meshes/%s.glb" % library) as PackedScene
         var scene := source.instantiate()
         var parts: Dictionary[String, ArrayMesh] = {}
         for item: MeshInstance3D in scene.get_children():
@@ -120,7 +120,7 @@ static func icon(kind: String, style := 0) -> Texture2D:
     var slot := IDS.find(kind)
     if slot == -1: return null
     if not _portraits:
-        _portraits = load("res://plugins/external/office/miniatures.png")
+        _portraits = load("res://plugins/host/location/waterfront/miniatures.png")
     var cell := float(_portraits.get_width()) / COLUMNS
     var portrait := AtlasTexture.new()
     portrait.atlas = _portraits

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ct3h7h2pfckhq"
-path="res://.godot/imported/building.glb-0898e97c0581fbd6846e2a0a8c8e7f10.scn"
+uid="uid://brsk0sckbg6i5"
+path="res://.godot/imported/waterfront.glb-9c4238bdbe4afa7c8d2e447792688c4c.scn"
 
 [deps]
 
-source_file="res://plugins/external/office/meshes/building.glb"
-dest_files=["res://.godot/imported/building.glb-0898e97c0581fbd6846e2a0a8c8e7f10.scn"]
+source_file="res://plugins/host/location/waterfront/meshes/waterfront.glb"
+dest_files=["res://.godot/imported/waterfront.glb-9c4238bdbe4afa7c8d2e447792688c4c.scn"]
 
 [params]
 
@@ -26,7 +26,7 @@ nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
 meshes/ensure_tangents=false
 meshes/generate_lods=false
-meshes/create_shadow_meshes=true
+meshes/create_shadow_meshes=false
 meshes/light_baking=0
 meshes/lightmap_texel_size=0.2
 meshes/force_disable_compression=true
