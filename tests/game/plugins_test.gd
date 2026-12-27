@@ -98,6 +98,8 @@ func _run() -> void:
     await _status()
     _check(plugins._status_labels.has(ID), "An enabled Wasm plugin returns a HUD status without a permission")
     await _localized_package()
+    _visitor_scale()
+    _visitor_skin()
     await _walking_events()
 
     _open_details(ID)
@@ -404,6 +406,63 @@ func _character_import_validation(folder: String) -> void:
     _check(DirAccess.copy_absolute(archive, destination) == OK, "Restore a previously installed static ZIP fixture")
     _app.db.settings.get_or_add("plugins", {})[LEGACY_CHARACTER] = FileAccess.get_sha256(destination)
     _app.db.remember()
+
+
+func _visitor_scale() -> void:
+    var manifest := {"id": "example.guide", "api": Package.API, "name": "Guide", "version": "1.0.0",
+        "min_game_version": "1.8.1", "wasm": "guide.wasm", "commands": [{"id": "talk", "name": "Talk"}],
+        "visitor": {"name": "Guide", "asset": "guide.glb", "command": "talk"}}
+    var result := Package._manifest(manifest, {}, false)
+    _check(not result.has("error") and result.visitor.scale_percent == 100, "Visitors default to the crew scale")
+    for percent in [75, 125.]:
+        manifest.visitor.scale_percent = percent
+        result = Package._manifest(manifest, {}, false)
+        _check(not result.has("error") and result.visitor.scale_percent == percent,
+            "Accept the visitor scale limit %s%%" % percent)
+    for invalid in [74, 126, 100.5, "100", true, null, NAN, INF]:
+        manifest.visitor.scale_percent = invalid
+        _check(Package._manifest(manifest, {}, false).has("error"), "Reject invalid visitor scale %s" % str(invalid))
+
+
+func _visitor_skin() -> void:
+    # A weighted triangle blended between two crew joints and a rigid head.
+    var triangle := _glb(.25)
+    var size := triangle.decode_u32(12)
+    var json: Dictionary = JSON.parse_string(triangle.slice(20, 20 + size).get_string_from_utf8())
+    var payload := triangle.slice(28 + size)
+    var joints := payload.size()
+    payload.append_array(PackedByteArray([0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0]))
+    var weights := payload.size()
+    payload.append_array(PackedFloat32Array([1., 0., 0., 0., .5, .5, 0., 0., 0., 1., 0., 0.]).to_byte_array())
+    json.buffers[0].byteLength = payload.size()
+    json.bufferViews.append({"buffer": 0, "byteOffset": joints, "byteLength": weights - joints})
+    json.bufferViews.append({"buffer": 0, "byteOffset": weights, "byteLength": payload.size() - weights})
+    json.accessors.append({"bufferView": 1, "componentType": 5121, "type": "VEC4", "count": 3})
+    json.accessors.append({"bufferView": 2, "componentType": 5126, "type": "VEC4", "count": 3})
+    json.scenes[0].nodes = [0, 1, 3]
+    json.nodes = [{"mesh": 0, "skin": 0}, {"name": "Body", "children": [2]},
+        {"name": "ArmL"}, {"mesh": 1, "name": "Head"}]
+    json.skins = [{"joints": [1, 2], "skeleton": 1}]
+    json.meshes.append(json.meshes[0].duplicate(true))
+    json.meshes[0].primitives[0].attributes.merge({"JOINTS_0": 1, "WEIGHTS_0": 2})
+    var model := _binary_model(json, payload)
+    var manifest := {"icon": "", "visitor": {"asset": "guide.glb"}}
+    for group: String in Package.GROUPS: manifest[group] = []
+    var files := {"guide.glb": model}
+    _check(Assets.validate(manifest, files, true).is_empty(), "A visitor can mix one skin with rigid attachments")
+    _check(Assets.model(model).has("error"), "Static items cannot load a visitor skin")
+    _check(Assets.model(model, true, true).has("error"), "The visitor skin does not bypass playable clip checks")
+    manifest.models.append({"icon": "", "asset": "guide.glb"})
+    _check(not Assets.validate(manifest, files, true).is_empty(), "Sharing with a static model keeps its restrictions")
+    for edit in [{"animations": []}, {"skins": []}, {"skins": json.skins + json.skins}, {"skins": [{"joints": [1, 1]}]}]:
+        var invalid := _binary_model(json.merged(edit, true), payload)
+        _check(Assets.visitor_model(invalid).has("error"), "Reject a visitor with invalid binding data %s" % str(edit))
+    var changed := payload.duplicate()
+    changed[joints] = 2
+    _check(Assets.visitor_model(_binary_model(json, changed)).has("error"), "Reject indices outside the visitor skin")
+    changed = payload.duplicate()
+    changed.encode_float(weights, .5)
+    _check(Assets.visitor_model(_binary_model(json, changed)).has("error"), "Reject unnormalized visitor weights")
 
 
 func _walking_events() -> void:

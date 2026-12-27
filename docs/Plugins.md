@@ -10,7 +10,7 @@ Trusted location extensions register a location type with Travel. Keep the type 
 
 Find the first-party source packages, supported builds and packaging commands in the [plugin source index](../plugins/README.md).
 
-**Hermes Agent** is an installable plugin for Nooken 1.7.1 or later. Download the ZIP from the [catalog](https://plugins.nooken.dev/plugin/?slug=hermes) and follow the [setup guide](../plugins/hermes/). Install and enable the ZIP, run the local companion, and select Hermes on the island or press **E** nearby to open the official Webapp.
+**Hermes Agent** 1.5.0 is an installable plugin for Nooken 1.8.1 or later. Download the ZIP from the [catalog](https://plugins.nooken.dev/plugin/?slug=hermes) and follow the [setup guide](../plugins/hermes/). Install and enable the ZIP, run the local companion, and select Hermes on the island or press **E** nearby to open the official Webapp.
 
 **Moon** adds [rocket travel and a lunar outpost](IslandGuide.md#fly-to-the-moon). It starts enabled in builds that include it. Use `moon_enabled = false` under `[plugins]` to change the initial choice for new profiles. Disabling Moon in Settings returns you to Island and keeps your lunar rooms, furnishings and reserved pocket items in the save.
 
@@ -303,6 +303,29 @@ Nooken 1.7.1 supports ZIPs that connect to a local companion. Declare `loopback_
 Use either path or both. Paths start with a slash and contain only letter, digit, hyphen and underscore segments. The host polls `status_path` about every two seconds with GET and `Accept: application/json`. The service runs separately on IPv4 loopback. Nooken passes a successful UTF-8 JSON response of up to 2048 bytes as `Event::LocalResponse { body: Some(...) }`, or `None` when unavailable. The HTTP client follows no redirects. When the player runs the matching command, `Reply::open_local_page()` asks Nooken to open the declared page in its hosted Linux or WSL browser.
 
 A visitor uses a self-contained GLB in the ZIP. `Reply::visitors` replaces the package's list with up to four named instances. Supply stable ASCII identifier IDs and a `VisitorState` of `Ready`, `Thinking`, `Working`, `Replying`, or `Attention`. Mark a temporary visitor as a helper to get the crew's arrival and departure behavior. For rigid artwork, name optional joint meshes `Head`, `ArmL`, `ForearmL`, `HandL`, `ArmR`, `ForearmR`, `HandR`, `ThighL`, `CalfL`, `FootL`, `ThighR`, `CalfR`, or `FootR` to follow the crew rig. Each visitor runs the manifest command on interaction. Disabling the package cancels local requests and removes its visitors.
+
+### Rigging a visitor
+
+From Nooken 1.8.1, a visitor can combine rigid attachments with one optional glTF skin. Use the same mesh limits as static artwork. Leave animation clips out of the GLB. Bind each weighted vertex to at most four joints with normalized weights. The host drives joints by name. The [Hermes master](../assets/characters/README.md#edit-hermes) shows a rigid head with a skinned coat and limbs.
+
+Author the following rest pivots in metres in glTF coordinates, with +Y up, +Z forward and the soles at Y = 0. Use negative X for the L suffix and positive X for R.
+
+| Joint | Absolute X | Y | Z |
+| --- | ---: | ---: | ---: |
+| `Body` | 0 | 0.437 | 0 |
+| `Head` | 0 | 0.859 | 0.010 |
+| `ArmL`, `ArmR` | 0.215 | 0.710 | 0 |
+| `ForearmL`, `ForearmR` | 0.215 | 0.547 | 0.005 |
+| `HandL`, `HandR` | 0.215 | 0.430 | 0 |
+| `ThighL`, `ThighR` | 0.098 | 0.437 | 0 |
+| `CalfL`, `CalfR` | 0.098 | 0.260 | 0.006 |
+| `FootL`, `FootR` | 0.098 | 0.104 | 0 |
+
+When a skin has both `HandL` and `HandR`, the host turns the palms for greetings and grips. Model the hands with the fingers pointing down, thumbs toward +Z and palms facing the thighs. Blend the wrist with the forearm and leave the fingertips weighted to the hand. In the writing pose the pencil runs between the right thumb and index finger, about 39 mm inwards, 71 mm down and 60 mm forward from the wrist in the rest mesh. Check the full change between the notebook and laptop to see both grips.
+
+The host fits the artwork to a maximum height of 1.6 m and horizontal bounding diagonal of 1 m. To resize the fitted rig, props and interaction area together, set `visitor.scale_percent` to a whole number from 75 to 125. The default is 100.
+
+For blinking, place optional `BlinkL` and `BlinkR` nodes under `Head`. Put each origin on the eye's closing line with local Y up. The crew scales each eye vertically and hides the two nodes together at full closure. Keep the brows and closed lashes on the face beneath them.
 
 ## WebAssembly events
 

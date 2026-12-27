@@ -4,13 +4,13 @@ Meet Hermes on the island, see when she's thinking or using a tool, and open the
 
 ![Hermes beside the player on the island](media/hermes-island.webp)
 
-[Plugin page](https://plugins.nooken.dev/plugin/?slug=hermes) · [Watch the island demo and dashboard launch](media/hermes-demo.mp4) · [UI guide](https://dashboard.nooken.dev/downloads/hermes/1.4.0/guide.html#guide-hermes)
+[Plugin page](https://plugins.nooken.dev/plugin/?slug=hermes) · [Watch the island demo and dashboard launch](media/hermes-demo.mp4) · [UI guide](https://dashboard.nooken.dev/downloads/hermes/1.5.0/guide.html#guide-hermes)
 
 ## Install
 
-1. Use Nooken **1.7.1** or later on Linux or in the PuffinBay WSL distribution. Download [hermes.zip](https://dashboard.nooken.dev/downloads/hermes/1.4.0/hermes.zip) and choose **Install from ZIP** in **Settings → Integrations → Plugins**.
+1. Use Nooken **1.8.1** or later on Linux or in the PuffinBay WSL distribution. Download [hermes.zip](https://dashboard.nooken.dev/downloads/hermes/1.5.0/hermes.zip) and choose **Install from ZIP** in **Settings → Integrations → Plugins**.
 2. Open **Hermes Agent → Review dependency setup**. On Ubuntu, **Open Ubuntu installer** opens APT to review the archive packages. Use **Open setup instructions** to review the [official Nous Research installer](https://hermes-agent.nousresearch.com/). If you need it, **Copy setup command** puts the exact command on your clipboard so you can run it in a terminal in the same environment as Nooken.
-3. Enable Hermes Agent after reviewing its access. Download and extract the [Hermes companion](https://dashboard.nooken.dev/downloads/hermes/1.4.0/hermes-observer.zip). In the extracted folder, install the observer in the Hermes profile and launch the companion.
+3. Enable Hermes Agent after reviewing its access. Download and extract the [Hermes companion](https://dashboard.nooken.dev/downloads/hermes/1.5.0/hermes-observer.zip). In the extracted folder, install the observer in the Hermes profile and launch the companion.
 
 ~~~sh
 profile="${HERMES_HOME:-$HOME/.hermes}"
@@ -35,6 +35,12 @@ Restart the gateway and start a new chat. Try asking Hermes to make it a rainy d
 ![Hermes using a laptop during a simulated tool call](media/hermes-working.webp)
 
 The `loopback_http` permission lets Nooken read the companion at `http://127.0.0.1:37453/activity` and open `/dashboard` when you request it. The observer supplies activity phases and short redacted reply previews. The full conversation stays in Hermes. Disabling the plugin removes its visitors and stops polling. Hermes sessions can continue after you close Nooken.
+
+## Island visitor
+
+![Hermes in profile, from the front, from the opposite side and from behind](media/hermes-turnaround.webp)
+
+Look for the winged headphones. Hermes waves when she needs your attention, uses her laptop while a tool runs and writes in a notebook as she replies. The [Blender master and motion studies](../../assets/characters/README.md#edit-hermes) use the same [crew joints](../../docs/Plugins.md#loopback-services-and-visitors) available to any visitor plugin.
 
 ## Build and test
 

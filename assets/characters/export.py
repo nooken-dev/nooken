@@ -17,6 +17,7 @@ PROJECT = SOURCES.parents[1]
 MASTERS = (
     "Kitt", "Gaze", "Bramble", "axolotl", "fox", "otter", "owl", "puffin", "rabbit", "red_panda",
     "ant", "cricket", "fritillary", "hoverfly", "ladybird", "sanderling", "harbor-robot", "messenger",
+    "Hermes",
 )
 
 
@@ -239,9 +240,33 @@ def _encode_shapes(doc, buffers, obj, mesh, channels, used):
             _write_morph(doc, buffers, target["NORMAL"], bound["NORMAL"])
 
 
-def encode(doc, buffers, obj, primitive):
+def skin_channels(doc, obj, skin):
+    """Write the painted joint groups in skin order, ignoring selection groups."""
+    bones = [doc["nodes"][i]["name"] for i in skin["joints"]]
+    rig = obj.find_armature()
+    if not rig or set(bones) != set(rig.data.bones.keys()):
+        raise ValueError(f"Rebind the armature for {obj.name}")
+    groups = {g.index: bones.index(g.name) for g in obj.vertex_groups if g.name in bones}
+    vertices = obj.data.vertices
+    joints = np.zeros((len(vertices), 4), np.uint16)
+    weights = np.zeros((len(vertices), 4), np.float32)
+    for vertex in vertices:
+        influence = sorted((groups[g.group], g.weight) for g in vertex.groups
+                           if g.group in groups and g.weight != 0.)
+        if not 1 <= len(influence) <= 4:
+            raise ValueError(f"{obj.name} vertex {vertex.index} needs one to four weights")
+        joints[vertex.index, :len(influence)], weights[vertex.index, :len(influence)] = zip(*influence)
+    if (weights < 0.).any() or not np.allclose(weights.sum(axis=1), 1., atol=1e-5, rtol=0.):
+        raise ValueError(f"Normalize the joint weights on {obj.name}")
+    return {"JOINTS_0": joints, "WEIGHTS_0": weights}
+
+
+def encode(doc, buffers, obj, primitive, skin=None):
     channels = dict(mesh_channels(obj))
     expected = set(primitive["attributes"]) - {"JOINTS_0", "WEIGHTS_0"}
+    if skin is not None:
+        channels.update(skin_channels(doc, obj, skin))
+        expected = set(primitive["attributes"])
     if channels.keys() != expected | {"indices"}:
         raise ValueError(f"Changed vertex layers on {obj.name}")
     for name, values in channels.items():
@@ -311,7 +336,8 @@ def build(scene, relative, doc, bindings):
             obj = parts[node["name"]]
             mesh = doc["meshes"][node["mesh"]]
             primitive, = mesh["primitives"]
-            channels = encode(doc, buffers, obj, primitive)
+            skin = doc["skins"][node["skin"]] if "skin" in node and scene.get("painted_weights") else None
+            channels = encode(doc, buffers, obj, primitive, skin)
             _encode_shapes(doc, buffers, obj, mesh, channels, used)
     for image in doc.get("images", ()):
         buffers[image["bufferView"]] = bpy.data.images[image["name"]].packed_file.data

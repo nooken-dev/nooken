@@ -13,10 +13,11 @@ var _places: Dictionary[String, Dictionary] = {}
 
 
 func prepare(id: String, bytes: PackedByteArray) -> String:
-    var decoded := Assets.model(bytes)
+    var decoded := Assets.visitor_model(bytes)
     if decoded.has("error"): return decoded.error
     var model := Visual.pack(decoded.scene, decoded.bounds)
     if not model: return L10n.text("Couldn’t prepare this visitor character.")
+    model.set_meta(&"visitor_size", decoded.bounds.size)
     _art[id] = model
     return ""
 
@@ -39,6 +40,7 @@ func update(id: String, definition: Dictionary, entries: Variant, activate: Call
             var spawn: Vector2 = app.stage.free_spot(app.db.area, app.db.player + Vector2(1.5, 1.2))
             var actor := VisitorActor.new()
             actor.artwork = _art[id]
+            actor.rig_scale = definition.scale_percent / 100.
             work = crew.add_guest(name, actor, definition.name, app.db.area, spawn, activate, entry.get("helper") == true)
         work.interaction_label = definition.label
         if work.live != STATES[state] or work.dismissed: work.push(STATES[state])
