@@ -282,7 +282,7 @@ An event is UTF-8 JSON. A command can receive `{"api":1,"event":"command","data"
 | `system_metrics` | Include aggregate CPU, memory, and disk measurements in the event sent to the module. |
 | `file_preview` | Receive a bounded sample of a matching file during an explicit open. |
 
-Since Nooken 1.6.3, a reply can include a `notice` of up to 140 characters, a HUD `status` of up to 80 characters, or the built-in `sound` value `star_chime` without requesting a permission. An empty `status` clears the line. Walking events and theme fields also work without a permission. The game accepts and ignores these obsolete permission names in existing API 1 manifests.
+A reply can include a `notice` of up to 140 characters, a HUD `status` of up to 80 characters, or the built-in `sound` value `star_chime` without requesting a permission. An empty `status` clears the line. Walking events and theme fields also work without a permission.
 
 For each invocation, the host calls `nooken_alloc(len: i32) -> i32` and writes the event at the returned byte offset. It then calls `nooken_event(ptr: i32, len: i32) -> i64`. Return `0` for no reply, or pack the reply pointer in the high 32 bits and length in the low 32 bits. A reply is a UTF-8 JSON object, such as `{"notice":"Hello from an add-on!"}`. The guest module can be up to 1 MiB. Each event and reply can be up to 16 KiB. Each invocation has up to 8 MiB of linear memory and 500,000 Wasmi fuel units.
 

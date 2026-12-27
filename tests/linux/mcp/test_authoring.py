@@ -206,7 +206,7 @@ class TestAuthoring(unittest.TestCase):
                             replaces=second["installed_digest"], enable=True)
         self.assertTrue(updated["active"])
         self.assertEqual(self.call("plugins", id=PLUGIN)["version"], "1.1.0")
-        manifest.update(version="1.2.0", wasm="guest.wasm", permissions=["theme_overrides", "system_metrics"])
+        manifest.update(version="1.2.0", wasm="guest.wasm", permissions=["system_metrics"])
         stage()
         third = self.call("install_plugin", filename=filename)
         self.assertEqual(third["permissions"], ["system_metrics"])
