@@ -866,17 +866,10 @@ impl Land {
         archive::validate(self)?;
         self.validate_objects(self.objects.iter(), changed)?;
 
-        for (k, v) in &self.tiles {
-            if !valid_tile(k, v, self) {
-                return Err("Remove flooring outside the new room first.".into());
-            }
-        }
-
-        Ok(())
+        self.validate_tiles(&self.tiles)
     }
 
     /// Check the supplied records against the island's rooms and supports.
-    /// A single independent preview only needs the occupied space it can affect.
     ///
     /// # Errors
     /// Returns the first invalid object or spatial conflict in iteration order.
@@ -1226,6 +1219,16 @@ impl Land {
                 }
             }
 
+        }
+
+        Ok(())
+    }
+
+    fn validate_tiles<'a>(&self, tiles: impl IntoIterator<Item = (&'a String, &'a Value)>) -> Result<(), String> {
+        for (k, v) in tiles {
+            if !valid_tile(k, v, self) {
+                return Err("Remove flooring outside the new room first.".into());
+            }
         }
 
         Ok(())
