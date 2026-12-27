@@ -569,7 +569,12 @@ func _activate(id: String) -> String:
         _active[id] = {"node": instance, "pages": {}, "nodes": []}
         _app.db.active_plugins[id] = true
         add_child(instance)
-        instance.activate(_app, self)
+        var problem: Variant = instance.activate(_app, self)
+        if problem is String and not problem.is_empty():
+            _active.erase(id)
+            _app.db.active_plugins.erase(id)
+            instance.queue_free()
+            return problem
         return ""
     var bytes := Package.bytes_at(_path(id))
     var data := Package.read(bytes, _archive, true)
