@@ -267,13 +267,19 @@ fn cover_candidates(land: &Land, covers: bool) -> HashMap<&str, Vec<(&Item, Obb)
 ///
 /// # Errors
 /// Returns the first surface rejection in object order.
-pub(super) fn validate(previous: &Land, next: &Land, changed: &HashSet<String>, ground_edited: bool) -> Result<(), String> {
+pub(super) fn validate<'a>(
+    previous: &Land,
+    next: &Land,
+    changed: &HashSet<String>,
+    ground_edited: bool,
+    objects: impl Iterator<Item = &'a Item>,
+) -> Result<(), String> {
     let mut terrain = None;
     let mut old_terrain = None;
     let mut covers = None;
     let mut occupants = None;
 
-    for item in next.objects.values().filter(|item| item.holder.is_empty()) {
+    for item in objects.filter(|item| item.holder.is_empty()) {
 
         let moved = changed.contains(&item.id) && !previous.objects.get(&item.id).is_some_and(|old| same_pose(old, item));
 
