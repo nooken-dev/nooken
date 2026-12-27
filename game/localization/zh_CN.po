@@ -13197,8 +13197,8 @@ msgstr "使用 Linux 或 WSL 桌面播放器启动本地 Hermes 服务。"
 msgid "Use the network settings on your computer."
 msgstr "使用计算机上的网络设置。"
 
-msgid "Use the printer’s local IPv4 address. The default port is 7125."
-msgstr "使用打印机的本地 IPv4 地址。 默认端口为 7125。"
+msgid "Nooken connects to the local IPv4 address and port you save here. The default port is 7125."
+msgstr "Nooken 会连接到你在此保存的本地 IPv4 地址和端口。默认端口为 7125。"
 
 msgid "Use the Windows logo key for Super"
 msgstr "使用 Windows 徽标键作为 Super 键"
@@ -14332,8 +14332,8 @@ msgstr "内存使用率"
 msgid "Read and control the local Tailscale client, use Taildrop, and open SSH sessions"
 msgstr "读取并控制本机的 Tailscale 客户端、使用 Taildrop 和打开 SSH 会话"
 
-msgid "Read print status from paired Moonraker addresses"
-msgstr "从已配对的 Moonraker 地址读取打印状态"
+msgid "Connect to saved local IP addresses and ports"
+msgstr "连接到已保存的本地 IP 地址和端口"
 
 msgctxt "example.harbor-colors"
 msgid "Recolor Harbor Notes when enabled."
