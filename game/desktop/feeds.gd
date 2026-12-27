@@ -36,6 +36,7 @@ var direct=preload("res://desktop/direct_display.gd").new()
 var running:=false
 var nested := preload("res://desktop/platform.gd").wayland()
 var _has_apps := false
+var _closed_only := false
 var _patches := false
 var _threaded_patches := false
 var _queued_uploads := {}
@@ -122,6 +123,7 @@ func launch(kind:String,computer:="",instance:=0,options:={}) -> Dictionary:
     var reply := _call("launch",-1,argument)
     if nested and reply.get("started",false):
         _has_apps = true
+        _closed_only = false
         set_process(true)
     return reply
 
@@ -176,6 +178,7 @@ func bind_window(id:int,token:String)->Dictionary:
     clients[id]=response
     _erase_texture(id)
     next_update=0
+    _closed_only = false
     set_process(true)
     return response
 
@@ -356,7 +359,7 @@ func toggle_stats():
             if shortcut.is_empty(): shortcut = bindings.hint("stats")
         stats.start(clients,shortcut)
         next_counter=0
-    set_process(stats.enabled or _has_apps or not clients.is_empty())
+    set_process(stats.enabled or _has_apps or (not _closed_only and not clients.is_empty()))
 
 func refresh():
     var result:=_call("info")
@@ -375,6 +378,16 @@ func refresh():
         clients[id]=snap
         if snap.state in ["closed","error","paused","minimized"]:
             _erase_texture(id)
+            if snap.state == "closed" and _finger_slot == id: _finger_slot = -1
+    # The bridge keeps final slot records until rebind. Stop polling only
+    # after the last status arrives and the pump has no detached clients.
+    if nested and not _has_apps and not clients.is_empty():
+        _closed_only = clients.values().all(func(record): return record.get("state") == "closed")
+        if _closed_only:
+            _previews.clear()
+            direct.stop()
+            app.work_focus.end_burst()
+            if not stats.enabled: set_process(false)
     if nested or OS.get_name()=="macOS":agent_snapshot.emit(result.monitors,result.get("detached_agents",[]))
 
 static func frame_texture(packet:Array,previous:Texture2D)->Texture2D:
@@ -499,13 +512,19 @@ func _process(_dt:float):
     if not running:return
     _process_frame = Engine.get_process_frames()
     _frame_start_usec = start
+    if stats.enabled:stats.begin(start)
+    if not _closed_only: _process_clients(start)
+    if stats.enabled:
+        stats.resources(resource_metrics(stats))
+        stats.end(start,clients)
+
+func _process_clients(start: int) -> void:
     _finish_finger_scroll(Time.get_ticks_msec())
     if _previews and start>=next_update:
         var now := Time.get_ticks_msec()
         for token: String in _previews.keys():
             if now>_previews[token].next+500: _previews.erase(token)
     if nested: app.work_focus.end_burst(start)
-    if stats.enabled:stats.begin(start)
     var covered := {}
     if _has_apps:
         # Disconnecting a monitor keeps its Linux app available in the picker.
@@ -589,9 +608,6 @@ func _process(_dt:float):
     if start>=next_update:
         next_update=start+235000
         refresh()
-    if stats.enabled:
-        stats.resources(resource_metrics(stats))
-        stats.end(start,clients)
 
 func shutdown():
     _previews.clear()
