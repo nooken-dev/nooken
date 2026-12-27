@@ -15,7 +15,7 @@ const UNROLL := [
 	[.04, -.03, -.09, -.15, -.17, -.09, .21, .95, 2.07, 3.20, 4.29],
 	[.17, .18, .13, .0, -.19, -.36, -.38, -.09, .80, 1.97, 3.10],
 ]
-const TRAIL := [.28, .45, .50, .34, .09, -.24, -.54, -.61, -.38, .29, 1.24]
+const TRAIL := [.16, .28, .29, .18, .04, -.15, -.30, -.34, -.18, .27, 1.08]
 const WRAP := [.405, 1.03, 1.84, 2.49, 2.99, 3.36, 3.68, 4.02, 4.35, 4.61, 5.22]
 
 var skeleton: Skeleton3D
@@ -38,6 +38,9 @@ var gallop := .0
 var _extension := .0
 var _wrap := .0
 var _stride_phase := .0
+var _bound_phase := .0
+var _incline := .0
+var _tail_grade := .0
 var _tail_move := .0
 var _swing := .0
 var _swing_speed := .0
@@ -155,10 +158,9 @@ func _bend(a: int, b: int, paw: int, target: Vector3, pole: Vector3, pad: Basis,
 
 # A short double suspension gallop. Stagger the two hind pushes, then the
 # forepaw catches half a cycle later. Move backward at ground speed in stance.
-func _stride(actor, side: float, front: bool) -> Vector3:
-	var gait: Gait = actor._gait
+func _stride(gait: Gait, side: float, front: bool) -> Vector3:
 	var stride := gait.speed / gait.cadence
-	var duty := minf(.31, .337 / maxf(.001, stride))
+	var duty := minf(.31, .268 / maxf(.001, stride))
 	var phase := fposmod(gait._cycle - (.49 if front else .0) - side * .055 + duty * .5, 1.)
 	var offset := stride * (duty * .5 - phase)
 	var lift := .0
@@ -166,8 +168,15 @@ func _stride(actor, side: float, front: bool) -> Vector3:
 		var t := (phase - duty) / (1. - duty)
 		offset = stride * duty * (smoothstep(.0, 1., t) - .5)
 		offset -= stride * (1. - duty) * (t * pow(1. - t, 9.) - (1. - t) * pow(t, 9.))
-		lift = (.158 if front else .134) * pow(sin(t * PI), 2.)
-	var point := Vector3(side * (.193 if front else .154), lift, offset + (.198 if front else -.196))
+		# Extend during suspension, then gather under the body for the next push.
+		var flight := pow(sin(PI * t), 2.)
+		offset += (.152 if front else -.105) * flight - .021 * sin(TAU * t) * sin(PI * t)
+		lift = (.124 if front else .117) * flight
+	return Vector3(side * (.18 if front else .20), lift, offset + (.364 if front else -.339))
+
+
+# Only swing rotates the paw. A change in terrain raises the whole leg.
+func _grounded(actor, point: Vector3) -> Vector3:
 	if actor.floor_height.is_valid():
 		var frame: Transform3D = actor._frame
 		var world := frame * point
@@ -182,9 +191,10 @@ func _hind(actor, i: int, s: float, sit: float) -> void:
 	var target := foot.footprint + Vector3(.065 * s, .110 + .135 * absf(sin(foot.pitch)), .09 * sin(foot.pitch))
 	var pad := foot.sole
 	if gallop > .0:
-		var contact := _stride(actor, s, false)
-		target = target.lerp(contact + Vector3.UP * .11, gallop)
-		pad = pad.slerp(Basis(Vector3.RIGHT, 2.6 * contact.y), gallop)
+		var contact := _stride(actor._gait, s, false)
+		target = target.lerp(_grounded(actor, contact) + Vector3.UP * .11, gallop)
+		var kick := lerpf(7.9, 1.1, smoothstep(-.47, -.19, contact.z))
+		pad = pad.slerp(Basis(Vector3.RIGHT, kick * contact.y), gallop)
 	if sit > .0:
 		var fold := smoothstep(.04, .84, sit)
 		var haunch := Vector3(.285 * s, SEAT + .11, .057)
@@ -195,7 +205,7 @@ func _hind(actor, i: int, s: float, sit: float) -> void:
 		var shoe: Node3D = actor._part.FootL if i == 0 else actor._part.FootR
 		var hanging: Vector3 = actor._rig.to_local(shoe.global_position)
 		target = target.lerp(hanging, actor._field.dangle)
-	var knee := Vector3(.17 * s, .0, 1.).lerp(Vector3(.81 * s, .83, .32), sit)
+	var knee := Vector3((.17 + 2.0 * gallop) * s, .0, 1.).lerp(Vector3(.81 * s, .83, .32), sit)
 	_bend(chain.Thigh, chain.Calf, chain.Foot, target, knee, pad)
 
 
@@ -251,10 +261,12 @@ func _front(actor, i: int, s: float, sit: float, body: Basis) -> void:
 		target = target.lerp(actor._palms[i] + wrist.y * .079, reach)
 		pad = pad.slerp(wrist * Basis(Vector3.BACK, -.58 * s), reach)
 	if gallop > .0:
-		var contact := _stride(actor, s, true)
-		target = target.lerp(contact + Vector3.UP * PAD_HEIGHT, gallop)
-		pad = pad.slerp(Basis.from_euler(Vector3(-.13 + 2.8 * contact.y, .0, -.48 * s)), gallop)
-	var pole := Vector3(s * (.48 - .29 * gallop - .36 * sit), .0, -1.)
+		var contact := _stride(actor._gait, s, true)
+		target = target.lerp(_grounded(actor, contact) + Vector3.UP * PAD_HEIGHT, gallop)
+		target.z += .24 * sin(PI * gallop)
+		var catch_angle := lerpf(3., -9.2, smoothstep(.22, .5, contact.z))
+		pad = pad.slerp(Basis.from_euler(Vector3(-.13 + catch_angle * contact.y, .0, -.48 * s)), gallop)
+	var pole := Vector3(s * (.48 + .86 * gallop - .36 * sit), .0, -1.)
 	_bend(chain.Upperarm, chain.Forearm, chain.Hand, target, pole, pad, maxf(reach, maxf(sit, gallop)), upper, lower)
 
 
@@ -270,6 +282,8 @@ func advance(speed: float, dt: float, waving: bool, sit: float, turn: float) -> 
 	_wrap = move_toward(_wrap, sit, dt / 1.37)
 	_tail_move = lerpf(_tail_move, smoothstep(.12, 1.68, speed), 1. - exp(-4.1 * dt))
 	_stride_phase += dt * (3.8 + 1.16 * minf(speed, 5.5))
+	_bound_phase += dt * 9. * _tail_move
+	_incline = lerpf(_incline, _tail_grade, 1. - exp(-15. * dt))
 	# Analytic damped spring. Preserve lateral momentum through a turn.
 	var target := -.46 * turn
 	var offset := _swing - target
@@ -290,13 +304,13 @@ func pose(actor) -> void:
 	var hip := torso.origin + Vector3.UP * .084
 	hip = hip.lerp(Vector3(.0, SEAT + .165, .014), sit)
 	hip.z += .046 * sin(PI * sit)
-	hip = hip.lerp(Vector3(.014 * gait.turn, .429 - .057 * cos(phase), -.194), gallop)
+	hip = hip.lerp(Vector3(.014 * gait.turn, .429 - .057 * cos(phase), -.189 - .021 * sin(phase)), gallop)
 	var pitch := 1.52 - .26 * cos(phase)
 	body = body.slerp(Basis.from_euler(Vector3(pitch, -.085 * gait.turn, .054 * sin(phase))), gallop)
 	_turn(_bones.Hip, body)
 	_origin[_bones.Hip] = hip
 	skeleton.set_bone_pose_position(_bones.Hip, _rest[_bones.BoneRoot].basis.transposed() * hip)
-	_turn(_bones.Pelvis, Basis(Vector3.UP, .405 * sit) * Basis(Vector3.RIGHT, .31 * gallop + .26 * sit))
+	_turn(_bones.Pelvis, Basis(Vector3.UP, .405 * sit) * Basis(Vector3.RIGHT, .48 * gallop + .26 * sit))
 	for joint in [_bones.Waist, _bones.Spine01, _bones.Spine02]:
 		_turn(joint, body)
 	var look: Basis = torso.basis * actor._part.Head.basis
@@ -333,6 +347,11 @@ func pose(actor) -> void:
 			motion = Basis(Vector3.RIGHT, -1.04 - .36 * j)
 		_turn(_tuft[j], look * motion)
 	coat.set_blend_shape_value(0, _paws)
+	# Probe behind the hips on descents. Blend the grade so a step in the
+	# terrain cannot flick the tip or disturb the resting curl.
+	_tail_grade = .0
+	if _extension > .0:
+		_tail_grade = maxf(.0, _grounded(actor, Vector3(.0, .0, -.8)).y / .8)
 	_tail_pose(gait, actor._age)
 
 
@@ -346,6 +365,11 @@ static func _curve(angles: Array, t: float) -> float:
 func _tail_pose(gait: Gait, age: float) -> void:
 	var fold := smoothstep(.0, 1., _wrap)
 	var plane := Basis(Vector3.UP, .60 * fold - .28 * sin(PI * fold)) * Basis(Vector3.BACK, .5 * PI * fold)
+	# A hind-paw push travels down the brush over one bound. Let the wave
+	# coast to rest when the feet stop and the gait resets its cycle.
+	if gait.speed > .8:
+		_bound_phase = TAU * gait._cycle
+	var drive := _tail_move * smoothstep(.18, .92, _extension)
 	var frame := _rotation[_bones.Pelvis]
 	for j in _tail.size():
 		var t := (j + .5) / _tail.size()
@@ -355,7 +379,9 @@ func _tail_pose(gait: Gait, age: float) -> void:
 		var release := smoothstep(.055 * t, .945 + .055 * t, _extension)
 		var curled := .065 * cos(drift) + .029 * _tail_move * sin(wave)
 		curled += .253 * smoothstep(.63, 1., t) * sin(age * 2.53 - 4.7 * t)
-		var open := (.043 + .078 * t) * sin(wave) + .071 * sin(drift)
+		var open := (.035 + .06 * t) * sin(wave) + .066 * sin(drift)
+		var pulse := sin(_bound_phase + .58 - 6.8 * t)
+		open += _incline + drive * pulse * (.17 + .17 * sin(PI * t))
 		open += .29 * smoothstep(.68, 1., t) * sin(age * 3.42 - 4.9 * t)
 		var pitch := _curve(arc, release) + lerpf(curled, open, release)
 		var bend := lerpf(pitch, _resting[j], fold)
