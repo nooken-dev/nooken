@@ -308,9 +308,6 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	if surface:
 		_agent_surface = AgentSurface.new()
 		_agent_surface.mount(_model, surface, _part)
-		if kind == "rabbit" and _part.has(&"Pencil"):
-			_pen_rest.origin.x *= .80
-			_pen_rest.origin.z += .026
 		_dress_agent_surface()
 	_props_stowed = false
 	pose(.0, "", .0)
@@ -1151,7 +1148,7 @@ func _arm(i: int, breath: float) -> void:
 	if rabbit and hello > .0:
 		var time := pingpong(_wave_time, RABBIT_WAVE.length)
 		wrist_basis = Basis(wrist_basis.get_rotation_quaternion().slerp(
-			RABBIT_WAVE.rotation_track_interpolate(2, time), .45 * hello))
+			RABBIT_WAVE.rotation_track_interpolate(2, time), .33 * hello))
 	var checking := _checking if not right else .0
 	var amount := _work + _remote + _phone + _carry + _thinking + _sleepy + checking
 	if amount == .0 and _sit == .0 and _motion == .0 and not _daily.active and not _field and not _courier:
@@ -1331,7 +1328,7 @@ func _attachments(action: String) -> void:
 		# while the book is being lifted or put away.
 		if _remote < .54:
 			var tuck := 1. - smoothstep(.025, .34, _remote)
-			pencil.visible = not _bramble and tuck > .022
+			pencil.visible = not _bramble and kind != "rabbit" and tuck > .022
 			pencil.transform = _pen_rest.scaled_local(Vector3.ONE * maxf(.022, tuck))
 		else:
 			var reach := smoothstep(.54, .97, _remote)

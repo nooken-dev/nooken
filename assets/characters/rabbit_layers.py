@@ -109,137 +109,210 @@ def garment(binder, part, points, normals):
     hi = points.max(axis=0)
     center = (lo + hi) / 2
     if part == "sweater":
-        scale = np.array((.640, .386 / (hi[1] - lo[1]), .710))
-        points, normals = stretch(points, normals, scale, (0., .487 - lo[1] * scale[1], -.013))
+        scale = np.array((.720, .414 / (hi[1] - lo[1]), .770))
+        points, normals = stretch(points, normals, scale, (0., .474 - lo[1] * scale[1], -.022))
         # The separate sweater reference tips its collar back slightly.
         points[:, 2] += .054 * binder.smooth(.739, .864, points[:, 1])
         return points, normals
     if part == "trousers":
-        scale = np.array((.455, .444, .352)) / (hi - lo)
-        shift = (-center[0] * scale[0], .129 - lo[1] * scale[1], -center[2] * scale[2])
-        return stretch(points, normals, scale, shift)
-    scale = np.array((.200, .127, .269)) / (hi - lo)
-    shift = (-center[0] * scale[0], -lo[1] * scale[1], .017 - center[2] * scale[2])
+        scale = np.array((.495, .430, .414)) / (hi - lo)
+        shift = (-.005 - center[0] * scale[0], .145 - lo[1] * scale[1], -.037 - center[2] * scale[2])
+        points, normals = stretch(points, normals, scale, shift)
+        lower = 1. - binder.smooth(.222, .310, points[:, 1])
+        points[:, 0] -= .023 * np.sign(points[:, 0]) * lower
+        return points, normals
+    scale = np.array((.237, .146, .301)) / (hi - lo)
+    shift = (-center[0] * scale[0], -lo[1] * scale[1], .012 - center[2] * scale[2])
     return stretch(points, normals, scale, shift)
 
 
-def garment_weights(body, faces, weights, fabric):
-    tree = BVHTree.FromPolygons(body.tolist(), faces.tolist(), all_triangles=True)
-    result = np.empty((len(fabric), weights.shape[1]))
-    for i, point in enumerate(fabric):
-        hit, _, face, _ = tree.find_nearest(Vector(point))
-        ids = faces[face]
-        a, b, c = body[ids]
-        ab, ac = b - a, c - a
-        point = np.asarray(hit) - a
-        aa, ad, dd = ab @ ab, ab @ ac, ac @ ac
-        det = aa * dd - ad * ad
-        if det < 1e-15:
-            result[i] = weights[ids].mean(axis=0)
-            continue
-        v = (dd * (point @ ab) - ad * (point @ ac)) / det
-        w = (aa * (point @ ac) - ad * (point @ ab)) / det
-        bary = np.maximum(0., [1. - v - w, v, w])
-        result[i] = bary @ weights[ids] / bary.sum()
-    return result
+def fit_clearance(binder, tree, points, normals, faces, margin, fixed=None):
+    """Ease cloth away from the intact scan while keeping the original seams."""
+    welded, take, neighbors = binder.surface_paths(points, faces)
+    protected = np.zeros(len(welded), dtype=bool)
+    if fixed is not None:
+        np.logical_or.at(protected, take, fixed)
+    fitted = welded.copy()
+    face_ids = take[faces]
+    for _ in range(5):
+        push = np.zeros_like(fitted)
+        for i, point in enumerate(fitted):
+            if protected[i]:
+                continue
+            hit, normal, _, _ = tree.find_nearest(Vector(point))
+            outward = np.array(normal)
+            shortage = margin - (point - np.array(hit)) @ outward
+            push[i] = outward * np.clip(shortage, 0., .020)
+        spread = np.array([push[[index for index, _ in ring]].mean(axis=0) if ring else push[i]
+                           for i, ring in enumerate(neighbors)])
+        fitted += np.where(protected[:, None], 0., .74 * push + .33 * spread)
+    return fitted[take], fitted_normals(welded, fitted, face_ids, take, normals)
 
 
-def sweater_skin(binder, points, faces, pivots):
-    skin = np.zeros((len(points), 18))
-    skin[:, 0] = 1.
+def fitted_normals(welded, fitted, face_ids, take, normals):
+    # Apply the same adjustment on both sides of the UV seams.
+    normal_change = np.zeros_like(welded)
+    for sign, vertices in ((-1., welded), (1., fitted)):
+        a, b, c = np.moveaxis(vertices[face_ids], 1, 0)
+        corners = np.cross(b - a, c - a)
+        corners /= np.maximum(1e-12, np.linalg.norm(corners, axis=1, keepdims=True))
+        for i in range(3):
+            np.add.at(normal_change, face_ids[:, i], sign * corners)
+    counts = np.bincount(face_ids.ravel(), minlength=len(fitted))
+    normals = normals + normal_change[take] / np.maximum(1, counts[take, None])
+    return normals / np.maximum(1e-12, np.linalg.norm(normals, axis=1, keepdims=True))
+
+
+def arm_chain(binder, points, pivots, side):
+    shoulder, elbow, wrist = (pivots[name + side] for name in ("Arm", "Forearm", "Hand"))
+    upper = (elbow - shoulder) / np.linalg.norm(elbow - shoulder)
+    lower = (wrist - elbow) / np.linalg.norm(wrist - elbow)
+    elbow_axis = (upper + lower) / np.linalg.norm(upper + lower)
+    cuff = binder.smooth(-.058, .042, (points - elbow) @ elbow_axis)
+    paw = binder.smooth(-.045, .034, (points - wrist) @ lower)
+    return np.column_stack((1. - cuff, cuff * (1. - paw), cuff * paw))
+
+
+def arm_skin(binder, points, faces, pivots, weights):
+    # A geodesic band follows each arm across its shoulder. Distal vertices
+    # use the same elbow and wrist cross sections, including both paw sides.
     x, y, _ = points.T
-    # Locate the actual sleeve cuffs on the sweater mesh. Keep the panels
-    # below the armholes with the torso even when a paw swings past them.
-    reach = binder.arm_distances(points, faces, (.315, .708, .0))
-    for side, sign, distances in zip(("L", "R"), (-1., 1.), reach):
-        shoulder, elbow = pivots["Arm" + side], pivots["Forearm" + side]
-        axis = (elbow - shoulder) / np.linalg.norm(elbow - shoulder)
-        cuff = binder.smooth(-.034, .053, (points - elbow) @ axis)
-        sleeve = (1. - binder.smooth(.088, .171, distances)) * (x * sign > 0.)
-        sleeve *= binder.smooth(.176, .235, abs(x)) * binder.smooth(.605, .644, y)
-        skin[:, 0] -= sleeve
-        skin[:, binder.JOINTS.index("Arm" + side)] = sleeve * (1. - cuff)
-        skin[:, binder.JOINTS.index("Forearm" + side)] = sleeve * cuff
-    return skin
+    for side, sign, distance in zip(("L", "R"), (-1., 1.),
+                                     binder.arm_distances(points, faces, (.409, .485, .0))):
+        first = binder.JOINTS.index("Arm" + side)
+        band = slice(first, first + 3)
+        original = weights[:, band].sum(axis=1)
+        amount = (1. - binder.smooth(.312, .397, distance)) * (x * sign > 0.)
+        amount *= binder.smooth(.163, .218, abs(x)) * (1. - binder.smooth(.826, .888, y))
+        nearby = 1. - binder.smooth(.226, .319, distance)
+        amount *= nearby + (1. - nearby) * binder.smooth(.12, .73, original)
+        elbow, wrist = (pivots[name + side] for name in ("Forearm", "Hand"))
+        forearm = (wrist - elbow) / np.linalg.norm(wrist - elbow)
+        free = binder.smooth(.011, .053, (points - elbow) @ forearm)
+        free *= (1. - binder.smooth(.196, .244, distance)) * (x * sign > 0.)
+        amount = np.maximum(amount, free)
+        weights[:, 0] += original
+        weights[:, band] = 0.
+        weights *= 1. - amount[:, None]
+        weights[:, band] += arm_chain(binder, points, pivots, side) * amount[:, None]
 
 
-def exposed_body(points, faces, pivots, weights):
-    centers = points[faces].mean(axis=1)
-    x, y, _ = centers.T
-    head = (y > .875) | ((y > .779) & (abs(x) < .122))
-    arms = np.zeros(len(faces), dtype=bool)
-    for side in ("L", "R"):
-        shoulder, elbow = pivots["Arm" + side], pivots["Forearm" + side]
-        span = elbow - shoulder
-        along = ((points - shoulder) @ span) / (span @ span)
-        offset = 6 if side == "L" else 9
-        inside_arm = weights[faces, offset:offset + 3].sum(axis=2).mean(axis=1) > .49
-        arms |= (along[faces].min(axis=1) > .78) & inside_arm & (x * shoulder[0] > 0.)
-    return faces[head | arms]
-
-
-def line_body(binder, body, weights, pivots):
-    points = body.copy()
-    skin = weights.copy()
-    y = body[:, 1]
-    # Keep the skin continuous through the openings and give the hidden
-    # section room under the cuff even when the two layers rotate.
-    for side, offset in (("L", 6), ("R", 9)):
-        shoulder, elbow = pivots["Arm" + side], pivots["Forearm" + side]
-        span = elbow - shoulder
-        along = ((body - shoulder) @ span) / (span @ span)
-        axis = shoulder + along[:, None] * span
-        arm = weights[:, offset:offset + 3].sum(axis=1)
-        tuck = .88 * binder.smooth(.28, .61, arm) * (1. - binder.smooth(.89, 1.34, along))
-        points -= (body - axis) * tuck[:, None]
-        # Give the buried end of the arm the same hinge as the knitted
-        # cuff. The scan's shoulder weights can pull that edge out sideways.
-        match = (1. - binder.smooth(1.14, 1.50, along)) * (along > .72)
-        match *= (body[:, 0] * shoulder[0] > 0.) * (arm > .32)
-        cuff = binder.smooth(-.034, .053, (body - elbow) @ (span / np.linalg.norm(span)))
-        skin *= 1. - match[:, None]
-        skin[:, offset] += match * (1. - cuff)
-        skin[:, offset + 1] += match * cuff
-    neck = binder.smooth(.765, .82, y) * (1. - binder.smooth(.852, .914, y))
-    points[:, 0] *= 1. - .24 * neck
-    points[:, 2] *= 1. - .23 * neck
-    under_collar = 1. - binder.smooth(.783, .829, y)
-    points[:, 0] *= 1. - .25 * under_collar * (abs(body[:, 0]) < .125)
-    points[:, 2] *= 1. - .45 * under_collar * (abs(body[:, 0]) < .125)
-    return points, skin
-
-
-def ankle_skin(binder, points):
+def leg_skin(binder, points):
+    x, y, _ = points.T
     weights = np.zeros((len(points), 18))
-    heel = 1. - binder.smooth(.108, .195, points[:, 1])
-    for side, sign in (("L", -1.), ("R", 1.)):
-        same = points[:, 0] * sign > 0.
-        weights[:, binder.JOINTS.index("Foot" + side)] = heel * same
-        weights[:, binder.JOINTS.index("Calf" + side)] = (1. - heel) * same
+    foot = 1. - binder.smooth(.112, .170, y)
+    thigh = binder.smooth(.211, .298, y)
+    hips = binder.smooth(.307, .443, y)
+    cross = .027 * binder.smooth(.203, .283, y) + .001
+    right = binder.smooth(-cross, cross, x)
+    weights[:, 0] = hips
+    for side, amount in (("L", 1. - right), ("R", right)):
+        first = binder.JOINTS.index("Thigh" + side)
+        weights[:, first:first + 3] = np.column_stack((thigh, 1. - thigh - foot, foot)) * (
+            amount * (1. - hips))[:, None]
     return weights
 
 
-def ankle_lining(points, uv, start):
-    """Continue the visible skin inside the two independently moving hems."""
-    count = 24
-    angle = np.arange(count) * (2. * np.pi / count)
-    x, z = np.cos(angle), np.sin(angle)
-    levels = ((.074, .037, .047), (.108, .048, .054), (.133, .049, .053),
-              (.157, .043, .046), (.190, .032, .036))
-    coords, normals, mapped, faces = [], [], [], []
-    for sign in (-1., 1.):
-        side = len(coords) + start
-        swatch = np.argmin(np.linalg.norm(points - (sign * .112, .155, .076), axis=1))
-        for h, rx, rz in levels:
-            coords.extend(np.column_stack((sign * .112 + rx * x, np.full(count, h), -.028 + rz * z)))
-            normals.extend(np.column_stack((x, np.zeros(count), z)))
-            mapped.extend([uv[swatch]] * count)
-        for row in range(len(levels) - 1):
-            for i in range(count):
-                a = side + row * count + i
-                b = side + row * count + (i + 1) % count
-                faces.extend(((a, a + count, b + count), (a, b + count, b)))
-    return np.array(coords), np.array(normals), np.array(mapped), np.array(faces)
+def clip_panel(polygon, plane, limit, sign=1.):
+    clipped = []
+    for a, b in zip(polygon, polygon[1:] + polygon[:1]):
+        da, db = sign * (a[plane] - limit), sign * (b[plane] - limit)
+        if da >= 0.:
+            clipped.append(a)
+        if (da < 0. < db) or (db < 0. < da):
+            clipped.append(a + (b - a) * (da / (da - db)))
+    return clipped
+
+
+def knit_uv(points, bounds, band):
+    """Use the main knit, violet rib and pink collar from the Tripo atlas."""
+    x, y, z = points.T
+    u = .711 + .23 * (x + .25 * z)
+    v = .330 + .35 * (y - .637)
+    rib = (band >= 1) & (band < 4)
+    u[rib] = .548 + .21 * (x[rib] + .33 * z[rib])
+    v[rib] = .365 + .036 * np.clip(bounds[rib, band[rib]] / .029, .0, 1.)
+    collar = band == 0
+    u[collar] = .384 + .24 * (x[collar] + .21 * z[collar])
+    v[collar] = .294 + .056 * np.clip(bounds[collar, 0] / .038, .0, 1.)
+    return np.column_stack((u, v))
+
+
+def sweater_fit(binder, reference, body, body_faces, body_normals, body_skin, pivots):
+    """Build a single double-walled garment with physical neck, cuff and hem rims."""
+    _, first, sewn = np.unique(body.round(6), axis=0, return_index=True, return_inverse=True)
+    body = body[first]
+    body_faces = sewn[body_faces]
+    body_faces = body_faces[(body_faces[:, 0] != body_faces[:, 1]) &
+                            (body_faces[:, 1] != body_faces[:, 2]) & (body_faces[:, 2] != body_faces[:, 0])]
+    body_normals, body_skin = body_normals[first], body_skin[first]
+    _, y, z = body.T
+    cuffs = []
+    for side, distance in zip(("L", "R"), binder.arm_distances(body, body_faces, (.409, .485, .0))):
+        shoulder, elbow, wrist = (pivots[name + side] for name in ("Arm", "Forearm", "Hand"))
+        axis = (wrist - shoulder) / np.linalg.norm(wrist - shoulder)
+        limit = .065 - (body - elbow) @ axis
+        torso = binder.smooth(.236, .337, distance)
+        cuffs.append(limit * (1. - torso) + .18 * torso)
+    bounds = np.column_stack((.866 - .085 * z - y, y - .477, *cuffs))
+    verts = np.column_stack((body, body_normals, body_skin, bounds))
+    bands = (.034, .023, .028, .028)
+    samples, triangles = [], []
+    planes = range(-len(bands), 0)
+    for face in body_faces[(bounds[body_faces].max(axis=1) > 0.).all(axis=1)]:
+        panel = list(verts[face])
+        for plane in planes:
+            panel = clip_panel(panel, plane, 0.)
+        regions = [(panel, len(bands))]
+        for band, plane in enumerate(planes):
+            split = []
+            for polygon, prior in regions:
+                inside = clip_panel(polygon, plane, bands[band], -1.)
+                outside = clip_panel(polygon, plane, bands[band])
+                if len(inside) >= 3:
+                    split.append((inside, min(prior, band)))
+                if len(outside) >= 3:
+                    split.append((outside, prior))
+            regions = split
+        for polygon, band in regions:
+            start = len(samples)
+            samples.extend([np.append(point, band) for point in polygon])
+            triangles.extend((start, start + i, start + i + 1) for i in range(1, len(polygon) - 1))
+    data, ids = np.unique(np.array(samples).round(6), axis=0, return_inverse=True)
+    faces = ids[triangles]
+    points, normals, skin = data[:, :3], data[:, 3:6], data[:, 6:-5].copy()
+    torso = 1. - binder.smooth(.554, .592, points[:, 1])
+    skin *= 1. - torso[:, None]
+    skin[:, 0] += torso
+    normals /= np.linalg.norm(normals, axis=1, keepdims=True)
+    edge = data[:, -5:-1].min(axis=1)
+    rib = .008 * np.exp(-((edge - .018) / .014) ** 2)
+    loft = np.array([reference.find_nearest(Vector(p), .11)[3] or .031 for p in points])
+    around_arm = binder.smooth(.094, .196, abs(points[:, 0])) * binder.smooth(.515, .609, points[:, 1])
+    around_arm *= 1. - binder.smooth(.763, .848, points[:, 1])
+    allowance = (.31 * np.minimum(.055, loft) + .025 * around_arm) * binder.smooth(.004, .049, edge)
+    outer = points + normals * (.024 + allowance + rib)[:, None]
+    inner = points + normals * .010
+    uv = knit_uv(points, data[:, -5:-1], data[:, -1].astype(int))
+    coat = (data[:, -1] != 0.).astype(float)
+    return seal_knit(outer, inner, normals, uv, faces, skin, coat)
+
+
+def seal_knit(outer, inner, normals, uv, faces, skin, coat):
+    """Join both walls at the real openings, across UV seams."""
+    _, welded = np.unique(outer.round(6), axis=0, return_inverse=True)
+    corners = welded[faces]
+    keep = (corners[:, 0] != corners[:, 1]) & (corners[:, 1] != corners[:, 2]) & (corners[:, 2] != corners[:, 0])
+    faces = faces[keep]
+    edges = np.vstack((faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]))
+    _, first, counts = np.unique(np.sort(welded[edges], axis=1), axis=0, return_index=True, return_counts=True)
+    rim = edges[first[counts == 1]]
+    a, b = rim.T
+    count = len(outer)
+    wall = np.vstack((np.column_stack((b, a, a + count)), np.column_stack((b, a + count, b + count))))
+    faces = np.vstack((faces, faces[:, ::-1] + count, wall))
+    return (np.vstack((outer, inner)), np.vstack((normals, -normals)), np.vstack((uv, uv)),
+            faces, np.vstack((skin, skin)), np.tile(coat, 2))
 
 
 def texture(file, source, name):
@@ -318,8 +391,8 @@ def motion_tracks(root, output, joints):
                 if title == "wave":
                     # Open the original gesture's plane to clear the cheek
                     # and retain its timing without the source's root motion.
-                    raw[0] = (raw[0] + Vector((.44, -.22, .0))).normalized()
-                    raw[1] = (raw[1] + Vector((.21, .36, -.08))).normalized()
+                    raw[0] = (raw[0] + Vector((.57, -.11, -.06))).normalized()
+                    raw[1] = (raw[1] + Vector((.34, .36, -.08))).normalized()
                 turns = [(b - a).normalized().rotation_difference(direction)
                          for a, b, direction in zip(rest, rest[1:], raw)]
                 local = (turns[0], turns[0].inverted() @ turns[1], turns[1].inverted() @ turns[2])
@@ -354,8 +427,16 @@ def build(binder, root, temp, output):
         pivots["ShoulderBlend" + side] = pivots["Arm" + side]
         pivots["ElbowBlend" + side] = pivots["Forearm" + side]
         pivots["WristBlend" + side] = pivots["Hand" + side]
-    normals = body_normals(normals, raw)
-    eye_uv, lid, blink = binder.eyelids("rabbit", body, normals, FACE)
+    legs = weights[:, 12:18].sum(axis=1)
+    weights[:, 12:18] = 0.
+    weights[:, 0] += legs
+    below_hips = (1. - binder.smooth(.412, .448, body[:, 1])) * (
+        1. - binder.smooth(.226, .303, abs(body[:, 0])))
+    weights *= 1. - below_hips[:, None]
+    weights += leg_skin(binder, body) * below_hips[:, None]
+    arm_skin(binder, body, faces, pivots, weights)
+    body_surface_normals = body_normals(normals, raw)
+    eye_uv, lid, blink = binder.eyelids("rabbit", body, body_surface_normals, FACE)
     raw_gltf = raw[:, [2, 1, 0]].copy()
     raw_gltf[:, 2] *= -1
     flat = np.zeros_like(body)
@@ -367,18 +448,10 @@ def build(binder, root, temp, output):
     doc.clear()
     doc.update(asset={"version": "2.0", "generator": "Nooken layered Rabbit / Tripo"},
                accessors=[], buffers=[{}], bufferViews=[], materials=[], images=[], textures=[])
-    exposed = exposed_body(body, faces, pivots, weights)
-    skin_body, bare_skin = line_body(binder, body, weights, pivots)
-    ankles, cuff_normals, ankle_uv, cuff_faces = ankle_lining(body, uv, len(body))
-    body_shape = (np.vstack((skin_body, ankles)), np.vstack((normals, cuff_normals)),
-                  np.vstack((uv, ankle_uv)), np.vstack((exposed, cuff_faces)))
-    face_uv = np.vstack((eye_uv, np.zeros_like(ankle_uv)))
-    pigment = np.vstack((lid, np.zeros_like(ankles)))
-    morphs = [{key: np.vstack((value, np.zeros_like(ankles))) for key, value in morph.items()}
-              for morph in blink + mouth]
     primitives = [surface(binder, file, source, "Rabbit body",
-                  body_shape, np.vstack((bare_skin, ankle_skin(binder, ankles))),
-                  np.zeros(len(skin_body) + len(ankles)), (face_uv, pigment, morphs))]
+                  (body, body_surface_normals, uv, faces), weights,
+                  np.zeros(len(body)), (eye_uv, lid, blink + mouth))]
+    body_tree = BVHTree.FromPolygons(body.tolist(), faces.tolist(), all_triangles=True)
     for part in PARTS[1:]:
         source = loaded[part][0]
         points, normals, uv, triangles = shape(source)
@@ -390,22 +463,26 @@ def build(binder, root, temp, output):
                 weights_shoes[i * len(points):(i + 1) * len(points), binder.JOINTS.index("Foot" + side)] = 1.
             reflected = np.array((-1., 1., 1.))
             triangles = np.vstack((triangles, triangles[:, ::-1] + len(points)))
-            points = np.vstack((points + (.112, 0., 0.), points * reflected - (.112, 0., 0.)))
+            points = np.vstack((points + (.118, 0., 0.), points * reflected - (.124, 0., 0.)))
             normals = np.vstack((normals, normals * reflected))
             uv = np.vstack((uv, uv))
             coat = np.zeros(len(points))
             skin = weights_shoes
+            points, normals = fit_clearance(binder, body_tree, points, normals, triangles, .008,
+                                            fixed=points[:, 1] < .014)
+            for shoe, sign in zip(np.split(points, 2), (1., -1.)):
+                medial = sign * shoe[:, 0]
+                gap = max(0., .006 - medial.min())
+                shoe[:, 0] += sign * gap * (1. - binder.smooth(.020, .064, medial))
         elif part == "sweater":
-            skin = sweater_skin(binder, points, triangles, pivots)
-            coat = 1. - binder.smooth(.824, .862, points[:, 1])
+            reference = BVHTree.FromPolygons(points.tolist(), triangles.tolist(), all_triangles=True)
+            points, normals, uv, triangles, skin, coat = sweater_fit(
+                binder, reference, body, faces, body_surface_normals, weights, pivots)
         else:
-            skin = garment_weights(body, faces, weights, points)
-            skin[:, 1:12] = 0.
-            skin[skin.sum(axis=1) < .001, 0] = 1.
-            skin /= skin.sum(axis=1, keepdims=True)
-            cuff = (1. - binder.smooth(.153, .212, points[:, 1]))[:, None]
-            skin = skin * (1. - cuff) + ankle_skin(binder, points) * cuff
-        primitives.append(surface(binder, file, source, part.title(), (points, normals, uv, triangles), skin, coat))
+            points, normals = fit_clearance(binder, body_tree, points, normals, triangles, .014)
+            skin = leg_skin(binder, points)
+        primitives.append(surface(binder, file, source, part.title(), (points, normals, uv, triangles),
+                                  skin, coat))
     joints, inverse = binder.skin_at(file, pivots)
     ids = list(range(2, 2 + len(joints)))
     doc["nodes"] = [{"name": "Regenerated", "mesh": 0, "skin": 0}, {"name": "Bind", "children": ids}, *joints]

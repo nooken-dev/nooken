@@ -777,7 +777,8 @@ func field_notes() -> void:
 	var book := actor._part[&"Notebook"]
 	var pen := actor._part[&"Pencil"]
 	var rest := pen.transform
-	check(not book.visible and pen.visible, "pencil tucked away")
+	var pencil_on_ear := actor.kind != "rabbit"
+	check(not book.visible and pen.visible == pencil_on_ear, "off-duty pencil visibility")
 	actor.set_interest(Vector3(.36, .33, 1.2))
 	settle("work")
 	check(book.visible and pen.visible, "open notebook")
@@ -797,7 +798,8 @@ func field_notes() -> void:
 	check(error < .003, "keep pencil in paw %f" % error)
 	actor.set_interest()
 	settle("")
-	check(not book.visible and pen.visible and pen.transform.is_equal_approx(rest), "return pencil to ear")
+	check(not book.visible and pen.visible == pencil_on_ear and pen.transform.is_equal_approx(rest),
+		"restore off-duty pencil visibility and position")
 
 
 func high_rate() -> void:

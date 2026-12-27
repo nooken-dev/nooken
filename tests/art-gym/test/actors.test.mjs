@@ -12,8 +12,8 @@ const asset = id => new URL(
 )
 const armJoint = /^(Arm|Forearm|Hand|ShoulderBlend|ElbowBlend|WristBlend)[LR]$/
 
-function readModel(id) {
-  const glb = readFileSync(asset(id))
+function readModel(id, url = asset(id)) {
+  const glb = readFileSync(url)
   const end = 20 + glb.readUInt32LE(12)
   const model = JSON.parse(glb.toString('utf8', 20, end))
   function read(slot, type, width) {
@@ -149,6 +149,29 @@ test('the waving elbows retain their surface orientation at close range', () => 
 test('Rabbit uses separately textured clothing, with one rigid skin joint per shoe', () => {
   const { model, read } = readModel('rabbit')
   const parts = model.meshes[0].primitives
+  const original = readModel('rabbit', new URL('../../../assets/characters/sources/rabbit/body.glb', import.meta.url)).model
+  const sourceBody = original.meshes[0].primitives[0]
+  assert.equal(model.accessors[parts[0].indices].count, original.accessors[sourceBody.indices].count,
+    'the fitted body must retain every triangle of the Tripo body')
+  assert.equal(model.accessors[parts[0].attributes.POSITION].count,
+    original.accessors[sourceBody.attributes.POSITION].count, 'the fitted body must retain all Tripo vertices')
+  const body = parts[0].attributes
+  const bodyPoints = read(body.POSITION, Float32Array, 3)
+  const bodyJoints = read(body.JOINTS_0, Uint16Array, 4)
+  const bodyWeights = read(body.WEIGHTS_0, Float32Array, 4)
+  const names = model.skins[0].joints.map(j => model.nodes[j].name)
+  let palms = 0
+  for (let i = 0; i < bodyPoints.length / 3; i++) {
+    const [x, y] = bodyPoints.subarray(i * 3, i * 3 + 2)
+    if (Math.abs(x) < .345 || y >= .555 || y <= .345) continue
+    palms++
+    for (let j = i * 4; j < i * 4 + 4; j++) {
+      if (!bodyWeights[j]) continue
+      assert.ok(armJoint.test(names[bodyJoints[j]]) && names[bodyJoints[j]].endsWith(x < 0 ? 'L' : 'R'),
+        'a palm vertex follows a joint outside its arm')
+    }
+  }
+  assert.ok(palms > 200)
   assert.deepEqual(parts.map(part => model.materials[part.material].name),
     ['Rabbit body', 'Sweater', 'Trousers', 'Shoes'])
   assert.equal(new Set(parts.map(part => model.materials[part.material].pbrMetallicRoughness.baseColorTexture.index)).size, 4)
@@ -159,7 +182,6 @@ test('Rabbit uses separately textured clothing, with one rigid skin joint per sh
   const points = read(attributes.POSITION, Float32Array, 3)
   const joints = read(attributes.JOINTS_0, Uint16Array, 4)
   const weights = read(attributes.WEIGHTS_0, Float32Array, 4)
-  const names = model.skins[0].joints.map(j => model.nodes[j].name)
   for (let i = 0; i < points.length / 3; i++) {
     assert.equal(weights[4 * i], 1)
     assert.equal(names[joints[4 * i]], points[i * 3] < 0 ? 'FootL' : 'FootR')
@@ -168,10 +190,95 @@ test('Rabbit uses separately textured clothing, with one rigid skin joint per sh
   const knitPoints = read(knit.POSITION, Float32Array, 3)
   const knitJoints = read(knit.JOINTS_0, Uint16Array, 4)
   const knitWeights = read(knit.WEIGHTS_0, Float32Array, 4)
+  let hem = 0
   for (let i = 0; i < knitPoints.length / 3; i++) {
-    if (knitPoints[3 * i + 1] > .605) continue
+    if (knitPoints[3 * i + 1] > .53 || Math.abs(knitPoints[3 * i]) > .16) continue
+    hem++
     assert.equal(names[knitJoints[4 * i]], 'Body')
     assert.equal(knitWeights[4 * i], 1)
+  }
+  assert.ok(hem > 50)
+})
+
+test('Rabbit puts the pencil away between writing actions', () => {
+  const { tracks, channels } = readMotion()
+  const { nodes, rows } = tracks.rabbit
+  const pencil = nodes.indexOf('Pencil')
+  assert.notEqual(pencil, -1, 'writing still has a pencil prop')
+  const visibility = 31 + 11 * pencil + 10
+  const samples = clip => {
+    const start = rows[clip][visibility]
+    return channels.subarray(start + 1, start + 1 + channels[start])
+  }
+  for (const clip of ['idle', 'wave', 'walk', 'run']) {
+    assert.ok(samples(clip).every(value => value === 0), `the pencil shows up during ${clip}`)
+  }
+})
+
+test('Rabbit garments have welded, closed surfaces with real sweater openings', () => {
+  const { model, read } = readModel('rabbit')
+  for (const [part, assemblies] of model.meshes[0].primitives.slice(1).map((part, i) => [part, i === 2 ? 2 : 1])) {
+    const name = model.materials[part.material].name
+    const positions = read(part.attributes.POSITION, Float32Array, 3)
+    const faces = read(part.indices, Uint32Array, 1)
+    const points = new Map()
+    const welded = []
+    const joints = read(part.attributes.JOINTS_0, Uint16Array, 4)
+    const weights = read(part.attributes.WEIGHTS_0, Float32Array, 4)
+    const representatives = []
+    for (let i = 0; i < positions.length; i += 3) {
+      const key = positions.subarray(i, i + 3).map(value => Math.round(value * 1e6)).join(',')
+      if (!points.has(key)) {
+        points.set(key, points.size)
+        representatives.push(i / 3)
+      }
+      const point = points.get(key)
+      welded.push(point)
+      const original = 4 * representatives[point]
+      const duplicate = 4 * (i / 3)
+      const seam = new Map()
+      for (let j = 0; j < 4; j++) {
+        const a = joints[original + j]
+        const b = joints[duplicate + j]
+        seam.set(a, (seam.get(a) ?? 0) + weights[original + j])
+        seam.set(b, (seam.get(b) ?? 0) - weights[duplicate + j])
+      }
+      assert.ok(Array.from(seam.values()).every(weight => Math.abs(weight) < 1e-5),
+        name + ' has a seam that can separate when posed')
+    }
+    const edges = new Map()
+    const neighbors = Array.from({ length: points.size }, () => [])
+    for (let i = 0; i < faces.length; i += 3) {
+      const a = welded[faces[i]], b = welded[faces[i + 1]], c = welded[faces[i + 2]]
+      assert.ok(a !== b && b !== c && c !== a, name + ' has a collapsed face')
+      for (const [from, to] of [[a, b], [b, c], [c, a]]) {
+        const key = [Math.min(from, to), Math.max(from, to)].join(',')
+        const edge = edges.get(key) ?? { faces: 0, direction: 0 }
+        edge.faces++
+        edge.direction += from < to ? 1 : -1
+        edges.set(key, edge)
+        neighbors[from].push(to)
+      }
+    }
+    for (const edge of edges.values()) {
+      assert.equal(edge.faces, 2, name + ' has an open or non-manifold edge')
+      assert.equal(edge.direction, 0, name + ' has inconsistent face winding')
+    }
+    const unseen = new Set(neighbors.keys())
+    let components = 0
+    while (unseen.size) {
+      const queue = [unseen.values().next().value]
+      while (queue.length) {
+        const point = queue.pop()
+        if (unseen.delete(point)) queue.push(...neighbors[point])
+      }
+      components++
+    }
+    assert.equal(components, assemblies, name + ' has a disconnected piece')
+    if (name === 'Sweater') {
+      assert.equal(points.size - edges.size + faces.length / 3, -4,
+        'the sweater walls join around the neck, two cuffs and lower hem')
+    }
   }
 })
 

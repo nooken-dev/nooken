@@ -51,7 +51,7 @@ The seven resident masters and Hermes contain a hidden **Reference · Tripo mult
 
 The generated arm pivots sit inside the fitted scan. The shoulder, elbow and wrist each have a halfway-rotated joint to support the blended skin around the cuffs. After editing the arm fit, review a wave from the side and a tool pose from the front in the Gym and refresh the recorded takes.
 
-Rabbit's current artwork uses the four [Tripo exports](sources/rabbit/) from the supplied body, knit sweater, trousers and shoe turnarounds. The body export holds the original Tripo rig and its retargeted wave and walk. `rabbit_layers.py` maps that skin onto the crew joints, fits the clothing at island scale, and adds continuous ankle coverage between the independent hems and shoes. The game takes use the Tripo arm motion with the island's existing ground contact. The clothing stays separately selectable in the Gym.
+Rabbit's current artwork uses the four [Tripo exports](sources/rabbit/) from the supplied body, knit sweater, trousers and shoe turnarounds. The body export holds the original Tripo rig and its retargeted wave and walk. `rabbit_layers.py` preserves the full body surface, maps the weights onto the crew joints and fits the clothing around that surface at island scale. The sweater is one sewn shell with physical collar, cuff and hem rims. It shares the arm and torso weights and uses the Tripo knit atlas. The game takes use the Tripo arm motion with the island's existing ground contact. The body and each garment stay separately selectable in the Gym.
 
 ```sh
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/characters/bind_agents.py -- --character rabbit --check
