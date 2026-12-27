@@ -260,7 +260,9 @@ func bramble() -> void:
 		"Bramble's portable seat supports the paws and leaves the tail free")
 	props._put_away()
 	actor.setup("fox")
-	check(not actor._bramble and actor._part.Head.layers != 0, "a replacement visitor uses its own mesh")
+	var fox := actor._agent_surface
+	check(not rig.is_inside_tree() and not actor._bramble and fox and fox._mesh.layers != 0
+		and fox._mesh.is_visible_in_tree(), "a replacement visitor uses its own textured mesh")
 
 
 func courier() -> void:
