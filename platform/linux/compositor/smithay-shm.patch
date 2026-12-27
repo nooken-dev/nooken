@@ -60,3 +60,31 @@
 +        }
      }
  }
+--- a/src/backend/renderer/damage/mod.rs
++++ b/src/backend/renderer/damage/mod.rs
+@@ -440,4 +440,18 @@
+     where
+         E: Element,
++    {
++        self.damage_output_with_clear_color(age, elements, None)
++    }
++
++    /// Track an externally rendered frame with the same clear color as
++    /// render_output. None keeps the previous clear color.
++    pub fn damage_output_with_clear_color<'a, 'e, E>(
++        &'a mut self,
++        age: usize,
++        elements: &'e [E],
++        clear_color: Option<Color32F>,
++    ) -> Result<(Option<&'a Vec<Rectangle<i32, Physical>>>, RenderElementStates), OutputNoMode>
++    where
++        E: Element,
+     {
+         let (output_size, output_scale, output_transform) = self.mode.clone().try_into()?;
+@@ -459,5 +473,5 @@
+             output_transform,
+             output_geo,
+-            self.last_state.clear_color,
++            clear_color.or(self.last_state.clear_color),
+             &mut render_elements,
+             None,
