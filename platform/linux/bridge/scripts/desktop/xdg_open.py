@@ -8,7 +8,7 @@ import sys
 
 
 def command(value):
-    if value.lower().startswith(("https://", "http://")):
+    if value.lower().startswith(("https://", "http://", "nooken://install/")):
         target = os.environ.get("NOOKEN_WEB_LINK_SOCKET")
         if not target:
             raise ValueError
@@ -34,6 +34,8 @@ def started_by_glib(args):
         for value in args[1:]:
             if value.partition(":")[0].lower() in set(schemes) - {"http", "https", "file"}:
                 args = command(value)
+                if args is None:
+                    sys.exit(0)
                 break
     except (KeyError, OSError, UnicodeError):
         pass

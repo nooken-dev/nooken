@@ -63,6 +63,7 @@ func _sample_command(action: String, slot: int, argument: String) -> Variant:
 
 func setup(app: Node) -> void:
     if not app.qa_path: return
+    app.modules.options.plugin_settings.sample_catalog = preload("res://qa/fixtures/plugin_catalog.gd").get_page
     _display_request = app.displays.request
     app.modules.options.connections.request = _connections.request
     # Injected UI input cannot claim a selection from a physical Wayland seat.
