@@ -80,8 +80,8 @@ class PlayerUpdateTest(unittest.TestCase):
             run.side_effect = [subprocess.CompletedProcess([], code) for code in (1, 0, 0, 0)]
             player.register_windows_link(program, "PuffinBay", "puffin")
             command = run.call_args_list[1].args[0][-2]
-            self.assertIn('--distribution "PuffinBay" --user "puffin"', command)
-            self.assertTrue(command.endswith(f'--exec "{program}" --plugin-link "%1"'))
+            self.assertIn('--distribution PuffinBay --user puffin', command)
+            self.assertTrue(command.endswith(f'--exec {program} --plugin-link "%1"'))
             self.assertIn("URL Protocol", run.call_args.args[0])
 
     def test_rollback_translates_the_environment_for_older_launchers(self):

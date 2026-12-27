@@ -335,8 +335,9 @@ def register_windows_link(program, distro, user):
 
     if registry("query", key) != 1:
         return  # Preserve an existing association.
-    command = (rf'"%SystemRoot%\System32\wsl.exe" --distribution "{distro}" --user "{user}" '
-               f'--exec "{program}" --plugin-link "%1"')
+    # WSL treats quotes around a space-free distribution name literally.
+    command = (rf'"%SystemRoot%\System32\wsl.exe" --distribution {distro} --user {user} '
+               f'--exec {program} --plugin-link "%1"')
     if not registry("add", key + r"\shell\open\command", "/ve", "/t", "REG_EXPAND_SZ", "/d", command, "/f"):
         registry("add", key, "/ve", "/d", "URL:Nooken", "/f")
         registry("add", key, "/v", "URL Protocol", "/d", "", "/f")
