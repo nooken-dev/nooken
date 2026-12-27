@@ -22,6 +22,7 @@ from threading import Event
 import time
 
 import hyprland_outputs
+from test_sway_outputs import companion_rules
 from window_management import backend, digest, encode_video, environment, install_viewers, run_game, timing
 
 
@@ -90,8 +91,7 @@ def private_outputs(workspace, logs, *, drm_device=None, layout=OUTPUTS, host=No
         placement.append(f"output {name} {mode}pos {left} 0 scale 1\n")
     config.write_text(
         "xwayland disable\nswaybg_command -\ndefault_border none\nfocus_follows_mouse no\n"
-        'for_window [app_id="GameOS" title="^Nooken workspace"] floating enable, border none, sticky enable\n'
-        'no_focus [app_id="GameOS" title="^Nooken workspace"]\n'
+        + companion_rules()
         + "".join(placement)
     )
     env = {

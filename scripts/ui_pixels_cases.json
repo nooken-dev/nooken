@@ -167,7 +167,7 @@
         "assertions": [{"target": "accent_color3", "expect": {"selected": true, "focused": true}}]
       },
       "web": {
-        "route": "appearance", "entry_args": ["category"],
+        "route": "appearance",
         "steps": [{"action": "click", "target": "[data-key='accent'][data-val='3']"},
           {"action": "focus", "target": "[data-key='accent'][data-val='3']"}],
         "expect": {"visible": ["body[data-accent='blue'] [data-key='accent'][data-val='3'][aria-pressed='true']:focus"]}
@@ -182,7 +182,7 @@
         "assertions": [{"target": "accent_color7", "expect": {"selected": true, "focused": true}}]
       },
       "web": {
-        "route": "appearance", "entry_args": ["category"],
+        "route": "appearance",
         "steps": [{"action": "click", "target": "[data-key='accent'][data-val='7']"},
           {"action": "focus", "target": "[data-key='accent'][data-val='7']"}],
         "expect": {"visible": ["body[data-accent='violet'] [data-key='accent'][data-val='7'][aria-pressed='true']:focus"]}

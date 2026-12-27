@@ -111,7 +111,8 @@ func exercise() -> void:
         await game.displays.set_background(right.name, "camera", "#123031")
         await create_timer(1.5).timeout
         var host: Window = game.companions._docks.get(right.name)
-        check(is_instance_valid(host) and not host.is_embedded() and host.get_meta("_nooken_layer_ready", false) and
+        check(is_instance_valid(host) and not host.is_embedded() and host._layered and
+            (host.get_meta("_nooken_layer_ready", false) or host.get_meta("_puffin_layer_ready", false)) and
             host.dock.get_script() == game.monitors.workspace.dock.get_script() and
             host.dock.bar.find_child("NewWindow", true, false) is Button,
             "The second display runs the live WindowDock in its own native Godot window")
