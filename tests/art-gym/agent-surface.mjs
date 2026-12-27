@@ -1,5 +1,6 @@
-import { Color, Euler, MathUtils, Matrix4, Vector3 } from 'three'
+import { Color, Euler, MathUtils, Matrix4, Vector2, Vector3 } from 'three'
 import wardrobe from '../../game/world/people/agent_wardrobe.gd'
+import lidShader from '../../game/world/people/agent_lid.gdshaderinc'
 
 const palette = wardrobe.split('const PALETTES := [')[1].split('const ACCENTS')[0]
 const colors = [...palette.matchAll(/\["([a-f0-9]{6})"/g)].map(match => '#' + match[1])
@@ -23,22 +24,32 @@ export function agentSurface(root, style) {
   mesh.frustumCulled = false
   const material = mesh.material
   material.roughness = .74
-  material.vertexColors = style > 0
-  if (style > 0) {
-    const coat = { value: new Color(colors[style - 1]) }
-    material.customProgramCacheKey = () => 'agent coat dye'
-    material.onBeforeCompile = shader => {
-      shader.uniforms.coat = coat
-      shader.fragmentShader = 'uniform vec3 coat;\n' + shader.fragmentShader.replace(
-        '#include <color_fragment>', `
-        float value = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
-        diffuseColor.rgb = mix(diffuseColor.rgb, coat * (.47 + .83 * sqrt(value)), vColor.r);
-      `)
-    }
+  material.vertexColors = true
+  material.defines = { ...material.defines, USE_UV1: '' }
+  const lids = { value: new Vector2() }
+  const coat = { value: new Color(colors[style - 1] ?? '#ffffff') }
+  const coatEnabled = { value: Number(style > 0) }
+  material.customProgramCacheKey = () => 'agent artwork'
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, { lids, coat, coatEnabled })
+    shader.vertexShader = 'varying vec2 eyeUv;\n' + shader.vertexShader.replace(
+      '#include <uv_vertex>', '#include <uv_vertex>\n eyeUv = uv1;')
+    shader.fragmentShader = `
+      uniform vec2 lids;
+      uniform vec3 coat;
+      uniform float coatEnabled;
+      varying vec2 eyeUv;
+      ${lidShader}
+    ` + shader.fragmentShader.replace('#include <color_fragment>', `
+      float value = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
+      diffuseColor.rgb = agent_lid(diffuseColor.rgb, eyeUv, vColor.rgb, lids);
+      diffuseColor.rgb = mix(diffuseColor.rgb, coat * (.47 + .83 * sqrt(value)), vColor.a * coatEnabled);
+    `)
   }
 
   const shape = name => mesh.morphTargetDictionary[name]
   function apply({ closed, laugh, jaw }) {
+    lids.value.set(...closed).clampScalar(0, 1)
     for (const [i, value] of [...closed, laugh, jaw].entries()) {
       mesh.morphTargetInfluences[shape(morphs[i])] = MathUtils.clamp(value, 0, 1)
     }
@@ -53,7 +64,7 @@ export function agentSurface(root, style) {
     const point = new Vector3()
     let amount = 0
     for (let i = 0; i < points.count; i++) {
-      const weight = Math.abs(delta.getY(i))
+      const weight = point.fromBufferAttribute(delta, i).length()
       center.addScaledVector(point.fromBufferAttribute(points, i), weight)
       amount += weight
     }

@@ -2,7 +2,115 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
+import { Matrix4, Quaternion, Vector3 } from 'three'
 import { cast, clips } from '../actors-clips.mjs'
+
+const asset = id => new URL(
+  id === 'hermes' ? '../../../plugins/hermes/godot/character/hermes_tripo.glb'
+    : '../../../game/world/people/agents/' + id + '.glb',
+  import.meta.url
+)
+
+function readModel(id) {
+  const glb = readFileSync(asset(id))
+  const end = 20 + glb.readUInt32LE(12)
+  const model = JSON.parse(glb.toString('utf8', 20, end))
+  function read(slot, type, width) {
+    const accessor = model.accessors[slot]
+    const view = model.bufferViews[accessor.bufferView]
+    const offset = glb.byteOffset + end + 8 + (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0)
+    return new type(glb.buffer, offset, accessor.count * width)
+  }
+  return { model, read }
+}
+
+for (const { id } of cast.filter(actor => actor.id !== 'player')) {
+  test(id + ' keeps the waist independent of the arms and localizes the lids', () => {
+    const { model, read } = readModel(id)
+    const { attributes, targets } = model.meshes[0].primitives[0]
+    assert.ok(Number.isInteger(attributes.TEXCOORD_1), 'each eye needs a fitted material patch')
+    const points = read(attributes.POSITION, Float32Array, 3)
+    const joints = read(attributes.JOINTS_0, Uint16Array, 4)
+    const weights = read(attributes.WEIGHTS_0, Float32Array, 4)
+    const names = model.skins[0].joints.map(j => model.nodes[j].name)
+    let waist = 0
+    for (let i = 0; i < points.length / 3; i++) {
+      const [x, y, z] = points.subarray(i * 3, i * 3 + 3)
+      if (Math.abs(x) >= .25 || y <= .35 || y >= .435 || z <= .09) continue
+      waist++
+      for (let j = i * 4; j < i * 4 + 4; j++) {
+        if (/^(Arm|Forearm|Hand)/.test(names[joints[j]])) assert.equal(weights[j], 0, 'waist follows an arm')
+      }
+    }
+    assert.ok(waist > 50, 'sampled the front of the waist')
+    for (const [i, target] of targets.slice(0, 2).entries()) {
+      const blink = read(target.POSITION, Float32Array, 3)
+      const normals = read(target.NORMAL, Float32Array, 3)
+      let moved = 0
+      for (let p = 0; p < blink.length; p += 3) {
+        assert.ok(blink[p] === 0 && blink[p + 1] === 0, 'blink squeezes the face')
+        if (!blink[p + 2]) continue
+        moved++
+        assert.ok(Math.abs(blink[p + 2]) < .030 && points[p + 2] > 0, 'lid stretches the scan')
+        assert.equal(points[p] > 0, i === 1, 'eyelid reaches the opposite eye')
+      }
+      assert.ok(moved > 30 && normals.some(value => Math.abs(value) > .02), 'the lid replaces the molded eye relief')
+    }
+  })
+}
+
+test('every regenerated actor plants both shoes during the wave and lands on the visible scan', () => {
+  const raw = gunzipSync(readFileSync(new URL('../tracks/actors.bin', import.meta.url)))
+  const start = raw.readUInt32LE(0) + 4
+  const tracks = JSON.parse(raw.toString('utf8', 4, start))
+  const channels = new Int16Array(raw.buffer, raw.byteOffset + start)
+  for (let offset = 0; offset < channels.length;) {
+    const size = channels[offset++]
+    for (let i = 1; i < size; i++) channels[offset + i] += channels[offset + i - 1]
+    offset += size
+  }
+
+  for (const { id } of cast.filter(actor => actor.id !== 'player')) {
+    const { model, read } = readModel(id)
+    const { attributes } = model.meshes[0].primitives[0]
+    const points = read(attributes.POSITION, Float32Array, 3)
+    const joints = read(attributes.JOINTS_0, Uint16Array, 4)
+    const weights = read(attributes.WEIGHTS_0, Float32Array, 4)
+    const { nodes, rows } = tracks[id]
+    const bind = model.skins[0].joints.map(j => 'Agent/' + model.nodes[j].name)
+
+    function contact(clip, frame) {
+      function transform(name) {
+        const start = 31 + 11 * nodes.indexOf(name)
+        const values = rows[clip].slice(start, start + 10).map(offset =>
+          channels[offset + 1 + (channels[offset] === 1 ? 0 : frame)] / 16384)
+        return new Matrix4().compose(new Vector3().fromArray(values),
+          new Quaternion().fromArray(values, 3).normalize(), new Vector3().fromArray(values, 7))
+      }
+      const world = transform('Model')
+      const matrices = bind.map(name => world.clone().multiply(transform(name)))
+      const lowest = [Infinity, Infinity]
+      for (let i = 0; i < points.length / 3; i++) {
+        const [x, y, z] = points.subarray(i * 3, i * 3 + 3)
+        if (clip === 'wave' && y > .035) continue
+        let height = 0
+        for (let j = i * 4; j < i * 4 + 4; j++) {
+          const m = matrices[joints[j]].elements
+          height += (m[1] * x + m[5] * y + m[9] * z + m[13]) * weights[j]
+        }
+        const side = Number(x > 0)
+        lowest[side] = Math.min(lowest[side], height)
+      }
+      return lowest
+    }
+
+    for (const frame of [0, 24, 48, 64, 88]) {
+      assert.ok(contact('wave', frame).every(y => Math.abs(y) < .02), id + ' lifted a shoe')
+    }
+    const ground = Math.min(...contact('fall', 54))
+    assert.ok(ground >= -.004 && ground < .025, id + ' misses the floor when lying down')
+  }
+})
 
 test('every actor, pose thumbnail and timeline marker resolves to recorded motion', () => {
   const raw = gunzipSync(readFileSync(new URL('../tracks/actors.bin', import.meta.url)))
@@ -21,10 +129,7 @@ test('every actor, pose thumbnail and timeline marker resolves to recorded motio
     const { nodes, rows } = tracks[id]
     const takes = clips(id)
     if (id !== 'player') {
-      const path = id === 'hermes' ? '../../../plugins/hermes/godot/character/hermes_tripo.glb'
-        : '../../../game/world/people/agents/' + id + '.glb'
-      const glb = readFileSync(new URL(path, import.meta.url))
-      const model = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))
+      const { model } = readModel(id)
       assert.deepEqual(nodes.filter(n => n.startsWith('Agent/')).sort(),
         model.skins[0].joints.map(j => 'Agent/' + model.nodes[j].name).sort())
       assert.deepEqual(model.meshes[0].extras.targetNames, ['BlinkL', 'BlinkR', 'Smile', 'Jaw'])

@@ -1,6 +1,7 @@
 """Bind the textured Tripo references in the Blender masters to the crew rig."""
 
 import argparse
+import heapq
 import json
 from pathlib import Path
 import struct
@@ -16,16 +17,41 @@ JOINTS = ("Body", "Head", "Tail", "EarL", "EarR", "Beak",
           "ArmL", "ForearmL", "HandL", "ArmR", "ForearmR", "HandR",
           "ThighL", "CalfL", "FootL", "ThighR", "CalfR", "FootR")
 # Normalized scan heights for the neck and waist, then fitted top height,
-# maximum head half-width, and normalized eye and mouth centers.
+# maximum head half-width, and normalized mouth center.
 FITS = {
-    "rabbit": (.44, .25, 1.94, .46, (.109, .635), .543),
-    "puffin": (.53, .25, 1.60, .48, (.111, .756), .647),
-    "fox": (.47, .26, 1.73, .50, (.105, .661), .557),
-    "owl": (.53, .25, 1.56, .47, (.107, .748), .647),
-    "axolotl": (.56, .26, 1.55, .71, (.107, .750), .677),
-    "red_panda": (.55, .26, 1.64, .48, (.105, .755), .674),
-    "otter": (.55, .26, 1.64, .44, (.103, .792), .704),
-    "hermes": (.52, .27, 1.485, .51, (.107, .704), .636),
+    "rabbit": (.44, .25, 1.94, .46, .543),
+    "puffin": (.53, .25, 1.60, .48, .647),
+    "fox": (.47, .26, 1.73, .50, .557),
+    "owl": (.53, .25, 1.56, .47, .647),
+    "axolotl": (.56, .26, 1.55, .71, .677),
+    "red_panda": (.55, .26, 1.64, .48, .674),
+    "otter": (.55, .26, 1.64, .44, .704),
+    "hermes": (.52, .27, 1.485, .51, .636),
+}
+# Hand seed, shoulder reach and cuff reach in the fitted scan. Distances are
+# measured along the surface so a nearby sweater hem cannot follow the wrist.
+ARMS = {
+    "rabbit": ((.388, .504, .015), .300, .068),
+    "puffin": ((.395, .548, .074), .264, .064),
+    "fox": ((.382, .504, .029), .307, .072),
+    "owl": ((.425, .519, .024), .313, .086),
+    "axolotl": ((.388, .540, .027), .290, .082),
+    "red_panda": ((.390, .528, .035), .292, .077),
+    "otter": ((.392, .572, .033), .270, .074),
+    "hermes": ((.351, .517, .098), .235, .065),
+}
+# Eye bounds in the 512px front orthographic fit (250 px per model unit).
+# Each eye has its own center, radii and tilt. The swatches match the face
+# directly above and below each eye in the baked artwork.
+EYES = {
+    "rabbit": ((200, 206, 36, 28, -.16), (313, 206, 37, 28, .16), "c18bbd", "dbadba", .045),
+    "puffin": ((193, 199, 33, 34, -.19), (320, 200, 32, 34, .19), "f6dcb9", "f1d0ab", .035),
+    "fox": ((208, 214, 34, 29, -.08), (305, 214, 34, 29, .08), "f8ede4", "f4e6d9", .055),
+    "owl": ((207, 220, 38, 34, .23), (306, 221, 38, 33, -.20), "ffd9aa", "ffd5a5", .100),
+    "axolotl": ((198, 216, 28, 27, -.24), (317, 216, 28, 27, .24), "ffb8bd", "ffaeb6", .045),
+    "red_panda": ((216, 215, 24, 21, -.04), (298, 215, 24, 21, .04), "a44419", "a1431d", .125),
+    "otter": ((205, 187, 29, 27, -.10), (310, 187, 27, 27, .10), "9c552a", "c28856", .070),
+    "hermes": ((211, 258, 35, 24, -.10), (303, 257, 35, 24, .10), "ffcea8", "ffc297", .115),
 }
 
 
@@ -45,8 +71,9 @@ class Gltf:
         accessor = self.doc["accessors"][slot]
         view = self.doc["bufferViews"][accessor["bufferView"]]
         offset = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
-        assert accessor["componentType"] == 5126 and "byteStride" not in view
-        return np.frombuffer(self.data, dtype="<f4", offset=offset,
+        dtype = {5123: "<u2", 5125: "<u4", 5126: "<f4"}[accessor["componentType"]]
+        assert "byteStride" not in view
+        return np.frombuffer(self.data, dtype=dtype, offset=offset,
                              count=accessor["count"] * width).reshape(-1, width).copy()
 
     def add(self, values, shape, component=5126, bounds=False):
@@ -84,7 +111,7 @@ class Gltf:
 
 
 def fit_surface(raw, profile, hermes):
-    neck, waist, top, width, _, _ = profile
+    neck, waist, top, width, _ = profile
     pts = np.array(raw[:, [2, 1, 0]], dtype=np.float64)
     pts[:, 0] *= -1.
     x, y, z = pts.T
@@ -110,16 +137,66 @@ def fit_surface(raw, profile, hermes):
     return np.column_stack((x, yy, z)), (sx, dydy, top * .94)
 
 
-def vertex_bindings(kind, pts):
+def surface_paths(pts, triangles):
+    # UV seams duplicate vertices. Weld them for the distance calculation.
+    _, first, remap = np.unique(np.round(pts, 5), axis=0,
+                                return_index=True, return_inverse=True)
+    welded = pts[first]
+    triangles = remap[triangles]
+    edges = np.concatenate((triangles[:, [0, 1]], triangles[:, [1, 2]], triangles[:, [2, 0]]))
+    edges = np.unique(np.sort(edges, axis=1), axis=0)
+    lengths = np.linalg.norm(welded[edges[:, 0]] - welded[edges[:, 1]], axis=1)
+    neighbors = [[] for _ in welded]
+    for (a, b), distance in zip(edges, lengths):
+        neighbors[a].append((b, distance))
+        neighbors[b].append((a, distance))
+    return welded, remap, neighbors
+
+
+def arm_distances(pts, triangles, seed):
+    welded, remap, neighbors = surface_paths(pts, triangles)
+    for side in (-1., 1.):
+        x, y, z = welded.T
+        tip = ((side * x > seed[0] - .036) & (np.abs(y - seed[1]) < .122)
+               & (np.abs(z - seed[2]) < .142))
+        starts = np.flatnonzero(tip)
+        if not len(starts):
+            raise ValueError(f"No vertices near the hand at {seed}")
+        distances = np.full(len(welded), 10.)
+        distances[starts] = .021
+        queue = [(distances[index], index) for index in starts]
+        while queue:
+            distance, index = heapq.heappop(queue)
+            if distance > distances[index] or distance > .50:
+                continue
+            for neighbor, length in neighbors[index]:
+                candidate = distance + length
+                if candidate < distances[neighbor]:
+                    distances[neighbor] = candidate
+                    heapq.heappush(queue, (candidate, neighbor))
+        yield distances[remap]
+
+
+def vertex_bindings(kind, pts, triangles):
     x, y, z = pts.T
     az = np.abs(x)
     left = x < 0.
     hermes = kind == "hermes"
     neck_height = .68 if hermes else .86
-    arm = smooth(.162, .285, az) * smooth(.29, .44, y)
-    arm *= 1. - smooth(neck_height - .144, neck_height - .029, y)
-    elbow = 1. - smooth(.47 if hermes else .496, .54 if hermes else .585, y)
-    palm = 1. - smooth(.33 if hermes else .370, .425 if hermes else .466, y)
+    seed, shoulder, cuff = ARMS[kind]
+    arms = []
+    sleeves = np.zeros_like(x)
+    hands = np.zeros_like(x)
+    for side, distance in zip((left, ~left), arm_distances(pts, triangles, seed)):
+        influence = (1. - smooth(shoulder - .101, shoulder + .005, distance)) * side
+        influence *= smooth(.134, .216, az)
+        influence *= 1. - smooth(neck_height - .097, neck_height - .015, y)
+        elbow = 1. - smooth(shoulder - .154, shoulder - .064, distance)
+        palm = 1. - smooth(cuff - .032, cuff + .044, distance)
+        sleeves += influence
+        hands += influence * palm
+        arms.extend((influence * (1. - elbow), influence * elbow * (1. - palm),
+                     influence * elbow * palm))
     leg = 1. - smooth(.366, .463, y)
     knee = 1. - smooth(.199, .299, y)
     ankle = 1. - smooth(.081, .146, y)
@@ -136,12 +213,10 @@ def vertex_bindings(kind, pts):
         bill = smooth(.269, .453, z) * (1. - smooth(1.164, 1.286, y))
         bill *= smooth(.935, 1.035, y) * (1. - smooth(.133, .203, az))
     head_rigid = head * (1. - ear) * (1. - bill)
-    below = (1. - head) * (1. - arm) * (1. - tail)
-    weights = [below * (1. - leg), head_rigid, (1. - head) * (1. - arm) * tail,
+    below = (1. - head) * (1. - sleeves) * (1. - tail)
+    weights = [below * (1. - leg), head_rigid, (1. - head) * (1. - sleeves) * tail,
                head * ear * left, head * ear * ~left, head * (1. - ear) * bill]
-    for side in (left, ~left):
-        weights.extend((arm * side * (1. - elbow),
-                        arm * side * elbow * (1. - palm), arm * side * elbow * palm))
+    weights.extend(arms)
     for side in (left, ~left):
         weights.extend((below * leg * side * (1. - knee),
                         below * leg * side * knee * (1. - ankle), below * leg * side * knee * ankle))
@@ -150,24 +225,74 @@ def vertex_bindings(kind, pts):
     weights = np.take_along_axis(full, joints, axis=1)
     weights /= weights.sum(axis=1, keepdims=True)
     coat = smooth(.382, .481, y) * (1. - smooth(neck_height - .021, neck_height + .035, y))
-    coat *= (1. - arm * palm) * (1. - tail)
+    coat *= (1. - hands) * (1. - tail)
     return joints.astype("<u2"), weights.astype("<f4"), coat
 
 
-def expressions(name, raw, pts, profile):
-    _, _, top, _, (eye_x, eye_y), mouth_y = profile
+def linear_color(hex_color):
+    srgb = np.array([int(hex_color[i:i + 2], 16) / 255. for i in (0, 2, 4)])
+    return np.where(srgb <= .04045, srgb / 12.92, ((srgb + .055) / 1.055) ** 2.4)
+
+
+def lid_surface(u, v, z, sample, rx, ry, tilt):
+    # Match the shallow curve of the face surrounding the embossed eye.
+    terms = np.column_stack((np.ones_like(u), u, v, u * u, u * v, v * v))
+    a, b, c, d, e, f = np.linalg.lstsq(terms[sample], z[sample], rcond=None)[0]
+    depth = a + b * u + c * v + d * u * u + e * u * v + f * v * v
+    dv = c + e * u + 2. * f * v
+    dx = (b + 2. * d * u + e * v - tilt * dv) * (250. / rx)
+    dy = dv * (250. / ry)
+    normal = np.column_stack((-dx, -dy, np.ones_like(u)))
+    normal /= np.linalg.norm(normal, axis=1, keepdims=True)
+    return depth, normal
+
+
+def eyelids(kind, pts, normals):
+    left, right, upper, lower, face_z = EYES[kind]
+    x, y, z = pts.T
+    front = smooth(face_z - .018, face_z + .026, z)
+    coords = np.empty((len(pts), 2), dtype="<f4")
+    pigment = np.empty((len(pts), 3), dtype="<f4")
+    morphs = []
+    for i, (cx, cy, rx, ry, tilt) in enumerate((left, right)):
+        side = (x < 0.) if i == 0 else (x >= 0.)
+        u = (256. + 250. * x - cx) / rx
+        v = (250. * y - (512. - cy)) / ry - tilt * u
+        radial = np.hypot(u, v)
+        # The scan has eye relief even under a fully painted lid. Relax only
+        # that relief towards the surrounding face, with no vertical squeeze.
+        sample = side & (front > .9) & (normals[:, 2] > .19)
+        sample &= (radial > .96) & (radial < 1.33)
+        if np.count_nonzero(sample) < 12:
+            raise ValueError(f"Insufficient eyelid samples for {kind}, eye {i}")
+        depth, normal = lid_surface(u, v, z, sample, rx, ry, tilt)
+        if kind == "hermes":
+            # Keep the patches off the fringe and the bob at her temples.
+            outside = -u if i == 0 else u
+            u = u * (1. + .29 * smooth(.40, 1., outside))
+            v = v + .23 * smooth(.30, .86, v)
+        footprint = np.hypot(u, v)
+        fade = side * front * (1. - smooth(.79, 1.11, footprint))
+        delta = np.zeros_like(pts, dtype="<f4")
+        delta[:, 2] = np.clip(depth - z, -.029, .021) * fade
+        normal_delta = (normal - normals) * fade[:, None]
+        morphs.append({"POSITION": delta, "NORMAL": normal_delta.astype("<f4")})
+        # Keep the back of the head outside the material's eye patch.
+        v = np.where(front > .001, v, np.where(v >= 0., 2., -2.))
+        coords[side, 0] = .25 + .5 * i + .11 * np.clip(u[side], -2., 2.)
+        coords[side, 1] = .5 + .23 * np.clip(v[side], -2., 2.)
+        mix = smooth(-.65, .25, v[side])[:, None]
+        pigment[side] = linear_color(lower) * (1. - mix) + linear_color(upper) * mix
+    return coords, pigment, morphs
+
+
+def mouth_expressions(name, raw, pts, profile):
+    *_, mouth_y = profile
     x, y, z = np.asarray(raw[:, [2, 1, 0]], dtype=float).T
     x = -x
     face = smooth(.065, .195, z)
     if name == "puffin":
         face = smooth(.047, .165, z)
-    for center in (-eye_x, eye_x):
-        dx = (x - center) / .087
-        dy = (y - eye_y) / .107
-        blend = np.exp(-(dx * dx * 1.35 + dy * dy * 1.5)) * face
-        delta = np.zeros_like(pts)
-        delta[:, 1] = (eye_y - y) * blend * top * 1.48
-        yield delta.astype("<f4")
     delta = np.zeros_like(pts)
     smile = np.exp(-((x / .107)**2 + ((y - mouth_y) / .071)**2)) * face
     delta[:, 1] = .043 * (np.abs(x) / .092 - .30) * smile
@@ -188,22 +313,28 @@ def build(name, source, out):
     raw = file.coords(attrs["POSITION"], 3)
     profile = FITS[name]
     pts, scales = fit_surface(raw, profile, name == "hermes")
-    joints, weights, coat = vertex_bindings(name, pts)
+    triangles = file.coords(primitive["indices"], 1).reshape(-1, 3)
+    joints, weights, coat = vertex_bindings(name, pts, triangles)
     normals = file.coords(attrs["NORMAL"], 3)[:, [2, 1, 0]].astype(float)
     normals[:, 0] *= -1.
     normals[:, 0] /= scales[0]
     normals[:, 1] /= scales[1]
     normals[:, 2] /= scales[2]
     normals /= np.maximum(1e-9, np.linalg.norm(normals, axis=1, keepdims=True))
-    pigment = np.ones((len(raw), 4), dtype="<f4")
-    pigment[:, 0] = coat
+    eye_uv, lid_color, blinks = eyelids(name, pts, normals)
+    pigment = np.column_stack((lid_color, coat)).astype("<f4")
     file.replace(attrs["POSITION"], pts.astype("<f4"), bounds=True)
     file.replace(attrs["NORMAL"], normals.astype("<f4"))
     attrs.update(COLOR_0=file.add(pigment, "VEC4"),
+                 TEXCOORD_1=file.add(eye_uv, "VEC2"),
                  JOINTS_0=file.add(joints, "VEC4", 5123),
                  WEIGHTS_0=file.add(weights, "VEC4"))
-    primitive["targets"] = [{"POSITION": file.add(delta, "VEC3", bounds=True)}
-                            for delta in expressions(name, raw, pts, profile)]
+    primitive["targets"] = [{key: file.add(delta, "VEC3", bounds=key == "POSITION")
+                             for key, delta in morph.items()} for morph in blinks]
+    flat = file.add(np.zeros_like(normals, dtype="<f4"), "VEC3")
+    for delta in mouth_expressions(name, raw, pts, profile):
+        primitive["targets"].append({"POSITION": file.add(delta, "VEC3", bounds=True),
+                                     "NORMAL": flat})
     mesh["weights"] = [0., 0., 0., 0.]
     mesh["extras"] = {"targetNames": ["BlinkL", "BlinkR", "Smile", "Jaw"]}
     mesh["name"] = "Tripo companion"

@@ -27,7 +27,7 @@ Drag to orbit, right-drag or Shift-drag to pan, and scroll to zoom. Choose a len
 
 ## Limits and maintenance
 
-The viewer uses the shipped meshes and local artwork. Three.js approximates Godot lighting, water, refraction, atmospheric effects, displays and game-driven actions. Recorded poses do not respond to terrain, live inputs or gameplay targets. Confirm contact, expressions, shadows and frame times in the game. Use the [asset tests](../assets/README.md) for mesh and assembly checks.
+The viewer uses the shipped meshes and local artwork. Three.js approximates Godot lighting, water, refraction, atmospheric effects, displays and game-driven actions. Recorded poses do not respond to terrain, live inputs or gameplay targets. Confirm contact, expressions, shadows and frame times in the game. The actor tests check the eight scans for independent eyelids, stable waist weights and floor contact in the recorded wave and fall. Use the [asset tests](../assets/README.md) for mesh and assembly checks.
 
 ```sh
 npm test --prefix tests/art-gym

@@ -38,7 +38,7 @@ The game and the portal draw these same layers. `player.glb` remains the island 
 
 ## Edit other meshes
 
-The seven resident masters and Hermes contain a hidden **Reference · Tripo multiview** collection with the textured Tripo HD 3.5 meshes from GPT Image front, left, right and rear sheets. Reveal the collection to inspect the generated surface. The crew rig supplies joint motion and prop positions. The binder fits the scan to that rig and adds garment dye weights, blinks and a smile without changing the player rig.
+The seven resident masters and Hermes contain a hidden **Reference · Tripo multiview** collection with the textured Tripo HD 3.5 meshes from GPT Image front, left, right and rear sheets. Reveal the collection to inspect the generated surface. The crew rig supplies joint motion and prop positions. The binder follows the surface from the hand to the shoulder when weighting the sleeves. It stores eye patch coordinates in the second UV channel, eyelid pigment in the vertex RGB channels, and garment dye in vertex alpha. The lid morphs flatten the relief beneath each closed eye. The game and Gym share the same painted lid and use the same independent blink weights.
 
 ```sh
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/characters/bind_agents.py -- --check

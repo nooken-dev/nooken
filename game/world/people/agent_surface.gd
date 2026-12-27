@@ -14,6 +14,7 @@ const SCENES := {
 }
 
 static var _materials: Dictionary[Texture2D, ShaderMaterial] = {}
+static var _floor_samples: Dictionary[Mesh, Array] = {}
 
 var _skeleton: Skeleton3D
 var _mesh: MeshInstance3D
@@ -70,11 +71,61 @@ func pose(lids: Vector3, smile: float, jaw: float) -> void:
 	expression(lids, smile, jaw)
 
 
+func fall_bounds(frame: Transform3D) -> AABB:
+	var mesh := _mesh.mesh
+	if not _floor_samples.has(mesh):
+		var arrays := mesh.surface_get_arrays(0)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		_floor_samples[mesh] = [vertices, arrays[Mesh.ARRAY_BONES], arrays[Mesh.ARRAY_WEIGHTS],
+			_depth_samples(vertices)]
+	var samples: Array = _floor_samples[mesh]
+	var points: PackedVector3Array = samples[0]
+	var bones: PackedInt32Array = samples[1]
+	var weights: PackedFloat32Array = samples[2]
+	var silhouette: PackedInt32Array = samples[3]
+	var world := frame * _mesh.global_transform
+	var joints: Array[Transform3D] = []
+	for i in _mesh.skin.get_bind_count():
+		var name := _mesh.skin.get_bind_name(i)
+		var id := _skeleton.find_bone(name) if name else _mesh.skin.get_bind_bone(i)
+		joints.append(world * _skeleton.get_bone_global_pose(id) * _mesh.skin.get_bind_pose(i))
+	var bounds := AABB()
+	var first := true
+	for i in silhouette:
+		var point := Vector3.ZERO
+		for j in 4:
+			var slot := i * 4 + j
+			if weights[slot] > .0:
+				point += (joints[bones[slot]] * points[i]) * weights[slot]
+		bounds = AABB(point, Vector3.ZERO) if first else bounds.expand(point)
+		first = false
+	return bounds
+
+
+static func _depth_samples(points: PackedVector3Array) -> PackedInt32Array:
+	# Preserve the front and back silhouette at each height across the scan.
+	# The back supports the actor when the fall rotates it onto the ground.
+	var cells: Dictionary[Vector2i, Vector2i] = {}
+	for i in points.size():
+		var point := points[i]
+		var cell := Vector2i(floori(point.x * 14.), floori(point.y * 14.))
+		var limits: Vector2i = cells.get(cell, Vector2i(i, i))
+		if point.z < points[limits.x].z: limits.x = i
+		if point.z > points[limits.y].z: limits.y = i
+		cells[cell] = limits
+	var samples := PackedInt32Array()
+	for limits in cells.values():
+		samples.append(limits.x)
+		if limits.x != limits.y: samples.append(limits.y)
+	return samples
+
+
 func expression(lids: Vector3, smile: float, jaw: float) -> void:
 	var face := Vector4(lids.x, lids.y, clampf(smile, 0., 1.), clampf(jaw, 0., 1.))
 	if _face == face:
 		return
 	_face = face
+	_mesh.set_instance_shader_parameter(&"lids", Vector2(face.x, face.y))
 	_mesh.set_blend_shape_value(0, face.x)
 	_mesh.set_blend_shape_value(1, face.y)
 	_mesh.set_blend_shape_value(2, face.z)

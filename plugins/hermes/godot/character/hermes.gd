@@ -204,7 +204,12 @@ func _arm(i: int, breath: float) -> void:
         # Round the shoulders forward to clear the bob on waves and cheers.
         var inward := -1. if i == 1 else 1.
         var swing := inward * (1.40 - .39 * wave) * lift
-        arm.upper.position += Vector3(.034 * inward, -.018, .051) * lift
+        var shoulder := Vector3(.034 * inward, -.018, .051) * lift
+        if _agent_surface:
+            # The textured hair clears the elbow with a smaller shoulder turn.
+            swing *= 1. - .73 * wave
+            shoulder = shoulder.lerp(Vector3(-.022 * inward, .009, .026) * lift, wave)
+        arm.upper.position += shoulder
         arm.upper.basis = Basis(Vector3.UP, swing) * arm.upper.basis
     _palms[i] = _part.Body.transform * arm.upper.transform * arm.lower.transform * arm.hand.transform * Vector3(.0, -.042, .006)
 

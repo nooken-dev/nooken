@@ -783,7 +783,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "1.6.2",
+  "gameVersion": "1.6.3",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
@@ -802,8 +802,8 @@ const gameData = {
     },
     "hermes": {
       "id": "puffin.hermes",
-      "version": "1.3.4",
-      "min_game_version": "1.6.2"
+      "version": "1.3.5",
+      "min_game_version": "1.6.3"
     },
     "moon": {
       "id": "puffin.moon",
@@ -2646,9 +2646,9 @@ const gameData = {
   "hermes": {
     "id": "puffin.hermes",
     "name": "Hermes Agent",
-    "version": "1.3.4",
+    "version": "1.3.5",
     "build_api": 1,
-    "min_game_version": "1.6.2",
+    "min_game_version": "1.6.3",
     "description": "Meet Hermes on the island, open her dashboard in the hosted browser, and see updates while she works.",
     "access": [
       "Start the local Hermes Webapp, open its dashboard, and read local activity events"

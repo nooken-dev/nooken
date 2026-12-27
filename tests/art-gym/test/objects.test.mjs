@@ -30,7 +30,7 @@ test('every object and style mounts, isolates its assembly and seeks both ways',
   // tables as text. The test does not require an editor, GPU or user profile.
   const bundle = await build({
     absWorkingDir: base, entryPoints: ['tests/art-gym/objects.mjs'], bundle: true, write: false,
-    platform: 'node', format: 'esm', loader: { '.gd': 'text', '.gdshader': 'text' }
+    platform: 'node', format: 'esm', loader: { '.gd': 'text', '.gdshader': 'text', '.gdshaderinc': 'text' }
   })
   const { loadObject } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'))
   const loader = new GLTFLoader()

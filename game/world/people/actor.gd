@@ -795,10 +795,10 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	if _courier:
 		_courier.pose(self)
 		if _playable: _animate_character(action, pose_dt)
-	if _knockout > .0:
-		_lie_down()
 	if _agent_surface:
 		_agent_surface.pose(_resident_lids, maxf(_daily.expression.x, _wave + _joy), _resident_jaw.x)
+	if _knockout > .0:
+		_lie_down()
 
 
 func _attention_lift() -> void:
@@ -817,11 +817,15 @@ func _lie_down() -> void:
 	# Set the contact height from the dressed rig so the back, tail and
 	# accessories land above the surface on every animal.
 	var inv := global_transform.affine_inverse()
-	var body: MeshInstance3D = _part.Body
-	var bounds := (inv * body.global_transform) * body.get_aabb()
-	for piece: Node3D in _part.values():
-		if piece is MeshInstance3D and piece.is_visible_in_tree():
-			bounds = bounds.merge((inv * piece.global_transform) * piece.get_aabb())
+	var bounds: AABB
+	if _agent_surface:
+		bounds = _agent_surface.fall_bounds(inv)
+	else:
+		var body: MeshInstance3D = _part.Body
+		bounds = (inv * body.global_transform) * body.get_aabb()
+		for piece: Node3D in _part.values():
+			if piece is MeshInstance3D and piece.is_visible_in_tree():
+				bounds = bounds.merge((inv * piece.global_transform) * piece.get_aabb())
 	var floor_y := global_position.y
 	if floor_height.is_valid():
 		for edge in [bounds.position.z, bounds.end.z]:
@@ -1066,11 +1070,17 @@ func _arm(i: int, breath: float) -> void:
 	var wrist_roll := .0
 	if hello > .0:
 		var shake := _age * 9.81 + sin(2.37 * _age)
-		var flap := .23 if kind == "puffin" or kind == "owl" else .0
-		var wave_angle := 1.579 if kind == "player" else 1.772
-		sleeve = sleeve.lerp(Vector3(.244, -.124 * s, s * (wave_angle + .096 * sin(shake))), hello)
-		cuff = cuff.lerp(Vector3(.127, .0, s * (.895 - flap + (.422 - .39 * flap) * sin(shake + .53))), hello)
-		wrist_roll = .217 * hello * sin(shake + .053)
+		if _agent_surface:
+			var wing := kind == "puffin" or kind == "owl"
+			sleeve = sleeve.lerp(Vector3(.10, -.21 * s, s * (1.40 + .052 * sin(shake))), hello)
+			cuff = cuff.lerp(Vector3(-.22, .0, s * ((.55 if wing else .67) + .18 * sin(shake + .53))), hello)
+			wrist_roll = .10 * hello * sin(shake + .053)
+		else:
+			var flap := .23 if kind == "puffin" or kind == "owl" else .0
+			var wave_angle := 1.579 if kind == "player" else 1.772
+			sleeve = sleeve.lerp(Vector3(.244, -.124 * s, s * (wave_angle + .096 * sin(shake))), hello)
+			cuff = cuff.lerp(Vector3(.127, .0, s * (.895 - flap + (.422 - .39 * flap) * sin(shake + .53))), hello)
+			wrist_roll = .217 * hello * sin(shake + .053)
 	if _joy > .0:
 		sleeve = sleeve.lerp(Vector3(.169, -.113 * s, s * (2.112 + .101 * sin(_age * 8.61 + .3 * s))), _joy)
 		cuff = cuff.lerp(Vector3(.0, .0, s * (.282 + .086 * sin(6.5 * _age))), _joy)
