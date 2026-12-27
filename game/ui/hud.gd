@@ -80,6 +80,7 @@ var _keycaps := {}
 var clipboard:Control
 var _ticks:=0.
 var quick:Array=[]
+var _pocket_faces: Array[Dictionary] = []
 var current:=""
 var highlight:=""
 var toast_node:Control
@@ -540,6 +541,8 @@ func quick_slot(index: int) -> Button:
 
 
 func _restyle_pocket_shapes() -> void:
+    # Rebuild on the next visit even if only the theme's metrics changed.
+    _pocket_faces.clear()
     var control: bool = U.Interface.layout("hud").get("pocket_shape", "round") == "control"
     if _control_pockets == control: return
     _control_pockets = control
@@ -769,10 +772,43 @@ func refresh_location_pockets() -> void:
             refresh_bar()
             return
 
-func refresh_bar():
+func refresh_bar(reuse_slots := false):
+    var was_top := _pockets_top
     _place_pockets_band()
-    U.clear(quickbar)
     quick=db.pocket_bar()
+    _refresh_slots(reuse_slots and not _layout_queued and was_top == _pockets_top)
+    _refresh_held()
+    _position_quickbar()
+    _bar_moved.call_deferred()
+    U.glyph_icon(badge_clock,"moon" if app.stage.night>.63 else "sun",U.SUN)
+
+
+func _refresh_slots(reuse_slots: bool) -> void:
+    # Resolve the controls before comparing them. The hand, reservations and
+    # key bindings can all change without a new save revision.
+    var faces: Array[Dictionary] = []
+    for i in quick.size():
+        var id: String = quick[i]
+        var reserved: bool = id != "" and not db.item_available(id)
+        var hint := key_hint("slot%d" % (i+1),str((i+1)%10))
+        var title: String
+        var tip: String
+        if reserved:
+            title = L10n.text("Reserved in another location")
+            tip = title
+        elif id:
+            title = db.title(id)
+            tip = title + "    ·    " + hint
+            if app.carry.portable(id): tip += L10n.text("\nDrag to place or store")
+        else:
+            title = L10n.text("Empty")
+            tip = L10n.text("Import a file into pocket %d") % (i+1)
+        faces.append({"id":id, "reserved":reserved, "picked":not reserved and id != "" and id == db.hand,
+            "hint":hint, "tip":tip, "label":L10n.text("Pocket %d   ·   ") % (i+1) + title,
+            "art":Art.item(db,db.objects[id]) if id and not reserved else null})
+    if reuse_slots and faces == _pocket_faces and _slots_intact(): return
+    _pocket_faces = faces
+    U.clear(quickbar)
     var dense := quick.size() > 8
     var spacing := Config.integer("ui.hud","quickbar_dense_gap_px" if dense else "quickbar_gap_px",-1,-1,20 if dense else 24)
     if spacing < 0: spacing = mini(9 if dense else 13,roundi(play.size.x * .007))
@@ -788,37 +824,44 @@ func refresh_bar():
     var extent := slots * dim + (slots - 1) * gap
     var radius: Variant = _pocket_radius(dim)
     U.anchor(quickbar,Control.PRESET_CENTER_TOP if _pockets_top else Control.PRESET_CENTER_BOTTOM,Vector2(extent,dim))
-    for i in quick.size():
-        var id:String=quick[i]
-        # A reserved slot keeps its number and occupancy across travel.
-        var reserved:bool=id!="" and not db.item_available(id)
-        var picked:bool=not reserved and id!="" and id==db.hand
+    for i in faces.size():
+        var face := faces[i]
         var slot := play_motion.slot(quickbar)
         # A held pocket rises toward the island from either edge.
-        slot.lift = (U.px(U.MD) if picked else 0) * (-1 if _pockets_top else 1)
-        var dot=U.shortcut_tile(slot,app.hotkey.bind(i),0,picked,radius)
+        slot.lift = (U.px(U.MD) if face.picked else 0) * (-1 if _pockets_top else 1)
+        var dot=U.shortcut_tile(slot,app.hotkey.bind(i),0,face.picked,radius)
         dot.name="PocketSlot%d"%(i+1)
         dot.custom_minimum_size = Vector2.ONE * dim
-        if id and not reserved:dot.set_meta("carry_id",id)
-        var hint:=key_hint("slot%d" % (i+1),str((i+1)%10))
-        if reserved:
-            dot.disabled=true
-            dot.tooltip_text=L10n.text("Reserved in another location")
-            dot.accessibility_name=L10n.text("Pocket %d   ·   ")%(i+1)+dot.tooltip_text
-        else:
-            dot.tooltip_text=(db.title(id)+"    ·    "+hint+(L10n.text("\nDrag to place or store") if app.carry.portable(id) else "")) if id else L10n.text("Import a file into pocket %d")%(i+1)
-            dot.accessibility_name=L10n.text("Pocket %d   ·   ")%(i+1)+(db.title(id) if id else L10n.text("Empty"))
-        if id and not reserved:
-            var drawing := U.thumbnail(dot,Art.item(db,db.objects[id]),0)
+        dot.disabled = face.reserved
+        dot.tooltip_text = face.tip
+        dot.accessibility_name = face.label
+        if face.id and not face.reserved:
+            dot.set_meta("carry_id",face.id)
+            var drawing := U.thumbnail(dot,face.art,0)
             U.stretch(drawing,true)
             var artwork := drawing.get_parent() as PanelContainer
             artwork.name = "PocketArtwork"
             var inset := minf(dim * .2,Config.number("ui.hud","quickbar_icon_padding_px",9.,0.,18.))
             U.fill(artwork,inset)
         else:
-            U.fill(U.glyph(dot,"lock" if reserved else "plus",0,&"hud.quickbar_icon"),dim*.33)
-        _paint_pocket(dot,radius,picked)
-        if hint.length() in [1,2,3]: _hotkey(dot,hint)
+            U.fill(U.glyph(dot,"lock" if face.reserved else "plus",0,&"hud.quickbar_icon"),dim*.33)
+        _paint_pocket(dot,radius,face.picked)
+        if face.hint.length() in [1,2,3]: _hotkey(dot,face.hint)
+
+
+func _slots_intact() -> bool:
+    if quickbar.get_child_count() != quick.size(): return false
+    for i in quick.size():
+        var slot := quickbar.get_child(i) as Motion.Slot
+        if not slot or not slot.visible or slot.is_queued_for_deletion() or slot.get_child_count() != 1: return false
+        var dot := slot.get_child(0) as Button
+        if not dot or not dot.visible or dot.is_queued_for_deletion() or dot.button_pressed: return false
+        var face := _pocket_faces[i]
+        if dot.disabled != face.reserved or dot.get_meta("carry_id","") != ("" if face.reserved else face.id): return false
+    return true
+
+
+func _refresh_held() -> void:
     _held.visible = db.hand != "" and db.objects.has(db.hand) and quickbar.visible
     if _held.visible:
         _held_title.text = db.title(db.hand)
@@ -834,9 +877,6 @@ func refresh_bar():
             _held_title.get_theme_font_size("font_size")).x
         var width := minf(U.px(U.LIMIT),ceilf(text_width) + _held_title.get_parent().get_combined_minimum_size().x + 2 * U.px(U.MD))
         U.anchor(_held,Control.PRESET_CENTER_TOP if _pockets_top else Control.PRESET_CENTER_BOTTOM,Vector2(width,U.px(U.ACTION)))
-    _position_quickbar()
-    _bar_moved.call_deferred()
-    U.glyph_icon(badge_clock,"moon" if app.stage.night>.63 else "sun",U.SUN)
 
 func _paint_pocket(button: Button, radius: Variant, selected: bool) -> void:
     var fill := &"hud.quickbar_selected_background" if selected else &"hud.quickbar_empty_background"

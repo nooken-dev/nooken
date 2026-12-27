@@ -1027,7 +1027,7 @@ func _navigate(page:String,params:Dictionary,refresh_pockets:=true):
     sync_world_render()
     screen_change.emit(was,mode)
     ui.wipe()
-    if refresh_pockets:ui.refresh_bar()
+    if refresh_pockets:ui.refresh_bar(true)
     stage.player_action=""
     if was!=mode and mode!="":
         match mode:
