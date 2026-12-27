@@ -73,10 +73,58 @@ func size_to(n: int) -> bool:
     check(db.pocket_slots==n and game.ui.quickbar.get_child_count()==n,"Exactly %d quick slots"%n)
     return db.pocket_slots==n
 
+func _navigation() -> void:
+    var ui = game.ui
+    var buttons: Array = ui.quickbar.find_children("PocketSlot*","Button",true,false)
+    check(buttons.size()==db.pocket_slots,"Every numbered pocket has an action")
+    for page in ["settings","bag","quick_find"]:
+        ui.quick_slot(0).grab_focus()
+        game.open(page)
+        check(game.mode==page and not ui.quick_slot(0).is_visible_in_tree() and not ui.quick_slot(0).has_focus(),
+            "Opening "+page+" takes focus away from the pocket bar")
+        game.close_all()
+        await process_frame
+        check(ui.quickbar.find_children("PocketSlot*","Button",true,false)==buttons and ui.quick_slot(0).is_visible_in_tree(),
+            "An unchanged visit to "+page+" keeps all numbered pocket controls")
+
+    # The hand can change independently of the island's inventory revision.
+    game.open("bag")
+    db.hand="pocket_usb"
+    game.close_all()
+    await process_frame
+    var held: Button = ui.quick_slot(0)
+    check(ui._held.visible and ui._held_title.text==db.title("pocket_usb")
+        and held.global_position.y<ui.quick_slot(1).global_position.y,
+        "Returning with a new hand updates the chip and lifts the occupied slot")
+    game.open("item",{"id":"pocket_usb"})
+    game.close_all()
+    check(ui.quick_slot(0)==held and ui._held.visible,"Inspecting the held item preserves its lifted button")
+    ui.quickbar.hide()
+    game.open("settings")
+    check(not ui._held.visible,"A hidden pocket row also hides the held item on navigation")
+    ui.quickbar.show()
+    game.close_all()
+    check(ui._held.is_visible_in_tree(),"The held item returns with the pocket row")
+    game.open("bag")
+    db.hand=""
+    game.close_all()
+    await process_frame
+    check(not ui._held.visible and ui.quick_slot(0).global_position.y==ui.quick_slot(1).global_position.y,
+        "Returning with an empty hand lowers the slot and hides the chip")
+
+    game.open("bag")
+    ui.quick_slot(0).disabled=true
+    game.close_all()
+    var usb: Button = ui.quick_slot(0)
+    check(not usb.disabled and usb.get_meta("carry_id","")=="pocket_usb" and usb.has_node("PocketArtwork")
+        and usb.tooltip_text.contains("Drag to place or store") and usb.accessibility_name.contains(db.title("pocket_usb")),
+        "A stale disabled action regains its artwork, name and drag target")
+
 func exercise():
     await boot()
     var ui = game.ui
     check(ui.quick==["pocket_usb","","","","",""],"A fresh island starts with one carried USB drive")
+    await _navigation()
     for id in ["frame","travel","globe","gift_tape","gift_record"]:
         check(db.parent(id)==db.UNNUMBERED_POCKETS and not db.transfer(id,"bag"),"Assign a numbered slot to "+id)
     var original:Array=ui.quick.duplicate()
