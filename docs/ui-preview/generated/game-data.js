@@ -829,7 +829,7 @@ const gameData = {
   "samplePluginRelease": {
     "id": "example.hello",
     "name": "Hello Island",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "min_game_version": "1.5.0"
   },
   "menu": {
