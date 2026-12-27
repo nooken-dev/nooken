@@ -27563,6 +27563,7 @@ const gameData = {
     "build": "catalog",
     "computer": "computer",
     "computer_transfer": "computer",
+    "trial_apps": "computer",
     "debug_clear": "panel",
     "debug_console": "panel",
     "device_detail": "devices",

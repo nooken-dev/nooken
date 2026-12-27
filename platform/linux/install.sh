@@ -4,11 +4,12 @@ set -euo pipefail
 
 help() {
   cat <<'HELP'
-Usage: bash platform/linux/install.sh [--mode alongside|dedicated] [--allow-unsupported-gpu]
-       bash platform/linux/install.sh --restore-desktop
+Usage: bash platform/linux/install.sh [--mode alongside|login|dedicated] [--allow-unsupported-gpu]
+       bash platform/linux/install.sh --restore-desktop | --remove-login-session
 
 With no mode, prepare and open the game for its first-run choice.
 Alongside adds the Nooken launcher to the existing desktop.
+Login also registers Nooken with Wayland session pickers without changing boot.
 Dedicated sets the next boot to start a locked Nooken session.
 Explicit modes prepare the installation and return to the terminal.
 Restore selects the previous boot target for the next boot.
@@ -21,11 +22,12 @@ gpu=()
 while (($#)); do
   case "$1" in
     --mode)
-      [[ ${2:-} == alongside || ${2:-} == dedicated ]] || fail "Choose alongside or dedicated."
+      [[ ${2:-} == alongside || ${2:-} == login || ${2:-} == dedicated ]] || fail "Choose alongside, login or dedicated."
       mode=$2
       shift
       ;;
     --restore-desktop) mode=restore ;;
+    --remove-login-session) mode=remove-login ;;
     --allow-unsupported-gpu) gpu=(--allow-unsupported-gpu) ;;
     -h|--help) help; exit ;;
     *) fail "Unknown argument $1. See --help." ;;
@@ -35,10 +37,10 @@ done
 [[ $mode == dedicated || ${#gpu[@]} == 0 ]] || fail "The GPU option requires dedicated mode."
 [[ $EUID != 0 ]] || fail "Run this as the Linux account that will play."
 [[ $(uname -m) == x86_64 && -r /etc/os-release ]] || fail "Use an x86-64 Linux installation."
-if [[ $mode == dedicated || $mode == restore ]]; then
+if [[ $mode == dedicated || $mode == login || $mode == restore || $mode == remove-login ]]; then
   [[ ! -d /mnt/wslg && -z ${WSL_DISTRO_NAME:-} && -z ${WSL_INTEROP:-} ]] ||
-    fail "Dedicated boot needs a native Linux installation. Choose alongside in WSL."
-  [[ -d /run/systemd/system ]] || fail "Dedicated boot needs systemd."
+    fail "Session setup needs a native Linux installation. Choose alongside in WSL."
+  [[ -d /run/systemd/system ]] || fail "Session setup needs systemd."
 fi
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -59,6 +61,12 @@ record_mode() {
   mv -fT -- "$marker" "$mode_file"
 }
 
+if [[ $mode == remove-login ]]; then
+  sudo /usr/bin/python3 -I "$here/desktop/configure.py" remove-login
+  printf 'The Nooken login entry is removed. The app and saves are unchanged.\n'
+  exit
+fi
+
 if [[ $mode == restore ]]; then
   sudo /usr/bin/python3 -I "$here/desktop/configure.py" restore
   record_mode alongside
@@ -66,16 +74,28 @@ if [[ $mode == restore ]]; then
   exit
 fi
 
+# shellcheck disable=SC1091
 . /etc/os-release
 case "${ID:-}" in
-  omarchy|arch|ubuntu) distro=$ID ;;
-  *) fail "This installer supports Omarchy, Arch Linux and Ubuntu." ;;
+  omarchy|arch) distro=$ID ;;
+  ubuntu)
+    [[ ${VERSION_ID:-} =~ ^[0-9]+\.[0-9]+$ ]] || fail "Cannot determine Ubuntu version."
+    printf '24.04\n%s\n' "$VERSION_ID" | sort -V -C ||
+      fail "Use Ubuntu 24.04 or newer."
+    distro=ubuntu ;;
+  fedora)
+    [[ ${VERSION_ID:-} =~ ^[0-9]+$ && $VERSION_ID -ge 45 && ! -e /run/ostree-booted ]] ||
+      fail "Use Fedora Workstation 45 or newer with DNF."
+    distro=fedora ;;
+  *) fail "This installer supports Omarchy, Arch Linux, Fedora Workstation and Ubuntu." ;;
 esac
 
 install_packages() {
   if [[ $distro == ubuntu ]]; then
     sudo apt-get update
     sudo apt-get install --no-install-recommends -- "$@"
+  elif [[ $distro == fedora ]]; then
+    sudo dnf install -- "$@"
   else
     # Use the existing package databases. An Arch system upgrade is separate.
     sudo pacman -S --needed -- "$@"
@@ -91,6 +111,13 @@ build_packages() {
       libvulkan1 mesa-vulkan-drivers libegl1 libgl1 libgl1-mesa-dri libpulse0 libasound2t64 libmpv2 \
       libdecor-0-plugin-1-cairo fonts-dejavu-core dbus-daemon xdg-utils python3 python3-gi \
       gir1.2-gtk-3.0 rsync foot udisks2
+  elif [[ $distro == fedora ]]; then
+    install_packages gcc gcc-c++ make pkgconf-pkg-config git patch curl ca-certificates unzip \
+      libffi-devel expat-devel wayland-devel wayland-protocols-devel libdrm-devel pixman-devel \
+      libxkbcommon-devel pam-devel xkeyboard-config xorg-x11-server-Xwayland libglvnd-devel \
+      mesa-libgbm-devel pipewire-devel clang-devel vulkan-loader mesa-vulkan-drivers mesa-dri-drivers \
+      pulseaudio-libs alsa-lib mpv-libs libdecor dejavu-sans-fonts dbus-daemon xdg-utils \
+      python3 python3-gobject gtk3 rsync foot udisks2
   else
     install_packages base-devel git clang curl ca-certificates unzip libffi expat wayland \
       wayland-protocols libdrm pixman libxkbcommon pam xkeyboard-config xorg-xwayland libglvnd \
@@ -151,8 +178,8 @@ install -d -- "$root"
 root=$(realpath -- "$root")
 export NOOKEN_PLAYER_HOME="$root"
 if [[ ! -x "$root/current/build/island/bin/nooken-lock" ]]; then
-  [[ -f "$source_tree/game/project.godot" && -e "$source_tree/.git" ]] ||
-    fail "Start setup from a committed Nooken checkout."
+  [[ -f "$source_tree/game/project.godot" && ( -e "$source_tree/.git" || -f "$source_tree/.revision" ) ]] ||
+    fail "Start setup from a verified Nooken release or a committed checkout."
   build_packages
   scratch=$(mktemp -d)
   trap 'rm -rf -- "$scratch"' EXIT
@@ -163,7 +190,7 @@ if [[ ! -x "$root/current/build/island/bin/nooken-lock" ]]; then
     if [[ ! -x $engine_cache ||
           ! -f $engine_cache.wayland-retarget || $engine_cache -nt $engine_cache.wayland-retarget ||
           ! -f $engine_cache.wayland-wakeup || $engine_cache -nt $engine_cache.wayland-wakeup ]]; then
-      if [[ $distro == ubuntu ]]; then install_packages scons python3-zstandard
+      if [[ $distro != arch && $distro != omarchy ]]; then install_packages scons python3-zstandard
       else install_packages scons python-zstandard
       fi
       bash "$here/build-godot.sh"
@@ -198,18 +225,28 @@ Path(sys.argv[2]).write_text(
 PY
 
 case "$mode" in
-  dedicated)
+  dedicated|login)
     # The compositor starts the branded locker before it displays the game.
-    if ! "$bindir/nooken-lock" --help 2>&1 | grep -q -- '--boot-lock'; then
+    if [[ $("$bindir/nooken-lock" --help 2>&1) != *--boot-lock* ]]; then
       fail "Update the installed Nooken player, then retry boot setup."
     fi
-    desktop_packages=(sway swaybg swayidle swaylock brightnessctl pipewire-pulse wireplumber fuzzel
+    desktop_packages=(sway swaybg swayidle swaylock brightnessctl wireplumber fuzzel
                       xdg-desktop-portal xdg-desktop-portal-gtk wl-clipboard wtype)
-    if [[ $distro == ubuntu ]]; then desktop_packages+=(python3-dbus); else desktop_packages+=(python-dbus); fi
+    case "$distro" in
+      ubuntu) desktop_packages+=(python3-dbus pipewire-pulse) ;;
+      fedora) desktop_packages+=(python3-dbus pipewire-pulseaudio) ;;
+      *) desktop_packages+=(python-dbus pipewire-pulse) ;;
+    esac
     # On Ubuntu the root helper preserves the display-manager alias when apt enables greetd.
-    if [[ $distro != ubuntu ]]; then desktop_packages+=(greetd); fi
+    if [[ $mode == dedicated && $distro != ubuntu ]]; then desktop_packages+=(greetd); fi
     install_packages "${desktop_packages[@]}"
     if [[ -d /sys/module/nvidia ]]; then gpu=(--allow-unsupported-gpu); fi
+    if [[ $mode == login ]]; then
+      sudo /usr/bin/python3 -I "$here/desktop/configure.py" login "$(id -un)" "$distro" "${gpu[@]}"
+      record_mode alongside
+      printf 'Choose Nooken in your Wayland login picker, or run ~/.local/bin/nooken on your desktop.\n'
+      exit
+    fi
     sudo /usr/bin/python3 -I "$here/desktop/configure.py" install "$(id -un)" "$distro" "${gpu[@]}"
     record_mode dedicated
     printf 'Nooken will open at the next boot. Use your Linux account password to unlock.\n'
