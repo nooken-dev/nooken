@@ -37,6 +37,8 @@ var supports:=[]
 var cursor:=Vector2.ZERO
 var reason:=""
 var fingerprint:=""
+var _group_base:=[]
+var _group_pose:=[]
 var dragging:=false
 var start:Vector2i
 var cells:Dictionary={}
@@ -166,6 +168,8 @@ func _unghost():
     supports.clear()
     patch.clear()
     _wall_pose.clear()
+    _group_base.clear()
+    _group_pose.clear()
     fingerprint=""
     if dragging or mode in ["room","brush","scrub"]:stage.ground.rebuild(db)
     dragging=false
@@ -769,11 +773,25 @@ func motion(mouse:Vector2,over_ui:=false):
                 fingerprint=str(db.revision)
                 _preview_tiles(patch.tiles,"Drag to paint · Hold Shift for a rectangle")
         return
+    var fine:=Input.is_key_pressed(KEY_SHIFT)
+    var group:=mode=="move" and base.size()>1 and not tabletop_set()
+    var code:=""
+    if group:
+        # Only tabletop groups need a second, mouse-dependent surface hit.
+        # Compare the entire held selection, including edits to nested records.
+        code="move:"+str(db.revision)
+        var pose:=[db.area,kind,angle,snap(cursor,kind,angle,fine)]
+        if _group_base!=base:
+            _group_base=base.duplicate(true)
+        elif fingerprint==code and _group_pose==pose:
+            return
+        _group_pose=pose
     var saved_reason:=reason
     reason=""
-    var candidate=placement(cursor,mouse,Input.is_key_pressed(KEY_SHIFT))
-    var code:=str(db.revision)+reason+("center" if centered else "")+str(not _wall_pose.is_empty())+JSON.stringify(candidate)
-    if fingerprint==code:
+    var candidate=placement(cursor,mouse,fine)
+    if not group:
+        code=str(db.revision)+reason+("center" if centered else "")+str(not _wall_pose.is_empty())+JSON.stringify(candidate)
+    if fingerprint==code and (not group or candidate==patch):
         reason=saved_reason
         return
     fingerprint=code
