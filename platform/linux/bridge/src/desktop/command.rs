@@ -324,7 +324,20 @@ impl Desktop {
         match DesktopCommand::from_wire(action, slot, argument)? {
             DesktopCommand::Session(command) => self.run_session_command(command),
             DesktopCommand::Screen(slot, command) => self.run_screen_command(slot, command),
-            DesktopCommand::Picker(command) => self.file_picker(command),
+
+            DesktopCommand::Picker(command) => {
+
+                let reply = self.file_picker(command);
+
+                // A standalone picker can close without another desktop pump.
+                #[cfg(feature = "godot")]
+                if self.picker.is_none() {
+                    self.uploads.retain(|slot| slot != files::PICKER_SLOT);
+                }
+
+                reply
+
+            }
         }
     }
 
@@ -350,7 +363,7 @@ impl Desktop {
                 #[cfg(feature = "godot")]
                 {
                     self.audio = audio::Monitor::default();
-                    self.upload = None;
+                    self.uploads = Default::default();
                 }
 
             }
