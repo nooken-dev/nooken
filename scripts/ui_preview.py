@@ -68,7 +68,7 @@ ROLES = {
     **{f"printer-tool-{i}": f"plugin_defaults.puffin.snapmaker.reel_{i}" for i in range(1, 5)},
     **{f"tailnet-{role.replace('_', '-')}": f"tailscale.{role}" for role in (
         "surface", "sidebar", "field", "rule", "hover", "selected", "selected_hover", "control",
-        "control_hover", "control_edge", "focus", "online", "offline", "idle",
+        "control_hover", "control_edge", "focus", "online", "widget_online", "offline", "idle",
     )},
     **{f"watch-{strap}-{part}": f"watch.straps.{strap}_{part}"
        for strap in ("lagoon", "mandarin", "blueberry", "graphite") for part in ("body", "swatch", "shadow")},

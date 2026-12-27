@@ -149,14 +149,9 @@ focus_accent = "$primary"
 focus_accent_dark = "$primary_dark"
 # Color used by teal_text, teal_border, and related roles.
 focus_accent_text_on_dark = "$primary_text_on_dark"
-# Metal, cord, and network inlay for the Tailscale pendant badge.
-pendant_rim_highlight = "#ffe3ad"
-pendant_rim = "#ca8b57"
-pendant_rim_shadow = "#6d402e"
-pendant_cord = "#302a34"
-pendant_enamel = "#219b8b"
-pendant_enamel_shadow = "#113d43"
-pendant_link = "#a1ffee"
+# Tour inlay and its shaded edge.
+tour_inlay = "#219b8b"
+tour_inlay_shadow = "#113d43"
 # Colors from Tailscale's black squircle mark.
 tailscale_logo_graphite = "#1f1e1e"
 # Text on the teal wearable cards. The cards stay dark in both island appearances.
@@ -214,7 +209,7 @@ tailnet_control_edge = "#899f96"
 tailnet_control_hover = "#deeeea"
 tailnet_control_hover_dark = "#344e50"
 # Online and offline dots against the navigation and detail surfaces.
-tailnet_online = "#227949"
+tailnet_online = "#19663e"
 tailnet_offline = "#697b78"
 tailnet_offline_dark = "#8ea4a0"
 # Color used by button_hover_accent, button_hover_accent_text.
@@ -596,6 +591,7 @@ snapmaker_widget_shell_shadow = "#8d9bb7"
 snapmaker_widget_chamber = "#172538"
 snapmaker_widget_graphite = "#343e56"
 snapmaker_widget_shadow = "#0d1322"
+snapmaker_plate_edge = "#ca8b57"
 # Winding when the printer does not report a color.
 snapmaker_widget_spool_unknown = "#778098"
 

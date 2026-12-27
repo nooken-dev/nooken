@@ -5,7 +5,6 @@ const U := Style.U
 const Client := preload("res://plugins/external/tailscale/client.gd")
 const Inspector := preload("res://plugins/external/tailscale/inspector.gd")
 const Preferences := preload("res://plugins/external/tailscale/preferences.gd")
-const Preview := preload("res://plugins/external/tailscale/pendant_preview.gd")
 const LOCAL := "@this-device"
 const TABS := {"devices": "Devices", "transfers": "Transfers", "settings": "Settings"}
 
@@ -41,9 +40,6 @@ var _transfers: ScrollContainer
 var _receive: Button
 var _transfer_note: Label
 var _cancel: Button
-var _preview: Preview
-var _wear: Button
-var _equipped: Label
 
 
 func setup(plugin) -> void:
@@ -65,14 +61,12 @@ func setup(plugin) -> void:
     U.fill(_preferences)
     _preferences.setup(_client)
     _preferences.body.minimum_size_changed.connect(_fit, CONNECT_DEFERRED)
-    _build_accessory()
     _notice_timer.one_shot = true
     _notice_timer.ignore_time_scale = true
     add_child(_notice_timer)
     _notice_timer.timeout.connect(_clear_feedback)
     _client.changed.connect(_sync)
     _client.action_done.connect(_result)
-    _plugin.equipped.connect(_sync)
     get_viewport().size_changed.connect(_fit)
     U.watch_palette(self, _fit)
     _show("devices")
@@ -80,7 +74,7 @@ func setup(plugin) -> void:
 
 func _build_header() -> void:
     var row := U.row(_body, U.MD)
-    U.texture(row, _plugin.app.ui.badge("tailscale_app"), U.ICON_FEATURE)
+    U.texture(row, _plugin.app.ui.badge("tailscale"), U.ICON_FEATURE)
     var title := U.col(row, 0)
     U.stretch(title)
     U.txt(title, L10n.text("Tailscale"), U.TITLE, U.INK, U.HEAVY)
@@ -159,21 +153,6 @@ func _build_transfers() -> void:
     _cancel.name = "TailscaleCancelTransfer"
 
 
-func _build_accessory() -> void:
-    Style.line(_body)
-    var row := U.row(_body, U.MD)
-    _preview = Preview.new()
-    row.add_child(_preview)
-    var copy := U.col(row, U.XS)
-    U.stretch(copy)
-    copy.size_flags_vertical = U.MID
-    U.txt(copy, L10n.text("Tailscale pendant"), U.BODY, U.INK, U.STRONG)
-    _equipped = U.txt(copy, "", U.CAPTION, Style.MUTED, U.REGULAR)
-    _equipped.name = "TailscalePendantState"
-    _wear = Style.action(row, "Equip", func(): _plugin.equip(not _plugin.worn))
-    _wear.name = "WearTailscalePendant"
-
-
 func _fit() -> void:
     if not is_inside_tree(): return
     var available := get_viewport_rect().size - Vector2.ONE * U.px(U.SECTION)
@@ -224,12 +203,6 @@ func _sync() -> void:
     _toggle.tooltip_text = toggle_hint
     _toggle.accessibility_name = "%s · %s" % [_toggle.text, toggle_hint]
     _refresh.disabled = busy or _client.refreshing()
-    _equipped.text = L10n.text("Equipped") if _plugin.worn else L10n.text("Not equipped")
-    var reduced: bool = U.Config.preferred(_plugin.app.db.settings, "preferences.display", "reduced_motion", false)
-    _preview.present(running, _plugin.worn, not reduced)
-    _wear.text = L10n.text("Unequip") if _plugin.worn else L10n.text("Equip")
-    _wear.tooltip_text = L10n.text("Managed by the game configuration") if _plugin.managed() else _wear.text + L10n.text(" Tailscale pendant")
-    _wear.disabled = _plugin.managed()
     _receive.disabled = not running or busy
     _cancel.visible = _client.transferring
     _transfer_note.text = _client.busy if _client.transferring else _client.transfer_message
