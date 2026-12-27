@@ -940,6 +940,45 @@
       }
     },
     {
+      "id": "build-garden-trees",
+      "category": "Build",
+      "title": "Pear and cherry tree portraits in the Garden catalog",
+      "native": {
+        "page": "build_catalog",
+        "args": {"section": "Garden", "query": "tree"},
+        "assertions": [
+          {"target": "text:Pear tree", "expect": {"visible": true}},
+          {"target": "text:Cherry tree", "expect": {"visible": true}}
+        ]
+      },
+      "web": {
+        "route": "build",
+        "steps": [
+          {"action": "click", "target": "[data-act='buildSection:Garden']"},
+          {"action": "type", "target": "[data-filter=buildCatalog]", "value": "tree"}
+        ],
+        "expect": {"visible": ["[data-build-piece=pear_tree] .miniature", "[data-build-piece=cherry_tree] .miniature"]}
+      }
+    },
+    {
+      "id": "build-garden-evergreen",
+      "category": "Build",
+      "title": "Evergreen portrait in the Garden catalog",
+      "native": {
+        "page": "build_catalog",
+        "args": {"section": "Garden", "query": "evergreen"},
+        "assertions": [{"target": "text:Evergreen", "expect": {"visible": true}}]
+      },
+      "web": {
+        "route": "build",
+        "steps": [
+          {"action": "click", "target": "[data-act='buildSection:Garden']"},
+          {"action": "type", "target": "[data-filter=buildCatalog]", "value": "evergreen"}
+        ],
+        "expect": {"visible": ["[data-build-piece=fir] .miniature"]}
+      }
+    },
+    {
       "id": "saved-layouts",
       "category": "Build",
       "native": {"page": "my_layouts", "assertions": [{"target": "MenuBook", "expect": {"visible": false}}]},
