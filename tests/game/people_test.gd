@@ -302,21 +302,38 @@ func bramble_outing_stop() -> void:
 	}
 	actor.position = Vector3(.0, .0, 1.50)
 	var stop := actor.position
+	var rest_height := actor._upright_model.origin.y
+	var takeoff := .0
 	for frame in 105:
 		props.update(game, work, guest, DT, null, false)
 		actor.pose(.0, "", DT, props.seated)
+		takeoff = maxf(takeoff, actor._model.position.y - rest_height)
 	check(props.island_seat == "chair" and props.seated and props.unfolded,
 		"Bramble keeps the outing stop while the stool is open")
 	check(actor.position.is_equal_approx(stop) and is_instance_valid(props.chair) and props.screen == null,
 		"Bramble sits at the approach with the brush clear of the furniture")
 	check(actor.assignment == "command", "a worker can keep the task pose on the stool")
+	check(takeoff > .18 and is_equal_approx(actor._model.position.y, rest_height),
+		"Bramble lifts its paws over the stool and lands on it")
 	work._reached = false
+	var departure := .0
 	for frame in 95:
 		props.update(game, work, guest, DT, null, false)
 		actor.pose(.0, "", DT, props.seated)
+		departure = maxf(departure, actor._model.position.y - rest_height)
 	check(props.island_seat.is_empty() and not props.seated and not is_instance_valid(props.chair),
 		"leaving the outing packs the stool and frees the reservation")
+	check(departure > .18 and is_equal_approx(actor._model.position.y, rest_height),
+		"Bramble lifts clear of the packing stool and returns to the ground")
+	work._reached = true
+	for frame in 16:
+		props.update(game, work, guest, DT, null, false)
+		actor.pose(.0, "", DT, props.seated)
+	check(actor._perch_height > .18, "interrupt the stool during lift")
 	props.clear(world)
+	actor.pose(.0, "", DT)
+	check(is_zero_approx(actor._perch_height) and is_equal_approx(actor._model.position.y, rest_height),
+		"clearing the outing also clears the lift")
 	seat.free()
 
 

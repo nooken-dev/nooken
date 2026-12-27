@@ -14,6 +14,7 @@ var screen: MeshInstance3D
 var island_seat := ""
 var seat_slot := -1
 var _seat_actor: Node3D
+var _perch_actor: Node3D
 var _seat_from := Vector3.ZERO
 var _seat_to := Vector3.ZERO
 var _seat_yaw := .0
@@ -37,6 +38,8 @@ func clear(world) -> void:
     _put_away()
 
 func _put_away() -> void:
+    if is_instance_valid(_perch_actor): _perch_actor._perch_height = .0
+    _perch_actor = null
     if is_instance_valid(chair): chair.free()
     if is_instance_valid(screen): screen.free()
     _feed = null
@@ -87,6 +90,7 @@ func _sit_on_island(world, work, guest: Dictionary, stopped: bool, dt: float) ->
 
 func _unpack(actor, tint: int, resting: bool) -> void:
     chair = Props.Interiors.bramble_stool(tint) if actor.kind=="bramble" else Props.make("desk_chair",tint)
+    if actor.kind=="bramble": _perch_actor = actor
     chair.name = "FieldSeat"
     actor.add_child(chair)
     _place = Vector2(actor.position.x,actor.position.z)
@@ -145,10 +149,19 @@ func _seat(game, work, guest: Dictionary, page: Texture2D, resting: bool, dt: fl
     # Unfold from the right paw, swing around the hip, then sit as the
     # wheels touch down. Play the same handoff in reverse when packing up.
     chair.position = Vector3(.29*carry+.266*lift,.57*carry,-.064+.355*carry-.092*lift)
-    if actor.kind=="bramble":
-        chair.position.z += .14*settle
     chair.rotation = Vector3(-.14*lift,-.98*lift,.24*lift)
     chair.scale = Vector3.ONE * (.012+.8*settle+.052*lift)
+    if actor.kind=="bramble":
+        # Swing the board below the lifted paws and land as the haunches tuck.
+        var deck := chair as MeshInstance3D
+        var support := Transform3D(chair.basis, Vector3.ZERO) * deck.get_aabb()
+        chair.position.y = maxf(-support.position.y, .48 * carry * (1. - smoothstep(.20, .49, settle)))
+        chair.position.x += .11 * lift * (1. - smoothstep(.36, .61, settle))
+        chair.position.z += .14 * settle
+        var takeoff := smoothstep(.010, .135, _depth)
+        var arc := lerpf(.305, .237, smoothstep(.155, .67, _depth))
+        var landing := smoothstep(.65, .78, _depth) * smoothstep(.86, .99, actor._sit)
+        actor._perch_height = arc * takeoff * (1. - landing)
     if not is_instance_valid(screen):
         if not island_seat: actor.set_assignment("")
         return

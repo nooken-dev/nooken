@@ -255,8 +255,8 @@ func _hind(actor, i: int, s: float, sit: float) -> void:
 	_bend(chain.Thigh, chain.Calf, chain.Foot, target, knee, pad)
 
 
-# The Tripo clips are local joint rotations. Convert each one into the
-# rotation relative to its rest frame before adding shoulder and task motion.
+# The takes store local joint rotations. Convert them to the rest frame
+# before adding shoulder and task motion.
 func _sample(key: StringName, bone: int, at: float) -> Quaternion:
 	var index: int = _tracks[key].get(bone, -1)
 	if index < 0: return skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()

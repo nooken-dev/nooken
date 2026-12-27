@@ -102,6 +102,7 @@ var _eyes := Vector2.ZERO
 var _interest := .0
 var _task_follow := Vector4.ZERO
 var _sit_follow := .0
+var _perch_height := .0
 var _photo_follow := Vector4.ZERO
 var _gesture := ""
 var _beat := .0
@@ -146,7 +147,7 @@ var _wrist_follow := .0
 var _model: Node3D
 var _bramble: Bramble
 var attention_offset := Vector3.ZERO
-var _attention_model_offset := Vector3.ZERO
+var _model_lift_offset := Vector3.ZERO
 var _upright_model := Transform3D.IDENTITY
 var _knockout := .0
 var _knockout_bounds := AABB()
@@ -186,7 +187,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_field = null
 	assignment = ""
 	attention_offset = Vector3.ZERO
-	_attention_model_offset = Vector3.ZERO
+	_model_lift_offset = Vector3.ZERO
 	var watch = _walls.room.stage if _walls else null
 	_walls = null
 	if _model:
@@ -266,6 +267,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_interest = .0
 	_task_follow = Vector4.ZERO
 	_sit_follow = .0
+	_perch_height = .0
 	_photo_follow = Vector4.ZERO
 	_gesture = ""
 	_beat = .0
@@ -697,8 +699,8 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		return
 	var dt := clampf(delta, 0., .1)
 	var pose_dt := dt * Config.number("world.animation","character_gesture_speed",1.,.25,3.)
-	if _attention_model_offset != Vector3.ZERO:
-		_model.position -= _attention_model_offset
+	if _model_lift_offset != Vector3.ZERO:
+		_model.position -= _model_lift_offset
 	if _knockout > .0:
 		_model.transform = _upright_model
 	_knockout = move_toward(_knockout, float(knocked_out), pose_dt * (2.8 if knocked_out else 2.1))
@@ -782,7 +784,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	for i in 2:
 		_arm(i, breath)
 	if update_props: _attachments(action)
-	_attention_lift()
+	_apply_model_lift()
 	if on_assignment: _field.attach(self, torso.transform)
 	if _walls:
 		_walls.finish(self, dt)
@@ -795,12 +797,16 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		_lie_down()
 
 
-func _attention_lift() -> void:
-	# A jump or a balloon ride only moves the dressed rig along world up.
+func _apply_model_lift() -> void:
+	# The dressed rig can jump or rise without moving its ground props.
 	attention_offset = Vector3.UP * _field.lift if assignment else Vector3.ZERO
-	_attention_model_offset = global_basis.inverse() * attention_offset if not attention_offset.is_zero_approx() else Vector3.ZERO
-	if _attention_model_offset != Vector3.ZERO:
-		_model.position += _attention_model_offset
+	var lift := attention_offset.y
+	if _bramble and _perch_height > .0:
+		var rise := Bramble.SEAT * _model.scale.y * smoothstep(.04, .84, _sit)
+		lift += maxf(.0, _perch_height - rise)
+	_model_lift_offset = global_basis.inverse() * (Vector3.UP * lift) if not is_zero_approx(lift) else Vector3.ZERO
+	if _model_lift_offset != Vector3.ZERO:
+		_model.position += _model_lift_offset
 
 
 func _lie_down() -> void:
