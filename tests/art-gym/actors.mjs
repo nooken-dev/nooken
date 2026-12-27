@@ -4,6 +4,7 @@ import { setupKitt } from './kitt.mjs'
 import { setupResident } from './residents.mjs'
 import { cast, clips } from './actors-clips.mjs'
 import { fieldKit, limbs, messengerRig } from './actors-rig.mjs'
+import { loadObject, objects } from './objects.mjs'
 
 export { cast, clips }
 const people = 'game/world/people/'
@@ -74,6 +75,11 @@ export async function loadActor(item, style, io) {
     base = k.player
     paint = k.paint
     rig = k.portal.getObjectByName('Courier').skeleton
+    const item = objects.find(subject => subject.kind === 'wristwatch')
+    const watch = (await loadObject(item, 0, io)).root.getObjectByName('Wristwatch')
+    watch.name = 'NookenWatch'
+    watch.visible = false
+    base.add(watch)
   } else {
     const [animal, equipment, hermes, donor] = await Promise.all([
       model(io, id === 'hermes' ? 'otter' : id), model(io, 'field_kit'),
