@@ -715,6 +715,38 @@ func full_desk(second:int, web:int, extra:int) -> void:
     desk.controls.search.clear()
     await shot("ten-picker")
     await keyboard(KEY_ESCAPE)
+    await _close_grid(slots)
+
+
+func _close_grid(slots: Array[int]) -> void:
+    var tokens := {}
+    for id in slots:
+        tokens[id] = feeds.info(id).token
+        space.minimize(id)
+    check(slots.all(space.hidden) and not space.showing, "Minimize the entire ten-client grid")
+    for id in slots:
+        desk.focus_screen(id)
+        await process_frame
+    var restored := func(id: int) -> bool:
+        var image: Texture2D = feeds.texture(id)
+        var view = space.views[id]
+        return image != null and feeds.info(id).get("token") == tokens[id] and view.visible and not view.resizing() \
+            and view._texture == image and desk.screens[id].video.albedo_texture == image
+    var deadline := Time.get_ticks_msec() + 12000
+    while not slots.all(restored) and Time.get_ticks_msec() < deadline: await process_frame
+    check(slots.all(restored), "Each restored client shares its frame with the flat and island views")
+    if failures: return
+    var images := slots.map(func(id): return weakref(feeds.texture(id)))
+    for id in slots: feeds.close_app(id)
+    var closed := func(id: int) -> bool:
+        var info: Dictionary = feeds.info(id)
+        return info.get("state") == "closed" and info.get("token") == tokens[id] and not feeds.texture(id) \
+            and not space.views[id]._texture and not desk.screens[id].video.albedo_texture
+    deadline = Time.get_ticks_msec() + 12000
+    var released := func(image: WeakRef) -> bool: return not image.get_ref()
+    while Time.get_ticks_msec() < deadline and (not slots.all(closed) or not images.all(released)): await process_frame
+    check(slots.all(closed), "Closing all ten clients preserves their final states without retaining textures")
+    check(images.all(released), "The last ten published textures have no remaining owners")
 
 func measure_tiles(web:int,count:int) -> void:
     # Use one changing tile at both counts. Every other client is a real,

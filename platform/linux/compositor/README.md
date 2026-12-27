@@ -35,8 +35,8 @@ before invoking Cargo directly in a fresh checkout. The first build needs
 network access for the source archives and locked Cargo dependencies.
 The source cache lives under `$XDG_CACHE_HOME/nooken/smithay` and is keyed
 by revision and the three local patches. They let the host manage Xwayland's
-socket and child, observe seat selection changes and drain completed shared
-memory releases when a display shuts down.
+socket and child, observe seat selection changes, track the background color
+of direct copies and drain completed shared memory releases at display shutdown.
 The same script pins [x11rb 0.14.0](https://crates.io/crates/x11rb/0.14.0)
 and [sets `MSG_NOSIGNAL`](x11rb-nosignal.patch) on its socket writes. If
 Xwayland exits first, the window manager receives a broken pipe error and
@@ -100,9 +100,11 @@ Set `NOOKEN_RENDER_NODE=/dev/dri/renderD129` to pick a node, or
 to Pixman, so WSLg and virtual machines keep the original path.
 
 [Frame composition](src/frame.rs) keeps shared-memory clients on the CPU
-even when a render node is available. A single unscaled surface over black
-needs one pass over the damaged pixels. Pixman handles clipping, overlays
-and scaling. Smithay tracks the buffer age of each writable slot.
+even when a render node is available. A single unscaled surface covering the
+output needs one pass over the damaged pixels, including when decorations
+extend beyond the output edges. Pixman handles partial coverage, source
+viewports, overlays, transforms and scaling. Smithay tracks the buffer age
+of each writable slot.
 
 A DMA-BUF anywhere in the window, including a popup, selects
 [GPU composition](src/frame/accelerated.rs). The GPU keeps a persistent

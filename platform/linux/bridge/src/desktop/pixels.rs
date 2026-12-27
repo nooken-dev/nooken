@@ -1,6 +1,53 @@
 //! Copy a private premultiplied BGRA compositor image into Godot's RGBA
 //! staging array. Keep alpha and row order. Never modify a borrowed buffer.
 
+/// One frame-sized allocation per desktop. Alternate two small payloads so
+/// the caller can still hold its previous packet while requesting the next.
+#[cfg(any(feature = "godot", test))]
+#[derive(Default)]
+pub(super) struct Staging<T> {
+    small: [Option<(i64, T)>; 2],
+    large: Option<(i64, T)>,
+}
+
+#[cfg(any(feature = "godot", test))]
+impl<T: Default> Staging<T> {
+    /// Return storage and the delivered byte count. Godot still detaches on mutable
+    /// access if an earlier packet is queued on the render thread.
+    pub(super) fn buffer(&mut self, slot: i64, frame_len: usize, damage: Option<Damage>) -> (&mut T, usize) {
+        const SMALL: usize = 64 * 1024;
+
+        let len = damage.map_or(frame_len, Damage::len);
+
+        let entry = if len <= SMALL {
+
+            if frame_len <= SMALL && self.large.as_ref().is_some_and(|(owner, _)| *owner == slot) {
+                self.large = None;
+            }
+
+            self.small.swap(0, 1);
+            &mut self.small[0]
+
+        } else {
+            &mut self.large
+        };
+
+        let (owner, buffer) = entry.get_or_insert_with(|| (slot, T::default()));
+
+        *owner = slot;
+        (buffer, len)
+    }
+
+    /// Drop the bridge's reference when the last user of a buffer leaves.
+    pub(super) fn retain(&mut self, mut live: impl FnMut(i64) -> bool) {
+        for entry in self.small.iter_mut().chain([&mut self.large]) {
+            if entry.as_ref().is_some_and(|(slot, _)| !live(*slot)) {
+                *entry = None;
+            }
+        }
+    }
+}
+
 #[inline(always)]
 fn copy_pixels(src: &[u8], dst: &mut [u8]) {
     for (pixel, out) in src.as_chunks::<4>().0.iter().zip(dst.as_chunks_mut::<4>().0) {
@@ -51,6 +98,71 @@ pub(super) fn swizzle(src: &[u8], dst: &mut [u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
+
+    #[test]
+    fn full_frames_survive_a_run_of_small_patches() {
+        let mut staging = Staging::<Option<i64>>::default();
+
+        *staging.buffer(10, 3_855_200, None).0 = Some(42);
+
+        let damage = Damage::checked((960, 660), [11, 9, 87, 45], 1, 2);
+
+        for slot in 0..10 {
+
+            let (patch, len) = staging.buffer(slot, 960 * 660 * 4, damage);
+
+            assert_eq!(len, 10_944);
+
+            assert_eq!(patch.replace(slot), (slot >= 2).then_some(slot - 2));
+
+        }
+
+        assert_eq!(*staging.buffer(10, 3_855_200, None).0, Some(42));
+    }
+
+    #[test]
+    fn a_small_patch_keeps_the_frame_buffer_but_a_small_window_does_not() {
+        let mut staging = Staging::<Arc<()>>::default();
+        let frame = Arc::downgrade(staging.buffer(2, 3_855_200, None).0);
+        let damage = Damage::checked((1220, 790), [10, 8, 12, 10], 1, 2);
+
+        staging.buffer(2, 3_855_200, damage);
+
+        assert!(frame.upgrade().is_some());
+
+        staging.buffer(2, 128 * 128 * 4, None);
+
+        assert!(frame.upgrade().is_none());
+    }
+
+    #[test]
+    fn retiring_a_staging_buffer_does_not_invalidate_a_pending_packet() {
+        let mut staging = Staging::<Arc<Vec<u8>>>::default();
+        let (first, _) = staging.buffer(3, 3_855_200, None);
+
+        Arc::make_mut(first).push(7);
+
+        let pending = first.clone();
+        let (second, _) = staging.buffer(4, 3_855_200, None);
+
+        Arc::make_mut(second)[0] = 9;
+
+        let released = Arc::downgrade(second);
+
+        let live = Arc::downgrade(staging.buffer(5, 10_944, None).0);
+
+        staging.retain(|slot| slot != 3);
+
+        assert!(released.upgrade().is_some());
+
+        staging.retain(|slot| slot == 5);
+
+        assert!(released.upgrade().is_none());
+        assert!(live.upgrade().is_some());
+
+        assert_eq!(pending.as_slice(), &[7]);
+    }
 
     #[test]
     fn odd_widths_unaligned_buffers_and_alpha() {

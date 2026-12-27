@@ -296,13 +296,7 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
         "firefox" => ("nooken-firefox", &[], 1220, 790),
         "chrome" => (
             "google-chrome-stable",
-            &[
-                "--ozone-platform=wayland",
-                // Keep shared-memory presentation while WebGL uses the GPU.
-                "--disable-gpu-compositing",
-                "--no-first-run",
-                "--no-default-browser-check",
-            ],
+            &["--ozone-platform=wayland", "--no-first-run", "--no-default-browser-check"],
             1220,
             790,
         ),
@@ -389,6 +383,28 @@ fn display_environment(command: &mut Command, socket: &[u8], x11: Option<(&[u8],
     }
 
     false
+}
+
+fn chrome_environment(command: &mut Command, native_gpu: bool, dxg: bool, present: impl Fn(&str) -> bool) {
+    // Ozone alone does not enable Chrome's PipeWire source picker.
+    command.env("XDG_SESSION_TYPE", "wayland");
+    command.env_remove("LIBGL_ALWAYS_SOFTWARE");
+
+    if dxg {
+        // WSL exposes the Windows adapter to Mesa through D3D12.
+        command.env("GALLIUM_DRIVER", "d3d12");
+    }
+
+    // Leave Chrome's own GPU checks intact. Other displays still use shared
+    // memory for the window while allowing hardware WebGL.
+    if !native_gpu
+        || dxg
+        || ["NOOKEN_WSLG", "WSL_DISTRO_NAME", "WSL_INTEROP", "LIBGL_ALWAYS_SOFTWARE"]
+            .into_iter()
+            .any(present)
+    {
+        command.arg("--disable-gpu-compositing");
+    }
 }
 
 impl Client {
@@ -656,16 +672,9 @@ impl Client {
         }
 
         if kind == "chrome" {
-
-            // Ozone alone does not enable Chrome's PipeWire source picker.
-            command.env("XDG_SESSION_TYPE", "wayland");
-            command.env_remove("LIBGL_ALWAYS_SOFTWARE");
-
-            if Path::new("/dev/dxg").exists() {
-                // WSL exposes the Windows adapter to Mesa through D3D12.
-                command.env("GALLIUM_DRIVER", "d3d12");
-            }
-
+            chrome_environment(&mut command, gpu && client.api.bgra, Path::new("/dev/dxg").exists(), |key| {
+                std::env::var_os(key).is_some()
+            });
         } else if gpu {
             // The display accepts DMA-BUFs from the render node it composites on.
             command.env_remove("LIBGL_ALWAYS_SOFTWARE");
@@ -1200,7 +1209,7 @@ pub(crate) struct Desktop {
     #[cfg(feature = "godot")]
     incoming_drop: Option<std::rc::Weak<windows::Application>>,
     #[cfg(feature = "godot")]
-    upload: Option<PackedByteArray>,
+    uploads: pixels::Staging<PackedByteArray>,
     telemetry: Option<telemetry::Counters>,
     api: Option<Rc<Api>>,
     registry: registry::Registry,
@@ -1307,8 +1316,17 @@ impl Desktop {
         });
 
         #[cfg(feature = "godot")]
-        if self.clients.is_empty() {
-            self.upload = None;
+        {
+            // Closed clients can stay bound. A new binding resets the serial
+            // until it has a frame of its own, even for an already mapped app.
+            let mut uploads = std::mem::take(&mut self.uploads);
+
+            uploads.retain(|slot| {
+                self.client(slot)
+                    .is_some_and(|client| client.serial != 0 && client.has_window() && !client.suspended && !client.covered)
+            });
+
+            self.uploads = uploads;
         }
 
         covered
@@ -1509,24 +1527,22 @@ impl Desktop {
     #[cfg(feature = "godot")]
     fn packet(&mut self, slot: i64, sequence: Option<i64>) -> VarArray {
         let start = Instant::now();
-        // One reusable staging array per desktop. Godot uses copy-on-write
-        // if a queued draw or another client still references these bytes.
-        let previous = self.upload.take();
+        // The commit borrows the desktop until its pixels have been copied.
+        let mut uploads = std::mem::take(&mut self.uploads);
 
         let Some(commit) = self.changed(slot) else {
 
-            self.upload = previous;
+            self.uploads = uploads;
             return VarArray::default();
 
         };
 
-        let mut payload = previous.unwrap_or_default();
         // Check both counters. Private Wayland output serials can skip
         // independently of texture frames consumed by the game.
         let damage = commit
             .damage
             .filter(|_| sequence.is_some_and(|n| n > 0 && n as u64 + 1 == commit.sequence));
-        let len = damage.map_or(commit.pixels.len(), pixels::Damage::len);
+        let (payload, len) = uploads.buffer(slot, commit.pixels.len(), damage);
 
         if payload.len() != len {
             payload.resize(len);
@@ -1541,7 +1557,7 @@ impl Desktop {
         // No presentation clock from the client. The overlay skips this sentinel.
         let mut packet = varray![
             Vector2i::new(commit.width, commit.height),
-            &payload,
+            &*payload,
             commit.sequence as i64,
             -2_000_000i64,
             start.elapsed().as_micros() as i64
@@ -1551,7 +1567,7 @@ impl Desktop {
             packet.push(&Rect2i::from_components(area.x, area.y, area.width, area.height).to_variant());
         }
 
-        self.upload = Some(payload);
+        self.uploads = uploads;
         packet
     }
 

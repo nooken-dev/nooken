@@ -53,7 +53,10 @@ Install Sway, swaymsg and wtype to give each rendered test a private Wayland out
 ```bash
 python3 tests/linux/window_management_suites.py "${player[@]}" --private --with-apps --out "$qa/extended"
 python3 tests/linux/window_management_suites.py "${player[@]}" --suite focus --suite surfaces --suite pacing --out "$qa/apps"
+python3 tests/linux/window_management_suites.py "${player[@]}" --private --suite managed_windows --out "$qa/close"
 ```
+
+The managed windows suite finishes by minimizing and restoring ten real clients, then closing them together. Each restored frame must be shared by its feed, desktop view and island screen. After the clients confirm closure, all three owners must release the frame and each slot must still report its original token and final state. The test uses weak references to catch any remaining texture owners. On Windows, `node tests/run-windows.mjs window_close` exercises the same lifecycle with local frames, including a modal dialog, slot reuse and detached clients.
 
 The extended run adds battery and dock checks, workers, visitor attention, Work Focus, file pickers, the Launcher, workspace and profile switching, cursor and popup input, drag and drop, inter-app transfers, installed applications, screen sharing and browser pacing. On native Linux it also runs the shortcut editor twice to check saved bindings. The launcher does not support that editor on WSLg. Launcher suites always use private outputs.
 
