@@ -100,6 +100,19 @@ static func set_plugin_appearance(id: String, defaults: Dictionary, overrides: D
 
 
 static func _refresh_appearance() -> void:
+    # The shared Theme forwards changes from its style boxes too. Each signal
+    # queues a refresh of every inheriting control, including during measurement.
+    # Only the caller that blocked the theme publishes the completed refresh.
+    var shared := _theme
+    var notify := shared != null and not shared.is_blocking_signals()
+    if notify: shared.set_block_signals(true)
+    _repaint_appearance()
+    if notify:
+        shared.set_block_signals(false)
+        shared.emit_changed()
+
+
+static func _repaint_appearance() -> void:
     var assets_changed := Interface.refresh()
     Palette.refresh_theme_packages()
     Metrics.refresh_theme_metrics()
