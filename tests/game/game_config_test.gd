@@ -23,6 +23,7 @@ func _exercise() -> void:
     _write(master, stock)
     OS.set_environment("NOOKEN_GAME_CONFIG_SOURCE",master)
     OS.set_environment("NOOKEN_GAME_CONFIG",patch)
+    _check_polling(patch)
     _check_palette_snapshots(folder)
     var app := App.new()
     app.qa_path = folder.path_join("save")
@@ -143,6 +144,51 @@ paper = "#a6b9c8"
     await app.shutdown()
     print("GAME CONFIG %d checks, %d failures" % [_checks, _failures])
     quit(1 if _failures else 0)
+
+
+func _check_polling(patch: String) -> void:
+    var first := '[poll]\r\nlabel = "café"\r\n'
+    var second := '[poll]\r\nlabel = "cafè"\r\n'
+    var staged := patch + ".new"
+    # Prepare equal-length versions within one FileAccess timestamp tick.
+    for attempt in 3:
+        _write(patch, first)
+        _write(staged, second)
+        if FileAccess.get_modified_time(patch) == FileAccess.get_modified_time(staged): break
+    _check(FileAccess.get_modified_time(patch) == FileAccess.get_modified_time(staged)
+        and FileAccess.get_size(patch) == FileAccess.get_size(staged), "Matching save timestamps and sizes")
+    var config := Config.new()
+    root.add_child(config)
+    config.stop()
+    var initial := Config.revision
+    var labels := []
+    config.changed.connect(func(_sections: Array): labels.append(Config.local_value("poll", "label")))
+    config._poll()
+    _check(DirAccess.rename_absolute(staged, patch) == OK, "Replace a same-size local patch")
+    config._poll()
+    _check(Config.revision == initial and Config.text("poll", "label", "") == "café" and labels.is_empty(),
+        "The first observation of a save leaves the old snapshot active")
+    config._poll()
+    config._poll()
+    _check(Config.revision == initial + 1 and labels == ["cafè"],
+        "The second matching poll applies a same-timestamp Unicode edit exactly once")
+
+    _write(patch, '[poll]\nlabel = "')
+    config._poll()
+    _write(patch, first)
+    config._poll()
+    _check(labels == ["cafè"], "Completing a partial save starts a fresh two-poll wait")
+    config._poll()
+    _check(labels == ["cafè", "café"], "The completed save replaces the partial edit")
+    DirAccess.remove_absolute(patch)
+    config._poll()
+    _write(patch, first)
+    config._poll()
+    config._poll()
+    _check(Config.revision == initial + 2 and labels.size() == 2,
+        "A one-poll disappearance and identical rewrite do not publish a snapshot")
+    config.free()
+    DirAccess.remove_absolute(patch)
 
 
 func _check_palette_snapshots(folder: String) -> void:

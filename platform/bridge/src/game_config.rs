@@ -1,12 +1,42 @@
 use godot::prelude::*;
 use toml::{Table, Value};
 
+#[cfg(target_os = "linux")]
+#[path = "../../linux/bridge/src/config_watch.rs"]
+mod config_watch;
+
 #[derive(GodotClass)]
 #[class(init, base = RefCounted)]
-struct GameConfigParser;
+struct GameConfigParser {
+    #[cfg(target_os = "linux")]
+    watch: Option<(PackedStringArray, config_watch::ConfigWatch)>,
+}
 
 #[godot_api]
 impl GameConfigParser {
+    #[cfg(target_os = "linux")]
+    #[func]
+    fn sources_unchanged(&mut self, paths: PackedStringArray) -> bool {
+        if let Some((previous, watch)) = &self.watch
+            && previous == &paths
+            && watch.unchanged()
+        {
+            return true;
+        }
+
+        self.watch = None;
+
+        if !paths.is_empty() && paths.len() <= 128 {
+
+            let names = paths.as_slice().iter().map(|path| path.to_string().into());
+
+            self.watch = config_watch::ConfigWatch::start(names).map(|watch| (paths, watch));
+
+        }
+
+        false
+    }
+
     #[func]
     fn parse(&self, source: GString) -> VarDictionary {
         let source = source.to_string();
