@@ -60,6 +60,7 @@ func _exercise() -> void:
         var texture: Texture2D = app.ui.badge(key)
         _check(texture == U.badge_texture(path) and U.Badges._badges.has(path),
             "Resolve the %s badge through the game UI" % key)
+    await _theme_notifications(app)
     await _audit_stock(app,folder)
     _accent_states(app,defaults.ui.colors)
     var modes: Dictionary = defaults.ui.palette
@@ -177,6 +178,55 @@ func _dynamic_colors() -> void:
         return Color.RED if calls.size() == 1 else Color.BLUE
     _check(U.color(paint) == Color.RED and U.color(paint) == Color.BLUE and U.foreground(paint) == Color.BLUE
         and calls == ["surface", "surface", "text"], "Resolve callable paints afresh for each usage")
+
+
+func _theme_notifications(app) -> void:
+    U.apply_theme("light")
+    var shared := U.theme()
+    var panel := shared.get_stylebox("panel","PopupMenu") as StyleBoxFlat
+    var probe := ColorRect.new()
+    app.ui.overlay.add_child(probe)
+    U.bind_color(probe,^"color",U.PAPER)
+    await process_frame
+
+    var changes: Array[Color] = []
+    var record := func(): changes.append(panel.bg_color)
+    shared.changed.connect(record)
+    var inherited: Array[Color] = []
+    probe.theme_changed.connect(func(): inherited.append(probe.color))
+    for mode: String in ["dark","light"]:
+        app.modules.options.set_theme_index(U.Palette.MODES.find(mode))
+        var paper := U.background(U.PAPER)
+        _check(shared == app.ui.screen.theme and changes == [paper],
+            "Publish one complete %s theme change to the live screen, got %d" % [mode,changes.size()])
+        await process_frame
+        _check(inherited == [paper],
+            "Deliver one %s theme change to the overlay child, got %d" % [mode,inherited.size()])
+        changes.clear()
+        inherited.clear()
+
+    var light := panel.bg_color
+    shared.set_block_signals(true)
+    U.apply_theme("dark")
+    _check(shared.is_blocking_signals() and changes.is_empty() and panel.bg_color != light,
+        "Repaint a blocked theme without unblocking or notifying its listeners")
+    shared.set_block_signals(false)
+
+    # A palette listener can install new paint while the outer refresh is still running.
+    var repaints: Array[Color] = []
+    U.watch_palette(probe,func():
+        repaints.append(probe.color)
+        if repaints.size() == 1:
+            U.set_plugin_appearance("qa.theme", {}, {}, {"colors":{"shared":{"paper":"#345678"}}}))
+    U.apply_theme("light")
+    _check(repaints == [light,Color("345678")],"Refresh direct bindings on both passes")
+    _check(changes == [Color("345678")],"Publish only the final plugin appearance")
+    changes.clear()
+    probe.color = PINK
+    U.set_plugin_appearance("qa.theme", {}, {})
+    _check(changes == [light] and probe.color == PINK,"Remove plugin paint without replacing a local override")
+    shared.changed.disconnect(record)
+    probe.free()
 
 
 func _save_patch(path: String, contents: String) -> bool:
