@@ -5,6 +5,11 @@ signal response(id: String, body: Variant)
 const MAX_BODY := 2048
 const MAX_REQUESTS := 4
 var _requests: Dictionary[String, HTTPRequest] = {}
+var _available: Dictionary[String, bool] = {}
+
+
+func available(id: String) -> bool:
+    return _available.get(id, false)
 
 
 func poll_service(id: String, service: Dictionary) -> void:
@@ -25,6 +30,7 @@ func poll_service(id: String, service: Dictionary) -> void:
 
 
 func forget(id: String) -> void:
+    _available.erase(id)
     var request: HTTPRequest = _requests.get(id)
     if not request: return
     _requests.erase(id)
@@ -43,4 +49,5 @@ func _complete(result: int, status: int, headers: PackedStringArray, bytes: Pack
                 var decoded := bytes.get_string_from_utf8()
                 if decoded.to_utf8_buffer() == bytes: body = decoded
                 break
+    _available[id] = body != null
     response.emit(id, body)

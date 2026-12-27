@@ -252,6 +252,7 @@ function back(keyboard=false){
   const restoreSettingsFocus=keyboard||document.activeElement?.matches('#trail [data-act="back"]:focus-visible')
   if(['connections','bluetooth','system_panel'].includes(view)&&cancelNativeSettings())return
   if(view===removingSamplePlugin){commands.cancelSamplePluginRemoval();return}
+  if(view===reviewingSampleSetup){commands.closeSampleSetup();return}
   if((view==='devices'||view==='device_edit')&&confirmDeviceRemove){commands.keepDevice();return}
   if(view==='devices'&&(deviceTask||book.classList.contains('device-only'))){commands.returnDevice();return}
   if(view==='device_edit'||view==='device_link'){

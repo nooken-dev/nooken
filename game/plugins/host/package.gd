@@ -4,6 +4,7 @@ const Metrics := preload("res://ui/metrics.gd")
 const Palette := preload("res://ui/palette.gd")
 const InterfaceSpec := preload("res://ui/interface_spec.gd")
 const Release := preload("res://runtime/release_version.gd")
+const SetupRequirements := preload("res://plugins/host/setup_requirements.gd")
 
 const API := 1
 const MAX_BYTES := 16 * 1024 * 1024
@@ -164,6 +165,9 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
         if not _text(label, 60) or not _reference(asset, ".glb", files, full) or not _has_command(manifest, command):
             return {"error": L10n.text("A visitor needs a name, a GLB model, and a declared command.")}
         manifest.visitor = {"name": label, "asset": asset, "command": command}
+    var setup := SetupRequirements.read(data.get("setup", {}))
+    if setup.has("error"): return setup
+    manifest.setup = setup
     if wasm.is_empty() and (not manifest.commands.is_empty() or not manifest.viewers.is_empty() or
             not events.is_empty() or not permissions.is_empty()):
         return {"error": L10n.text("Commands, events, and permissions require a Wasm file.")}
@@ -178,7 +182,7 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
     manifest.color_overrides = overrides
     manifest.host_theme = {}
     if data.has("host_theme"):
-        if wasm or not seen.is_empty() or not events.is_empty() or permissions or colors or overrides:
+        if wasm or not seen.is_empty() or not events.is_empty() or permissions or colors or overrides or setup:
             return {"error": L10n.text("A host theme package may only supply shared Paint colors and metrics.")}
         var theme := _host_theme(data.get("host_theme"), files, full, icon)
         if theme.has("error"): return theme

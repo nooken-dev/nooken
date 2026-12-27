@@ -95,6 +95,18 @@ func _validate_manifest() -> void:
     manifest.permissions = ["loopback_http"]
     manifest.local_service.status_path = "//external.test/activity"
     check(Package._manifest(manifest, {}, false).has("error"), "The status path cannot change the endpoint origin")
+    manifest.local_service.status_path = "/activity"
+    manifest.setup = {"ubuntu_packages": ["python3"], "publisher": {
+        "name": "Fixture publisher", "url": "https://example.test/setup", "command": "fixture install"}}
+    check(not Package._manifest(manifest, {}, false).has("error"), "Any ZIP can declare reviewable dependency setup")
+    manifest.setup.ubuntu_packages = ["--assume-yes"]
+    check(Package._manifest(manifest, {}, false).has("error"), "A setup entry cannot supply APT options")
+    manifest.setup.ubuntu_packages = []
+    manifest.setup.publisher.url = "https://example.test@malicious.test/setup"
+    check(Package._manifest(manifest, {}, false).has("error"), "A publisher setup link cannot spoof a host using user information")
+    manifest.setup.publisher.url = "https://example.test/setup"
+    manifest.setup.publisher.command = "fixture install\nsecond command"
+    check(Package._manifest(manifest, {}, false).has("error"), "A setup command must fit on one visible line")
 
 
 func _publish(kind: String, detail := {}) -> void:

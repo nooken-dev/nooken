@@ -502,7 +502,7 @@ content.addEventListener('input',event=>{
   }
 })
 function hermesGuide(){
-  return text('Install Hermes Agent','Open Plugins and choose Install from ZIP. Select hermes.zip, review its access, then enable Hermes Agent. The settings page shows the installed version and has a Run button for opening the dashboard.',
+  return text('Install Hermes Agent','Open Plugins and choose Install from ZIP. In Hermes settings, review dependency setup for the Ubuntu packages and official publisher instructions. Enable Hermes Agent, then select her on the island or use Run to open her Webapp.',
     actions(to('plugins','Plugins','group','primary'),to('hermes_settings','Hermes Agent settings','settings')))+
   text('Meet Hermes','Click the visitor or press E nearby to open the official Webapp in the hosted Linux or WSL browser. Hermes approaches for setup and when a run needs your input. The local observer supplies the Thinking, Using a tool and Writing a reply states and shows delegated helpers as visitors.',
     actions(act('Show first setup','hermesSetup','agent'),act('Show sample activity','hermesActivity','agent')))+

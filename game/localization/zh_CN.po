@@ -15382,3 +15382,52 @@ msgstr "打开 Hermes 控制台"
 msgctxt "nooken.hermes"
 msgid "Hermes"
 msgstr "Hermes"
+
+#: game/plugins/host/manager.gd:723
+msgid "Start the plugin’s local companion before opening its dashboard."
+msgstr "请先启动插件的本地配套服务，再打开其控制台。"
+
+#: game/plugins/host/setup_requirements.gd:42
+msgid "List valid Ubuntu package names and an HTTPS publisher setup page. Setup commands must be a single line."
+msgstr "请提供有效的 Ubuntu 软件包名和发布者的 HTTPS 安装页面。安装命令必须写在一行内。"
+
+#: game/ui/settings/plugin_settings.gd:181
+msgid "Review dependency setup"
+msgstr "查看依赖安装"
+
+#: game/ui/settings/plugin_settings.gd:264
+msgid "Dependencies for %s"
+msgstr "%s 的依赖项"
+
+#: game/ui/settings/plugin_settings.gd:268
+msgid "Ubuntu archive packages"
+msgstr "Ubuntu 软件源中的软件包"
+
+#: game/ui/settings/plugin_settings.gd:270
+msgid "APT will review the packages and any additional dependencies in Terminal. Ubuntu may ask for administrator approval."
+msgstr "APT 会在终端中列出软件包及其他依赖。Ubuntu 可能会请求管理员授权。"
+
+#: game/ui/settings/plugin_settings.gd:271
+msgid "Open Ubuntu installer"
+msgstr "打开 Ubuntu 安装程序"
+
+#: game/ui/settings/plugin_settings.gd:276
+msgid "Publisher setup · %s"
+msgstr "发布者提供的安装方式 · %s"
+
+#: game/ui/settings/plugin_settings.gd:280
+msgid "This command runs software from the publisher as your user. Review the source before running it."
+msgstr "此命令将以当前用户身份运行发布者的软件。运行前请审查源码。"
+
+#: game/ui/settings/plugin_settings.gd:283
+msgid "Open setup instructions"
+msgstr "打开安装说明"
+
+#: game/ui/settings/plugin_settings.gd:297
+msgid "Setup command copied."
+msgstr "已复制安装命令。"
+
+#: plugins/hermes/plugin.json
+msgctxt "nooken.hermes"
+msgid "Nous Research"
+msgstr "Nous Research"

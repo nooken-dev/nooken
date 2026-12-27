@@ -15391,3 +15391,52 @@ msgstr "Open Hermes dashboard"
 msgctxt "nooken.hermes"
 msgid "Hermes"
 msgstr "Hermes"
+
+#: game/plugins/host/manager.gd:723
+msgid "Start the plugin’s local companion before opening its dashboard."
+msgstr "Start the plugin’s local companion before opening its dashboard."
+
+#: game/plugins/host/setup_requirements.gd:42
+msgid "List valid Ubuntu package names and an HTTPS publisher setup page. Setup commands must be a single line."
+msgstr "List valid Ubuntu package names and an HTTPS publisher setup page. Setup commands must be a single line."
+
+#: game/ui/settings/plugin_settings.gd:181
+msgid "Review dependency setup"
+msgstr "Review dependency setup"
+
+#: game/ui/settings/plugin_settings.gd:264
+msgid "Dependencies for %s"
+msgstr "Dependencies for %s"
+
+#: game/ui/settings/plugin_settings.gd:268
+msgid "Ubuntu archive packages"
+msgstr "Ubuntu archive packages"
+
+#: game/ui/settings/plugin_settings.gd:270
+msgid "APT will review the packages and any additional dependencies in Terminal. Ubuntu may ask for administrator approval."
+msgstr "APT will review the packages and any additional dependencies in Terminal. Ubuntu may ask for administrator approval."
+
+#: game/ui/settings/plugin_settings.gd:271
+msgid "Open Ubuntu installer"
+msgstr "Open Ubuntu installer"
+
+#: game/ui/settings/plugin_settings.gd:276
+msgid "Publisher setup · %s"
+msgstr "Publisher setup · %s"
+
+#: game/ui/settings/plugin_settings.gd:280
+msgid "This command runs software from the publisher as your user. Review the source before running it."
+msgstr "This command runs software from the publisher as your user. Review the source before running it."
+
+#: game/ui/settings/plugin_settings.gd:283
+msgid "Open setup instructions"
+msgstr "Open setup instructions"
+
+#: game/ui/settings/plugin_settings.gd:297
+msgid "Setup command copied."
+msgstr "Setup command copied."
+
+#: plugins/hermes/plugin.json
+msgctxt "nooken.hermes"
+msgid "Nous Research"
+msgstr "Nous Research"

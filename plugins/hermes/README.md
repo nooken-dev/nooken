@@ -8,9 +8,9 @@ Meet Hermes on the island, see when she's thinking or using a tool, and open the
 
 ## Install
 
-1. Use Nooken **1.7.1** or later on Linux or in the PuffinBay WSL distribution. Install [Hermes Agent](https://github.com/NousResearch/hermes-agent) with `hermes webapp` in the same environment.
-2. Download [hermes.zip](https://dashboard.nooken.dev/downloads/hermes/1.4.0/hermes.zip). In **Settings → Integrations → Plugins**, choose **Install from ZIP**, open **Hermes Agent**, review its access, and enable it.
-3. Download and extract the [Hermes companion](https://dashboard.nooken.dev/downloads/hermes/1.4.0/hermes-observer.zip). In the extracted folder, install the observer in the Hermes profile and launch the companion.
+1. Use Nooken **1.7.1** or later on Linux or in the PuffinBay WSL distribution. Download [hermes.zip](https://dashboard.nooken.dev/downloads/hermes/1.4.0/hermes.zip) and choose **Install from ZIP** in **Settings → Integrations → Plugins**.
+2. Open **Hermes Agent → Review dependency setup**. On Ubuntu, **Open Ubuntu installer** opens APT to review the archive packages. Use **Open setup instructions** to review the [official Nous Research installer](https://hermes-agent.nousresearch.com/). If you need it, **Copy setup command** puts the exact command on your clipboard so you can run it in a terminal in the same environment as Nooken.
+3. Enable Hermes Agent after reviewing its access. Download and extract the [Hermes companion](https://dashboard.nooken.dev/downloads/hermes/1.4.0/hermes-observer.zip). In the extracted folder, install the observer in the Hermes profile and launch the companion.
 
 ~~~sh
 profile="${HERMES_HOME:-$HOME/.hermes}"
@@ -21,6 +21,16 @@ python3 serve.py
 ~~~
 
 Restart a running Hermes gateway to load the observer. Keep the companion running while you use the plugin. Select Hermes or press **E** nearby to open the Webapp. You can also select **Run** beside **Open Hermes dashboard** in the plugin settings. The companion can start the Webapp on request. If you already have a Webapp running, use `python3 serve.py --dashboard-url https://example.com` with its actual HTTPS or loopback HTTP address.
+
+To let Hermes configure the island, register the [Nooken MCP server](../../platform/linux/mcp/README.md#connect-a-client) in your Hermes profile’s `config.yaml`. Replace the example path with the absolute path to your installed `nooken-mcp`.
+
+```yaml
+mcp_servers:
+  nooken:
+    command: /home/your-user/.local/bin/nooken-mcp
+```
+
+Restart the gateway and start a new chat. Try asking Hermes to make it a rainy day, read back the settings, or explore a room. Questions from a Hermes reply show an attention cue. Select Hermes to answer in her Webapp. The game’s separate yes/no confirmation tool requires a managed agent window.
 
 ![Hermes using a laptop during a simulated tool call](media/hermes-working.webp)
 

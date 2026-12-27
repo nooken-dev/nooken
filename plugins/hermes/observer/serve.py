@@ -188,6 +188,9 @@ def serve(feed, executable, dashboard):
                     self.headers.get("Sec-Fetch-Site") not in (None, "none", "same-origin")):
                 self.send_data(403)
             elif self.path == "/activity" and self.headers.get("Accept") == "application/json":
+                if not dashboard and not (executable and shutil.which(executable)):
+                    self.send_data(503, b"Install Hermes to connect the companion.")
+                    return
                 body = json.dumps(feed.snapshot(time.time()), ensure_ascii=False).encode("utf-8")
                 self.send_data(200, body, "application/json")
             elif self.path == "/dashboard":

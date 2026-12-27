@@ -251,6 +251,27 @@ Place this object alongside `version` inside `host_theme.interface`. A local tab
 
 Use the `nooken-plugin-sdk` crate to write a Wasm guest. Implement `Plugin::on_event`, match on typed `Event` variants, and return an optional `Reply`. The `contribution_ids!` macro ties command and viewer enums to stable manifest IDs. The `export_plugin!` macro supplies the Wasm entry points and JSON transport. [SDK setup and types](../sdk/rust/README.md) · [Field Kit template](https://github.com/nooken-dev/plugin-template)
 
+## Dependency setup
+
+Use the optional `setup` object to document requirements in the plugin settings.
+
+~~~json
+{
+  "setup": {
+    "ubuntu_packages": ["python3"],
+    "publisher": {
+      "name": "Publisher name",
+      "url": "https://example.com/install",
+      "command": "publisher-cli setup"
+    }
+  }
+}
+~~~
+
+List up to eight exact Ubuntu package names using lowercase letters, digits and interior hyphens. On Ubuntu with standard archive sources, a player can open the native APT transaction in Terminal. APT uses the Ubuntu archive keyring, restricts sources to the standard Ubuntu archive, shows dependencies, and handles administrator authentication. Setup never changes APT sources or imports keys. Other distributions can use the publisher instructions.
+
+The optional `publisher` entry displays the publisher name and HTTPS setup page. Its optional single-line `command` is copied only by a player action. The host treats that text as untrusted and does not execute it. Plugins and MCP clients have no setup execution API. For a local service with setup instructions and a status endpoint, the game opens the plugin settings if the player requests its page before the service is reachable.
+
 ## Loopback services and visitors
 
 Nooken 1.7.1 supports ZIPs that connect to a local companion. Declare `loopback_http` and a `local_service` with a port from 1024 to 65535. The host displays the exact URLs with the permission before the player enables the package.

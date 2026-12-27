@@ -15391,3 +15391,52 @@ msgstr "Abrir painel do Hermes"
 msgctxt "nooken.hermes"
 msgid "Hermes"
 msgstr "Hermes"
+
+#: game/plugins/host/manager.gd:723
+msgid "Start the plugin’s local companion before opening its dashboard."
+msgstr "Inicie o serviço local do plugin antes de abrir o painel."
+
+#: game/plugins/host/setup_requirements.gd:42
+msgid "List valid Ubuntu package names and an HTTPS publisher setup page. Setup commands must be a single line."
+msgstr "Informe nomes de pacotes Ubuntu válidos e uma página de instalação HTTPS do publicador. Use uma única linha para cada comando."
+
+#: game/ui/settings/plugin_settings.gd:181
+msgid "Review dependency setup"
+msgstr "Revisar a instalação das dependências"
+
+#: game/ui/settings/plugin_settings.gd:264
+msgid "Dependencies for %s"
+msgstr "Dependências de %s"
+
+#: game/ui/settings/plugin_settings.gd:268
+msgid "Ubuntu archive packages"
+msgstr "Pacotes dos repositórios do Ubuntu"
+
+#: game/ui/settings/plugin_settings.gd:270
+msgid "APT will review the packages and any additional dependencies in Terminal. Ubuntu may ask for administrator approval."
+msgstr "O APT mostrará os pacotes e as dependências adicionais no Terminal. O Ubuntu pode pedir autorização de administrador."
+
+#: game/ui/settings/plugin_settings.gd:271
+msgid "Open Ubuntu installer"
+msgstr "Abrir instalador do Ubuntu"
+
+#: game/ui/settings/plugin_settings.gd:276
+msgid "Publisher setup · %s"
+msgstr "Instalação do publicador · %s"
+
+#: game/ui/settings/plugin_settings.gd:280
+msgid "This command runs software from the publisher as your user. Review the source before running it."
+msgstr "Este comando executa software do publicador com a sua conta. Revise o código-fonte antes de executá-lo."
+
+#: game/ui/settings/plugin_settings.gd:283
+msgid "Open setup instructions"
+msgstr "Abrir instruções de instalação"
+
+#: game/ui/settings/plugin_settings.gd:297
+msgid "Setup command copied."
+msgstr "Comando de instalação copiado."
+
+#: plugins/hermes/plugin.json
+msgctxt "nooken.hermes"
+msgid "Nous Research"
+msgstr "Nous Research"

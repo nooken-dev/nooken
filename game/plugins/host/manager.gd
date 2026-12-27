@@ -143,7 +143,7 @@ func list_plugins() -> Array[Dictionary]:
             "min_game_version": manifest.get("min_game_version", ""), "blocked": record.get("blocked", false),
             "description": description, "bundled": record.bundled, "enabled": _enabled(id),
             "active": _active.has(id), "error": record.error, "permissions": permissions.map(func(words): return L10n.text(words)),
-            "has_interface": has_interface})
+            "has_interface": has_interface, "setup": manifest.get("setup", {})})
     return entries
 
 
@@ -715,7 +715,13 @@ func _visitor_command(id: String, command: String) -> void:
     if not problem.is_empty(): _app.toast(problem, "help")
 
 
-func _open_local_page(service: Dictionary) -> void:
+func _open_local_page(id: String, service: Dictionary) -> void:
+    var manifest: Dictionary = _records[id].manifest
+    if not manifest.get("setup", {}).is_empty() and not service.status_path.is_empty() and not _local_service.available(id):
+        var title := L10n.text("%s settings") % Package.localized(manifest, manifest.name, 60)
+        _app.open("plugin_details", {"plugin": id, "title": title})
+        _app.toast(L10n.text("Start the plugin’s local companion before opening its dashboard."), "help")
+        return
     var workspace = _app.monitors.workspace
     if _app.feeds.nested and is_instance_valid(workspace) and DisplayServer.get_name() != "headless":
         workspace.open_web(workspace.launch_owner(), PackedStringArray([service.origin + service.page_path]), false)
@@ -788,7 +794,7 @@ func _receive(reply: String) -> void:
     var service: Dictionary = manifest.local_service
     if output.get("open_local_page") == true and not service.get("page_path", "").is_empty() \
             and job.event == "command" and job.data.command == service.command:
-        _open_local_page(service)
+        _open_local_page(id, service)
     var visitor: Dictionary = manifest.visitor
     if not visitor.is_empty() and output.has("visitors"):
         var display := visitor.duplicate()

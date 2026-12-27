@@ -2656,6 +2656,18 @@ const gameData = {
     "permissions": [
       "loopback_http"
     ],
+    "setup": {
+      "ubuntu_packages": [
+        "git",
+        "curl",
+        "python3"
+      ],
+      "publisher": {
+        "name": "Nous Research",
+        "url": "https://hermes-agent.nousresearch.com/",
+        "command": "curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash"
+      }
+    },
     "commands": [
       {
         "id": "open-dashboard",
