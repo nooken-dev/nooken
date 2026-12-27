@@ -387,6 +387,8 @@ function pluginGuide(){
       actions(to('plugin_catalog','Browse plugins','find','primary')))+
     interfaces+text('One settings page per plugin','Open Integrations, then Plugins. Search by the name you see, the original package name or its ID. Press Enter to open the first match. Each plugin lists its version and the earliest compatible game version. Nooken blocks incompatible installs and keeps existing packages disabled until their requirements are met. The host draws plugin controls with Paint.',
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
+    text('Tailscale widget','Enable Tailscale in Plugins. The widget shows your connection, IP and other devices online. Open it to search for a device, copy an address, use Taildrop or open SSH. Narrow layouts keep the connection state. Show widget and Edit HUD share one setting. The preview uses sample devices.',
+      actions(to('tailscale_settings','Tailscale settings','link'),to('tailscale','Open Tailscale','eye')))+
     text('Playable characters','Install and enable a character ZIP in Plugins. The installer checks all 26 required animation clips in each playable model and lists any missing clips. Open the installed plugin, select Preview next to its character and choose Play as character. Harbor Robot includes its own clips for walking, using items, posing, and travel. Nooken restores your saved character when its package is enabled again.',
       actions(act('Try Harbor Robot','tryHarborRobot','person')))+
     text('Hermes Agent','Install the Hermes Agent ZIP to bring a Hermes visitor to the island.',

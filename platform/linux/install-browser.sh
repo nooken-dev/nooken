@@ -22,7 +22,7 @@ work=$(mktemp -d "$base/.download.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 launcher="$bin/nooken-firefox"
 if [[ -L "$launcher" || ( -e "$launcher" && ! -f "$launcher" ) ]] ||
-    { [[ -f "$launcher" ]] && ! grep -Eq '^# (Nooken|Nooken) private Wayland Firefox$' "$launcher"; }; then
+    { [[ -f "$launcher" ]] && ! grep -Fxq '# Nooken private Wayland Firefox' "$launcher"; }; then
   echo "An unrelated file already exists at $launcher." >&2
   exit 1
 fi

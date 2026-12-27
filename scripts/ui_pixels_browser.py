@@ -661,7 +661,8 @@ def skip_reason(spec, route_key="route"):
 
 
 def navigate(page, route, inventory):
-    if route != "hud":
+    # Enabling a plugin leaves its settings open, even when this case targets the HUD.
+    if route != "hud" or page.run("() => document.body.dataset.view !== 'hud'"):
         page.run(r"""route => new Promise(resolve => {
             addEventListener('hashchange', () => requestAnimationFrame(resolve), {once:true});
             location.hash = route;

@@ -34,6 +34,7 @@ func reset() -> void:
     _preferences = PREFS.duplicate()
     if is_instance_valid(_client):
         _client.use_preview_service(self)
+        _client.refresh()
 
 
 func _bind() -> void:

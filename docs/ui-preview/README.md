@@ -22,7 +22,7 @@ Open [Island controls](../ui-preview.html#help) from **Settings → Controls**. 
 
 Select the printer on the island to open its [centered panel](../ui-preview.html#device_detail). Try **Manage links → Unlink** to see the linking choices, then select **Link printer** to restore the sample connection. **Camera** shows a bundled image rendered from the game’s U1 model.
 
-[Tailscale](../ui-preview.html#tailscale) has a searchable device list, connection options, Transfers and Settings. The [Watch](../ui-preview.html#watch) shows CPU, memory and disk activity. Select a reading to change the chart or a swatch to try a strap. Find the Conference TV, whiteboard, banner and other stock furniture in [Build](../ui-preview.html#build).
+Enable [Tailscale](../ui-preview.html#tailscale_settings) to see the HUD widget. Select it to [search devices](../ui-preview.html#tailscale), copy an address, try Transfers or open Settings. **Show widget** and **Edit HUD → Widgets** control the same card. The [Watch](../ui-preview.html#watch) shows CPU, memory and disk activity. Select a reading to change the chart or a swatch to try a strap. Find the Conference TV, whiteboard, banner and other stock furniture in [Build](../ui-preview.html#build).
 
 Open the [Conference TV](../ui-preview.html#conference_tv), choose **Share screen**, and select a sample window. Return to the TV to try **Stop sharing**. The game projects windows running inside the Linux or WSL player.
 
@@ -119,7 +119,7 @@ python3 scripts/ui_guide.py --standalone target/ui-preview-standalone.html
 
 ## Capture game and guide pixels together
 
-Use `--sample-host` with the HTML preview to give the native test session offline Linux devices, computer settings, Tailscale responses and the same app listing as the Omarchy Web fixture. This keeps the app IDs in a hover index reproducible. Native app launch cases still use real local clients. This also enables the native shortcut editor on a private Sway output under WSL. The actual WSL player uses Windows for these controls. Leave this flag off to exercise the host configuration.
+Tailscale always uses an isolated sample client during pixel capture, including the connection switch. Use `--sample-host` with the HTML preview to give the native test session offline Linux devices, computer settings and the same app listing as the Omarchy Web fixture. This keeps the app IDs in a hover index reproducible. Native app launch cases still use real local clients. This also enables the native shortcut editor on a private Sway output under WSL. The actual WSL player uses Windows for these controls. Leave this flag off to exercise the host configuration.
 
 The [pixel audit](../../scripts/ui_pixels.py) runs the live game UI and the offline preview at the same physical resolution. It uses a private Sway output with scale 1, disposable island profiles, and temporary Chromium contexts with network access disabled. The capture hides the island camera and its vignette, leaving game controls, HUD, in-panel artwork, focus and motion active. Live Web comparisons feed the desktop settings and radios the same fictional data on both sides. The HTML component comparison can read native computer controls with host changes disabled and personal labels replaced.
 

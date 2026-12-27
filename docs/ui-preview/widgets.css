@@ -148,8 +148,32 @@
 .clock-readout b{font-size:clamp(32px,15cqw,46px);letter-spacing:-1px}
 .clock-readout .sym,.clock-readout .art{width:clamp(23px,9cqw,31px);height:auto;color:#ffda69;filter:drop-shadow(0 2px 3px #143733a3)}
 .clock-readout [data-dayline]{display:block;font-size:clamp(14px,7cqw,20px);font-weight:900;margin-top:6px}
-.w-tailscale .widget-face{background:#262935;padding:13px 34px 13px 18px;gap:8px}
-.w-tailscale b{margin-left:auto;color:var(--w-ok)}
+.w-tailscale .widget-face{
+  background:var(--watch-widget-surface);color:var(--watch-widget-ink);
+  border:var(--watch-rule) solid var(--watch-widget-outline);border-radius:var(--dialog-corner);
+  padding:12px 16px;min-height:56px;gap:10px
+}
+.w-tailscale[data-quick] .widget-face{padding-bottom:52px}
+.w-tailscale .badge{width:40px;height:40px}
+.network-id,.network-status{display:grid;gap:2px;min-width:0;white-space:nowrap}
+.network-id b,.network-status span,.network-status small{overflow:hidden;text-overflow:ellipsis}
+.network-id b{font-size:var(--watch-value-size)}
+.network-id code,.network-status small{font-size:var(--device-caption);color:var(--tailnet-idle)}
+.network-status{margin-left:auto;text-align:right;color:var(--tailnet-idle)}
+.network-status[data-online=true]{color:var(--tailnet-widget-online)}
+.network-status>span:before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;vertical-align:middle;background:currentColor;border-radius:50%}
+.network-actions{position:absolute;bottom:12px;inset-inline:16px;display:none;gap:8px}
+.w-tailscale[data-quick] .network-actions{display:flex}
+.network-actions button{pointer-events:auto;flex:1;justify-content:center;min-height:32px;height:32px;font-size:var(--device-caption);border-radius:12px;padding-inline:8px}
+.widget-column:not(.widget-themed) .network-actions button{color:var(--watch-widget-ink);background:var(--watch-widget-track);border:var(--watch-rule) solid var(--watch-widget-outline);box-shadow:none}
+.widget-column:not(.widget-themed) .network-actions button:hover{filter:brightness(1.12)}
+.widget-themed .network-status[data-online=true]{color:var(--tailnet-online)}
+.w-tailscale[data-narrow] .widget-face{padding-inline:8px}
+.w-tailscale[data-narrow] .network-id{display:none}
+.w-tailscale[data-narrow] .network-actions{inset-inline:8px}
+.w-tailscale[data-narrow] .network-status{margin:0;text-align:left;font-size:var(--device-caption)}
+.w-tailscale[data-narrow] .badge{width:32px;height:32px}
+@container(max-width:359px){.network-host{display:none}}
 .widget-column.widget-themed{--w-ink:var(--ink);--w-muted:var(--soft);--w-ok:var(--sea)}
 .widget-themed .widget-face{background:var(--button-face);color:var(--ink);box-shadow:inset 0 var(--button-bevel) var(--button-lip);border:var(--button-outline) solid var(--control-outline);text-shadow:none}
 .widget-column.widget-themed .widget-face:enabled:hover{background:var(--hover-fill);filter:none}
@@ -202,12 +226,10 @@
  .clock-details small{display:block;font-size:15px;margin-top:5px}
 }
 @container(max-width:234px){
- .w-tailscale .sym{display:none}
- .w-tailscale .widget-face{font-size:12px;padding-left:9px;padding-right:20px;gap:3px}
  .widget-themed .w-environment .widget-face{padding-inline:8px}
 }
 @container(max-width:155px){
- .clock-readout .sym,.w-tailscale b{display:none}
+ .clock-readout .sym{display:none}
  .clock-readout b{font-size:28px}
  .clock-readout [data-dayline]{font-size:13px}
 }

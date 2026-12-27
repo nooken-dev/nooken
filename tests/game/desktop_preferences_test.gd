@@ -6,24 +6,6 @@ const Motion := preload("res://ui/hud_motion.gd")
 const Book := preload("res://ui/menu_book.gd")
 
 
-# Keep connection changes in memory on every platform. The CLI fixture has
-# its own integration suite in tailscale_test.gd.
-class FixtureClient extends "res://plugins/external/tailscale/client.gd":
-    func refresh(_settings := false) -> void:
-        state = "Running"
-        preferences = {"accept-dns":true, "accept-routes":true, "hostname":"QA", "exit-node":""}
-        changed.emit()
-
-    func set_preference(key: String, value: Variant) -> void:
-        preferences = preferences.duplicate()
-        preferences[key] = value
-        changed.emit()
-
-    func toggle() -> void:
-        state = "Stopped" if state == "Running" else "Running"
-        changed.emit()
-
-
 func _control(id: String) -> Control:
     return game.ui.overlay.find_child(id, true, false)
 
@@ -237,8 +219,22 @@ func _plugins() -> void:
         check(game.mode == "plugin_details" and game.args.get("plugin") == entry.id
             and _control("OptionsPage").size == menu_size, "Open " + entry.name + " in the same menu frame")
         if entry.id == "nooken.tailscale":
+            var client = game.plugins.plugin(entry.id).client
+            if not client.preview:
+                check(false, "Never change a real network preference during the desktop test")
+                return
+            for frame_number in range(60):
+                if client.preferences.has("accept-dns") and not client.refreshing(): break
+                await process_frame
+            if not client.preferences.has("accept-dns"):
+                check(false, "Load the sample preferences")
+                return
+            var previous: bool = client.preferences["accept-dns"]
             if not await _press("TailscalePref_accept-dns"): return
-            check(not game.plugins.plugin(entry.id).client.preferences["accept-dns"],
+            for frame_number in range(60):
+                if not client.busy and client.preferences.get("accept-dns") != previous: break
+                await process_frame
+            check(client.preferences.get("accept-dns") == (not previous),
                 "The embedded network control updates only the fixture")
         if not await _press("MenuBack"): return
         check(game.mode == "plugins", "Back returns to the installed plugin directory")
@@ -249,7 +245,7 @@ func exercise() -> void:
     DirAccess.make_dir_recursive_absolute(folder)
     var config := folder.path_join("qa.toml")
     var file := FileAccess.open(config, FileAccess.WRITE)
-    file.store_string("[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n[plugins]\ntailscale_enabled = true\n")
+    file.store_string("[game.session]\ntutorial_enabled = false\nagent_tools_enabled = false\n")
     file.close()
     OS.set_environment("NOOKEN_GAME_CONFIG", config)
     root.size = Vector2i(1920, 1080)
@@ -260,10 +256,9 @@ func exercise() -> void:
         var space = game.monitors.workspace
         check(space.dock.edge == "top" and space.dock.visibility_mode == "reserved" and space.dock.reserved_height() > 0.,
             "A fresh desktop reserves space for the dock at the top")
-    var network = game.plugins.plugin("nooken.tailscale")
-    var previous = network.client
-    network.client = FixtureClient.new()
-    network.add_child(network.client)
+    var tailnet := preload("res://qa/fixtures/tailscale_preview_service.gd").new()
+    tailnet.setup(game.plugins)
+    check(game.plugins.set_enabled("nooken.tailscale", true).is_empty(), "Enable Tailscale with sample devices")
     # Target the canvas directly. A minimum OS window size can mask compact layouts.
     for canvas in [Vector2(1920, 1080), Vector2(1366, 768), Vector2(580, 510)]:
         U.apply_theme("dark" if canvas.x == 1366 else "light")
@@ -274,5 +269,4 @@ func exercise() -> void:
         game.close_all()
         await _plugins()
         game.close_all()
-    network.client = previous
     await done()

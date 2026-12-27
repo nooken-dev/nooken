@@ -24,7 +24,7 @@ The bundled **Nooken Watch** and **VR Headset** are enabled by default. You can 
 
 **Snapmaker U1** reads a paired Moonraker printer and shows job progress, temperatures and available camera frames. The linked printer prop and HUD reflect the reported printer status.
 
-**Tailscale** adds a pendant and in-game controls for the local Tailscale client. The extension uses the computer's existing client and account.
+[**Tailscale**](../plugins/tailscale/README.md) shows this computer’s connection and online peer count on the HUD. Drag the widget column’s right edge to resize it. Open the card for addresses, Taildrop and SSH, or hide it in **Edit HUD**. The first-party extension declares `tailscale_client` for access to the installed client. Disconnecting can interrupt remote sessions. Profile ZIPs cannot request this permission.
 
 ## Install from the terminal
 

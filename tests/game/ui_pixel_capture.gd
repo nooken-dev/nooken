@@ -114,6 +114,7 @@ func exercise() -> void:
     _report.graphics_device = RenderingServer.get_video_adapter_name()
 
     await boot(profile, _host.prepare_apps)
+    _host.setup(game)
     var widget_issue := AddonSample.enable_capture_widgets(game.plugins)
     if widget_issue:
         await _fail(widget_issue)
@@ -124,7 +125,6 @@ func exercise() -> void:
     # This full-window tint belongs to the outer island camera, alongside the 3D scene.
     game.stage.light.edge.get_parent().hide()
     game.screen_change.connect(_screen_changed)
-    _host.setup(game)
     var update_issue := _install_update_fixture(profile)
     if update_issue:
         await _fail(update_issue)
@@ -483,6 +483,9 @@ func _wait_host(value: Variant) -> String:
 
 
 func _act(step: Variant) -> String:
+    var network: Node = game.plugins.plugin("nooken.tailscale")
+    if network and not network.client.preview:
+        return "Refusing to automate controls with a live Tailscale client."
     if not step is Dictionary or not step.get("action") is String:
         return "Each native step must specify an action."
     var action: String = step.action
