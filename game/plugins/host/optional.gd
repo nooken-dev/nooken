@@ -60,7 +60,7 @@ static func _read_metadata(name: String) -> Dictionary:
     if not ResourceLoader.exists(ROOT + entry_path, "GDScript"): return {}
     var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROOT + name + "/manifest.json"))
     var is_local := name not in NAMES
-    var prefix := LOCAL_PREFIX if is_local else "puffin."
+    var prefix := LOCAL_PREFIX if is_local else "nooken."
     if not manifest is Dictionary or manifest.get("id") != prefix + name or not manifest.get("badge") is String:
         push_error("Invalid build extension manifest: " + name)
         return {}

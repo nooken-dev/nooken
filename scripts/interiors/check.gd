@@ -41,7 +41,7 @@ func place(id:String, x:float,y:float,z:float,tint:int=0,yaw:float=0.) -> Node3D
     var item:Node3D
     if id in Interiors.IDS:
         item=Interiors.make(id,tint)
-    elif id in ["player","otter","puffin"]:
+    elif id in ["player","otter","auk"]:
         item=Actor.new()
         item.setup(id,tint)
     else:
@@ -161,7 +161,7 @@ func studio():
     place("tea_table",1.585,.011,1.309,3,7.)
     place("rug",1.586,.0,1.213,1,7.)
     place("sofa",1.426,.0,-.349,1)
-    place("puffin",-.35,.0,.036,0,-21.)
+    place("auk",-.35,.0,.036,0,-21.)
     place("frame",1.91,.511,1.151,0,-13.)
     place("link",1.104,.511,1.366,0,-4.)
     await take("studio",Vector3(-.483,1.143,-.368),8.585,28.,-6.)

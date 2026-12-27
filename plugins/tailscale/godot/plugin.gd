@@ -6,7 +6,7 @@ const Glance := preload("res://plugins/external/tailscale/glance.gd")
 const Summary := preload("res://plugins/external/tailscale/summary.gd")
 const DevicePanel := preload("res://plugins/external/tailscale/panel.gd")
 const Client := preload("res://plugins/external/tailscale/client.gd")
-const ID := "puffin.tailscale"
+const ID := "nooken.tailscale"
 const PAGE := "tailscale"
 const APP_BADGE := "tailscale"
 

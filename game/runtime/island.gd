@@ -1148,7 +1148,7 @@ func label_for(id:String) -> String:
         var worker = modules.crew.by_visitor[id.substr(1)]
         return worker.interaction_label if worker.interaction_label else "Talk to "+worker.source
     if id=="@otter":return "Pip"
-    if id=="@puffin":return "Skipper · Island guide"
+    if id=="@auk":return "Skipper · Island guide"
     if not db.objects.has(id):return ""
     var o:Dictionary=db.objects[id]
     if o.get("packed",false) and not o.holder:return "Build "+db.title(id)

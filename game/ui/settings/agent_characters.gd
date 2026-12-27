@@ -14,7 +14,7 @@ const PORTRAITS := {
     "red_panda":preload("res://world/people/portraits/red_panda.webp"),
     "rabbit":preload("res://world/people/portraits/rabbit.webp"),
     "otter":preload("res://world/people/portraits/otter.webp"),
-    "puffin":preload("res://world/people/portraits/puffin.webp"),
+    "auk":preload("res://world/people/portraits/auk.webp"),
     "bramble":preload("res://world/people/portraits/bramble.webp"),
 }
 

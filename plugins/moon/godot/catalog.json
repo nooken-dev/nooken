@@ -1,7 +1,7 @@
 {
   "moon_habitat": {
     "room": true,
-    "plugin": "puffin.moon",
+    "plugin": "nooken.moon",
     "locations": ["moon"],
     "name": "Lunar habitat",
     "search": "moon base house cottage airlock dome",
@@ -10,7 +10,7 @@
     "size": [5.8, 4.4, 4.4]
   },
   "moon_greenhouse": {
-    "plugin": "puffin.moon",
+    "plugin": "nooken.moon",
     "locations": ["moon"],
     "name": "Orchard dome",
     "search": "greenhouse garden orange tree biodome",
@@ -19,7 +19,7 @@
     "size": [3, 3, 2.8]
   },
   "moon_rover": {
-    "plugin": "puffin.moon",
+    "plugin": "nooken.moon",
     "locations": ["moon"],
     "name": "Lunar rover",
     "search": "buggy car vehicle wheels",
@@ -28,7 +28,7 @@
     "size": [2.2, 3, 2.15]
   },
   "moon_dish": {
-    "plugin": "puffin.moon",
+    "plugin": "nooken.moon",
     "locations": ["moon"],
     "name": "Tracking dish",
     "search": "satellite antenna radio telescope radar",
@@ -37,7 +37,7 @@
     "size": [2.4, 2.4, 3.4]
   },
   "moon_solar": {
-    "plugin": "puffin.moon",
+    "plugin": "nooken.moon",
     "locations": ["moon"],
     "name": "Solar array",
     "search": "photovoltaic panels power energy",
@@ -46,7 +46,7 @@
     "size": [3, 1.5, 1.8]
   },
   "moon_flag": {
-    "plugin": "puffin.moon",
+    "plugin": "nooken.moon",
     "locations": ["moon"],
     "name": "Expedition flag",
     "search": "nooken pennant banner pole",
@@ -55,7 +55,7 @@
     "size": [1.6, 0.6, 2.65]
   },
   "moon_crate": {
-    "plugin": "puffin.moon",
+    "plugin": "nooken.moon",
     "locations": ["moon"],
     "name": "Cargo crate",
     "search": "supplies box cargo freight",
@@ -65,7 +65,7 @@
     "surface": true
   },
   "moon_beacon": {
-    "plugin": "puffin.moon",
+    "plugin": "nooken.moon",
     "locations": ["moon"],
     "name": "Landing beacon",
     "search": "light lamp runway marker",

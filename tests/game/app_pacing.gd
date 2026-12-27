@@ -70,7 +70,7 @@ func _probe(slot: int, label: String) -> void:
     for i in trials:
         await pause(.047)
         probe_number += 1
-        var wanted := "Puffin probe %d " % probe_number
+        var wanted := "Nooken probe %d " % probe_number
         var frame := int(feeds.info(slot).frames)
         var time := Time.get_ticks_usec()
         _event(KEY_G,true,0,103)
@@ -111,7 +111,7 @@ func run_desks() -> void:
     space.set_layout("floating")
     check(space.launch("firefox",owner),"Launch isolated Firefox")
     var web := await ready_slot("firefox",owner)
-    if web<0 or not await title_has(web,"Puffin second",5.):
+    if web<0 or not await title_has(web,"Nooken second",5.):
         check(false,"Firefox loaded the pacing fixture")
         return
     if not space.showing: desk.focus_screen(web)
@@ -131,7 +131,7 @@ func run_desks() -> void:
     await _measure("rest",web,minf(duration,1.75))
     await _probe(web,"island")
     await keyboard(KEY_S)
-    if not await title_has(web,"Puffin moving",3.):
+    if not await title_has(web,"Nooken moving",3.):
         check(false,"Start continuous browser scrolling")
         feeds.stats.stop()
         return

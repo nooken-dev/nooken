@@ -201,15 +201,15 @@ func check_picture(chrome: int, key: Key, document: bool, firefox := false) -> b
         label + " moves by dragging the content")
     if document:
         await pause(.3)
-        check(not feeds.info(chrome).title.contains("Puffin PiP clicked"), "Dragging does not click the floating document")
+        check(not feeds.info(chrome).title.contains("Nooken PiP clicked"), "Dragging does not click the floating document")
     center = Vector2(picture.position) + Vector2(picture.size) * .5
     await hit(center)
     if document:
-        check(await title_has(chrome,"Puffin PiP clicked",2.), "A click reaches the floating document")
+        check(await title_has(chrome,"Nooken PiP clicked",2.), "A click reaches the floating document")
     elif not firefox:
-        check(await title_has(chrome, "Puffin video paused", 2.), "A click pauses the video through Chrome's controls")
+        check(await title_has(chrome, "Nooken video paused", 2.), "A click pauses the video through Chrome's controls")
         await hit(center)
-        check(await title_has(chrome, "Puffin video playing", 2.), "A click resumes the video through Chrome's controls")
+        check(await title_has(chrome, "Nooken video playing", 2.), "A click resumes the video through Chrome's controls")
     for edge: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
         var original := Rect2i(picture.position, picture.size)
         var inset := Vector2i(18 if edge.x < 0 else original.size.x - 18,
@@ -239,10 +239,10 @@ func run_desks():
             space.launch(kind, computer_profile("shore"))
             var browser := await ready_slot(kind, computer_profile("shore"))
             if browser < 0: return
-            check(await title_has(browser, "Puffin ready"), kind + " loads the local PiP fixture")
+            check(await title_has(browser, "Nooken ready"), kind + " loads the local PiP fixture")
             await hit(desk.point_for(browser, Vector2(desk.screens[browser].pixels) * .5))
             await keyboard(KEY_ENTER)
-            var navigated := await title_has(browser, "Puffin second")
+            var navigated := await title_has(browser, "Nooken second")
             check(navigated, kind + " opens the local video page")
             if not navigated: return
             if kind == "firefox":
@@ -289,17 +289,17 @@ func run_desks():
     if not await tap_named(game.ui,"App_chrome"):return
     var chrome := await ready_slot("chrome",computer_profile("shore"))
     if chrome < 0:return
-    check(await title_has(chrome,"Puffin ready"),"Game opens native Chrome on the local page")
+    check(await title_has(chrome,"Nooken ready"),"Game opens native Chrome on the local page")
     await shot("chrome")
     var center: Vector2 = Vector2(desk.screens[chrome].pixels)*.5
     await hit(desk.point_for(chrome,center))
     await keyboard(KEY_O)
     await keyboard(KEY_K)
-    check(await title_has(chrome,"Puffin input ok",3.),"Mouse and text input reach Chrome's page")
+    check(await title_has(chrome,"Nooken input ok",3.),"Mouse and text input reach Chrome's page")
     await keyboard(KEY_ENTER)
-    check(await title_has(chrome,"Puffin second",3.),"Chrome navigates to the next local page")
+    check(await title_has(chrome,"Nooken second",3.),"Chrome navigates to the next local page")
     await hit(desk.point_for(chrome,center),MOUSE_BUTTON_WHEEL_DOWN)
-    check(await title_has(chrome,"Puffin scrolled",3.),"Chrome scroll changes the underlying page")
+    check(await title_has(chrome,"Nooken scrolled",3.),"Chrome scroll changes the underlying page")
     if not await check_picture(chrome, KEY_P, false): return
     if not await check_picture(chrome, KEY_D, true): return
     var token: String = feeds.info(chrome).token
@@ -345,10 +345,10 @@ func run_desks():
     await keyboard(KEY_ENTER,false,true)
     var firefox := await ready_slot("firefox",computer_profile("shore"))
     if firefox < 0:return
-    check(await title_has(firefox,"Puffin ready"),"Firefox is still a separate browser")
+    check(await title_has(firefox,"Nooken ready"),"Firefox is still a separate browser")
     await hit(desk.point_for(firefox, Vector2(desk.screens[firefox].pixels) * .5))
     await keyboard(KEY_ENTER)
-    if not await title_has(firefox,"Puffin second"):
+    if not await title_has(firefox,"Nooken second"):
         check(false,"Firefox opens the local video page")
         return
     if not await check_picture(firefox, KEY_BRACKETRIGHT, false, true): return
@@ -385,10 +385,10 @@ func run_desks():
     if not await tap_named(desk.controls.root,"AllApps"):return
     if not await finished_scan():return
     check(library._extra,"F8 opens the full launcher")
-    fixture("puffin-launcha","QA Tide Calculator","/usr/bin/galculator","Keywords=lobster;\n")
-    fixture("puffin-launchb","QA Reef Calculator","/usr/bin/env GDK_BACKEND=x11 /usr/bin/galculator","Keywords=mussel;\n")
-    fixture("puffin-hidden","QA Hidden","/usr/bin/galculator","Hidden=true\n")
-    fixture("puffin-missing","QA Missing","/no/such/tool")
+    fixture("nooken-launcha","QA Tide Calculator","/usr/bin/galculator","Keywords=lobster;\n")
+    fixture("nooken-launchb","QA Reef Calculator","/usr/bin/env GDK_BACKEND=x11 /usr/bin/galculator","Keywords=mussel;\n")
+    fixture("nooken-hidden","QA Hidden","/usr/bin/galculator","Hidden=true\n")
+    fixture("nooken-missing","QA Missing","/no/such/tool")
     for i in 12: fixture("item-"+str(i),"Another installed app %02d"%i,"/usr/bin/galculator")
     if not await tap_named(game.ui,"RefreshApps"):return
     if not await finished_scan():return
@@ -436,7 +436,7 @@ func run_desks():
     await keyboard(KEY_9)
     await pause(.4)
     await shot("x11")
-    check(feeds.info(chrome).token==token and await title_has(chrome,"Puffin scrolled",2.),"The first browser session survived every switch")
+    check(feeds.info(chrome).token==token and await title_has(chrome,"Nooken scrolled",2.),"The first browser session survived every switch")
     # Park real programs while they are still installed, then simulate a
     # removable volume going away between Save and close and Resume.
     var owner := computer_profile("shore")
@@ -446,7 +446,7 @@ func run_desks():
     check(space.window_session.saved_app(owner,kind,0), "The computer remembers the installed calculator")
     game.open("app_library",{"owner":owner})
     if not await finished_scan():return
-    DirAccess.remove_absolute(desktops.path_join("puffin-launcha.desktop"))
+    DirAccess.remove_absolute(desktops.path_join("nooken-launcha.desktop"))
     await keyboard(KEY_F5)
     if not await finished_scan():return
     check(not Apps.available(kind) and feeds.launch(kind,computer_profile("shore")).has("error"),"Refresh removes a deleted app and rejects a stale ID")

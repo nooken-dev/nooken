@@ -5,9 +5,9 @@ description: Use Nooken MCP to build on the island, create live 3D assets and pl
 
 # Nooken
 
-To install Nooken on Omarchy, Arch or Ubuntu, see the [Linux setup guide](https://github.com/milewski/puffin-bay/blob/main/docs/LinuxInstall.md) in the source repository. Run `bash platform/linux/install.sh --mode alongside` for the normal desktop app, or use `--mode dedicated` when the owner wants the machine to boot into the locked Nooken session. Dedicated setup takes effect at the next reboot.
+To install Nooken on Omarchy, Arch or Ubuntu, see the [Linux setup guide](https://github.com/nooken-dev/nooken/blob/main/docs/LinuxInstall.md) in the source repository. Run `bash platform/linux/install.sh --mode alongside` for the normal desktop app, or use `--mode dedicated` when the owner wants the machine to boot into the locked Nooken session. Dedicated setup takes effect at the next reboot.
 
-Use the configured `nooken` MCP server. The installed Linux command is `~/.local/bin/nooken-mcp`. Windows clients connected to PuffinBay WSL run this command inside the same distribution and Linux account as the game.
+Use the configured `nooken` MCP server. The installed Linux command is `~/.local/bin/nooken-mcp`. Windows clients connected to Nooken WSL run this command inside the same distribution and Linux account as the game.
 
 - Read `nooken_area`, `nooken_scene`, or `nooken_workspace` before moving objects or windows. Use the IDs returned by those tools.
 - Use preview mode for construction and transfers when it is available. Ask the player before clearing an area or removing saved work.

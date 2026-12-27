@@ -126,7 +126,7 @@ fn profile() -> Result<PathBuf> {
     Ok(dirs::data_dir()
         .context("Windows could not locate your roaming data folder.")?
         .join("GameOS")
-        .join("Puffin Bay"))
+        .join("Nooken"))
 }
 
 fn describe(data: &archive::Verified) {
@@ -176,7 +176,7 @@ fn run(args: &[OsString]) -> Result<()> {
         Some(file) => Some(PathBuf::from(file)),
         None => {
             let folder = if from_game {
-                let library = profile()?.with_file_name("Puffin Bay Backups");
+                let library = profile()?.with_file_name("Nooken Backups");
                 library.is_dir().then_some(library)
             } else {
                 None

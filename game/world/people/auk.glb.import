@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://kcservvhs6yk"
-path="res://.godot/imported/puffin.glb-b4397f986af3fa9df2910bc8d030beb8.scn"
+path="res://.godot/imported/auk.glb-b4397f986af3fa9df2910bc8d030beb8.scn"
 
 [deps]
 
-source_file="res://world/people/puffin.glb"
-dest_files=["res://.godot/imported/puffin.glb-b4397f986af3fa9df2910bc8d030beb8.scn"]
+source_file="res://world/people/auk.glb"
+dest_files=["res://.godot/imported/auk.glb-b4397f986af3fa9df2910bc8d030beb8.scn"]
 
 [params]
 

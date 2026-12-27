@@ -1,5 +1,5 @@
 # Authored defaults for the bundled Snapmaker U1. See docs/Plugins.md for local overrides.
-[ui.palette.shared.plugin_defaults.puffin.snapmaker]
+[ui.palette.shared.plugin_defaults.nooken.snapmaker]
 # Accent used by the printer’s status and pairing controls.
 cream = "$table_ribbon_surface"
 # Accent used by the printer’s status and pairing controls.
@@ -54,7 +54,7 @@ widget_spool_flange = "$snapmaker_widget_graphite"
 widget_spool_rim = "$native_icon_highlight"
 widget_spool_unknown = "$snapmaker_widget_spool_unknown"
 
-[ui.palette.dark.plugin_defaults.puffin.snapmaker]
+[ui.palette.dark.plugin_defaults.nooken.snapmaker]
 # Inactive bed and nozzle readings use the raised surface behind light text.
 cream = "$raised_surface_dark"
 # Surface behind the paired printer location action.

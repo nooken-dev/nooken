@@ -3,7 +3,7 @@ extends "res://qa/managed_windows.gd"
 const Readings = preload("res://plugins/bundled/watch/watch_readings.gd")
 const WatchFace = preload("res://plugins/bundled/watch/watch_face.gd")
 const Actions = preload("res://desktop/agent_game.gd")
-const ID := "puffin.watch"
+const ID := "nooken.watch"
 
 
 func test_readings() -> void:

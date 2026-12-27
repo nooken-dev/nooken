@@ -3,9 +3,9 @@ extends SceneTree
 const Game := preload("res://runtime/island.gd")
 const Actions := preload("res://desktop/agent_game.gd")
 const ID := "example.qa"
-const VISOR := "puffin.visor"
-const SNAPMAKER := "puffin.snapmaker"
-const RETIRED := ["puffin.phone", "puffin.meetings", "puffin.work_corners", "example.breakwater", "puffin.star_chime", "puffin.home_assistant"]
+const VISOR := "nooken.visor"
+const SNAPMAKER := "nooken.snapmaker"
+const RETIRED := ["nooken.phone", "nooken.meetings", "nooken.work_corners", "example.breakwater", "nooken.star_chime", "nooken.home_assistant"]
 const THEME := "example.qa-theme"
 const U := preload("res://ui/paint.gd")
 const SampleAddons := preload("res://qa/fixtures/sample_addons.gd")
@@ -41,12 +41,12 @@ func _run() -> void:
     var plugins = _app.plugins
     var defaults: Array = plugins.list_plugins().filter(func(entry): return entry.enabled).map(func(entry): return entry.id)
     defaults.sort()
-    var expected := ["puffin.visor", "puffin.watch"]
-    for id in ["puffin.moon", "nooken.office"]:
+    var expected := ["nooken.visor", "nooken.watch"]
+    for id in ["nooken.moon", "nooken.office"]:
         if not _entry(id).is_empty(): expected.append(id)
     expected.sort()
     _check(defaults == expected, "Fresh profiles enable only Nooken Watch, VR Headset and the included Moon and Office plugins")
-    var network := _entry("puffin.tailscale")
+    var network := _entry("nooken.tailscale")
     if not network.is_empty():
         _check(network.permissions == [L10n.text("Read and control the local Tailscale client, use Taildrop, and open SSH sessions")],
             "The manifest explains Tailscale client access once")
@@ -58,25 +58,25 @@ func _run() -> void:
     _stock_furniture()
     _retired_theme()
     await _linked_desktop()
-    _check(plugins.plugin("puffin.watch") != null, "The bundled watch is enabled on a fresh profile")
+    _check(plugins.plugin("nooken.watch") != null, "The bundled watch is enabled on a fresh profile")
     _check(_entry(VISOR).active and _app.monitors.spatial_available() and not _app.monitors.wearing_visor(),
         "The bundled headset starts available and unworn")
     await _check_device_shortcuts()
     _press(_app.ui, "ToggleVisor")
-    var visor: Node3D = _app.stage.player.get_accessory(&"puffin.visor")
+    var visor: Node3D = _app.stage.player.get_accessory(&"nooken.visor")
     _check(_app.monitors.wearing_visor() and visor != null and visor.get_parent().name == &"Head"
-        and _app.stage.player._walls._attachments.has(&"puffin.visor"), "The headset adds its mesh with wall clearance")
+        and _app.stage.player._walls._attachments.has(&"nooken.visor"), "The headset adds its mesh with wall clearance")
     _app.open("settings",{"category":"integrations"})
     _press(_app.ui, "OpenPlugins")
     _check(_app.mode == "plugins", "Settings opens the installed plugins page")
     await _plugin_navigation()
-    _toggle("puffin.watch")
-    _check(plugins.plugin("puffin.watch") == null and not _app.pages.has("watch"), "The toggle unloads the watch and its page")
+    _toggle("nooken.watch")
+    _check(plugins.plugin("nooken.watch") == null and not _app.pages.has("watch"), "The toggle unloads the watch and its page")
     await process_frame
     _toggle(VISOR)
     _check(not _app.monitors.spatial_available() and not _app.monitors.wearing_visor()
-        and not _app.stage.player.get_accessory(&"puffin.visor") and _app.db.settings.visor
-        and not _app.stage.player._walls._attachments.has(&"puffin.visor"), "Disabling removes the headset and preserves the wear choice")
+        and not _app.stage.player.get_accessory(&"nooken.visor") and _app.db.settings.visor
+        and not _app.stage.player._walls._attachments.has(&"nooken.visor"), "Disabling removes the headset and preserves the wear choice")
     _check(not _app.ui.shortcuts.button_for("visor") and not _app.set_visor(true), "The disabled headset has no HUD toggle or equip action")
     var wearable := Actions.call_tool(_app, "nooken_set_wearables", {"visor": true})
     _check(wearable.has("error") and not _app.monitors.wearing_visor(), "The wearables tool cannot equip a disabled headset")
@@ -156,7 +156,7 @@ func _run() -> void:
     var kitt = _app.stage.player
     _check(kitt.style == 0 and kitt._part.HatPost.visible and not kitt._part.HatSprout.visible,
         "Legacy outfit preferences do not change Kitt’s standard look")
-    _check(plugins.plugin("puffin.watch") == null and _entry(ID).active, "Saved choices restore for the exact approved package")
+    _check(plugins.plugin("nooken.watch") == null and _entry(ID).active, "Saved choices restore for the exact approved package")
     await _status()
     _app.open("settings",{"category":"integrations"})
     _press(_app.ui, "OpenPlugins")
@@ -165,7 +165,7 @@ func _run() -> void:
         "Retained furniture saves keep their existing metadata")
     _check(not _entry(VISOR).active and _app.db.settings.visor, "The headset stays disabled after restarting the profile")
     _toggle(VISOR)
-    _check(_app.monitors.wearing_visor() and _app.stage.player.get_accessory(&"puffin.visor") != null
+    _check(_app.monitors.wearing_visor() and _app.stage.player.get_accessory(&"nooken.visor") != null
         and _app.ui.shortcuts.button_for("visor") != null, "Re-enabling restores the headset, HUD shortcut, and saved wear state")
     await process_frame
     _press(_app.ui, "Plugin_" + ID.validate_node_name())
@@ -704,7 +704,7 @@ func _reject_host_themes(folder: String, sample: String) -> void:
         "undefined roles": {"host_theme": {"colors": {"shared": {"missing_qa_role": "#012345"}}}},
         "numeric palette parameters": {"host_theme": {"colors": {"shared": {"button_hover_blend": "#012345"}}}},
         "plugin namespace roles": {"host_theme": {"colors": {"dark": {"plugins.example.qa.mint": "#012345"}}}},
-        "plugin default roles": {"host_theme": {"colors": {"dark": {"plugin_defaults.puffin.snapmaker.white": "#012345"}}}},
+        "plugin default roles": {"host_theme": {"colors": {"dark": {"plugin_defaults.nooken.snapmaker.white": "#012345"}}}},
     }
     var path := folder.path_join("invalid-theme.zip")
     for label: String in rejected:
@@ -830,22 +830,22 @@ func _initial_plugin_choices(folder: String) -> void:
     file.close()
     OS.set_environment("NOOKEN_GAME_CONFIG", config)
     var profile := folder.path_join("SetupIsland")
-    var selection := {"puffin.watch": false, VISOR: true, ID: true}
+    var selection := {"nooken.watch": false, VISOR: true, ID: true}
     _check(StartupChoices.save(profile, selection), "First-run setup can write plugin choices before the island exists")
     await _boot(profile)
     var stored: Dictionary = _app.db.prefs("settings").get("plugins", {})
-    _check(not _entry("puffin.watch").enabled and not _entry("puffin.watch").active
+    _check(not _entry("nooken.watch").enabled and not _entry("nooken.watch").active
         and _entry(VISOR).active, "Setup choices apply before plugin activation and override stock defaults")
-    _check(stored.get("puffin.watch") == false and stored.get(VISOR) == true and not stored.has(ID)
+    _check(stored.get("nooken.watch") == false and stored.get(VISOR) == true and not stored.has(ID)
         and not FileAccess.file_exists(StartupChoices.path(profile)),
         "Setup choices are saved on the island without granting approval to other packages")
-    _check(_app.plugins.set_enabled("puffin.watch", true).is_empty(), "Settings can change the initial plugin choice")
+    _check(_app.plugins.set_enabled("nooken.watch", true).is_empty(), "Settings can change the initial plugin choice")
     await _app.shutdown()
     _app.queue_free()
     await process_frame
     _check(StartupChoices.save(profile, selection), "Stage a retry of the original setup choices")
     await _boot(profile)
-    _check(_entry("puffin.watch").active and not FileAccess.file_exists(StartupChoices.path(profile)),
+    _check(_entry("nooken.watch").active and not FileAccess.file_exists(StartupChoices.path(profile)),
         "A retry preserves the player's saved plugin choice")
     await _app.shutdown()
     _app.queue_free()
@@ -977,7 +977,7 @@ func _plugin_navigation() -> void:
         await process_frame
         await process_frame
         var search := _app.ui.find_child("DirectorySearch", true, false) as LineEdit
-        var row := _app.ui.find_child("Plugin_" + "puffin.watch".validate_node_name(), true, false) as Button
+        var row := _app.ui.find_child("Plugin_" + "nooken.watch".validate_node_name(), true, false) as Button
         _check(search != null and row != null, "Find the search field and watch row at " + str(viewport))
         if not (search and row): break
         var field := search.get_global_rect()
@@ -1018,7 +1018,7 @@ func _plugin_navigation() -> void:
         var strap := _app.ui.find_child("WatchStrap", true, false) as OptionButton
         _check(_app.mode == "plugin_details" and strap != null, "Enter opens the watch plugin and its strap menu")
         if strap:
-            var watch = _app.plugins.plugin("puffin.watch")
+            var watch = _app.plugins.plugin("nooken.watch")
             var equipped: bool = watch.worn
             _press(_app.ui, "WearWatch")
             _check(watch.worn != equipped and strap.is_inside_tree(), "Wear the watch without rebuilding other fields")

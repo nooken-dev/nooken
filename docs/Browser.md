@@ -1,6 +1,6 @@
 # Open websites
 
-Press **Ctrl + L** on the island or select **Browser** on the HUD. Windows and macOS open your default web browser. On Linux and PuffinBay WSL, choose an installed browser from **All apps** or set the preferred browser for a computer. Nooken opens the app in that computer’s desktop session. [Linux apps and workspaces](Linux.md#working-with-windows)
+Press **Ctrl + L** on the island or select **Browser** on the HUD. Windows and macOS open your default web browser. On Linux and Nooken WSL, choose an installed browser from **All apps** or set the preferred browser for a computer. Nooken opens the app in that computer’s desktop session. [Linux apps and workspaces](Linux.md#working-with-windows)
 
 ## Keep a reference
 

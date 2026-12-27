@@ -15,7 +15,7 @@ func run() -> void:
     fixture = fake_reading()
     game.service.answer = fixture
     simulate(fixture)
-    game.plugins.plugin("puffin.watch").equip(true)
+    game.plugins.plugin("nooken.watch").equip(true)
     await settle()
     check(widgets._visible_ids() == ["printer","watch","clock"],"Paired printer, worn watch and stock clock appear together")
     check(not widgets.find_child("WidgetGrip",true,false),"Widget faces have no drag icons")
@@ -87,7 +87,7 @@ func _verify_column(label: String) -> void:
 
 
 func _watch_motion() -> void:
-    var watch = game.plugins.plugin("puffin.watch")
+    var watch = game.plugins.plugin("nooken.watch")
     var bar := watch._widget.find_child("MetricBar_cpu", true, false) as ProgressBar
     watch._timer.stop()
     watch.readings.reset()
@@ -429,7 +429,7 @@ func _compact() -> void:
 
 func _clock_without_plugins() -> void:
     var clock: Button = game.ui.clock
-    for id in ["puffin.watch", "puffin.snapmaker", "puffin.tailscale"]:
+    for id in ["nooken.watch", "nooken.snapmaker", "nooken.tailscale"]:
         check(game.plugins.set_enabled(id, false).is_empty(), "Disable widget provider " + id)
     await settle()
     check(widgets._visible_ids() == ["clock"] and clock == game.ui.clock and clock.is_visible_in_tree(),

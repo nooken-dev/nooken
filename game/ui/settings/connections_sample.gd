@@ -4,7 +4,7 @@ extends RefCounted
 
 const INITIAL := {
     "wifi": {"available":true, "powered":true, "message":"Sample networks and saved connections", "networks":[
-        {"id":"puffin-bay", "name":"Nooken", "connected":true, "saved":true,
+        {"id":"nooken", "name":"Nooken", "connected":true, "saved":true,
             "secure":true, "security":"WPA2", "signal":91},
         {"id":"harbor-landing", "name":"Harbor landing", "secure":true, "security":"WPA2", "signal":82},
         {"id":"lighthouse", "name":"Lighthouse", "signal":58},

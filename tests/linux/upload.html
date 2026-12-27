@@ -1,11 +1,11 @@
-<!doctype html><title>Puffin upload ready</title>
+<!doctype html><title>Nooken upload ready</title>
 <input type=file accept=".txt" style="position:fixed;inset:0;width:100%;height:100%">
 <script>
 const field = document.querySelector('input');
-field.oncancel = () => document.title = 'Puffin upload cancelled';
+field.oncancel = () => document.title = 'Nooken upload cancelled';
 field.onchange = async () => {
   const f = field.files[0];
   document.title = f && f.name === 'picker-letter.txt' && (await f.text()).trim() === 'Meet at the pier at noon.'
-    ? 'Puffin upload received' : 'Puffin upload failed';
+    ? 'Nooken upload received' : 'Nooken upload failed';
 };
 </script>

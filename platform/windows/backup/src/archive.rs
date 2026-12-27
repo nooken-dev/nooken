@@ -20,7 +20,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const MAGIC: &[u8] = b"Puffin Bay Backup\x1a\0\x01";
+const MAGIC: &[u8] = b"Nooken Backup\x1a\0\x01";
 const BUFFER: usize = 256 * 1024;
 pub const HEADER: usize = MAGIC.len() + 19 + 32 + 4;
 

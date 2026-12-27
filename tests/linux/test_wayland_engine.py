@@ -226,16 +226,6 @@ with open(os.environ["TRACE"], "w") as out:
             self.assertEqual(env["NOOKEN_GAME_CONFIG_SOURCE"], "/master.toml")
             self.assertEqual(env["NOOKEN_GAME_CONFIG"], "/patch.toml")
 
-    def test_legacy_wayland_environment_follows_the_actual_executable(self):
-        link = self.root / "installer-godot"
-        link.symlink_to(self.editor)
-        previous = "puffin".upper() + "_WAYLAND_NATIVE_FIFO"
-        _, env = self.launch(GODOT=str(link), NOOKEN_WAYLAND_NATIVE_FIFO="1")
-        self.assertNotIn(previous, env)
-        os.utime(WaylandEngine.marker(self.editor, "nooken-env"), (1, 1))
-        _, env = self.launch(GODOT=str(link), NOOKEN_WAYLAND_NATIVE_FIFO="1")
-        self.assertEqual(env[previous], "1")
-
     def test_prepare_source_launch_and_high_refresh_pack_use_the_editor(self):
         # Exercise the real launcher in a tiny checkout with no native compilation.
         repo = self.root / "src"
@@ -246,7 +236,7 @@ with open(os.environ["TRACE"], "w") as out:
         (repo / "scripts/stage-extras.sh").touch()
         (repo / "game").mkdir()
         (repo / "game/project.godot").touch()
-        (self.build / "island/.puffin-runtime").touch()
+        (self.build / "island/.nooken-runtime").touch()
         tools = self.root / ".local/bin"
         tools.mkdir(parents=True)
         for tool in ("cargo", "make", "rsync"):
@@ -259,7 +249,7 @@ with open(os.environ["TRACE"], "w") as out:
         command, _ = self.launch("--prepare", NOOKEN_PLAYER_PREPARED="")
         self.assertEqual(command[0], str(self.editor))
         self.assertEqual(command[-2:], ["--headless", "--import"])
-        cache = self.root / ".cache/puffin/wayland-engine"
+        cache = self.root / ".cache/nooken/wayland-engine"
         cache.mkdir()
         (cache / "godot-4.8").symlink_to(self.editor)
         (cache / "godot-4.8-run").symlink_to(self.template)

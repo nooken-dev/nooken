@@ -4,7 +4,7 @@
 # launches on the first connection, and reaps the child before returning.
 set -euo pipefail
 cd "$(dirname "$0")"
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/smithay"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/nooken/smithay"
 mkdir -p "$cache" target
 exec 9>"$cache/build.lock"
 flock 9

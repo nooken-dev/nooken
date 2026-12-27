@@ -19,7 +19,7 @@ if pgrep -x 'Nooken Preview' >/dev/null || pgrep -x WindowFixture >/dev/null; th
     exit 1
 fi
 base=${TMPDIR:-/tmp}
-stage=$(mktemp -d "$base/puffin-window.XXXXXXXX")
+stage=$(mktemp -d "$base/nooken-window.XXXXXXXX")
 stage=$(cd "$stage" && pwd -P)
 fixture="$stage/WindowFixture.app"
 args=(--verify-mac-window)
@@ -32,7 +32,7 @@ fi
 mkdir -p "$fixture/Contents/MacOS"
 plist="$fixture/Contents/Info.plist"
 plutil -create xml1 "$plist"
-plutil -insert CFBundleIdentifier -string local.puffinbay.windowfixture "$plist"
+plutil -insert CFBundleIdentifier -string local.nooken.windowfixture "$plist"
 plutil -insert CFBundleExecutable -string WindowFixture "$plist"
 plutil -insert CFBundleName -string WindowFixture "$plist"
 plutil -insert CFBundlePackageType -string APPL "$plist"

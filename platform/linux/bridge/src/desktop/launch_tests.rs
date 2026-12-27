@@ -158,7 +158,7 @@ subprocess.Popen(["/usr/bin/python3", "-I", "-B", {:?}, "--client"])
                 root.display()
             );
 
-            fs::write(apps.join(format!("puffin-{backend}.desktop")), entry).unwrap();
+            fs::write(apps.join(format!("nooken-{backend}.desktop")), entry).unwrap();
 
         }
 

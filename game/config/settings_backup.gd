@@ -4,7 +4,7 @@ extends RefCounted
 const Config := preload("res://config/game_config.gd")
 const Platform := preload("res://desktop/platform.gd")
 const EXTENSION := "baysettings"
-const FORMAT := "puffin-bay-settings"
+const FORMAT := "nooken-settings"
 const VERSION := 1
 const MAX_BYTES := 4 * 1024 * 1024
 const PREFERENCES := {

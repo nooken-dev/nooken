@@ -25,7 +25,7 @@ if program == "cornerweb":
             pass
 
         def do_GET(self):
-            pages = {"/puffin-test": "Corner link verified", "/blue": "Blue report", "/green": "Green report"}
+            pages = {"/nooken-test": "Corner link verified", "/blue": "Blue report", "/green": "Green report"}
             if self.path in pages:
                 (base / (self.path[1:] + ".visit")).write_text("ok")
             title = pages.get(self.path, "Missing")
@@ -42,7 +42,7 @@ if program == "cornerweb":
         deadline = time.monotonic() + 25
         while time.monotonic() < deadline:
             server.handle_request()
-            if all((base / (page + ".visit")).exists() for page in ("puffin-test", "blue", "green")):
+            if all((base / (page + ".visit")).exists() for page in ("nooken-test", "blue", "green")):
                 break
 else:
     snapshot = {"cwd": os.getcwd(), "project": os.getenv("NOOKEN_PROJECT"),

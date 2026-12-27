@@ -38,7 +38,7 @@ pub(super) fn executable(home: &Path) -> Option<PathBuf> {
         return None;
     }
 
-    let managed = home.join(".local/bin/puffin-nautilus");
+    let managed = home.join(".local/bin/nooken-nautilus");
 
     if runnable(&managed) {
         // A broken managed install must never use the host bus configuration.
@@ -82,7 +82,7 @@ fn clear_bus_environment(cmd: &mut Command) {
 }
 
 fn bus_config(binary: &Path) -> Result<Option<OsString>, String> {
-    if binary.file_name().is_some_and(|name| name == "puffin-nautilus") {
+    if binary.file_name().is_some_and(|name| name == "nooken-nautilus") {
 
         // The versioned runtime intentionally excludes host D-Bus activation.
         // Never silently fall back to the system configuration for this build.
@@ -357,7 +357,7 @@ impl Picker {
         // Desktop services on this bus can create their usual runtime
         // sockets and mounts without colliding with the host session.
         let runtime = tempfile::Builder::new()
-            .prefix("puffin-picker-")
+            .prefix("nooken-picker-")
             .tempdir_in(parent)
             .map_err(|_| PIPE_ERROR)?;
         let mut cmd = Command::new(PYTHON);
@@ -912,7 +912,7 @@ mod tests {
         fs::create_dir(&release).unwrap();
         fs::write(release.join("nautilus"), "").unwrap();
 
-        let bin = tmp.path().join("puffin-nautilus");
+        let bin = tmp.path().join("nooken-nautilus");
 
         symlink(release.join("nautilus"), &bin).unwrap();
 

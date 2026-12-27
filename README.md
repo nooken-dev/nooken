@@ -115,7 +115,7 @@ An island file has a stable identity. A loose file stores its position and orien
 
 Use **Settings → System → Settings backups** to save or restore your game preferences and Stock settings on Windows, macOS, Linux and WSL. Read the [settings backup guide](docs/Backups.md).
 
-The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory private. It includes the island index and previous revision, managed files, local projects, device settings, conversations and work history. **Archive** puts files away and keeps their contents on disk. The standalone [Backup.cmd](scripts/launch/windows/Backup.cmd) makes a checked copy of the whole Windows island with the game closed. [Restore.cmd](scripts/launch/windows/Restore.cmd) can restore to the same account and save path. Archives are unencrypted. Back up linked folders separately.
+The Windows save lives at `%APPDATA%\GameOS\Nooken`. Keep this directory private. It includes the island index and previous revision, managed files, local projects, device settings, conversations and work history. **Archive** puts files away and keeps their contents on disk. The standalone [Backup.cmd](scripts/launch/windows/Backup.cmd) makes a checked copy of the whole Windows island with the game closed. [Restore.cmd](scripts/launch/windows/Restore.cmd) can restore to the same account and save path. Archives are unencrypted. Back up linked folders separately.
 
 ## Guides
 

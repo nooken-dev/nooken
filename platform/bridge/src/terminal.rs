@@ -425,7 +425,7 @@ mod tests {
 
     #[test]
     fn preserves_split_multibyte_glyphs_and_terminal_controls() {
-        let source = "\x1b[6nPuffin · 海岸 🌊\r\n\x1b[0m";
+        let source = "\x1b[6nNooken · 海岸 🌊\r\n\x1b[0m";
         let (send, receive) = mpsc::sync_channel(64);
 
         read_pipe(Fragmented(Cursor::new(source.as_bytes().to_vec())), send);

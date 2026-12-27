@@ -8,7 +8,7 @@ use pam_client2::{Context, ConversationHandler, ErrorCode, Flag};
 use zeroize::Zeroizing;
 
 pub fn policy() -> Option<&'static str> {
-    ["puffin-bay-lock", "omarchy-lock-password"]
+    ["nooken-lock", "omarchy-lock-password"]
         .into_iter()
         .find(|name| {
             fs::metadata(format!("/etc/pam.d/{name}"))

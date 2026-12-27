@@ -3,7 +3,7 @@ set -euo pipefail
 
 backend=$1
 shift
-options=(--backend="${backend}-backend.so" --shell=kiosk-shell.so --no-config --socket=puffin-portable --idle-time=0)
+options=(--backend="${backend}-backend.so" --shell=kiosk-shell.so --no-config --socket=nooken-portable --idle-time=0)
 if [[ $backend == x11 ]]; then
     # Weston defaults to a 1024×600 output even when its X11 window is fullscreen.
     # Match the X screen so the game can honor its minimum window size.
@@ -27,7 +27,7 @@ trap cleanup EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
 
-export WAYLAND_DISPLAY=puffin-portable
+export WAYLAND_DISPLAY=nooken-portable
 unset DISPLAY XAUTHORITY
 socket="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
 for ((attempt = 0; attempt < 100; attempt++)); do

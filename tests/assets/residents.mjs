@@ -68,7 +68,7 @@ function outward(vertices, box, depth = 0) {
 
 export function checkResident({ doc, read }, kind) {
   const names = ['Head', 'EyeL', 'EyeR', 'LashL', 'LashR', 'BrowL', 'BrowR',
-    ...(kind === 'puffin' ? ['Beak'] : ['Smile', 'Joy'])]
+    ...(kind === 'auk' ? ['Beak'] : ['Smile', 'Joy'])]
   const head = doc.nodes.find(n => n.name === 'Head')
   const faces = []
   let total = 0

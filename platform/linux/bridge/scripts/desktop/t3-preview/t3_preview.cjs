@@ -356,8 +356,8 @@ function start() {
       const signal = 'const { threadId, tabId, phase, x, y } = command.value;'
       const host = 'tabs, agentTurns, agentLedPage, isShown, syncPainting'
       const helper = `require(${JSON.stringify(__filename)})`
-      const call = `const puffin = ${helper}; puffin.observe(${host});`
-      const relay = 'if (agentTurns.has(threadId)) puffin.pointer(tab, phase, x, y);'
+      const call = `const nooken = ${helper}; nooken.observe(${host});`
+      const relay = 'if (agentTurns.has(threadId)) nooken.pointer(tab, phase, x, y);'
       source = source
         .replace(mainWindow, () => `${mainWindow}${helper}.selection(window.webContents);`)
         .replace(signal, () => signal + relay)

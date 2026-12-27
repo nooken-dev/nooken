@@ -74,8 +74,8 @@ function publish(){
         return
     }
     const running=command(ps,['-NoProfile','-NonInteractive','-Command',
-        'Get-Process -Name Nooken,GameOS,NookenBackup,PuffinBayBackup,nooken_desk -ErrorAction SilentlyContinue | ForEach-Object { $_.Path }; exit 0'],root,true)
-    if(running.split(/\r?\n/).some(s=>['Nooken.exe','GameOS.exe','PuffinBayBackup.exe',desktopHost,backup].some(f=>s.toLowerCase()===join(dest,f).toLowerCase())))throw Error('Close the game and backup utility before replacing them. Run scripts/launch/windows/Setup.cmd --publish-only to retry.')
+        'Get-Process -Name Nooken,GameOS,NookenBackup,NookenBackup,nooken_desk -ErrorAction SilentlyContinue | ForEach-Object { $_.Path }; exit 0'],root,true)
+    if(running.split(/\r?\n/).some(s=>['Nooken.exe','GameOS.exe','NookenBackup.exe',desktopHost,backup].some(f=>s.toLowerCase()===join(dest,f).toLowerCase())))throw Error('Close the game and backup utility before replacing them. Run scripts/launch/windows/Setup.cmd --publish-only to retry.')
     mkdirSync(join(dest,'Notices'),{recursive:true})
     const names=[...readdirSync(join(staging,'Notices')).filter(name=>name.endsWith('.txt')).map(n=>join('Notices',n)), ...build]
     const replacements=[]

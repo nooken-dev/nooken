@@ -218,7 +218,7 @@ func _plugins() -> void:
         if not await _press("Plugin_" + entry.id.validate_node_name()): return
         check(game.mode == "plugin_details" and game.args.get("plugin") == entry.id
             and _control("OptionsPage").size == menu_size, "Open " + entry.name + " in the same menu frame")
-        if entry.id == "puffin.tailscale":
+        if entry.id == "nooken.tailscale":
             var client = game.plugins.plugin(entry.id).client
             if not client.preview:
                 check(false, "Never change a real network preference during the desktop test")
@@ -258,7 +258,7 @@ func exercise() -> void:
             "A fresh desktop reserves space for the dock at the top")
     var tailnet := preload("res://qa/fixtures/tailscale_preview_service.gd").new()
     tailnet.setup(game.plugins)
-    check(game.plugins.set_enabled("puffin.tailscale", true).is_empty(), "Enable Tailscale with sample devices")
+    check(game.plugins.set_enabled("nooken.tailscale", true).is_empty(), "Enable Tailscale with sample devices")
     # Target the canvas directly. A minimum OS window size can mask compact layouts.
     for canvas in [Vector2(1920, 1080), Vector2(1366, 768), Vector2(580, 510)]:
         U.apply_theme("dark" if canvas.x == 1366 else "light")

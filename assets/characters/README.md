@@ -16,7 +16,7 @@ This compares each export with its game or plugin file byte for byte. Drop `--ch
 | `Kitt.blend` | The fitted boy, the original Mixamo skeleton, the projected maps and the `GoThere` take. Exports `kitt_portal.glb`, `kitt_albedo.jpg`, `kitt_normal.jpg`, `kitt_expression.png` and `kitt_eyes.png`. |
 | `Gaze.blend` | The `Portrait` scene bakes the eyelid patch into `courier_face.png`. Keep the original portrait, active bake node and scene name intact. `Iris left` and `Iris right` retain the packed paintings for reference. |
 | [`Bramble.blend`](Bramble.blend) | Bramble’s fitted Tripo rig, continuous coat, packed 4K maps and three animation takes. Exports `game/world/people/bramble.glb`. |
-| `axolotl`, `fox`, `otter`, `owl`, `puffin`, `rabbit`, `red_panda` | Resident meshes under `game/world/people`. Preserve the independent eyes, eyelids and hand props. Check the head with alternate hats. |
+| `axolotl`, `fox`, `otter`, `owl`, `auk`, `rabbit`, `red_panda` | Resident meshes under `game/world/people`. Preserve the independent eyes, eyelids and hand props. Check the head with alternate hats. |
 | `ant`, `cricket`, `fritillary`, `hoverfly`, `ladybird`, `sanderling` | Wildlife under `game/world/ecology`. Each species uses one mesh. The shader reads paint and motion tags from UVs. `Shell preview` is for Blender shading only. |
 | `messenger.blend` | Hermes character under `plugins/hermes/messenger.glb`. The host poses the named parts. |
 | `harbor-robot.blend` | [Harbor Robot](../../plugins/harbor-robot/README.md) and its packed deck enamel. To repaint, rasterize [Breakwater.svg](Breakwater.svg) to a 768 × 768 PNG and replace the packed image named `Breakwater / deck enamel`. Run the plugin packager after export. |
@@ -49,7 +49,7 @@ Leave the 28 connected `Tail` joints straight in the bind pose. Blend the root i
 
 Work on the basis in Edit Mode. Use `Color` for linear vertex paint. Edit `Surface` and `Fabric` in the UV editor, keeping all corners of each vertex together. The game also uses these layers for material, dye, occlusion and motion data. Preserve `Split normal` and the V attributes, which retain the original precision across Blender's normal packing and V flip.
 
-The exporter reads the mesh in local space, including hidden parts. Object transforms and modifiers affect the preview only. The `landside_file` and `landside_node` properties identify each part. `landside_indices` checks its face order. The scene's `landside_bindings` stores the export layout, hierarchy and any skin weights, morph deltas and animation tracks. Keep these properties intact.
+The exporter reads the mesh in local space, including hidden parts. Object transforms and modifiers affect the preview only. The `export_file` and `export_node` properties identify each part. `export_indices` checks its face order. The scene's `export_bindings` stores the export layout, hierarchy and any skin weights, morph deltas and animation tracks. Keep these properties intact.
 
 Topology, socket, animation and weight changes require a new binding. Check the assembled character in Godot after edits to the bindings.
 

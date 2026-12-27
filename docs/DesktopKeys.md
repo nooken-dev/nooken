@@ -103,7 +103,7 @@ Choose **Niri** from **Window layout** in the dock. **Super + Left / Right** fol
 
 On the island, wear the visor with **V**. Use **Shift + E** to type directly on a screen under the pointer. **Super + Shift + arrows** nudges that screen in the camera plane and **Super + F** brings it into flat fullscreen. Removing the visor hides the screens. See [virtual screens](Linux.md#virtual-screens) for mouse gestures.
 
-**Super + A / C / X / V** use the focused app's select all, copy, cut and paste commands. On PuffinBay WSL, **Ctrl + C / X / V** also carry text and images between Windows and the focused hosted app. Use **Ctrl + Shift + C / V** in the built-in Terminal, Codex CLI and OpenCode launchers.
+**Super + A / C / X / V** use the focused app's select all, copy, cut and paste commands. On Nooken WSL, **Ctrl + C / X / V** also carry text and images between Windows and the focused hosted app. Use **Ctrl + Shift + C / V** in the built-in Terminal, Codex CLI and OpenCode launchers.
 
 ## Focus
 

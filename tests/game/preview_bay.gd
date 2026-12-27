@@ -71,11 +71,11 @@ func exercise() -> void:
     stage.arrive("bay",Vector2(.16,4.95),0.)
     if tutorial:
         check(not db.objects.has("cottage"),"Tutorial lawn")
-        _resident("puffin", Vector2(8.32,-1.47),-.68)
+        _resident("auk", Vector2(8.32,-1.47),-.68)
     else:
         _furnish()
         _resident("otter",Vector2(-1.58,4.),.35)
-        _resident("puffin",Vector2(3.42,5.19),-.47)
+        _resident("auk",Vector2(3.42,5.19),-.47)
     if failures:
         await done()
         return
@@ -86,7 +86,7 @@ func exercise() -> void:
         if not stage.is_ancestor_of(layer): layer.hide()
     for i in 80: await process_frame
     game.process_mode = Node.PROCESS_MODE_DISABLED
-    for character in [stage.player,stage.visitors.otter.actor,stage.visitors.puffin.actor]:
+    for character in [stage.player,stage.visitors.otter.actor,stage.visitors.nooken.actor]:
         character._age = 3.2 if character == stage.player else 7.1
         character._blink = character._age + 4.
         var greeting: String = "wave" if character == stage.visitors.otter.actor else ""

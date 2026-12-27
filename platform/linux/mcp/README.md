@@ -14,14 +14,14 @@ For example, a Linux Codex client can use this server definition.
 
 ```toml
 [mcp_servers.nooken]
-command = "/home/puffin/.local/bin/nooken-mcp"
+command = "/home/your-user/.local/bin/nooken-mcp"
 env_vars = ["XDG_RUNTIME_DIR", "NOOKEN_CLIENT_TOKEN"]
 ```
 
 For a Windows T3 Code client on the same machine, configure a stdio server that runs the adapter in the same WSL distribution and Linux account as the game. On the development machine the command is
 
 ```powershell
-wsl.exe -d PuffinBay -u puffin --exec /home/puffin/.local/bin/nooken-mcp
+wsl.exe -d Nooken --exec /bin/sh -c 'exec "$HOME/.local/bin/nooken-mcp"'
 ```
 
 Set `WSL_UTF8=1` in that server's environment. The Windows client only carries tool requests and replies. Rendering and applications stay in Linux. The separate [host renderer](../../../docs/HighRefresh.md) also accepts `--high-refresh`.
@@ -30,7 +30,7 @@ A client can list tools while the game is offline. Start a new chat or reconnect
 
 To run the adapter from a source checkout, prepare the player with `bash scripts/launch/linux.sh --prepare`, then run `bash platform/linux/mcp/launch.sh` from the checkout.
 
-The game connects its managed OpenCode launcher to the release's local MCP server. To use an external OpenCode client, add a local `nooken` MCP entry with `"type":"local"` and `"command":["/home/puffin/.local/bin/nooken-mcp"]`, using your installed path. On Windows, the command array can use the WSL invocation above.
+The game connects its managed OpenCode launcher to the release's local MCP server. To use an external OpenCode client, add a local `nooken` MCP entry with `"type":"local"` and `"command":["/home/your-user/.local/bin/nooken-mcp"]`, using your installed path. On Windows, the command array can use the WSL invocation above.
 
 ## What an agent can do
 
@@ -66,7 +66,7 @@ Call `nooken_authoring` to get the paths for the running profile. **Shared Objec
 
 #### Import models through MCP
 
-Export the GLB files in your project, then call `nooken_import_collection`. Paths are absolute on the machine running the MCP adapter, including Linux paths inside PuffinBay WSL.
+Export the GLB files in your project, then call `nooken_import_collection`. Paths are absolute on the machine running the MCP adapter, including Linux paths inside Nooken WSL.
 
 ```json
 {
@@ -76,8 +76,8 @@ Export the GLB files in your project, then call `nooken_import_collection`. Path
     {
       "id": "bike",
       "name": "Harbor Bicycle",
-      "glb_path": "/home/puffin/project/bike.glb",
-      "icon_path": "/home/puffin/project/bike.png"
+      "glb_path": "/home/your-user/project/bike.glb",
+      "icon_path": "/home/your-user/project/bike.png"
     }
   ]
 }

@@ -2,7 +2,7 @@ extends RefCounted
 ## Pick a silhouette when a visitor arrives. Keep it for the visit, even if
 ## the harness reports a model later or the player moves the conversation.
 const Actor = preload("res://world/people/actor.gd")
-const ANIMALS := ["owl", "axolotl", "otter", "fox", "puffin", "rabbit", "red_panda", "bramble"]
+const ANIMALS := ["owl", "axolotl", "otter", "fox", "auk", "rabbit", "red_panda", "bramble"]
 const ACCESSORIES := {"codex":4, "claude":2, "opencode":1, "t3":3}
 
 static func identifier(value: Variant) -> String:
@@ -43,7 +43,7 @@ static func preferred_animal(work) -> String:
         return "bramble"
     if id.begins_with("gpt") or "codex" in id or id.get_slice("-",0) in ["o1","o3","o4"]:
         return "owl" if work.is_helper() or "astra" in id else "fox"
-    if "claude" in id or id.get_slice("-",0) in ["opus","sonnet","haiku"]: return "puffin"
+    if "claude" in id or id.get_slice("-",0) in ["opus","sonnet","haiku"]: return "auk"
     if "gemini" in id or "mimo" in id: return "axolotl"
     if "gemma" in id: return "rabbit"
     if "qwen" in id or "deepseek" in id: return "red_panda"

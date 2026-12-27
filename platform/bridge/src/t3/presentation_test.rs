@@ -218,7 +218,7 @@ fn keyboard() {
         CreateWindowExW(
             WINDOW_EX_STYLE(0),
             w!("STATIC"),
-            w!("Puffin Lab"),
+            w!("Nooken Lab"),
             WS_POPUP | WS_VISIBLE,
             64,
             90,

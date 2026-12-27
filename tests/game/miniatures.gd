@@ -74,7 +74,7 @@ func render_all():
                 obj=arrangement(arrangements.find(kind),style)
             elif office_only or moon_only:
                 obj=kit.make(kind,style)
-            elif kind in ["otter","puffin"]:
+            elif kind in ["otter","auk"]:
                 obj=Actor.new()
                 obj.setup(kind,style%4)
                 obj.pose(0.,"wave",.08)
@@ -95,7 +95,7 @@ func render_all():
             if contact:contact.visible=false
             var dir=Vector3(.44,.49,1.)
             if kind in ["rug","crest_rug","snowflake_rug","toy_train","cookie_plate","keypad","keyboard","floor","path","water","meadow","usb","roof"]:dir=Vector3(.41,1.26,1.)
-            if kind in ["photo","disc","wall_frame","wall_cinema","otter","puffin","frame","tv","link","code","code_pin","paper","tape"]:dir=Vector3(.24,.19,1.)
+            if kind in ["photo","disc","wall_frame","wall_cinema","otter","auk","frame","tv","link","code","code_pin","paper","tape"]:dir=Vector3(.24,.19,1.)
             if kind in Props.Interiors.WALL_IDS or kind in Props.Holiday.WALL or kind in ["gingerbread","bauble_stand","midnight_clock"]:dir=Vector3(.28,.22,1.)
             if kind in ["chair","desk_chair","office_chair"]:dir=Vector3(-.57,.46,1.)
             if kind in arrangements:dir=Vector3(.12,.56,1.)

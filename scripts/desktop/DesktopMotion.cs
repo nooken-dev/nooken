@@ -79,7 +79,7 @@ sealed class DesktopMotion : Form {
     }
     [STAThread]
     static int Main(string[] args){
-        if(args.Length!=5||!args[0].StartsWith("Puffin-"))return 2;
+        if(args.Length!=5||!args[0].StartsWith("Nooken-"))return 2;
         int count=int.Parse(args[1]),width=int.Parse(args[2]),height=int.Parse(args[3]);
         if(count<1||count>10||width<256||width>3840||height<180||height>2160)return 3;
         var parent=Process.GetProcessById(int.Parse(args[4]));

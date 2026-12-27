@@ -18,9 +18,9 @@ if "player" in argv:
 if not argv or argv == ["fast"] or "otter" in argv:
     neighbors.otter()
     bake("otter", samples)
-if not argv or argv == ["fast"] or "puffin" in argv:
-    neighbors.puffin()
-    bake("puffin", samples)
+if not argv or argv == ["fast"] or "auk" in argv:
+    neighbors.auk()
+    bake("auk", samples)
 for name in assistants.CAST:
     if not argv or argv == ["fast"] or name in argv:
         assistants.make(name)

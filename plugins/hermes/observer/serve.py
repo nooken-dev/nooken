@@ -224,7 +224,7 @@ def main():
     if args.dashboard_url and not dashboard_url(args.dashboard_url):
         parser.error("Use an HTTPS URL or an HTTP loopback URL without credentials")
     profile = Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes").expanduser()
-    serve(Feed(profile / "plugin-data/puffin-bay/events"), args.hermes, args.dashboard_url)
+    serve(Feed(profile / "plugin-data/nooken/events"), args.hermes, args.dashboard_url)
 
 
 if __name__ == "__main__":

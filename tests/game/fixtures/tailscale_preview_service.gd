@@ -1,7 +1,7 @@
 extends RefCounted
 ## Provide local sample replies in the CLI format consumed by the Tailscale client.
 
-const ID := "puffin.tailscale"
+const ID := "nooken.tailscale"
 const PREFS := {"accept-dns":true, "accept-routes":true, "shields-up":false,
     "ssh":false, "exit-node-allow-lan-access":false, "advertise-exit-node":false,
     "auto-update":true, "exit-node":"", "hostname":"harbor"}

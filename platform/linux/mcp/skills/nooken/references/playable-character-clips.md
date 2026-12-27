@@ -1,6 +1,6 @@
 # Animate a playable character for Nooken
 
-Build all 26 required clips on one character rig. Use the exact lowercase names below for the animations **inside the GLB**. Each clip needs a transform track and a positive duration. The five seated variants are optional. Use the [Harbor Robot builder](https://github.com/milewski/puffin-bay/blob/main/plugins/harbor-robot/build.py) as a reference for a rigid rig, separate actions, attachment markers, and a reproducible export.
+Build all 26 required clips on one character rig. Use the exact lowercase names below for the animations **inside the GLB**. Each clip needs a transform track and a positive duration. The five seated variants are optional. Use the [Harbor Robot builder](https://github.com/nooken-dev/nooken/blob/main/plugins/harbor-robot/build.py) as a reference for a rigid rig, separate actions, attachment markers, and a reproducible export.
 
 ## Set up the rig and actions
 

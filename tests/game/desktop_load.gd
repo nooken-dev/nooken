@@ -22,7 +22,7 @@ func run_desks() -> void:
     var web := await ready_slot("chrome", owner)
     if web < 0: return
     _token = feeds.info(web).token
-    check(await title_has(web, "Puffin Browser Typing", 5.), "Load the private input fixture")
+    check(await title_has(web, "Nooken Browser Typing", 5.), "Load the private input fixture")
     if not await place_test_view(web, Vector2(62, 68), BROWSER_SIZE): return
     await type_sample(web, "single")
     var url := OS.get_environment("NOOKEN_PERF_BROWSER_URL")

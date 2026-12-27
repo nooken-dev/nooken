@@ -22,9 +22,9 @@ if [[ -n ${NOOKEN_FILES_ARCHIVES:-} ]]; then
 fi
 
 assets=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/files
-base="$HOME/.local/opt/puffin-files"
+base="$HOME/.local/opt/nooken-files"
 bin="$HOME/.local/bin"
-launcher="$bin/puffin-nautilus"
+launcher="$bin/nooken-nautilus"
 [[ ! -L $base ]] || fail "Preserving unrelated link $base."
 mkdir -p "$base" "$bin"
 exec 9<"$base"
@@ -34,8 +34,8 @@ if [[ -e $launcher || -L $launcher ]]; then
   previous=$(readlink "$launcher") || fail "Preserving unrelated launcher $launcher."
   old=$(dirname "$previous")
   [[ $previous == "$old/nautilus" && $(dirname "$old") == "$base" &&
-     ${old##*/} =~ ^resolute-[0-9a-f]{24}$ && ! -L $old && -f $old/.puffin-sha256 &&
-     -f $previous && ! -L $previous ]] && grep -Eq '^# (Nooken|Nooken) private Wayland Files$' "$previous" ||
+     ${old##*/} =~ ^resolute-[0-9a-f]{24}$ && ! -L $old && -f $old/.nooken-sha256 &&
+     -f $previous && ! -L $previous ]] && grep -Fxq '# Nooken private Wayland Files' "$previous" ||
     fail "Preserving unrelated launcher $launcher."
 fi
 
@@ -47,11 +47,11 @@ install -m 0755 "$assets/nautilus" nautilus
 install -m 0644 "$assets/session.conf" session.conf
 # Include the entire package set and both launch files in the release ID.
 # A library-only security update must also get a fresh, immutable directory.
-release=$(sha256sum .puffin-sha256 nautilus session.conf | sha256sum)
+release=$(sha256sum .nooken-sha256 nautilus session.conf | sha256sum)
 target="$base/resolute-${release:0:24}"
 if [[ -e $target || -L $target ]]; then
   [[ -d $target && ! -L $target ]] || fail "Unexpected installation at $target."
-  for file in .puffin-sha256 nautilus session.conf; do
+  for file in .nooken-sha256 nautilus session.conf; do
     [[ -f $target/$file && ! -L $target/$file ]] && cmp -s "$file" "$target/$file" ||
       fail "Preserving unexpected installation at $target."
   done
@@ -68,7 +68,7 @@ else
         --exclude='./usr/lib/systemd' ./usr
   done
   glib-compile-schemas --strict runtime/usr/share/glib-2.0/schemas
-  mv .puffin-sha256 nautilus session.conf runtime/
+  mv .nooken-sha256 nautilus session.conf runtime/
   check="$work/runtime"
 fi
 

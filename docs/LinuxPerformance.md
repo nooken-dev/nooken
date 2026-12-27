@@ -103,12 +103,12 @@ bash scripts/launch/linux.sh --test-pacing
 bash scripts/launch/linux.sh --test-opencode-pacing
 ```
 
-## On the PuffinBay development machine
+## On the Nooken development machine
 
 Open **Nooken** from the Windows Start menu, or run this in PowerShell for the same committed build with MCP.
 
 ```powershell
-wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash scripts/launch/play.sh
+wsl.exe -d Nooken --cd ~/nooken --exec /bin/bash scripts/launch/play.sh
 ```
 
 Keep the source, Cargo targets, imports and Linux native libraries in the Linux filesystem. **F8** opens apps and **V** shows their 3D screens. **F9** reports game and application update rates separately. A static window may have no updates.
@@ -173,7 +173,7 @@ bash scripts/launch/linux.sh --test-workspace
 For the private driver check, install the Vulkan development headers in Linux and run the following from the checkout. It checks guard regions, partial and whole clears, nonzero patterns and 18 reset cycles on every enumerated adapter.
 
 ```sh
-dzn="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/dzn"
+dzn="${XDG_CACHE_HOME:-$HOME/.cache}/nooken/dzn"
 cc -std=c11 -Wall -Wextra -Werror -O2 tests/linux/dzn_uploads.c -o "$dzn/test-uploads" -lvulkan
 VK_DRIVER_FILES="$dzn/local/share/vulkan/icd.d/dzn_icd.x86_64.json" "$dzn/test-uploads"
 ```
@@ -187,9 +187,9 @@ WSLgCadence.exe
 
 ## WSLg audio and clock troubleshooting
 
-During long tests in the PuffinBay distribution, PulseAudio stalled after about 30 seconds. The regular Linux monotonic clock ran several percent faster than the raw clock. WSL already synchronized to the host through PHC0, and Ubuntu also ran `systemd-timesyncd`. After stopping the duplicate service, the clock settled, a 70-second sound check completed, and long walks exited without audio resource warnings. See the [WSL clock discussion](https://github.com/microsoft/WSL/issues/12583) for related observations.
+During long tests in the Nooken distribution, PulseAudio stalled after about 30 seconds. The regular Linux monotonic clock ran several percent faster than the raw clock. WSL already synchronized to the host through PHC0, and Ubuntu also ran `systemd-timesyncd`. After stopping the duplicate service, the clock settled, a 70-second sound check completed, and long walks exited without audio resource warnings. See the [WSL clock discussion](https://github.com/microsoft/WSL/issues/12583) for related observations.
 
-Only this configured WSL distribution has the Ubuntu service disabled. The game never changes time services. Before considering a similar change on another WSL setup, verify the built-in clock source with `wsl.exe -d PuffinBay --system --exec /usr/bin/chronyc tracking`. To restore the previous Ubuntu setting on this machine, run `wsl.exe -d PuffinBay -u root -- systemctl enable --now systemd-timesyncd.service`. A regular Linux install needs its own time service.
+Only this configured WSL distribution has the Ubuntu service disabled. The game never changes time services. Before considering a similar change on another WSL setup, verify the built-in clock source with `wsl.exe -d Nooken --system --exec /usr/bin/chronyc tracking`. To restore the previous Ubuntu setting on this machine, run `wsl.exe -d Nooken -u root -- systemctl enable --now systemd-timesyncd.service`. A regular Linux install needs its own time service.
 
 ## Focus with live apps
 

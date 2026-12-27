@@ -33,7 +33,7 @@ use windows::{
 
 const LOST: &str = "The Windows app host did not respond. The app is returning to the desktop.";
 const UNAVAILABLE: &str = "The Windows app host is missing. Run Setup to install the complete build.";
-const SWITCH: &str = "--puffin-desk-stdio";
+const SWITCH: &str = "--nooken-desk-stdio";
 
 fn peer_binary() -> Result<PathBuf, String> {
     let mut module = HMODULE::default();
@@ -128,7 +128,7 @@ impl Peer {
         let (tx, rx) = mpsc::sync_channel(1);
 
         thread::Builder::new()
-            .name("Puffin viewport".into())
+            .name("Nooken viewport".into())
             .spawn(move || {
 
                 let mut line = String::new();

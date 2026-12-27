@@ -87,12 +87,12 @@ function patchCredentialStorage(source, helperPath) {
   const adapt = (code, before, after) => replaceOnce(code, `try_({\n${before}`, `tryPromise({\n${after}`)
   let storage = source.slice(start, end)
   storage = adapt(storage, '\t\t\ttry: () => electron.safeStorage.isEncryptionAvailable(),',
-    '\t\t\ttry: () => puffinNativeStore.available(),')
+    '\t\t\ttry: () => nookenNativeStore.available(),')
   storage = adapt(storage, '\t\t\t\ttry: () => electron.safeStorage.encryptString(value),',
-    '\t\t\t\ttry: () => puffinNativeStore.encrypt(value),')
+    '\t\t\t\ttry: () => nookenNativeStore.encrypt(value),')
   storage = adapt(storage, '\t\t\t\ttry: () => electron.safeStorage.decryptString(Buffer.from(value)),',
-    '\t\t\t\ttry: () => puffinNativeStore.decrypt(value),')
-  let patched = source.slice(0, start) + `const puffinNativeStore = ${helper};\n` + storage + source.slice(end)
+    '\t\t\t\ttry: () => nookenNativeStore.decrypt(value),')
+  let patched = source.slice(0, start) + `const nookenNativeStore = ${helper};\n` + storage + source.slice(end)
 
   // A fresh profile with no legacy connections has nothing for the keyring.
   const migration = 'const migrateLegacyCatalog = gen(function* () {'

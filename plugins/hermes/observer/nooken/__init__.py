@@ -57,7 +57,7 @@ def _publish(kind, session, **detail):
     # Independent Hermes workers can publish without sharing a mutable file.
     pending = None
     try:
-        directory = plugin_data_dir("puffin-bay") / "events"
+        directory = plugin_data_dir("nooken") / "events"
         directory.mkdir(mode=0o700, exist_ok=True)
         name = f"{created:020d}-{uuid.uuid4().hex}.json"
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory,

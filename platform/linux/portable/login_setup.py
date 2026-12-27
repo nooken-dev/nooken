@@ -12,9 +12,9 @@ import sys
 import tempfile
 
 
-SESSION_DIR = Path("/usr/local/libexec/puffin-bay-portable")
-ENTRY = Path("/usr/share/wayland-sessions/puffin-bay-portable.desktop")
-X11_ENTRY = Path("/usr/share/xsessions/puffin-bay-portable-x11.desktop")
+SESSION_DIR = Path("/usr/local/libexec/nooken-portable")
+ENTRY = Path("/usr/share/wayland-sessions/nooken-portable.desktop")
+X11_ENTRY = Path("/usr/share/xsessions/nooken-portable-x11.desktop")
 SWAY_PACKAGES = ("sway", "swaybg", "swayidle", "swaylock", "wtype")
 SHARED = ("graphical-session", "shortcuts.py")
 # Only replace exact, previously shipped sign-in files. Locally edited ones
@@ -23,7 +23,7 @@ PREVIOUS = {
     "session": {"55ff6891e082643771f6ada1e6c9dac8b1cef544ad488823e0b11df5f81375b7",
                 "18654e2d7ec2b397c1894abff7b54fdd124c0116a08ac686be9766577cbc3aaf"},
     "sway.conf": {"d631d9fa1067ec25b4af826423d5cb696995e9ae2713e8c62b9f2101fc4ee233"},
-    "puffin-bay-portable.desktop": {"8fc2196913156c88d1c5d42c9bb8d505b0baca4a23f25f5a3515b5c8922bd842"},
+    "nooken-portable.desktop": {"8fc2196913156c88d1c5d42c9bb8d505b0baca4a23f25f5a3515b5c8922bd842"},
 }
 TERMINALS = (
     ("/usr/bin/kitty", "--title=Nooken sign-in setup"),
@@ -55,7 +55,7 @@ def session_files(include_x11=False):
         ("session", SESSION_DIR / "session", 0o755),
         *((name, SESSION_DIR / name, 0o644) for name in SHARED),
         ("sway.conf", SESSION_DIR / "sway.conf", 0o644),
-        ("puffin-bay-portable.desktop", ENTRY, 0o644),
+        ("nooken-portable.desktop", ENTRY, 0o644),
     )
     if include_x11:
         files += (("x11-session", SESSION_DIR / "x11-session", 0o755), (X11_ENTRY.name, X11_ENTRY, 0o644))
@@ -170,9 +170,9 @@ def apply_system(action, assets, graphical):
 
 def register(home, player, graphical=False):
     player = player.resolve(strict=True)
-    if player.name != "Puffin-Bay.run" or player.parent.name != "puffin-bay-portable-login" or not os.access(player, os.X_OK):
+    if player.name != "Nooken.run" or player.parent.name != "nooken-portable-login" or not os.access(player, os.X_OK):
         raise ValueError("The portable sign-in player is missing.")
-    link = home / ".local/share/puffin-bay-portable-login/login-player"
+    link = home / ".local/share/nooken-portable-login/login-player"
     if link.exists() and not link.is_symlink():
         raise ValueError(f"An existing path is using {link}.")
     assets = bundled_files()

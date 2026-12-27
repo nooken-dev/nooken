@@ -247,7 +247,7 @@ class Playback:
 
 def link_command():
     return ["/usr/bin/python3", "-I", "-B",
-            os.path.join(os.environ["NOOKEN_APP_LAUNCH_DIR"], "puffin-open.py")]
+            os.path.join(os.environ["NOOKEN_APP_LAUNCH_DIR"], "nooken-open.py")]
 
 
 class Opener:
@@ -324,7 +324,7 @@ class Browser(Opener):
             profile = os.environ.get("NOOKEN_FIREFOX_PROFILE")
             if not profile:
                 data = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-                profile = os.path.join(data, "puffin-bay/firefox/default")
+                profile = os.path.join(data, "nooken/firefox/default")
             args = [binary, "-profile", profile]
             if len(urls) > 1:
                 # Firefox opens a list of -url arguments together. Individual
@@ -613,7 +613,7 @@ def gtk3_dark_alias():
     if any(os.path.isfile(os.path.join(path, style)) for path in dirs.split(":")):
         return None
     try:
-        root = tempfile.TemporaryDirectory(prefix="puffin-gtk-")
+        root = tempfile.TemporaryDirectory(prefix="nooken-gtk-")
         path = os.path.join(root.name, style)
         os.makedirs(os.path.dirname(path))
         with open(path, "w", encoding="utf-8") as css:
@@ -627,7 +627,7 @@ def gtk3_dark_alias():
 def launch(argv):
     display = os.environ.get("WAYLAND_DISPLAY", "")
     if (not os.path.isabs(argv[0]) or not os.path.isabs(display)
-            or not re.search(r"/puffin-[A-Za-z0-9]{6}/wayland\Z", display)):
+            or not re.search(r"/nooken-[A-Za-z0-9]{6}/wayland\Z", display)):
         return 1
     metadata = os.lstat(display)
     if not stat.S_ISSOCK(metadata.st_mode) or metadata.st_uid != os.getuid():

@@ -48,7 +48,7 @@ impl Rig {
         let dir = tempfile::Builder::new()
             .prefix("island-")
             .tempdir_in(&scratch)?;
-        let root = dir.path().join("GameOS").join("Puffin Bay");
+        let root = dir.path().join("GameOS").join("Nooken");
         let pack = dir.path().join("A new island 岛.baybackup");
         put(&root.join(".gameos.lock"), b"")?;
         put(&root.join("island.json"), br#"{"revision":7,"objects":[]}"#)?;
@@ -226,7 +226,7 @@ fn explicit_approval_and_same_profile_are_required_before_staging() -> Result<()
 #[test]
 fn both_game_locks_and_open_writers_block_changes() -> Result<()> {
     let rig = Rig::new()?;
-    let gate = rig.root.parent().unwrap().join(".puffinbay-transfer.lock");
+    let gate = rig.root.parent().unwrap().join(".nooken-transfer.lock");
     for path in [gate.clone(), rig.root.join(".gameos.lock")] {
         let file = OpenOptions::new()
             .read(true)
@@ -584,7 +584,7 @@ fn a_committed_asset_with_a_temp_suffix_still_round_trips() -> Result<()> {
 fn resolved_directory_check_uses_complete_components() -> Result<()> {
     let rig = Rig::new()?;
     let deep = rig.root.join("Browser/Cache");
-    let sibling = rig.root.parent().unwrap().join("Puffin Bay backups");
+    let sibling = rig.root.parent().unwrap().join("Nooken backups");
     fs::create_dir_all(&deep)?;
     fs::create_dir_all(&sibling)?;
     let root = win::directory(&rig.root, false)?;

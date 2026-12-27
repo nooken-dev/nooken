@@ -134,7 +134,7 @@ func exercise():
     game.close_all()
     world.arrive("bay",start,0.)
     game.set_visor(true,false)
-    var visor: Node3D = world.player.get_accessory(&"puffin.visor")
+    var visor: Node3D = world.player.get_accessory(&"nooken.visor")
     game.modules.pockets.visit(tree)
     flight.advance(flight.duration*.5)
     check(visor and not visor.is_visible_in_tree() and not world.player.is_visible_in_tree(),

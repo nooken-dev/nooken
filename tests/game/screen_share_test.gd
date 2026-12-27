@@ -3,7 +3,7 @@ extends "res://qa/managed_windows.gd"
 ## and tests/linux/screen_share.html copied to its page.html. No external site,
 ## host desktop, real accounts, camera, microphone or automatic grants.
 
-const FIXTURE_TITLE := "Puffin share "
+const FIXTURE_TITLE := "Nooken share "
 
 var caller := -1
 var source := -1

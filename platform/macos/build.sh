@@ -7,7 +7,7 @@ godot=${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}
 out=${1:-"$PWD/dist/Nooken Preview.app"}
 [[ $out = /*.app && ! -e $out ]] || { echo "Choose an unused absolute .app path."; exit 1; }
 mkdir -p "$(dirname "$out")"
-stage=$(mktemp -d "${TMPDIR:-/tmp}/puffin-mac.XXXXXXXX")
+stage=$(mktemp -d "${TMPDIR:-/tmp}/nooken-mac.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 arch=${NOOKEN_MAC_ARCH:-arm64}
 [[ $arch == arm64 || $arch == universal ]] || { echo "Choose arm64 or universal."; exit 1; }
@@ -43,7 +43,7 @@ fi
 sed "s|^binary_format/architecture=.*|binary_format/architecture=\"$arch\"|" \
     platform/macos/export_presets.cfg > "$stage/island/export_presets.cfg"
 sed -i '' -e 's|^config/name=.*|config/name="Nooken Preview"|' \
-    -e 's|^config/custom_user_dir_name=.*|config/custom_user_dir_name="Puffin Bay Preview"|' \
+    -e 's|^config/custom_user_dir_name=.*|config/custom_user_dir_name="Nooken Preview"|' \
     -e '/^\[rendering\]/a\
 textures/vram_compression/import_etc2_astc=true
 ' "$stage/island/project.godot"

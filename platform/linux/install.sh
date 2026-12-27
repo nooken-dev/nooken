@@ -45,9 +45,9 @@ fi
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source_tree=$(cd -- "$here/../.." && pwd)
-root="$HOME/.local/opt/puffin-bay/player"
+root="$HOME/.local/opt/nooken/player"
 bindir="$HOME/.local/bin"
-mode_file="$HOME/.config/puffin-bay/install-mode"
+mode_file="$HOME/.config/nooken/install-mode"
 data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
 apps="$data_home/applications"
 export PATH="$HOME/.cargo/bin:$bindir:$PATH"
@@ -186,7 +186,7 @@ if [[ ! -x "$root/current/build/island/bin/nooken-lock" ]]; then
   prepare_rust
   setup_engine=${GODOT:-}
   if [[ $mode == dedicated && -z ${GODOT:-} ]]; then
-    engine_cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wayland-engine/godot-4.8"
+    engine_cache="${XDG_CACHE_HOME:-$HOME/.cache}/nooken/wayland-engine/godot-4.8"
     if [[ ! -x $engine_cache ||
           ! -f $engine_cache.wayland-retarget || $engine_cache -nt $engine_cache.wayland-retarget ||
           ! -f $engine_cache.wayland-wakeup || $engine_cache -nt $engine_cache.wayland-wakeup ]]; then
@@ -203,16 +203,11 @@ fi
 
 install -d -- "$bindir" "$apps"
 install -m 755 -- "$here/desktop/start-player" "$bindir/nooken"
-for previous in nooken puffin-bay; do
-  if [[ ! -e "$bindir/$previous" && ! -L "$bindir/$previous" ]]; then
-    ln -s -- nooken "$bindir/$previous"
-  fi
-done
 mark="$source_tree/game/assets/art/nooken-mark.png"
 if [[ ! -f "$mark" ]]; then mark="$source_tree/build/island/assets/art/nooken-mark.png"; fi
 install -Dm644 -- "$mark" "$data_home/icons/hicolor/256x256/apps/nooken.png"
 bash "$here/lock/install-command.sh" "$root/current/build/island/bin/nooken-lock"
-python3 -I - "$bindir/nooken" "$apps/puffin-bay.desktop" <<'PY'
+python3 -I - "$bindir/nooken" "$apps/nooken.desktop" <<'PY'
 from pathlib import Path
 import sys
 
@@ -252,7 +247,7 @@ case "$mode" in
     printf 'Nooken will open at the next boot. Use your Linux account password to unlock.\n'
     ;;
   alongside)
-    if [[ $(/usr/bin/systemctl get-default 2>/dev/null || true) == puffin-bay-desktop.target ]]; then
+    if [[ $(/usr/bin/systemctl get-default 2>/dev/null || true) == nooken-desktop.target ]]; then
       sudo /usr/bin/python3 -I "$here/desktop/configure.py" restore
     fi
     record_mode alongside

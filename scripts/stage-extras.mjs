@@ -17,7 +17,7 @@ function versionParts(value) {
 function checkCompatibility(name) {
     const path = join(source, name, 'manifest.json')
     const manifest = JSON.parse(readFileSync(path, 'utf8'))
-    if (manifest?.id !== 'puffin.' + name || manifest?.build_api !== buildApi || !versionParts(manifest.version)) {
+    if (manifest?.id !== 'nooken.' + name || manifest?.build_api !== buildApi || !versionParts(manifest.version)) {
         throw Error(path + ' must declare its plugin ID, build_api ' + buildApi + ', and version')
     }
     const minimum = versionParts(manifest.min_game_version)

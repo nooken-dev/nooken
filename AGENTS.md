@@ -22,17 +22,17 @@ Define game-drawn UI colors in the palette fragments. Use `[ui.palette.shared]` 
 
 Regenerate [the preview](docs/ui-preview.html) with `python3 scripts/ui_guide.py` and run `python3 scripts/ui_guide.py --check` (Python 3.11+) before committing UI work. The check detects stale generated data, unrepresented routes and styling violations. Compare affected screens with the [UI pixel audit](#ui-pixel-audit). Run the [UI navigation test](tests/game/ui_reference_test.gd), exercise live overrides with the [palette test](tests/game/ui_palette_test.gd) and check installed add-ons with the [plugin test](tests/game/plugins_test.gd). Use isolated QA profiles.
 
-The owner currently wants completed project changes committed and pushed directly to `origin/main` at `https://github.com/milewski/puffin-bay.git`. Follow newer instructions from the owner if this workflow changes. Keep machine-local saves, credentials, QA profiles and build outputs out of version control.
+Submit changes in a pull request targeting `main`, following the hub workflow. Keep machine-local saves, credentials, QA profiles and build outputs out of version control.
 
 Every pull request must include a video recording attached directly to its GitHub description showing the change in action. Upload the video and any supporting screenshots with `gh pr edit <number> --attach <file>`. Keep local PR evidence files in ignored QA output or outside the checkout. Verify the attachments appear in the pull request before merging.
 
-After each completed game change, update and restart Nooken on the Windows machine’s PuffinBay WSL instance and the dedicated Razer. The owner has authorized automatic PuffinBay WSL restarts after updates. If either game is closed, launch the updated version. Preserve the island saves and verify the running revisions.
+After a game change merges, update and restart Nooken on the Windows machine’s Nooken WSL instance and the dedicated Razer. The owner has authorized automatic Nooken WSL restarts after updates. If either game is closed, launch the updated version. Preserve the island saves and verify the running revisions.
 
 ## Feature map
 
-Update the [Nooken feature map](https://puffin-bay-feature-map.rafael250098.chatgpt.site) whenever you add, change, or remove a player-facing feature in the game or a plugin. Update the affected entries and their relationships across gameplay, computer use, and the bridges between them. Verify descriptions, controls, and platform or plugin requirements against the updated game. Capture screenshots and clips for new or changed views in the updated build and record the game revision used.
+Update the Nooken feature map whenever you add, change, or remove a player-facing feature in the game or a plugin. Update the affected entries and their relationships across gameplay, computer use, and the bridges between them. Verify descriptions, controls, and platform or plugin requirements against the updated game. Capture screenshots and clips for new or changed views in the updated build and record the game revision used.
 
-Use the atlas authoring files in `target/puffin-bay-atlas/work/` when available. To access the hosted source, open the existing GPT Site through Sites using project ID `appgprj_6b2ca7060d74819187aa34de2dc338b3`. Publish the map update to that Site when the game change reaches `main` or the plugin release ships, then verify the updated entries, connections, and media on the live map.
+To access the hosted source, open the existing GPT Site through Sites using project ID `appgprj_6b2ca7060d74819187aa34de2dc338b3`. Publish the map update to that Site when the game change reaches `main` or the plugin release ships, then verify the updated entries, connections, and media on the live map.
 
 ## Game tests
 
@@ -66,7 +66,7 @@ NOOKEN_COMPOSITOR_LIBRARY="$qa/build/compositor/libnooken_wayland.so" \
   --script res://qa/ui_reference_test.gd -- --capture-reference
 ```
 
-See the [test guide](tests/README.md) for additional suites, required plugins and rendered capture options. For PuffinBay WSL, follow the [WSLg renderer setup](docs/Linux.md#wslg-graphics).
+See the [test guide](tests/README.md) for additional suites, required plugins and rendered capture options. For Nooken WSL, follow the [WSLg renderer setup](docs/Linux.md#wslg-graphics).
 
 ## UI pixel audit
 

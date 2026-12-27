@@ -103,15 +103,15 @@ class Model(BaseHTTPRequestHandler):
 
 def game_check(mode):
     """Run the chosen scenario in a fresh island and terminal."""
-    cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "puffin"
+    cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "nooken"
     runtime = cache / "island"
-    if not (runtime / ".puffin-runtime").exists():
+    if not (runtime / ".nooken-runtime").exists():
         raise SystemExit("Prepare the Linux game with bash scripts/launch/linux.sh --prepare.")
     with tempfile.TemporaryDirectory() as folder:
         subprocess.run([
             "/usr/bin/unshare", "--user", "--map-root-user", "--net", "--pid", "--fork",
             "--mount-proc", "--kill-child", "/usr/bin/python3", "-I", "-B", Path(__file__).resolve(),
-            Path.home() / ".local/opt/puffin/opencode-2.5.1/opencode",
+            Path.home() / ".local/opt/nooken/opencode-2.5.1/opencode",
             cache / "compositor/libnooken_wayland.so",
             Path(os.environ.get("GODOT", Path.home() / ".local/bin/godot")), runtime, mode
         ], check=True, env={}, cwd=folder, timeout=80)
@@ -128,7 +128,7 @@ def main():
     os.umask(0o077)
     subprocess.run(["/usr/sbin/ip", "link", "set", "lo", "up"], check=True)
     home = base / "home"
-    target = home / ".local/opt/puffin/opencode-2.5.1/opencode"
+    target = home / ".local/opt/nooken/opencode-2.5.1/opencode"
     target.parent.mkdir(parents=True)
     shutil.copyfile(binary, target)
     target.chmod(0o700)

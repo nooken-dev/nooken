@@ -4,7 +4,7 @@ extends Control
 const U := preload("res://ui/paint.gd")
 const Reading := preload("res://plugins/external/snapmaker/reading.gd")
 const REEL := preload("res://plugins/external/snapmaker/spool.gdshader")
-const UNKNOWN := &"plugins.puffin.snapmaker.widget_spool_unknown"
+const UNKNOWN := &"plugins.nooken.snapmaker.widget_spool_unknown"
 const EXTENT := Vector2(360, 432)
 # Only a sliver of the windings on the right clears the front door.
 const MOUNTS := [Vector2(48, 220), Vector2(58, 324), Vector2(276, 198), Vector2(278, 300)]
@@ -63,9 +63,9 @@ func show_reading(reading: Reading, status_paint: StringName) -> void:
 
 func _paint_reels() -> void:
     if not _reading: return
-    var hub := U.color(&"plugins.puffin.snapmaker.widget_chamber")
-    var flange := U.color(&"plugins.puffin.snapmaker.widget_spool_flange")
-    var rim := U.color(&"plugins.puffin.snapmaker.widget_spool_rim")
+    var hub := U.color(&"plugins.nooken.snapmaker.widget_chamber")
+    var flange := U.color(&"plugins.nooken.snapmaker.widget_spool_flange")
+    var rim := U.color(&"plugins.nooken.snapmaker.widget_spool_rim")
     var active_color := U.foreground(_signal)
     for index in reels.size():
         var spool := _reading.spools[index]
@@ -101,8 +101,8 @@ func _draw() -> void:
     if not _reading or not _case: return
     draw_set_transform_matrix(_view)
     draw_texture_rect(_case, Rect2(Vector2.ZERO, EXTENT), false)
-    var trim := U.color(&"plugins.puffin.snapmaker.widget_trim")
-    var shell := U.color(&"plugins.puffin.snapmaker.widget_shell")
+    var trim := U.color(&"plugins.nooken.snapmaker.widget_trim")
+    var shell := U.color(&"plugins.nooken.snapmaker.widget_shell")
     for index in reels.size():
         var colors := _reading.spools[index].colours
         var indicator := colors[0] if colors else U.color(UNKNOWN)

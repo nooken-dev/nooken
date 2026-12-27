@@ -182,7 +182,7 @@ fn private_directory(directory: &OwnedFd, owner: Uid) -> bool {
 
 /// Extract the process ID from an inbox directory name with the expected nonce length.
 fn session_process(folder: &str) -> Option<Pid> {
-    let (process, nonce) = folder.strip_prefix("puffin-mcp-")?.split_once('-')?;
+    let (process, nonce) = folder.strip_prefix("nooken-mcp-")?.split_once('-')?;
     if !process.bytes().all(|digit| digit.is_ascii_digit()) || nonce.chars().count() != 32 || nonce.contains('-') {
         return None;
     }
@@ -295,7 +295,7 @@ mod tests {
     /// Create an inbox for the live test process under an isolated runtime.
     fn live_inbox(runtime: &Path, nonce: char) -> PathBuf {
         let nonce = nonce.to_string().repeat(32);
-        let inbox = runtime.join(format!("puffin-mcp-{}-{nonce}", process::id()));
+        let inbox = runtime.join(format!("nooken-mcp-{}-{nonce}", process::id()));
         fs::create_dir(&inbox).unwrap();
         fs::set_permissions(&inbox, Permissions::from_mode(0o700)).unwrap();
         inbox

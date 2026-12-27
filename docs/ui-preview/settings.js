@@ -1428,7 +1428,7 @@ const sampleZones=['Africa/Abidjan','Africa/Accra','Africa/Addis_Ababa','Africa/
   'Africa/Bangui','Africa/Banjul','Africa/Bissau','Africa/Blantyre','Africa/Johannesburg','America/Los_Angeles','America/New_York',
   'Asia/Shanghai','Asia/Tokyo','Europe/London','Pacific/Auckland']
 let sampleZone='Asia/Shanghai'
-const sampleAccounts=[{login:'kitt',name:'Kitt',current:true},{login:'puffin',name:'Puffin'}]
+const sampleAccounts=[{login:'kitt',name:'Kitt',current:true},{login:'nooken',name:'Nooken'}]
 const accountInputs=(name,login='')=>`<label class="sink-field"><span>Full name</span><input class="sink-text" id="preview-account-name" value="${esc(name)}"></label>`+
   (login?`<label class="sink-field"><span>User name</span><input class="sink-text" id="preview-account-login" value="${esc(login)}"></label>`:'')
 const profileNotes=['Reduce energy use to extend battery life.','Balance performance and energy use.','Prioritise speed and use more power.']

@@ -6,7 +6,7 @@ repo=$(cd -- "$here/../../.." && pwd)
 if [[ -f "$repo/.revision" ]]; then
   adapter="$repo/build/island/bin/nooken-mcp"
 else
-  cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin"
+  cache="${XDG_CACHE_HOME:-$HOME/.cache}/nooken"
   adapter="${NOOKEN_MCP_BINARY:-${NOOKEN_PLAYER_BUILD:-$cache}/island/bin/nooken-mcp}"
 fi
 if [[ ! -x "$adapter" ]]; then

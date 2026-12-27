@@ -8,7 +8,7 @@ const APPS := {"t3":"T3 Code", "opencode":"OpenCode", "codex":"Codex CLI",
     "claude":"Claude Code"}
 const RUNTIMES := {"t3":["codex","claude","opencode"]}
 const CHARACTERS := {"fox":"Fox", "owl":"Owl", "axolotl":"Axolotl", "red_panda":"Red panda",
-    "rabbit":"Rabbit", "otter":"Otter", "puffin":"Puffin", "bramble":"Bramble"}
+    "rabbit":"Rabbit", "otter":"Otter", "auk":"Auk", "bramble":"Bramble"}
 
 
 static func managed() -> bool:

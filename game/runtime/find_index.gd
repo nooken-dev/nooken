@@ -19,7 +19,7 @@ const TOOLS=[
     ["Builder","build","build","design house construction furniture walls"],
     ["Island archive","cabinet","archive","recover restore files"],
     ["Travel","location","islands","map islands office moon visit landscape"],
-    ["Guide","puffin","help","controls Skipper help keyboard"],
+    ["Guide","auk","help","controls Skipper help keyboard"],
     ["Settings","settings","settings","preferences options"]
 ]
 const FILTERS=["All","Files","Web","Island","Tools"]

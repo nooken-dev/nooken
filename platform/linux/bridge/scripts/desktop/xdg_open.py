@@ -17,7 +17,7 @@ def command(value):
             sender.sendto(value.encode("utf-8"), target)
         return None
     directory = os.path.dirname(os.path.realpath(__file__))
-    return ["/usr/bin/python3", "-I", "-B", os.path.join(directory, "puffin-open.py"), "--open", value]
+    return ["/usr/bin/python3", "-I", "-B", os.path.join(directory, "nooken-open.py"), "--open", value]
 
 
 def started_by_glib(args):

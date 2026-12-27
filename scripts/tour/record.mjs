@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = resolve(fileURLToPath(new URL('../../', import.meta.url)))
 const dir = join(root, 'target/godot/tour')
-const film = 'A-morning-in-Puffin-Bay.mp4'
+const film = 'A-morning-in-Nooken.mp4'
 const preview = process.argv.includes('--stills')
 const fps = 60
 mkdirSync(dir, { recursive: true })

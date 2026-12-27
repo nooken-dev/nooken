@@ -97,7 +97,7 @@ static BOOL placeWindow(AXUIElementRef window, NSInteger placement, CGRect area)
 
 - (instancetype)init {
     if ((self = [super init])) {
-        _queue = dispatch_queue_create("local.puffinbay.native-windows",DISPATCH_QUEUE_SERIAL);
+        _queue = dispatch_queue_create("local.nooken.native-windows",DISPATCH_QUEUE_SERIAL);
         _firstView = YES;
         _button = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
         _button.button.image = [NSImage imageWithSystemSymbolName:@"sun.horizon.fill" accessibilityDescription:@"Nooken"];

@@ -170,7 +170,7 @@ func _mac_pair(token: String):
     var feeds = app.feeds
     var companion := ""
     for row: Dictionary in feeds.windows():
-        if row.get("bundle") == "local.puffinbay.windowfixture" and row.get("pid") == feeds.info(0).pid \
+        if row.get("bundle") == "local.nooken.windowfixture" and row.get("pid") == feeds.info(0).pid \
                 and row.get("title") == "Nooken Companion Check":
             companion = row.token
             break
@@ -261,7 +261,7 @@ func mac_window(game):
         app.apply_settings()
     if launch:
         for item: Dictionary in feeds.windows():
-            if item.get("launch",false) and item.get("bundle") == "local.puffinbay.windowfixture" and item.title == "Nooken Window Check":
+            if item.get("launch",false) and item.get("bundle") == "local.nooken.windowfixture" and item.title == "Nooken Window Check":
                 desk.controls._bind(item.token)
                 break
     var fixture := ""
@@ -272,7 +272,7 @@ func mac_window(game):
             if chrome:
                 if item.get("bundle")=="com.google.Chrome" and int(item.get("pid",0))==args[2].to_int() and item.title.begins_with("Nooken Window Check "+args[3]):
                     fixture = item.token
-            elif item.get("bundle") == "local.puffinbay.windowfixture" and item.title == "Nooken Window Check":
+            elif item.get("bundle") == "local.nooken.windowfixture" and item.title == "Nooken Window Check":
                 fixture = item.token
         if not fixture: await get_tree().create_timer(.3).timeout
     verify(fixture != "", L10n.text("Find the separate test window"))

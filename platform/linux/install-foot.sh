@@ -10,7 +10,7 @@ unset CDPATH
   echo 'Run as the game user on Ubuntu 24.04 x86-64.' >&2
   exit 1
 }
-base="$HOME/.local/opt/puffin/foot"
+base="$HOME/.local/opt/nooken/foot"
 mkdir -p "$base"
 [[ ! -L $base ]]
 exec 9<"$base"

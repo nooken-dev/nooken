@@ -68,13 +68,13 @@ bash platform/linux/install.sh --mode dedicated
 systemctl get-default
 ```
 
-Login mode installs a system-wide **Nooken** entry for Wayland session pickers such as GDM and SDDM. Sign out and select it with the account that installed the player. Choose your usual desktop at the same prompt to switch back. Automatic login and the standard Omarchy greeter can bypass the picker. In that case, run the app from your desktop or sign out and run `/etc/puffin-bay/desktop/session` from a local text console after login. WSLg supports only the app. Restore dedicated boot before adding a login entry.
+Login mode installs a system-wide **Nooken** entry for Wayland session pickers such as GDM and SDDM. Sign out and select it with the account that installed the player. Choose your usual desktop at the same prompt to switch back. Automatic login and the standard Omarchy greeter can bypass the picker. In that case, run the app from your desktop or sign out and run `/etc/nooken/desktop/session` from a local text console after login. WSLg supports only the app. Restore dedicated boot before adding a login entry.
 
-The dedicated command selects `puffin-bay-desktop.target`. It takes effect at reboot. From a normal desktop, save your open work before rebooting. After reboot, verify the Nooken lock screen, unlock with the Linux account password, and check the running revision in **Settings → System → Game updates**. Lock again with **Super + Ctrl + L** to verify that the session secures the display and resumes the island after unlock.
+The dedicated command selects `nooken-desktop.target`. It takes effect at reboot. From a normal desktop, save your open work before rebooting. After reboot, verify the Nooken lock screen, unlock with the Linux account password, and check the running revision in **Settings → System → Game updates**. Lock again with **Super + Ctrl + L** to verify that the session secures the display and resumes the island after unlock.
 
 The Razer’s installation uses greetd, a minimal Sway compositor and the game’s Wayland/PAM locker. The script uses the same components with portable display defaults. The game fills the screen and manages its own app windows. Ubuntu uses `apt` and the system’s `common-auth` / `common-account` policies. Arch and Omarchy use Pacman. Fedora uses DNF. All three use `system-auth`. The script sets the Sway NVIDIA compatibility flag when the NVIDIA module is loaded. Pass `--allow-unsupported-gpu` with dedicated mode to set it explicitly. Use the normal graphics driver for the hardware. [Sway on NVIDIA](https://wiki.archlinux.org/title/Sway#NVIDIA)
 
-The default managed player lives in `~/.local/opt/puffin-bay/player`. Both modes use the same island save under `~/.local/share/GameOS/Puffin Bay` with the standard XDG paths. Update through **Settings → System → Game updates**. See [managed Linux updates](Linux.md#game-updates) for repository authentication.
+The default managed player lives in `~/.local/opt/nooken/player`. Both modes use the same island save under `~/.local/share/GameOS/Nooken` with the standard XDG paths. Update through **Settings → System → Game updates**. See [managed Linux updates](Linux.md#game-updates) for repository authentication.
 
 ## Use multiple monitors
 
@@ -100,8 +100,8 @@ VSync follows the game display. Frame limits and battery saver still apply. On a
 From another terminal, or from a text console opened with **Ctrl + Alt + F3**, sign into your regular Linux account and run the installed restore command. The previous boot target returns on the next reboot. Your island and app-menu launcher are still available.
 
 ```sh
-bash ~/.local/opt/puffin-bay/player/current/platform/linux/install.sh --restore-desktop
+bash ~/.local/opt/nooken/player/current/platform/linux/install.sh --restore-desktop
 sudo reboot
 ```
 
-If the game exits with an error, the session starts it again. A run of at least a minute resets the retry count. If the game fails three times in a row within a minute of starting, greetd returns to the text login prompt. Use another console for recovery. Read boot and session messages with `journalctl -b -u puffin-bay-greeter.service`. Game launch output is in `~/.cache/puffin/terminal.log` with the standard XDG paths. [greetd configuration](https://manpages.ubuntu.com/manpages/noble/man5/greetd.5.html)
+If the game exits with an error, the session starts it again. A run of at least a minute resets the retry count. If the game fails three times in a row within a minute of starting, greetd returns to the text login prompt. Use another console for recovery. Read boot and session messages with `journalctl -b -u nooken-greeter.service`. Game launch output is in `~/.cache/nooken/terminal.log` with the standard XDG paths. [greetd configuration](https://manpages.ubuntu.com/manpages/noble/man5/greetd.5.html)

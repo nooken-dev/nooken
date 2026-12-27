@@ -9,7 +9,7 @@ const Instrument=preload("res://plugins/external/snapmaker/instrument.gd")
 const Poll=preload("res://plugins/external/snapmaker/poll.gd")
 const Diagram=preload("res://plugins/external/snapmaker/printer_diagram.gd")
 const U=preload("res://ui/paint.gd")
-const SNAPMAKER="puffin.snapmaker"
+const SNAPMAKER="nooken.snapmaker"
 var OUTPUT := ProjectSettings.globalize_path("res://../target/devices").simplify_path()+"/"
 const PREVIEW="""<svg xmlns="http://www.w3.org/2000/svg" width="336" height="336" viewBox="0 0 336 336">
 <defs>

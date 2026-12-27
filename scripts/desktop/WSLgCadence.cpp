@@ -21,9 +21,9 @@ using namespace winrt::Windows::Graphics::Capture;
 using namespace winrt::Windows::Graphics::DirectX;
 using namespace std::chrono_literals;
 
-static HWND puffinWindow()
+static HWND nookenWindow()
 {
-    HWND hwnd = FindWindowW(nullptr, L"Nooken (DEBUG) (PuffinBay)");
+    HWND hwnd = FindWindowW(nullptr, L"Nooken (DEBUG) (Nooken)");
     wchar_t path[MAX_PATH]{};
     if (!hwnd || !IsWindowVisible(hwnd) || IsIconic(hwnd))
         return nullptr;
@@ -47,7 +47,7 @@ struct Stats {
 int main()
 try {
     init_apartment(apartment_type::multi_threaded);
-    HWND window = puffinWindow();
+    HWND window = nookenWindow();
     if (!window) {
         puts("No visible Nooken debug surface from WSLg");
         return 2;
@@ -91,7 +91,7 @@ try {
     });
     printf("%d x %d\n", size.Width, size.Height);
     fflush(stdout);
-    if (puffinWindow() != window)
+    if (nookenWindow() != window)
         return 4;
     session.StartCapture();
     Sleep(650);

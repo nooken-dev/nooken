@@ -310,7 +310,7 @@ impl Desktop {
         }
 
         let size = (dimension(&value["width"], 1920)?, dimension(&value["height"], 1080)?);
-        let path = PathBuf::from("/tmp").join(format!("puffin-{}", Uuid::new_v4().simple()));
+        let path = PathBuf::from("/tmp").join(format!("nooken-{}", Uuid::new_v4().simple()));
 
         std::fs::DirBuilder::new().mode(0o700).create(&path).map_err(|_| START_FAILED)?;
 

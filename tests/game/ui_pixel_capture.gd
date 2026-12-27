@@ -483,7 +483,7 @@ func _wait_host(value: Variant) -> String:
 
 
 func _act(step: Variant) -> String:
-    var network: Node = game.plugins.plugin("puffin.tailscale")
+    var network: Node = game.plugins.plugin("nooken.tailscale")
     if network and not network.client.preview:
         return "Refusing to automate controls with a live Tailscale client."
     if not step is Dictionary or not step.get("action") is String:

@@ -8,8 +8,8 @@ const Glance = preload("res://plugins/bundled/watch/watch_glance.gd")
 const Monitor = preload("res://plugins/bundled/watch/watch_monitor.gd")
 const Data = preload("res://plugins/bundled/watch/watch_readings.gd")
 const HUD_PREFERENCES := "preferences.watch"
-const ID := "puffin.watch"
-const ACCESSORY := &"puffin.watch"
+const ID := "nooken.watch"
+const ACCESSORY := &"nooken.watch"
 const WRIST_POSE := "inspect_wrist"
 signal updated
 

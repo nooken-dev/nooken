@@ -15,7 +15,7 @@ PLUGINS = ("christmas", "moon", "snapmaker", "tailscale")
 
 def package(name: str, output: Path) -> Path:
     source = ROOT / "plugins" / name
-    manifest = build_manifest(source / "manifest.json", f"puffin.{name}")
+    manifest = build_manifest(source / "manifest.json", f"nooken.{name}")
     version = manifest["version"]
 
     # Use the tracked source list so machine-local files cannot enter a release.
@@ -27,7 +27,7 @@ def package(name: str, output: Path) -> Path:
     if any(path not in entries for path in required):
         raise ValueError(f"Track the manifest and entry script for {name} before packaging.")
     output.mkdir(parents=True, exist_ok=True)
-    archive = output / f"puffin-{name}-{version}-source.zip"
+    archive = output / f"nooken-{name}-{version}-source.zip"
     with TemporaryDirectory(dir=output) as temporary:
         staged = Path(temporary) / archive.name
         with ZipFile(staged, "w") as bundle:

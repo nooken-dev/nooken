@@ -4,17 +4,17 @@ Nooken runs as a nested compositor inside a Wayland or WSLg login session. It ma
 
 ## Play
 
-Use the Linux player on a Wayland desktop or inside WSLg. For Omarchy, Arch or Ubuntu, follow the [installer and first-run guide](LinuxInstall.md) to choose alongside or dedicated boot. [Linux performance](LinuxPerformance.md) describes the WSLg setup for a high-refresh display. [scripts/launch/windows/Wayland.cmd](../scripts/launch/windows/Wayland.cmd) starts the Linux player in the PuffinBay development distribution.
+Use the Linux player on a Wayland desktop or inside WSLg. For Omarchy, Arch or Ubuntu, follow the [installer and first-run guide](LinuxInstall.md) to choose alongside or dedicated boot. [Linux performance](LinuxPerformance.md) describes the WSLg setup for a high-refresh display. [scripts/launch/windows/Wayland.cmd](../scripts/launch/windows/Wayland.cmd) starts the Linux player in the Nooken development distribution.
 
 The Fedora 45 portable executable starts fullscreen. If Vulkan crashes during startup, it retries once with OpenGL and keeps the trial or installation choice you already made.
 
 On the configured Windows PC, open **Start** and search for **Nooken**. The shortcut opens the last committed Linux build with MCP enabled. To launch the same build from PowerShell, run
 
 ```powershell
-wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash scripts/launch/play.sh
+wsl.exe -d Nooken --cd ~/nooken --exec /bin/bash scripts/launch/play.sh
 ```
 
-To recreate the shortcut on this PC, run [install-start-menu.ps1](../scripts/launch/windows/install-start-menu.ps1) in Windows PowerShell. The first launch builds a private snapshot of the local Git commit. The launcher keeps installed revisions under `~/.local/opt/puffin-bay/player`. Put local overrides in `game/game.local.toml` or set `NOOKEN_GAME_CONFIG` to the path of a TOML patch. Use `bash scripts/launch/linux.sh` for uncommitted development.
+To recreate the shortcut on this PC, run [install-start-menu.ps1](../scripts/launch/windows/install-start-menu.ps1) in Windows PowerShell. The first launch builds a private snapshot of the local Git commit. The launcher keeps installed revisions under `~/.local/opt/nooken/player`. Put local overrides in `game/game.local.toml` or set `NOOKEN_GAME_CONFIG` to the path of a TOML patch. Use `bash scripts/launch/linux.sh` for uncommitted development.
 
 On a configured Linux desktop, run `bash scripts/launch/linux.sh` inside the repository. [Live agent controls](../platform/linux/mcp/README.md) are on by default and follow `game.session.agent_tools_enabled` in [game.toml](../game/game.toml). The WSL distribution is only a development host. The regular WSLg and Linux desktop launches use the Linux Godot executable, Wayland display driver, Rust extension and Linux applications.
 
@@ -35,7 +35,7 @@ An explicit `GODOT` always takes priority. Preflight and normal play look for a 
 
 Both choices verify the published SHA-256 and start the candidate with a temporary island. Once it is ready, **Restart to update** saves the current island, closes the game and starts the candidate. If startup fails, the launcher reopens the previous revision. The launcher's `update.log` records build and preflight results.
 
-Public downloads work without signing in. For private development releases, the updater can use `gh auth login` credentials on Linux and can also use the Windows GitHub CLI login in WSL. For a dedicated player, create a fine-grained token with **Contents** read access to `nooken-dev/nooken` and store it in `~/.config/puffin-bay/github-token` with mode `0600`.
+Public downloads work without signing in. For private development releases, the updater can use `gh auth login` credentials on Linux and can also use the Windows GitHub CLI login in WSL. For a dedicated player, create a fine-grained token with **Contents** read access to `nooken-dev/nooken` and store it in `~/.config/nooken/github-token` with mode `0600`.
 
 The managed player installs the Nooken MCP command and skill links for local agents. They follow the installed revision when the update starts successfully. [Reconnect an existing agent session](../platform/linux/mcp/README.md#connect-a-client) to refresh its tool list.
 
@@ -63,11 +63,11 @@ On native Linux, open **Settings → System → Computer settings** or select th
 
 Open **Settings → System → Computer settings → Power → Lock screen**. The native Linux player installs `~/.local/bin/nooken-lock` alongside the game. **Nooken** shows the coastal illustration and logo and accepts your Linux account password through PAM. It locks every Wayland output and uses the active keyboard layout. Press Enter to unlock or Esc to clear the password. **System default** keeps Swaylock on Sway and Omarchy's built-in locker in the Omarchy shell. Available alternatives appear in the same menu.
 
-Nooken requires a compositor that supports [Wayland session lock](https://wayland.app/protocols/ext-session-lock-v1). Omarchy's installed `omarchy-lock-password` PAM policy works out of the box. On other distributions, install a root-owned `/etc/pam.d/puffin-bay-lock` with a password authentication and account policy. For Arch, use `auth include system-auth` and `account include system-auth`. For Debian or Ubuntu, use `@include common-auth` and `@include common-account`. WSLg uses the Windows session lock.
+Nooken requires a compositor that supports [Wayland session lock](https://wayland.app/protocols/ext-session-lock-v1). Omarchy's installed `omarchy-lock-password` PAM policy works out of the box. On other distributions, install a root-owned `/etc/pam.d/nooken-lock` with a password authentication and account policy. For Arch, use `auth include system-auth` and `account include system-auth`. For Debian or Ubuntu, use `@include common-auth` and `@include common-account`. WSLg uses the Windows session lock.
 
 When the Linux desktop reports a secure lock, Nooken fades its game audio and pauses simulation, media and rendering until you unlock. Apps running in the desktop keep their own sessions.
 
-The Linux desktop remembers this choice in `~/.config/puffin-bay/lock-provider.json`. It takes effect on the next lock and is shared across island profiles. To select another installed locker, put an executable named `lock-command` in that same directory and select **Custom locker**. That executable receives `--ready` and must exit successfully only after the compositor confirms the session is locked. Use the locker’s supported readiness option and launch it independently of the adapter process.
+The Linux desktop remembers this choice in `~/.config/nooken/lock-provider.json`. It takes effect on the next lock and is shared across island profiles. To select another installed locker, put an executable named `lock-command` in that same directory and select **Custom locker**. That executable receives `--ready` and must exit successfully only after the compositor confirms the session is locked. Use the locker’s supported readiness option and launch it independently of the adapter process.
 
 #### Desktop shortcut, idle and lid
 
@@ -159,8 +159,8 @@ Press **Ctrl + Alt + A** from the island or from a focused app. **All apps** is 
 - **Terminal** follows the desktop terminal preference where available. Nooken checks the terminal configured through XDG or the session environment, then uses an installed terminal such as Kitty, Foot, Konsole or Alacritty.
 - Open the list again or press **F5** after installing or removing a program. Nooken reads Linux desktop launchers and icons on a background thread. It skips hidden, disabled, terminal-only and unusable entries. The desktop metadata stays in Linux. A selected program runs with the permissions of your Linux account.
 - App tiles, HUD shortcuts, window lists, the dock and the backs of VR windows use installed application icons. CLI shortcuts use the system terminal icon when the tool ships without one.
-- To use your own app icon, choose **Icon folder** or put a PNG, WebP or SVG up to 4 MiB in `$XDG_DATA_HOME/puffin-bay/icons` (normally `~/.local/share/puffin-bay/icons`). Name it after the app as shown in **All apps**, such as `Telegram.svg`, or use the app ID, such as `chrome.png`. Names are case-insensitive and an ID match takes priority. Press **F5** in **All apps** to apply additions, changes and removals. Removing the file restores the installed artwork.
-- For a trusted program with no menu entry, choose **Add app → Choose program**, select a Linux executable, name it and click **Add shortcut**. This creates a link under `$XDG_DATA_HOME/puffin-bay/shortcuts` (normally `~/.local/share/puffin-bay/shortcuts`). Remove it from **Add app** to delete the link. The executable stays in place. Custom arguments belong in an installed desktop entry.
+- To use your own app icon, choose **Icon folder** or put a PNG, WebP or SVG up to 4 MiB in `$XDG_DATA_HOME/nooken/icons` (normally `~/.local/share/nooken/icons`). Name it after the app as shown in **All apps**, such as `Telegram.svg`, or use the app ID, such as `chrome.png`. Names are case-insensitive and an ID match takes priority. Press **F5** in **All apps** to apply additions, changes and removals. Removing the file restores the installed artwork.
+- For a trusted program with no menu entry, choose **Add app → Choose program**, select a Linux executable, name it and click **Add shortcut**. This creates a link under `$XDG_DATA_HOME/nooken/shortcuts` (normally `~/.local/share/nooken/shortcuts`). Remove it from **Add app** to delete the link. The executable stays in place. Custom arguments belong in an installed desktop entry.
 - Open the Launcher with **Super + Space**, **Ctrl + Alt + K** or the yellow plus in the dock. Search for an app by name and choose the **App** result to open a new window. Switch to **Windows** to focus or restore a particular window, or press **Shift + Enter** on it to open another. The Launcher also searches chats, files and saved profiles across desks. Recent and repeated app use raises suggestions.
 
 ### Virtual screens
@@ -206,7 +206,7 @@ The physical computer determines the app profile. Moving, renaming or assigning 
 
 Firefox, Chrome, T3 Code, Mousepad and Calculator use separate app data for each computer and numbered instance. You may need to sign in to new profiles. The original Personal Firefox and T3 profiles stay in place. T3 manages its own projects and conversations. On supported T3 Nightly versions, the local workspace can open while the system keyring is busy. Nooken preserves the saved connection catalog if the keyring does not respond. The game does not import Windows conversations or open a project inside T3 on your behalf.
 
-Player apps use your desktop keyring through their private session buses. The app's supervisor passes `org.freedesktop.secrets` requests to the keyring on your session bus so T3 Code, the GitHub CLI and other libsecret clients can keep their sign-ins across game restarts. Electron picks a keyring only on desktops it recognizes, so on PuffinBay it would keep sign-ins as plain text. T3 starts with `--password-store=gnome-libsecret`, and so does every Electron app you open from the app picker, such as the Claude desktop app. Nooken recognizes Electron by the `resources/app.asar` it ships beside its executable or that its launcher script starts. Other apps never receive the switch, and a `--password-store` already set in the app's desktop entry is kept. If your session bus cannot start a keyring, the supervisor reports it as unavailable at once. A keyring that is starting or restarting gets two seconds before requests fail. Disposable QA profiles use only their isolated services.
+Player apps use your desktop keyring through their private session buses. The app's supervisor passes `org.freedesktop.secrets` requests to the keyring on your session bus so T3 Code, the GitHub CLI and other libsecret clients can keep their sign-ins across game restarts. Electron picks a keyring only on desktops it recognizes, so on Nooken it would keep sign-ins as plain text. T3 starts with `--password-store=gnome-libsecret`, and so does every Electron app you open from the app picker, such as the Claude desktop app. Nooken recognizes Electron by the `resources/app.asar` it ships beside its executable or that its launcher script starts. Other apps never receive the switch, and a `--password-store` already set in the app's desktop entry is kept. If your session bus cannot start a keyring, the supervisor reports it as unavailable at once. A keyring that is starting or restarting gets two seconds before requests fail. Disposable QA profiles use only their isolated services.
 
 Terminal, Codex CLI, Claude Code and OpenCode start in the selected project directory, or in the Personal directory outside a work corner. Their shell and CLI settings stay with the physical computer. The Linux account supplies OS permissions and system services.
 
@@ -220,7 +220,7 @@ Use **+** in the dock for another independently managed window. Nooken allocates
 
 ## Files inside the game
 
-When you plug in USB storage, Nooken posts a notification and shows a USB stick icon while a volume is connected. Click it and choose **Open** or **Eject** for the drive you want. Wait for Nooken to say you can unplug it. If the drive is busy, close any files on it and try again. Native Linux uses [UDisks](https://storaged.org/udisks/docs/gdbus-org.freedesktop.UDisks2.Drive.html). In PuffinBay WSL, Windows-owned drives use [Windows safe removal](https://learn.microsoft.com/windows/win32/api/cfgmgr32/nf-cfgmgr32-cm_request_device_ejectw) and open in File Explorer when the drive is only available to Windows.
+When you plug in USB storage, Nooken posts a notification and shows a USB stick icon while a volume is connected. Click it and choose **Open** or **Eject** for the drive you want. Wait for Nooken to say you can unplug it. If the drive is busy, close any files on it and try again. Native Linux uses [UDisks](https://storaged.org/udisks/docs/gdbus-org.freedesktop.UDisks2.Drive.html). In Nooken WSL, Windows-owned drives use [Windows safe removal](https://learn.microsoft.com/windows/win32/api/cfgmgr32/nf-cfgmgr32-cm_request_device_ejectw) and open in File Explorer when the drive is only available to Windows.
 
 Open **Files** from Launcher with **Super + Shift + F** or **Ctrl + left Alt + Shift + F**. GNOME Files opens in the current computer and starts in its project folder. You can tile it, minimize it and find it again in Launcher. Its operating system actions, including moves and deletes, affect real files.
 
@@ -228,13 +228,13 @@ When Chrome is the Linux default app for a file, clicking the island copy opens 
 
 Links in an app’s own scheme, such as `t3code://` after a browser sign-in, go to the copy of that app that is open in Nooken. With several copies open, the link goes to the one that last opened a web page, if that was in the past 15 minutes. Otherwise a copy on the computer the link came from is preferred, then the one you used last. If none is open, Nooken starts the app with its usual profile. Nooken does not pass these links to apps running outside the game.
 
-Open, save and folder requests show the Linux file picker inside Nooken, using the same frame as other app windows. The Linux portal selects the picker. In sessions without a file picker portal, including a standard PuffinBay WSL installation, the game displays the standard GTK chooser. Press **Esc** or use the window’s close button to cancel. Managed Firefox and Chrome use the same chooser for uploads, downloads and **Ctrl + O**.
+Open, save and folder requests show the Linux file picker inside Nooken, using the same frame as other app windows. The Linux portal selects the picker. In sessions without a file picker portal, including a standard Nooken WSL installation, the game displays the standard GTK chooser. Press **Esc** or use the window’s close button to cancel. Managed Firefox and Chrome use the same chooser for uploads, downloads and **Ctrl + O**.
 
-Ubuntu 24.04 users can run `bash platform/linux/install-files.sh` for the Files app in Launcher. The installer extracts a private Nautilus runtime into `~/.local/opt/puffin-files`. Set `NOOKEN_DISABLE_NAUTILUS=1` to skip that app integration.
+Ubuntu 24.04 users can run `bash platform/linux/install-files.sh` for the Files app in Launcher. The installer extracts a private Nautilus runtime into `~/.local/opt/nooken-files`. Set `NOOKEN_DISABLE_NAUTILUS=1` to skip that app integration.
 
 ## Build on Linux
 
-Build and run the game as your regular Linux user. In a terminal, run `sudo apt update` before installing the dependencies below. When prompted, enter your Linux account password. If your WSL user has no sudo access, a distribution owner can use `wsl.exe -d PuffinBay -u root --cd /root` from PowerShell to administer packages, then `exit` to return to their regular account.
+Build and run the game as your regular Linux user. In a terminal, run `sudo apt update` before installing the dependencies below. When prompted, enter your Linux account password. If your WSL user has no sudo access, a distribution owner can use `wsl.exe -d Nooken -u root --cd /root` from PowerShell to administer packages, then `exit` to return to their regular account.
 
 Use an x86-64 Linux Wayland session, Rust 1.94 or newer, and the Godot 4.8 Linux standard binary on PATH or at `~/.local/bin/godot`. The [compositor](../platform/linux/compositor/README.md#build) uses a pinned Smithay revision. The first build verifies and patches the source under the user's cache and downloads locked Cargo dependencies. You can keep your current Wayland session and system compositor.
 
@@ -259,15 +259,15 @@ bash scripts/launch/linux.sh --prepare
 bash scripts/launch/linux.sh
 ```
 
-On a 64-bit x86 Linux player, choose an app icon in the tutorial and select **Install** if the agent is missing. Nooken installs it under `~/.local/opt/puffin` for your account on native Linux or WSL, then opens the provider’s sign-in when you select **Sign in**. Installed agents are ready to select.
+On a 64-bit x86 Linux player, choose an app icon in the tutorial and select **Install** if the agent is missing. Nooken installs it under `~/.local/opt/nooken` for your account on native Linux or WSL, then opens the provider’s sign-in when you select **Sign in**. Installed agents are ready to select.
 
 For Chrome, install the [Google Chrome stable Linux package](https://www.google.com/chrome/) in this Linux system. The Firefox installer is separate. The Chrome shortcut expects `google-chrome-stable` and the standard `google-chrome.desktop` launcher. The default release enables X11 support. Install Xwayland for applications that require it.
 
 Install your normal hardware Vulkan driver on native Linux. The optional app installers use verified downloads under the current user's home. [T3 Nightly](https://github.com/pingdotgg/t3code/releases/tag/v0.1.18-nightly.20261221.6559) runs with Electron's sandbox enabled. On Arch and Omarchy, the T3 installer can extract the package with `bsdtar` and `xz`. [OpenCode](https://github.com/anomalyco/opencode/releases/tag/v2.5.1) and Codex require a login on a fresh machine. Use `opencode auth login` and `codex login`. The [OpenCode configuration](https://opencode.ai/v2/docs/config/) can select a default model. Credentials, test responses and user configuration stay outside this repository.
 
-[Foot](../platform/linux/install-foot.sh) is an optional low-latency terminal for new OpenCode windows. The installer extracts three Ubuntu 24.04 packages under `~/.local/opt/puffin/foot` without changing PATH or the system terminal. Use `NOOKEN_OPENCODE_TERMINAL=xfce` for the previous Xfce terminal. On another distribution use `NOOKEN_OPENCODE_TERMINAL=foot` with `/usr/bin/foot` installed. If Xfce Terminal is missing, the Terminal, Codex and OpenCode shortcuts automatically use an installed Foot. They still open in the selected project folder.
+[Foot](../platform/linux/install-foot.sh) is an optional low-latency terminal for new OpenCode windows. The installer extracts three Ubuntu 24.04 packages under `~/.local/opt/nooken/foot` without changing PATH or the system terminal. Use `NOOKEN_OPENCODE_TERMINAL=xfce` for the previous Xfce terminal. On another distribution use `NOOKEN_OPENCODE_TERMINAL=foot` with `/usr/bin/foot` installed. If Xfce Terminal is missing, the Terminal, Codex and OpenCode shortcuts automatically use an installed Foot. They still open in the selected project folder.
 
-Keep the checkout on the Linux filesystem. The launcher builds from `platform/linux/bridge/Cargo.toml`, using the shared Rust sources. It synchronizes island resources into `~/.cache/puffin/island`, builds the extension and compositor under `~/.cache/puffin` and imports assets with Linux Godot. Set `NOOKEN_IMPORT=1` to force reimport. The normal game profile is under `~/.local/share/GameOS/Puffin Bay`. The XDG environment can relocate those paths. Do not edit the generated project.
+Keep the checkout on the Linux filesystem. The launcher builds from `platform/linux/bridge/Cargo.toml`, using the shared Rust sources. It synchronizes island resources into `~/.cache/nooken/island`, builds the extension and compositor under `~/.cache/nooken` and imports assets with Linux Godot. Set `NOOKEN_IMPORT=1` to force reimport. The normal game profile is under `~/.local/share/GameOS/Nooken`. The XDG environment can relocate those paths. Do not edit the generated project.
 
 ## Camera and microphone in WSLg
 
@@ -278,17 +278,17 @@ The optional **Nooken Camera** bridges one Windows webcam to x86-64 WSL. It requ
 Build [v4l2loopback](https://github.com/v4l2loopback/v4l2loopback) (tested with 0.15.4) for the **running WSL kernel** with its matching configuration and symbols. Repeat the module installation after a kernel change. On a WSL distribution with systemd, run the following from the checkout with the built module available and replace the example camera name.
 
 ```bash
-sudo install -Dm644 v4l2loopback.ko "/usr/local/lib/puffin-bay/modules/$(uname -r)/v4l2loopback.ko"
-sudo install -m644 platform/linux/wsl/puffin-camera-device.service /etc/systemd/system/
+sudo install -Dm644 v4l2loopback.ko "/usr/local/lib/nooken/modules/$(uname -r)/v4l2loopback.ko"
+sudo install -m644 platform/linux/wsl/nooken-camera-device.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now puffin-camera-device.service
-mkdir -p ~/.config/puffin-bay
-printf '%s\n' 'AVerMedia PW513' > ~/.config/puffin-bay/wsl-camera
+sudo systemctl enable --now nooken-camera-device.service
+mkdir -p ~/.config/nooken
+printf '%s\n' 'AVerMedia PW513' > ~/.config/nooken/wsl-camera
 ```
 
 Restart Nooken and choose **Nooken Camera** in the app. A local reader must start streaming for the physical camera to open. The helper passes the frames through a local pipe and releases the camera when the last reader stops. Other local apps with access to the video device can also request video while Nooken is running. Remove the `wsl-camera` config and restart the player to disable the bridge.
 
-To check both real devices while the player is running, use `python3 -B tests/linux/compositor/test_media.py ~/.cache/puffin/player-compositor/libnooken_wayland.so`. This opens the camera and microphone twice in a disposable Chrome profile with a local test page and reports frame counts and audio activity. It saves no recordings.
+To check both real devices while the player is running, use `python3 -B tests/linux/compositor/test_media.py ~/.cache/nooken/player-compositor/libnooken_wayland.so`. This opens the camera and microphone twice in a disposable Chrome profile with a local test page and reports frame counts and audio activity. It saves no recordings.
 
 ### Presenting from Chrome
 
@@ -296,13 +296,13 @@ In Meet, choose **Present now**. For a single app, open the other window first a
 
 Window and game capture send video only, up to 1920 × 1080 at 24 fps. For tab audio, use Chrome’s **Tab** option and open the material in another tab of that browser. Nooken grants one share at a time. Each grant starts its own temporary PipeWire server. The helper builds automatically when `pkg-config` can find `libpipewire-0.3`. On Arch install `pipewire`, `libpipewire` and `python-gobject`.
 
-Use `bash scripts/launch/linux.sh --test-share` to check consent, changing pixels, and stopping both capture modes with two disposable Chrome windows. It uses local pages and never joins a call. To check WebGL 1 and 2 against the hardware renderer, run `python3 -B tests/linux/compositor/test_webgl.py --require-hardware ~/.cache/puffin/player-compositor/libnooken_wayland.so` after building the player.
+Use `bash scripts/launch/linux.sh --test-share` to check consent, changing pixels, and stopping both capture modes with two disposable Chrome windows. It uses local pages and never joins a call. To check WebGL 1 and 2 against the hardware renderer, run `python3 -B tests/linux/compositor/test_webgl.py --require-hardware ~/.cache/nooken/player-compositor/libnooken_wayland.so` after building the player.
 
 Run `bash scripts/launch/linux.sh --test-audio` to check playback, isolation, mute, pause and jumping to a background Chrome tab with two disposable profiles. This plays local test tones. `node --test tests/linux/t3_preview_test.cjs` exercises the browser control and pointer rules offline.
 
 ### Reading PDF documents
 
-Click an island PDF or select **Open in default app** in its file details. The PDF opens in a separate window from Nooken using your Linux desktop’s file association. On PuffinBay WSL, use the association registered in the Linux distribution. To change the reader, set the default for PDF documents in your desktop or file manager.
+Click an island PDF or select **Open in default app** in its file details. The PDF opens in a separate window from Nooken using your Linux desktop’s file association. On Nooken WSL, use the association registered in the Linux distribution. To change the reader, set the default for PDF documents in your desktop or file manager.
 
 Run `bash scripts/launch/linux.sh --test-pdf` to check the default-app handoff with an isolated PDF association and island profile.
 
@@ -320,7 +320,7 @@ bash scripts/launch/linux.sh
 
 [Dozen](../platform/linux/build-dzn.sh) is experimental and reports non-conformance. It translates Vulkan to Direct3D 12 on this WSLg host. The launcher selects the private Vulkan driver for the game only. It leaves system drivers untouched. `NOOKEN_GPU=0` selected the RTX 5090 here. Check the Godot startup log and use the GPU index shown by the build script if needed. `NOOKEN_RENDERER=system` uses the system Vulkan loader. `NOOKEN_RENDERER=gl` selects the OpenGL fallback. Without the private runtime, WSLg falls back to OpenGL automatically. Native Linux uses system Vulkan by default.
 
-On the private Dozen path the console summarizes the experimental driver status once. The unabridged driver output, including the Windows graphics probe, is in `${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wslg-renderer.log`. Unexpected driver messages and errors still appear in the console.
+On the private Dozen path the console summarizes the experimental driver status once. The unabridged driver output, including the Windows graphics probe, is in `${XDG_CACHE_HOME:-$HOME/.cache}/nooken/wslg-renderer.log`. Unexpected driver messages and errors still appear in the console.
 
 The [small texture fix](../platform/linux/dzn-wsl-nvidia.patch) uses Mesa's existing aligned transfer fallback on NVIDIA. Without it, small uploads including the white texture used by Godot's UI could become transparent. An isolated test of 4×4 and 64×64 white textures reproduced the problem. The corrected images matched and the AMD control was unchanged. Dozen also rendered a 2×2 grid or a dark cast with layered SSAO. A [single-pass contact shader](../game/assets/shaders/contact.gdshader) samples resolved depth and normals on this path. High retains 4× MSAA, soft shadows, ACES, glow and distance blur. Native Vulkan retains Godot's regular SSAO.
 
@@ -343,7 +343,7 @@ sudo apt install git scons python3-zstandard
 JOBS=4 bash platform/linux/build-godot.sh
 ```
 
-The build uses a pinned Godot 4.8 source checkout in `${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wayland-engine` on Linux x86-64. Allow several gigabytes for both targets. The first build compiles an editor (`godot-4.8`) and a release template (`godot-4.8-run`) from the same patched source. The second executable adds build time, cache space and Linux ZIP size. The system Godot installation and any open game stay unchanged.
+The build uses a pinned Godot 4.8 source checkout in `${XDG_CACHE_HOME:-$HOME/.cache}/nooken/wayland-engine` on Linux x86-64. Allow several gigabytes for both targets. The first build compiles an editor (`godot-4.8`) and a release template (`godot-4.8-run`) from the same patched source. The second executable adds build time, cache space and Linux ZIP size. The system Godot installation and any open game stay unchanged.
 
 The next managed launch uses the release template. Source launches, asset imports, `--prepare`, the high-refresh presenter's pack export and the launcher's dedicated QA modes use the editor. Set `GODOT` to choose a specific executable, for example `GODOT=godot bash scripts/launch/play.sh` for the editor on your path. Remove both cached executables to stop using private builds.
 

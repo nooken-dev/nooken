@@ -80,8 +80,8 @@ fn dispatches_the_host_events() {
             json!({"notice": "indoor"}),
         ),
         (
-            json!({"api": 1, "event": "item_used", "data": {"kind": "puffin.chair"}}),
-            json!({"notice": "puffin.chair"}),
+            json!({"api": 1, "event": "item_used", "data": {"kind": "nooken.chair"}}),
+            json!({"notice": "nooken.chair"}),
         ),
         (
             json!({"api": 1, "event": "interval", "data": {}, "locale": "pt_BR", "metrics": {"cpu_percent": 12.5, "disk_total_bytes": null}}),

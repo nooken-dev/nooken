@@ -19,7 +19,7 @@ SPEC.loader.exec_module(desktop)
 class BootSetup(unittest.TestCase):
     def setUp(self):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.config = folder / "puffin-bay/desktop"
+        self.config = folder / "nooken/desktop"
         self.system = folder / "systemd/system"
         self.pam = folder / "pam.d"
         self.pam.mkdir()
@@ -48,9 +48,9 @@ class BootSetup(unittest.TestCase):
         original.write_text("original")
         for _ in range(2):
             desktop.register_login("visitor", "fedora", False)
-        self.assertIn("Exec=/etc/puffin-bay/desktop/session", self.entry.read_text())
+        self.assertIn("Exec=/etc/nooken/desktop/session", self.entry.read_text())
         self.assertTrue((self.config / "session").is_file())
-        self.assertNotIn("greetd", (self.pam / "puffin-bay-lock").read_text())
+        self.assertNotIn("greetd", (self.pam / "nooken-lock").read_text())
         self.assertEqual(stat.S_IMODE(self.entry.stat().st_mode), 0o644)
         desktop.remove_login()
         desktop.remove_login()
@@ -105,7 +105,7 @@ class BootSetup(unittest.TestCase):
         self.assertEqual(config["default_session"]["user"], "_greetd")
         self.assertIn("/usr/sbin/agreety", config["default_session"]["command"])
         self.assertEqual(config["initial_session"], {"user": "visitor", "command": f"{self.config}/session boot"})
-        self.assertIn("@include common-auth", (self.pam / "puffin-bay-lock").read_text())
+        self.assertIn("@include common-auth", (self.pam / "nooken-lock").read_text())
         self.assertEqual(self.current, desktop.TARGET)
         self.assertEqual(stat.S_IMODE(self.state.stat().st_mode), 0o600)
 
@@ -134,7 +134,7 @@ class BootSetup(unittest.TestCase):
         config = tomllib.loads((self.config / "greetd.toml").read_text())
         self.assertEqual(config["terminal"]["vt"], 1)
         self.assertEqual(config["default_session"]["user"], "greeter")
-        self.assertIn("auth include system-auth", (self.pam / "puffin-bay-lock").read_text())
+        self.assertIn("auth include system-auth", (self.pam / "nooken-lock").read_text())
 
         with patch.object(desktop.shutil, "which", return_value="/usr/bin/omarchy-system-wait-drm"):
             desktop.configure("visitor", "omarchy", True)

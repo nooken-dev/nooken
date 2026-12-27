@@ -17,15 +17,15 @@ const Visitors := preload("res://plugins/host/visitors.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const Release := preload("res://runtime/release_version.gd")
 const Platform := preload("res://desktop/platform.gd")
-const CHRISTMAS := "puffin.christmas"
-const WATCH := "puffin.watch"
-const VISOR := "puffin.visor"
-const SNAPMAKER := "puffin.snapmaker"
+const CHRISTMAS := "nooken.christmas"
+const WATCH := "nooken.watch"
+const VISOR := "nooken.visor"
+const SNAPMAKER := "nooken.snapmaker"
 const BUNDLED_RELEASES := {
     "watch": {"version": "1.0.1", "min_game_version": "1.1.0"},
     "visor": {"version": "1.0.1", "min_game_version": "1.1.0"},
 }
-const RETIRED_PACKAGES := ["example.breakwater", "puffin.home_assistant", "puffin.star_chime"]
+const RETIRED_PACKAGES := ["example.breakwater", "nooken.home_assistant", "nooken.star_chime"]
 const FILE_PREFIX := "plugin-"
 const MAX_QUEUED := 48
 const MAX_IN_FLIGHT := 4
@@ -211,7 +211,7 @@ func catalog_plugin(item: Dictionary) -> Dictionary:
             continue
         if item.type == "zip" and _records[entry.id].has("package_path") and entry.id == item.manifest_id:
             return entry
-        if item.type == "source" and entry.id == "puffin." + item.slug and entry.id == item.manifest_id \
+        if item.type == "source" and entry.id == "nooken." + item.slug and entry.id == item.manifest_id \
                 and item.source_url == "https://github.com/nooken-dev/nooken/tree/main/plugins/" + item.slug:
             return entry
         var listing: Dictionary = _records[entry.id].manifest.get("catalog", {})
