@@ -408,18 +408,16 @@ function tailnetPanel(){
     <label class="bay-search">${icon('find')}<input class="sink-text" data-tailnet-search type="search" value="${esc(tailnetSearch)}" placeholder="Find a device" aria-label="Find a device" autocomplete="off"></label>
     ${hint(values.tailscale?'1 of 2 peers online':'0 of 2 peers online')}<div data-tailnet-list>${tailnetDeviceList()}</div></div>
     <div class="tailnet-inspect" data-tailnet-inspector>${tailnetInspector()}</div></div>`:''
-  return `<div class="tailnet-app"><div class="tailnet-header"><div class="tailnet-title">${badge('tailscale_app')}
+  return `<div class="tailnet-app"><div class="tailnet-header"><div class="tailnet-title">${badge('tailscale')}
     <div><h2>Tailscale</h2><p title="example.invalid"><i class="tailnet-dot" data-online="${Boolean(values.tailscale)}" aria-hidden="true"></i> ${tailnetStatus()} · ${esc(tailnetPeers[0].name)}</p></div></div>
     ${set('tailscale','Tailscale connection')}${round('data-act="tailscaleRefresh" data-tooltip="Refresh devices"'+(tailnetRefreshTimer?' disabled':''),'Refresh devices','reload')}
     ${round('data-act="back" data-tooltip="Close Tailscale"','Close Tailscale','close')}</div>
     <div class="tailnet-tabs" role="group" aria-label="Tailscale sections">${Object.entries(tailnetTabs).map(([id,label])=>
       button(label,`data-act="tailscaleTab:${id}" aria-pressed="${tailnetTab===id}"`,'',tailnetTab===id?'primary':'')).join('')}
       <span role="status" data-tailnet-notice>${esc(tailnetNotice)}</span></div>
-    <div class="tailnet-body">${preferences}${devices}</div>
-    <div class="tailnet-perk">${badge('tailscale')}${sub('Tailscale pendant',values.pendant?'Equipped':'Not equipped',tailnetAction(values.pendant?'Unequip':'Equip','tailscaleWear','',false,false,
-      (values.pendant?'Unequip':'Equip')+' Tailscale pendant'))}</div></div>`
+    <div class="tailnet-body">${preferences}${devices}</div></div>`
 }
-register('tailscale','Tailscale','tailscale_app',tailnetPanel)
+register('tailscale','Tailscale','tailscale',tailnetPanel)
 const renderTailnet=focus=>{if(view==='devices')paintDevice();else render(false,focus)}
 commands.tailscaleTab=tab=>{tailnetTab=tab;tailnetMenu=false;tailnetNotice='';redraw()}
 commands.tailscalePeer=index=>{tailnetSelection=Number(index);tailnetMenu=false;redraw()}
@@ -451,7 +449,6 @@ commands.tailscaleCopy=async label=>{
   const notice=content.querySelector('[data-tailnet-notice]')
   if(notice)notice.textContent=tailnetNotice
 }
-commands.tailscaleWear=()=>{values.pendant=!values.pendant;redraw()}
 commands.tailnetTransfer=direction=>openDialog(direction==='Send'?'Send files to '+esc(tailnetPeers[tailnetSelection].name):'Save Taildrop files in…',
   card('',sub(direction==='Send'?'Tide report.pdf':'Studio storage','',act(direction+' sample file','finishTailnetTransfer:'+direction,'check','primary'))))
 commands.finishTailnetTransfer=direction=>{

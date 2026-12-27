@@ -79,7 +79,8 @@
   --tailnet-control-hover:#deeeea;
   --tailnet-control-edge:#899f96;
   --tailnet-focus:#274760;
-  --tailnet-online:#227949;
+  --tailnet-online:#19663e;
+  --tailnet-widget-online:#19663e;
   --tailnet-offline:#697b78;
   --tailnet-idle:#52635d;
   --watch-lagoon-body:#17b49f;
@@ -538,6 +539,7 @@ body.dark{
   --tailnet-control-edge:#879cac;
   --tailnet-focus:#f7d485;
   --tailnet-online:#f7d485;
+  --tailnet-widget-online:#48c6ae;
   --tailnet-offline:#8ea4a0;
   --tailnet-idle:#b8c6d5;
   --watch-lagoon-body:#2a4d49;

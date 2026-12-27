@@ -8,9 +8,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-msgid "\n%d of %d devices online"
-msgstr "\n在线设备 %d / %d 台"
-
 msgid "\nClick for workspace options"
 msgstr "\n点击查看工作区选项"
 
@@ -193,9 +190,6 @@ msgstr " 有些设置由您的配置文件管理。"
 
 msgid " stopped following"
 msgstr " 停止跟踪"
-
-msgid " Tailscale pendant"
-msgstr " Tailscale 吊坠"
 
 msgid " the keyboard"
 msgstr " 键盘"
@@ -4800,9 +4794,6 @@ msgstr "环境"
 msgid "Environmental mixer gain for sea, birds and weather, from 0.0 to 1.0."
 msgstr "海洋、鸟类和天气的环境混合器收益,从0.0到1.0。"
 
-msgid "Equip"
-msgstr "装备"
-
 msgid "Equipped"
 msgstr "设备安装"
 
@@ -7269,9 +7260,6 @@ msgstr "金属在表边按钮上。"
 msgid "Metal pin in the center of the pickup arm pivot."
 msgstr "金属钉在皮夹的中央"
 
-msgid "Metal, cord, and network inlay for the Tailscale pendant badge."
-msgstr "金属、绳子和网络连接 Tailscale套徽章。"
-
 msgid "Metric type, filled arcs and unfilled tracks over the light glass."
 msgstr "计量类型、填充弧和光玻璃上未填充的轨迹。"
 
@@ -7893,9 +7881,6 @@ msgstr "普通家具的间距从0.01米到2米。"
 
 msgid "North Pole rail"
 msgstr "北极铁路"
-
-msgid "Not equipped"
-msgstr "未配备设备"
 
 msgid "Not now"
 msgstr "现在不行"
@@ -10245,9 +10230,6 @@ msgstr "本地时间模式的照明更新间隔为 1 到 600 秒。"
 msgid "Seconds between playhead saves during playback, from 1 to 60."
 msgstr "播放头之间的秒数在播放时节省, 从 1 到 60。"
 
-msgid "Seconds between status checks while wearing the pendant or viewing Tailscale (2–60). Applies on save. Open Tailscale or use Refresh to check immediately."
-msgstr "戴套装或查看 Tailscale (2-60) 时, 状态检查间隔的秒数。 应用在保存上。 打开 Tailscale 或使用刷新立即检查。"
-
 msgid "Seconds between USB storage checks, from 1 to 30. Changes apply on the next check."
 msgstr "在USB次储存检查之间,从1次到30次,下次检查适用修改。"
 
@@ -11802,9 +11784,6 @@ msgstr "Tailscale 导航和分离器。"
 msgid "Tailscale not installed"
 msgstr "未安装 Tailscale"
 
-msgid "Tailscale pendant"
-msgstr "Tailscale 吊坠"
-
 msgid "Tailscale SSH"
 msgstr "Tailscale SSH"
 
@@ -12888,9 +12867,6 @@ msgstr "撤销"
 msgid "Undock"
 msgstr "解开"
 
-msgid "Unequip"
-msgstr "解开"
-
 msgid "Unfilled Cove Radio timeline and volume track."
 msgstr "未填充 Cove Radio 个时间线和音轨。"
 
@@ -13628,9 +13604,6 @@ msgstr "转盘记录标签上的波纹线。"
 
 msgid "Wear a device or pair a printer to see its widget on the island."
 msgstr "佩戴设备或配对打印机后，即可在岛上看到相应的小组件。"
-
-msgid "Wear a pendant that shows your tailnet and controls your computer’s Tailscale client."
-msgstr "佩戴吊坠，查看你的 tailnet 并控制电脑上的 Tailscale 客户端。"
 
 msgid "Wear a watch that shows your CPU, memory, and free disk space."
 msgstr "戴上手表即可查看 CPU、内存和可用磁盘空间。"
@@ -14384,9 +14357,6 @@ msgstr "VRAM"
 msgid "Video memory used"
 msgstr "已用显存"
 
-msgid "Wear pendant"
-msgstr "佩戴吊坠"
-
 msgid "%s band"
 msgstr "%s表带"
 
@@ -14999,9 +14969,6 @@ msgstr "用于 teal_text、teal_border 和相关角色的颜色。"
 msgid "Main light on the model in the playable character preview."
 msgstr "可玩角色预览中模型的主光。"
 
-msgid "Pendant changed for this session. Couldn’t save the setting."
-msgstr "吊坠已在本次会话中更改。无法保存设置。"
-
 msgid "Playable characters"
 msgstr "可玩角色"
 
@@ -15016,9 +14983,6 @@ msgstr "显示完整角色"
 
 msgid "Watch changed for this session. Couldn’t save the setting."
 msgstr "手表已在本次会话中更改。无法保存设置。"
-
-msgid "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Tailscale."
-msgstr "佩戴 Tailscale 吊坠，并在界面上显示连接控件。由 TOML 管理时保存后生效，在 Tailscale 中更改时立即生效。"
 
 msgid "   ·   Contents moved to Pockets"
 msgstr "   ·   内容已移到口袋"
@@ -15382,3 +15346,15 @@ msgstr "浏览、安装和管理插件。"
 
 msgid "Recognize catalog commands and links on returning to Nooken or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change."
 msgstr "返回 Nooken 或在游戏内应用中复制时识别插件目录命令和链接。设为 true 仅打开确认页。设为 false 将在下次复制或切换焦点时停用剪贴板检测。"
+
+msgid "Show widget"
+msgstr "显示小组件"
+
+msgid "See which devices are online, copy your Tailscale IP, and manage your connection from the island."
+msgstr "在岛上查看哪些设备在线、复制你的 Tailscale IP 地址并管理连接。"
+
+msgid "Seconds between status checks while the Tailscale widget or panel is visible (2–60). Applies on save. Open Tailscale or use Refresh to check immediately."
+msgstr "Tailscale 小组件或面板可见时检查状态的间隔秒数（2–60）。保存后生效。打开 Tailscale 或选择刷新可立即检查。"
+
+msgid "Tour inlay and its shaded edge."
+msgstr "导览图案的嵌色及其阴影边缘。"

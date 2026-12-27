@@ -11,7 +11,7 @@ const PREFERENCES := {
     TYPE_BOOL: [
         "battery_saver", "cinematic", "desktop_ctrl_alt", "directional", "focus", "fps", "fullscreen",
         "glove_cursor", "host_vsync", "media_large_text", "media_resume", "play_at_work", "reduced_motion",
-        "repeat", "tailscale_pendant", "visor", "vsync", "watch", "wildlife",
+        "repeat", "visor", "vsync", "watch", "wildlife",
     ],
     TYPE_FLOAT: [
         "ambience", "disc_rate", "effects", "footsteps", "frame_limit",

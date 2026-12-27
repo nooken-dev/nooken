@@ -876,10 +876,10 @@ frame.onload = async () => {
         bay.go(route,true)
         if (route === 'tailscale') {
           get('[data-act="tailscaleTab:settings"]').click()
-          const footer=get('.tailnet-perk').getBoundingClientRect()
-          check(footer.bottom<=get('#content').getBoundingClientRect().bottom+1 &&
-                footer.top>=get('.tailnet-body').getBoundingClientRect().bottom-1,
-                'Tailscale keeps the pendant action below its scrolling settings at '+width)
+          const settings=get('.tailnet-body').getBoundingClientRect()
+          check(settings.bottom<=get('#content').getBoundingClientRect().bottom+1 &&
+                settings.height>0 && !doc.querySelector('.tailnet-perk'),
+                'Tailscale settings fit without an accessory footer at '+width)
         }
         const icon=get(selector).getBoundingClientRect()
         check(icon.width>0 && Math.abs(icon.width-icon.height)<1, route+' preserves round controls at '+width)
@@ -943,12 +943,21 @@ frame.onload = async () => {
             printer.querySelector('.printer-percent').textContent === '68%',
             'The printer keeps print progress visible at '+width)
       if (width === 1920) {
+        const network = get('.w-tailscale')
         keydown(edge,'Home')
+        check(network.querySelector('.network-status').offsetWidth > 0 &&
+              !network.querySelector('.network-actions').offsetWidth &&
+              !network.querySelector('.network-id').offsetWidth,
+              'The narrow Tailscale widget keeps status and hides actions and IP')
         check(!printer.querySelector('.u1-art').getBoundingClientRect().width &&
               printer.querySelector('.printer-video').offsetWidth > 0 &&
               printer.querySelector('.printer-job').textContent === 'Toadstool cottage',
               'Minimum widget width keeps the current job and camera in reach')
         keydown(edge,'End')
+        check(network.querySelector('.network-status').offsetWidth > 0 &&
+              network.querySelector('.network-id').offsetWidth > 0 &&
+              network.querySelector('.network-actions').offsetWidth > 0,
+              'Widening Tailscale restores the identity and controls')
         check(printer.querySelector('.u1-art').getBoundingClientRect().width > 0 &&
               printer.querySelector('.machine-extra').offsetWidth > 0 &&
               printer.querySelector('.printer-video').offsetWidth > 0,

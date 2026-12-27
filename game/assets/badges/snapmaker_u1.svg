@@ -35,7 +35,7 @@
     <linearGradient id="plate" x1="10%" y1="25%" x2="95%" y2="70%">
       <stop stop-color="#fff6d8" data-stop-role="paper"/>
       <stop offset=".55" stop-color="#ffb591" data-stop-role="coral"/>
-      <stop offset="1" stop-color="#ca8b57" data-stop-role="pendant_rim"/>
+      <stop offset="1" stop-color="#ca8b57" data-stop-role="printer_plate_edge"/>
     </linearGradient>
     <radialGradient id="shadow">
       <stop stop-color="#0d1322" data-stop-role="printer_shadow" stop-opacity=".95"/>

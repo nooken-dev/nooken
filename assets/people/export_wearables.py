@@ -1,4 +1,4 @@
-"""Export the saved crew and pendant scenes with Blender 5.2. See Wearables.md."""
+"""Export the saved crew scenes with Blender 5.2. See Wearables.md."""
 
 import argparse
 import sys
@@ -24,7 +24,6 @@ LIBRARIES = {
         "Leaves Mitten Pollen Ribs RubberGrip SeaGlass SeaGlassEnamel SeaGlassGold SeaGlassTrim "
         "Seal Shaft Sleeve Slipper SweatDrop TetherClip TwistedCord TwistTie Webbing Wings",
     ),
-    "TailscalePendant": (ROOT / "plugins/tailscale/godot/pendant.glb", "Medallion Network"),
 }
 
 
@@ -37,7 +36,7 @@ def export(source, names, output):
     for name in names.split():
         part = bpy.context.scene.objects[name]
         mesh = part.data
-        uv_count = 2 if source == "WorkerWardrobe" or name in {"Canopy", "Medallion", "Wings"} else 1
+        uv_count = 2 if source == "WorkerWardrobe" or name in {"Canopy", "Wings"} else 1
         if len(mesh.uv_layers) < uv_count or "Pigment" not in mesh.color_attributes:
             raise ValueError(f"{source}/{name} needs {uv_count} UV maps and Pigment colours")
         mesh.uv_layers[0].active_render = True

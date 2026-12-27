@@ -10,7 +10,7 @@ See the [plugin manual](../docs/Plugins.md) for installation, permissions and th
 | [Office](office/) | Two indoor floors, working elevators, and location-specific Builder pieces |
 | [Moon](moon/) | Rocket flights, a walkable globe, a furnished habitat and eight lunar Builder pieces |
 | [Snapmaker U1](snapmaker/) | Printer pairing, status, and print-file viewers |
-| [Tailscale](tailscale/) | Tailnet controls and the wearable pendant |
+| [Tailscale](tailscale/) | Resizable network widget, Tailscale devices, Taildrop and SSH |
 | [Neutral UI](neutral-theme/) | Installable shadcn/ui-inspired game theme with Geist and light and dark appearances |
 | [Neutral UI](neutral-theme/) and [Harbor Paint](harbor-paint/) | Examples of themes players can install from ZIP |
 | [Harbor Robot](harbor-robot/) | A playable character with a complete set of [named animation clips](../docs/CharacterAnimations.md) |

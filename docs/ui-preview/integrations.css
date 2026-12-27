@@ -73,7 +73,7 @@ body[data-view=agent_access] #content>.bay-page{height:100%;padding:0}
 
 
 .tailnet-app,.tailnet-header,.tailnet-title,.tailnet-tabs,.tailnet-directory,.tailnet-inspect{display:grid;gap:var(--icon-gap);min-width:0}
-.tailnet-app{font-size:var(--device-small);gap:var(--device-gap);grid-template-rows:auto auto minmax(var(--device-tool-height),1fr) auto;
+.tailnet-app{font-size:var(--device-small);gap:var(--device-gap);grid-template-rows:auto auto minmax(var(--device-tool-height),1fr);
   max-height:calc(var(--panel-room) - var(--launcher-inset) * 2)}
 /* The Tailscale panel caps the scrolling page at 364 canvas pixels. */
 .tailnet-body{min-height:0;max-height:364px;overflow:auto;padding-inline-end:var(--device-small-gap);scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
@@ -119,8 +119,6 @@ body[data-view=agent_access] #content>.bay-page{height:100%;padding:0}
   color:var(--ink);border-color:var(--tailnet-control-edge);background:var(--tailnet-control)}
 .tailnet-method:hover{background:var(--tailnet-control-hover)}
 .tailnet-method b,.tailnet-method small{display:block}
-.tailnet-perk{display:flex;align-items:center;gap:var(--device-gap);padding-block-start:var(--device-gap);border-top:var(--rule) solid var(--tailnet-rule)}
-.tailnet-perk .bay-row{flex:1;min-width:0}
 .tailnet-name,.tailnet-settings-status{display:flex;flex-wrap:wrap;align-items:end;gap:var(--icon-gap)}
 .tailnet-name .sink-field,.tailnet-settings-status>.row{flex:1;min-width:0}
 

@@ -17,7 +17,6 @@ const CHRISTMAS := "puffin.christmas"
 const WATCH := "puffin.watch"
 const VISOR := "puffin.visor"
 const SNAPMAKER := "puffin.snapmaker"
-const TAILSCALE := "puffin.tailscale"
 const BUNDLED_RELEASES := {
     "watch": {"version": "1.0.1", "min_game_version": "1.1.0"},
     "visor": {"version": "1.0.1", "min_game_version": "1.1.0"},
@@ -125,7 +124,6 @@ func list_plugins() -> Array[Dictionary]:
         var has_interface: bool = not manifest.get("host_theme", {}).get("interface", {}).is_empty()
         var permissions: Array[String] = []
         if record.bundled: permissions.assign(manifest.get("access", []))
-        if id == TAILSCALE: permissions.append(L10n.text("Read and control the local Tailscale client, use Taildrop, and open SSH sessions"))
         for permission: String in manifest.permissions:
             permissions.append(Optional.PERMISSIONS.get(permission, Package.PERMISSIONS.get(permission)))
         entries.append({"id": id, "name": name, "version": manifest.version, "badge": record.get("badge", "group"),

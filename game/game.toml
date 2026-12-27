@@ -164,9 +164,6 @@ visor = false
 watch = false
 # Watch strap index, 0 to 3. Lagoon, Mandarin, Blueberry, Graphite.
 watch_band = 0
-# Wear the Tailscale pendant and show its connection controls in the HUD.
-# Applies on save when managed by TOML, or immediately when changed in Tailscale.
-tailscale_pendant = false
 
 [preferences.agents]
 # Character rules for incoming workers. The empty list uses automatic appearances.
@@ -372,7 +369,7 @@ poll_seconds = 0.2
 backdrop_opacity = 0.22
 
 [ui.tailscale]
-# Seconds between status checks while wearing the pendant or viewing Tailscale (2–60).
+# Seconds between status checks while the Tailscale widget or panel is visible (2–60).
 # Applies on save. Open Tailscale or use Refresh to check immediately.
 poll_seconds = 8.0
 

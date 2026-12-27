@@ -153,11 +153,12 @@ const widgetMarkup={
   watch:monitorMarkup,
   environment:()=>`<span class="clock-readout"><span><b data-clock></b>${values.weather?weather(values.weather):glyph(body.classList.contains('night')?'moon':'sun')}</span>
     <span data-dayline></span></span><span class="clock-details">${['Clear','Rain','Snow'][values.weather]}<small>${['Seaside Studio','Harbor Landing','Lighthouse Lookout'][values.spot]}</small></span>`,
-  tailscale:()=>`${glyph('link')} Tailscale <b>${values.tailscale?'Linked':'Offline'}</b>`
+  tailscale:()=>`${badge('tailscale')}<span class="network-id"><b>Tailscale${values.tailscale?'<span class="network-host"> · '+esc(tailnetPeers[0].name)+'</span>':''}</b>${values.tailscale?`<code>${tailnetPeers[0].ip4}</code>`:''}</span>
+    <span class="network-status" data-online="${values.tailscale}"><span>${tailnetStatus()}</span>${values.tailscale?'<small>1 of 2 online</small>':''}</span>`
 }
 const widgetPrinter=()=>worldPrinter()||localPrinters()[0]
 commands.openWidgetPrinter=id=>{go('devices');commands.selectDevice(id)}
-const activeWidgets=()=>lists.widgets.filter(id=>available(id)&&({printer_camera:values.printer&&widgetPrinter(),watch:values.watch&&values.watchMetricIds.length,environment:true,tailscale:values.pendant})[id])
+const activeWidgets=()=>lists.widgets.filter(id=>available(id)&&({printer_camera:values.printer&&widgetPrinter(),watch:values.watch&&values.watchMetricIds.length,environment:true,tailscale:values.tailscalePlugin})[id])
 let widgetsCollapsed=false
 function widgetColumn(){
   const ids=activeWidgets()
@@ -168,13 +169,16 @@ function widgetColumn(){
       printer_camera:printer?printerReadout(printer):'',
       watch:watchReadout(),
       environment:'Clock and weather\nOpen Environment settings\nRight-click or Shift + F10 to edit widgets',
-      tailscale:'Tailscale · '+(values.tailscale?'Linked':'Offline')
+      tailscale:'Tailscale · '+tailnetStatus()+(values.tailscale?' · '+tailnetPeers[0].ip4+' · 1 of 2 online':'')
     }[id]||widgetLabels[id]
     const route=printer?`data-act="openWidgetPrinter:${esc(printer.id)}"`:`data-go="${id}"`
     const camera=printer?'View camera on '+printer.label:''
     return `<div class="widget-shell w-${id}" data-widget="${id}">
       <button class="widget-face" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Shift+F10" aria-label="${esc(tip.replaceAll('\n',', '))}"
         aria-description="Drag or press Alt + Up or Down to reorder. Right-click or Shift + F10 to edit widgets." ${tooltipAttr(tip)} ${route}>${widgetMarkup[id](printer)}</button>
+      ${id==='tailscale'?`<div class="network-actions">
+        ${values.tailscale?button('Copy IP','data-act="copyTailnetIP"'):''}
+        ${button(values.tailscale?'Disconnect':'Connect','data-act="toggleTailnet"')}</div>`:''}
       ${printer?`<button class="round printer-video" aria-label="${esc(camera)}" ${tooltipAttr(camera)}
         data-act="openPrinterCamera:${esc(printer.id)}">${glyph('video_camera')}</button>`:''}
     </div>`
@@ -188,6 +192,12 @@ function widgetColumn(){
       <span></span><output>${values.widgetWidth} px</output>
     </div><button type="button" class="round widget-collapse" data-act="toggleWidgetColumn" aria-controls="hud-widget-stack" aria-expanded="true" aria-label="Collapse widgets">${glyph('collapse')}</button>
     <button type="button" class="hud-key widget-restore" data-act="toggleWidgetColumn" aria-controls="hud-widget-stack" aria-expanded="false" aria-label="Expand widgets" ${tooltipAttr('Expand widgets')} ${collapsed?'':'inert'}>${glyph('widget_stack')}</button></aside>`
+}
+commands.toggleTailnet=()=>{values.tailscale=!values.tailscale;redraw()}
+commands.copyTailnetIP=async()=>{
+  const address=tailnetPeers[0].ip4
+  try{await navigator.clipboard.writeText(address);toast('Tailscale IP copied.')}
+  catch{toast(address)}
 }
 commands.toggleWidgetColumn=()=>{
   const col=world.querySelector('.widget-column')
@@ -230,6 +240,11 @@ function sizeWidgetColumn(){
   col.style.setProperty('--widget-width',w+'px')
   const monitor=col.querySelector('.w-watch')
   if(monitor)fitWatchMonitor(monitor,w,col.classList.contains('widget-compact'))
+  const network=col.querySelector('.w-tailscale')
+  if(network){
+    network.toggleAttribute('data-narrow',w<paintMetric('WIDGET_WIDTH'))
+    network.toggleAttribute('data-quick',w>=paintMetric('PICKER')&&!col.classList.contains('widget-compact'))
+  }
   const printer=col.querySelector('.w-printer_camera')
   if(printer)fitPrinterWidget(printer,w,col.classList.contains('widget-compact'))
   edge.setAttribute('aria-valuenow',w);edge.setAttribute('aria-valuetext',w+' pixels')

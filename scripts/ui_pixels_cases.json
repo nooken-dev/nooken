@@ -2160,6 +2160,15 @@
       "web": {"route": "moon_settings"}
     },
     {
+      "id": "tailscale-widget",
+      "category": "Plugins",
+      "native": {"page": "", "assertions": [
+        {"target": "TailscaleWidget", "expect": {"fully_visible": true}},
+        {"target": "TailscaleWidgetStatus", "expect": {"visible": true}}
+      ]},
+      "web": {"route": "hud", "enable_plugin": "tailscale_settings", "expect": {"visible": [".w-tailscale .network-status"]}}
+    },
+    {
       "id": "tailscale",
       "category": "Plugins",
       "native": {"page": "tailscale"},

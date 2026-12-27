@@ -492,9 +492,8 @@ const dockRoutes={workspace:'projects',applications:'applications',new:'launcher
 const dockStatus={wifi:'Wi-Fi',bluetooth:'Bluetooth',volume:'Device volume',brightness:previewWsl?'Display':'Screen brightness',battery:'Battery',clock:'Clock'}
 if(previewWsl)delete dockStatus.battery
 const dockIds=gameData.dock.items.map(id=>dockStatus[id]?id:dockRoutes[id]).filter(id=>id&&!(previewWsl&&id==='system_panel'))
-// This sample desktop has a printer and a watch paired. The network pendant can be added in Edit HUD.
 const widgetIds={printer:'printer_camera',watch:'watch',clock:'environment',tailscale:'tailscale'}
-const sampleWidgets=gameData.widgetDefaults.order.filter(id=>id!=='tailscale'&&!gameData.widgetDefaults.hidden.includes(id)).map(id=>widgetIds[id])
+const sampleWidgets=gameData.widgetDefaults.order.filter(id=>!gameData.widgetDefaults.hidden.includes(id)).map(id=>widgetIds[id])
 const originalLists={top:gameData.shortcuts.top,bottom:gameData.shortcuts.bottom_wayland,widgets:sampleWidgets,dock:[...dockIds]}
 const lists=Object.fromEntries(Object.entries(originalLists).map(([k,ids])=>[k,[...ids]]))
 const widgetLabels={printer_camera:'Printer',watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',divider:'Divider'}
@@ -683,18 +682,22 @@ function hudPins(corner){
     sub(`${pins.length} of ${hudCapacity[corner]} shortcuts`,'',hudChangeButton('Clear this corner',
       `clearHud:${corner}`,'minus')))
 }
+function widgetSwitch(id,label,managed){
+  const visible=lists.widgets.includes(id)
+  return `<button class="switch" data-act="showWidget:${id}" role="switch" aria-checked="${visible}" aria-label="${esc(label)}" ${managed?'disabled':''}>${visible?'On':'Off'}</button>`
+}
 function hudWidgets(){
-  const shown=lists.widgets,ids=hudWidgetOrder.filter(available)
+  const ids=hudWidgetOrder.filter(available)
   const managed=appliedStock('profile.override_saved_preferences')
   return card('',set('showWidgets','Show widgets','',managed),set('gameWidgets','Use game theme','',managed),
     `<div class="row settings-widget-width hud-compact-level">${range('widgetWidth','Width',widgetMin,widgetMax,' px',1,managed)}${editorAction('widgetDefault','Reset width','undo',managed)}</div>`)+
     hint(managed?'Managed in the game configuration.':'Drag the right edge of the column to resize. Drag a widget or press Alt + Up or Down to reorder it.')+
     card('',...ids.map((id,index)=>{
-      const label=widgetLabels[id]||shortcutName(id),visible=shown.includes(id)
+      const label=widgetLabels[id]||shortcutName(id)
       return `<div class="short-row editor-item"><b>${esc(label)}</b>
         ${editorAction(`moveWidget:${id}:-1`,'Move '+label+' up','up',index===0||managed)}
         ${editorAction(`moveWidget:${id}:1`,'Move '+label+' down','down',index+1===ids.length||managed)}
-        <button class="switch" data-act="showWidget:${id}" role="switch" aria-checked="${visible}" aria-label="Show ${esc(label)}" ${managed?'disabled':''}>${visible?'On':'Off'}</button></div>`
+        ${widgetSwitch(id,'Show '+label,managed)}</div>`
     }))+hint('Wear a device or pair a printer to see its widget on the island.')
 }
 register('hud_shortcuts','Edit HUD','grid',()=>{
@@ -1175,9 +1178,9 @@ const plugins=[
     summary:'See live print status in the HUD and on linked printer props.',reading:'Pair a printer',
     access:'Connect to saved local IP addresses and ports',options:()=>printerPluginOptions()},
   {id:'tailscale_settings',key:'tailscalePlugin',label:'Tailscale',startup:'tailscale',ico:'link',art:'tailscale',device:'tailscale',
-    summary:'Wear a pendant that shows your tailnet and controls your computer’s Tailscale client.',reading:'Connected',
+    summary:'See which devices are online, copy your Tailscale IP, and manage your connection from the island.',reading:'Connected',
     access:'Read and control the local Tailscale client, use Taildrop, and open SSH sessions',
-    options:()=>card('Private network',set('pendant','Wear pendant','See your Tailscale connection while you play.'))+
+    options:()=>card('Private network',sub('Show widget','See your Tailscale connection while you play.',widgetSwitch('tailscale','Show widget',appliedStock('profile.override_saved_preferences'))))+
       card('This device',tailnetPreferences(true))+actions(to('tailscale','Open Tailscale','eye'))},
   {id:'christmas_settings',key:'christmas',label:'Christmas in Nooken',startup:'christmas',ico:'spark',art:'christmas',
     summary:'Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled.',

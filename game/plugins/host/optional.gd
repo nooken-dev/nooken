@@ -7,7 +7,10 @@ const LOCAL_PREFIX := "local."
 const Package := preload("res://plugins/host/package.gd")
 const BUILD_API := Package.API
 const Release := preload("res://runtime/release_version.gd")
-const PERMISSIONS := {"local_network": "Connect to saved local IP addresses and ports"}
+const PERMISSIONS := {
+    "local_network": "Connect to saved local IP addresses and ports",
+    "tailscale_client": "Read and control the local Tailscale client, use Taildrop, and open SSH sessions",
+}
 
 static var _definitions: Dictionary[String, Dictionary] = {}
 static var _scripts: Dictionary[String, GDScript] = {}
@@ -75,6 +78,9 @@ static func _read_metadata(name: String) -> Dictionary:
         return {}
     var declared: Array[String] = []
     for permission: String in permissions:
+        if permission == "tailscale_client" and name != "tailscale":
+            push_error("Only the Tailscale integration can declare tailscale_client.")
+            return {}
         if not PERMISSIONS.has(permission) and not Package.PERMISSIONS.has(permission):
             push_error("Build extension %s declares an unknown permission: %s." % [name, permission])
             return {}

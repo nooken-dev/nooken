@@ -8,9 +8,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-msgid "\n%d of %d devices online"
-msgstr "\n%d of %d devices online"
-
 msgid "\nClick for workspace options"
 msgstr "\nClick for workspace options"
 
@@ -193,9 +190,6 @@ msgstr " Some settings are managed by your configuration file."
 
 msgid " stopped following"
 msgstr " stopped following"
-
-msgid " Tailscale pendant"
-msgstr " Tailscale pendant"
 
 msgid " the keyboard"
 msgstr " the keyboard"
@@ -4805,9 +4799,6 @@ msgstr "Environment"
 msgid "Environmental mixer gain for sea, birds and weather, from 0.0 to 1.0."
 msgstr "Environmental mixer gain for sea, birds and weather, from 0.0 to 1.0."
 
-msgid "Equip"
-msgstr "Equip"
-
 msgid "Equipped"
 msgstr "Equipped"
 
@@ -7274,9 +7265,6 @@ msgstr "Metal on the side button of the watch."
 msgid "Metal pin in the center of the pickup arm pivot."
 msgstr "Metal pin in the center of the pickup arm pivot."
 
-msgid "Metal, cord, and network inlay for the Tailscale pendant badge."
-msgstr "Metal, cord, and network inlay for the Tailscale pendant badge."
-
 msgid "Metric type, filled arcs and unfilled tracks over the light glass."
 msgstr "Metric type, filled arcs and unfilled tracks over the light glass."
 
@@ -7899,9 +7887,6 @@ msgstr "Normal furniture snap distance in meters, from 0.01 to 2."
 
 msgid "North Pole rail"
 msgstr "North Pole rail"
-
-msgid "Not equipped"
-msgstr "Not equipped"
 
 msgid "Not now"
 msgstr "Not now"
@@ -10253,9 +10238,6 @@ msgstr "Seconds between lighting updates in Local time mode, from 1 to 600."
 msgid "Seconds between playhead saves during playback, from 1 to 60."
 msgstr "Seconds between playhead saves during playback, from 1 to 60."
 
-msgid "Seconds between status checks while wearing the pendant or viewing Tailscale (2–60). Applies on save. Open Tailscale or use Refresh to check immediately."
-msgstr "Seconds between status checks while wearing the pendant or viewing Tailscale (2–60). Applies on save. Open Tailscale or use Refresh to check immediately."
-
 msgid "Seconds between USB storage checks, from 1 to 30. Changes apply on the next check."
 msgstr "Seconds between USB storage checks, from 1 to 30. Changes apply on the next check."
 
@@ -11810,9 +11792,6 @@ msgstr "Tailscale navigation and separators."
 msgid "Tailscale not installed"
 msgstr "Tailscale not installed"
 
-msgid "Tailscale pendant"
-msgstr "Tailscale pendant"
-
 msgid "Tailscale SSH"
 msgstr "Tailscale SSH"
 
@@ -12896,9 +12875,6 @@ msgstr "Undo."
 msgid "Undock"
 msgstr "Undock"
 
-msgid "Unequip"
-msgstr "Unequip"
-
 msgid "Unfilled Cove Radio timeline and volume track."
 msgstr "Unfilled Cove Radio timeline and volume track."
 
@@ -13636,9 +13612,6 @@ msgstr "Wave lines on the turntable record label."
 
 msgid "Wear a device or pair a printer to see its widget on the island."
 msgstr "Wear a device or pair a printer to see its widget on the island."
-
-msgid "Wear a pendant that shows your tailnet and controls your computer’s Tailscale client."
-msgstr "Wear a pendant that shows your tailnet and controls your computer’s Tailscale client."
 
 msgid "Wear a watch that shows your CPU, memory, and free disk space."
 msgstr "Wear a watch that shows your CPU, memory, and free disk space."
@@ -14392,9 +14365,6 @@ msgstr "VRAM"
 msgid "Video memory used"
 msgstr "Video memory used"
 
-msgid "Wear pendant"
-msgstr "Wear pendant"
-
 msgid "%s band"
 msgstr "%s band"
 
@@ -15007,9 +14977,6 @@ msgstr "Color used by teal_text, teal_border, and related roles."
 msgid "Main light on the model in the playable character preview."
 msgstr "Main light on the model in the playable character preview."
 
-msgid "Pendant changed for this session. Couldn’t save the setting."
-msgstr "Pendant changed for this session. Couldn’t save the setting."
-
 msgid "Playable characters"
 msgstr "Playable characters"
 
@@ -15024,9 +14991,6 @@ msgstr "Show full character"
 
 msgid "Watch changed for this session. Couldn’t save the setting."
 msgstr "Watch changed for this session. Couldn’t save the setting."
-
-msgid "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Tailscale."
-msgstr "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Tailscale."
 
 msgid "   ·   Contents moved to Pockets"
 msgstr "   ·   Contents moved to Pockets"
@@ -15391,3 +15355,15 @@ msgstr "Browse, install and manage plugins."
 
 msgid "Recognize catalog commands and links on returning to Nooken or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change."
 msgstr "Recognize catalog commands and links on returning to Nooken or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change."
+
+msgid "Show widget"
+msgstr "Show widget"
+
+msgid "See which devices are online, copy your Tailscale IP, and manage your connection from the island."
+msgstr "See which devices are online, copy your Tailscale IP, and manage your connection from the island."
+
+msgid "Seconds between status checks while the Tailscale widget or panel is visible (2–60). Applies on save. Open Tailscale or use Refresh to check immediately."
+msgstr "Seconds between status checks while the Tailscale widget or panel is visible (2–60). Applies on save. Open Tailscale or use Refresh to check immediately."
+
+msgid "Tour inlay and its shaded edge."
+msgstr "Tour inlay and its shaded edge."

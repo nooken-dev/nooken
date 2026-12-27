@@ -40,6 +40,8 @@ func _exercise() -> void:
     app.qa_path = folder.path_join("save")
     root.add_child(app)
     await app.started
+    var tailnet := preload("res://qa/fixtures/tailscale_preview_service.gd").new()
+    tailnet.setup(app.plugins)
     for id in ["puffin.tailscale"]:
         if app.plugins.list_plugins().any(func(entry): return entry.id == id):
             _check(app.plugins.set_enabled(id,true).is_empty(),"Enable " + id + " for palette coverage")

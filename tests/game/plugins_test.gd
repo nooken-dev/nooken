@@ -46,6 +46,10 @@ func _run() -> void:
         if not _entry(id).is_empty(): expected.append(id)
     expected.sort()
     _check(defaults == expected, "Fresh profiles enable only Nooken Watch, VR Headset and the included Moon and Office plugins")
+    var network := _entry("puffin.tailscale")
+    if not network.is_empty():
+        _check(network.permissions == [L10n.text("Read and control the local Tailscale client, use Taildrop, and open SSH sessions")],
+            "The manifest explains Tailscale client access once")
     var snapmaker := _entry(SNAPMAKER)
     if not snapmaker.is_empty():
         _check(L10n.text("Connect to saved local IP addresses and ports") in snapmaker.permissions,

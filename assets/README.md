@@ -14,7 +14,7 @@ Use the [standalone Three.js art gym](../tests/art-gym/README.md) to compare sil
 | [Island](scenery/README.md) · [Coast](coast/README.md) | Houses, trees, boats, shoreline, meadow, water and waterfall |
 | [Regions and streams](regions/README.md) | Island landmarks, moving parts, foam and watercourse edges |
 | [Characters](characters/README.md) | Kitt and the portal, residents, birds, insects, Hermes, Harbor Robot and face artwork |
-| [Clothes and props](people/Wearables.md) · [Accessories](accessories/README.md) | Crew equipment, attention animations, pendant, watch and headset |
+| [Clothes and props](people/Wearables.md) · [Accessories](accessories/README.md) | Crew equipment, attention animations, watch and headset |
 | [Gust](gust/README.md) | Curved travel tunnel and flying leaves |
 | [Christmas](christmas/README.md) | Festive objects, mechanisms and snow globe glass |
 | [Office](office/README.md) · [Moon](moon/README.md) | Locations, furniture, travel hardware, vehicles and lunar relief |

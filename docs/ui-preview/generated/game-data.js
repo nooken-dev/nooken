@@ -783,7 +783,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "1.7.0",
+  "gameVersion": "1.7.1",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
@@ -822,8 +822,8 @@ const gameData = {
     },
     "tailscale": {
       "id": "puffin.tailscale",
-      "version": "1.0.3",
-      "min_game_version": "1.6.1"
+      "version": "1.1.0",
+      "min_game_version": "1.7.1"
     }
   },
   "samplePluginRelease": {
@@ -1013,7 +1013,6 @@ const gameData = {
     "style": "../game/assets/badges/style.svg",
     "t3": "../game/assets/badges/t3.svg",
     "tailscale": "../game/assets/badges/tailscale.svg",
-    "tailscale_app": "../game/assets/badges/tailscale_app.svg",
     "terminal": "../game/assets/badges/terminal.svg",
     "transfers": "../game/assets/badges/transfers.svg",
     "travel": "../game/assets/badges/travel.svg",
@@ -3165,13 +3164,6 @@ const gameData = {
       "game.toml"
     ],
     [
-      "preferences.appearance",
-      "tailscale_pendant",
-      "false",
-      "Wear the Tailscale pendant and show its connection controls in the HUD. Applies on save when managed by TOML, or immediately when changed in Tailscale.",
-      "game.toml"
-    ],
-    [
       "preferences.agents",
       "agent_characters",
       "[]",
@@ -3644,7 +3636,7 @@ const gameData = {
       "ui.tailscale",
       "poll_seconds",
       "8.0",
-      "Seconds between status checks while wearing the pendant or viewing Tailscale (2–60). Applies on save. Open Tailscale or use Refresh to check immediately.",
+      "Seconds between status checks while the Tailscale widget or panel is visible (2–60). Applies on save. Open Tailscale or use Refresh to check immediately.",
       "game.toml"
     ],
     [
@@ -11524,50 +11516,15 @@ const gameData = {
     ],
     [
       "ui.colors",
-      "pendant_rim_highlight",
-      "\"#ffe3ad\"",
-      "Metal, cord, and network inlay for the Tailscale pendant badge.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "pendant_rim",
-      "\"#ca8b57\"",
-      "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "pendant_rim_shadow",
-      "\"#6d402e\"",
-      "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "pendant_cord",
-      "\"#302a34\"",
-      "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "pendant_enamel",
+      "tour_inlay",
       "\"#219b8b\"",
-      "",
+      "Tour inlay and its shaded edge.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
-      "pendant_enamel_shadow",
+      "tour_inlay_shadow",
       "\"#113d43\"",
-      "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "pendant_link",
-      "\"#a1ffee\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -11910,7 +11867,7 @@ const gameData = {
     [
       "ui.colors",
       "tailnet_online",
-      "\"#227949\"",
+      "\"#19663e\"",
       "Online and offline dots against the navigation and detail surfaces.",
       "config.d/ui-colors.toml"
     ],
@@ -13549,6 +13506,13 @@ const gameData = {
       "ui.colors",
       "snapmaker_widget_shadow",
       "\"#0d1322\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors",
+      "snapmaker_plate_edge",
+      "\"#ca8b57\"",
       "",
       "config.d/ui-colors.toml"
     ],
@@ -17061,55 +17025,6 @@ const gameData = {
     ],
     [
       "ui.palette.shared.native_icons",
-      "pendant_rim_highlight",
-      "\"$pendant_rim_highlight\"",
-      "",
-      "config.d/ui-icons.toml"
-    ],
-    [
-      "ui.palette.shared.native_icons",
-      "pendant_rim",
-      "\"$pendant_rim\"",
-      "",
-      "config.d/ui-icons.toml"
-    ],
-    [
-      "ui.palette.shared.native_icons",
-      "pendant_rim_shadow",
-      "\"$pendant_rim_shadow\"",
-      "",
-      "config.d/ui-icons.toml"
-    ],
-    [
-      "ui.palette.shared.native_icons",
-      "pendant_cord",
-      "\"$pendant_cord\"",
-      "",
-      "config.d/ui-icons.toml"
-    ],
-    [
-      "ui.palette.shared.native_icons",
-      "pendant_enamel",
-      "\"$pendant_enamel\"",
-      "",
-      "config.d/ui-icons.toml"
-    ],
-    [
-      "ui.palette.shared.native_icons",
-      "pendant_enamel_shadow",
-      "\"$pendant_enamel_shadow\"",
-      "",
-      "config.d/ui-icons.toml"
-    ],
-    [
-      "ui.palette.shared.native_icons",
-      "pendant_link",
-      "\"$pendant_link\"",
-      "",
-      "config.d/ui-icons.toml"
-    ],
-    [
-      "ui.palette.shared.native_icons",
       "tailscale_logo_surface",
       "\"$tailscale_logo_graphite\"",
       "",
@@ -17266,6 +17181,13 @@ const gameData = {
       "ui.palette.shared.native_icons",
       "printer_shadow",
       "\"$snapmaker_widget_shadow\"",
+      "",
+      "config.d/ui-icons.toml"
+    ],
+    [
+      "ui.palette.shared.native_icons",
+      "printer_plate_edge",
+      "\"$snapmaker_plate_edge\"",
       "",
       "config.d/ui-icons.toml"
     ],
@@ -21668,14 +21590,14 @@ const gameData = {
     [
       "ui.palette.shared.tutorial",
       "inlay",
-      "\"$pendant_enamel\"",
+      "\"$tour_inlay\"",
       "",
       "config.d/ui-shared.toml"
     ],
     [
       "ui.palette.shared.tutorial",
       "inlay_edge",
-      "\"$pendant_enamel_shadow\"",
+      "\"$tour_inlay_shadow\"",
       "",
       "config.d/ui-shared.toml"
     ],
@@ -22556,6 +22478,13 @@ const gameData = {
     ],
     [
       "ui.palette.shared.tailscale",
+      "widget_online",
+      "\"$tailnet_online\"",
+      "",
+      "config.d/ui-tailscale.toml"
+    ],
+    [
+      "ui.palette.shared.tailscale",
       "offline",
       "\"$tailnet_offline\"",
       "",
@@ -22656,6 +22585,13 @@ const gameData = {
       "ui.palette.dark.tailscale",
       "online",
       "\"$primary_text_on_dark\"",
+      "",
+      "config.d/ui-tailscale.toml"
+    ],
+    [
+      "ui.palette.dark.tailscale",
+      "widget_online",
+      "\"$watch_monitor_memory_dark\"",
       "",
       "config.d/ui-tailscale.toml"
     ],

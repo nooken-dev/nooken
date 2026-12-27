@@ -127,7 +127,6 @@ export function paint(item, style, root, data) {
     if (group === 'Attention' && dyes[name]) diffuse.set('#' + dyes[name])
     if (name === 'HeliumEnvelope') diffuse.set(['#55dcff','#ffda68','#ef769c'][userData.side + 1])
     if (name === 'KeyFace') diffuse.set({ Approve: '#23ad79', Review: '#ffc251', Decline: '#e44863' }[mesh.parent.name])
-    if (kind === 'pendant' && name === 'Network') diffuse.set(style ? '#ff904b' : '#d1fff6')
     if (kind === 'leaf') diffuse.set(style ? '#ffb146' : '#bbff75')
     if (kind === 'smoke') diffuse.set('#ccd6e0')
     if (kind === 'messenger' && name.startsWith('Eye')) diffuse.set('#342640')

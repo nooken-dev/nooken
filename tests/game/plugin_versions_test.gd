@@ -47,7 +47,7 @@ func exercise() -> void:
         check(_zip(path, ID, "1.0.0", base, api), "Stage a ZIP with an unsupported API")
         check("Nooken plugin API" in plugins.install_package(path) and not FileAccess.file_exists(installed),
             "Reject the unsupported API before writing a package")
-    for permission in ["local_network", "hud"]:
+    for permission in ["local_network", "tailscale_client", "hud"]:
         check(_zip(path, ID, "1.0.0", base, Package.API, [permission]), "Stage a ZIP declaring %s" % permission)
         check("unsupported event or permission" in plugins.install_package(path) and not FileAccess.file_exists(installed),
             "Reject a permission outside the ZIP manifest set")
