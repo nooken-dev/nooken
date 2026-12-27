@@ -708,9 +708,14 @@ func poll() -> void:
             "forget_picture": native_windows.forget(id)
             "minimize": minimize(id)
             "remove":
+                var view: View = views.get(id)
                 var focused: bool = showing and desk.mode == desk.Mode.USE and desk.selected == id
-                if focused or (views.has(id) and views[id].visible) or (layout_name == "niri" and tiles.frames.has(id)):
+                if focused or (view and view.visible) or (layout_name == "niri" and tiles.frames.has(id)):
                     _removed(id)
+                # Hidden views skip refresh, so they still own the last frame.
+                # Resolve focus and any panel transition before clearing it.
+                if view and view.id == id and not view.visible and feeds.info(id).get("state") == "closed":
+                    view.clear()
     if _desktop.changed(desk.app.modules.crew.app_revision):
         window_session.capture()
         dock.refresh()
