@@ -3,7 +3,8 @@
 use super::{Item, Land, Obb, outdoors, tile_cell};
 use glam::{IVec2, Mat2, Vec2};
 use serde::Deserialize;
-use std::collections::{HashMap, HashSet};
+use serde_json::Value;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -38,7 +39,7 @@ impl Rule {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Surface {
     Soil,
     Path,
@@ -97,10 +98,10 @@ impl Surface {
 struct Terrain<'a>(HashMap<&'a str, HashMap<IVec2, Surface>>);
 
 impl<'a> Terrain<'a> {
-    fn new(land: &'a Land) -> Self {
+    fn new(tiles: impl IntoIterator<Item = (&'a String, &'a Value)>) -> Self {
         let mut regions = Self(HashMap::new());
 
-        for (key, tile) in &land.tiles {
+        for (key, tile) in tiles {
 
             let Some((area, cell)) = tile_cell(key) else { continue };
 
@@ -139,9 +140,22 @@ pub(super) fn same_pose(a: &Item, b: &Item) -> bool {
         && a.dimensions() == b.dimensions()
 }
 
-fn check_terrain(item: &Item, bounds: Obb, terrain: &Terrain<'_>, previous: Option<&Terrain<'_>>) -> Result<(), String> {
-    let lo = (bounds.center - bounds.span()).floor().as_ivec2();
-    let hi = (bounds.center + bounds.span()).ceil().as_ivec2();
+fn check_terrain(
+    item: &Item,
+    bounds: Obb,
+    terrain: &Terrain<'_>,
+    previous: Option<&Terrain<'_>>,
+    clip: Option<(IVec2, IVec2)>,
+) -> Result<(), String> {
+    let mut lo = (bounds.center - bounds.span()).floor().as_ivec2();
+    let mut hi = (bounds.center + bounds.span()).ceil().as_ivec2();
+
+    if let Some((start, end)) = clip {
+
+        lo = lo.max(start);
+        hi = hi.min(end);
+
+    }
 
     for z in lo.y..hi.y {
         for x in lo.x..hi.x {
@@ -164,6 +178,57 @@ fn check_terrain(item: &Item, bounds: Obb, terrain: &Terrain<'_>, previous: Opti
                 return Err(surface.rejection(item));
             }
 
+        }
+    }
+
+    Ok(())
+}
+
+/// Only edited cells can introduce a terrain conflict for a stationary item.
+/// Elsewhere both sparse maps have the same default surface, so even older
+/// placements retain their existing permission to stay.
+pub(super) fn preview_tiles(land: &Land, edits: &BTreeMap<String, Value>) -> Result<(), String> {
+    let cells: HashSet<_> = edits.keys().filter_map(|key| tile_cell(key)).collect();
+
+    // Several keys can parse to the same cell. Resolve them in the same
+    // string order as a commit, including a removal exposing an earlier key.
+    let mut tiles: BTreeMap<_, _> = land
+        .tiles
+        .iter()
+        .filter(|(key, _)| tile_cell(key).is_some_and(|pos| cells.contains(&pos)))
+        .collect();
+    let before = Terrain::new(tiles.iter().map(|(&key, &tile)| (key, tile)));
+
+    tiles.extend(edits);
+
+    let after = Terrain::new(tiles.into_iter().filter(|(_, tile)| !tile.is_null()));
+    let mut edited_bounds = HashMap::new();
+
+    // A style change can leave the surface unchanged. Clip the usual
+    // row-major footprint walk to each area's actual surface changes.
+    for (area, cell) in cells {
+        if before.at(area, cell) != after.at(area, cell) {
+
+            let end = cell + IVec2::ONE;
+            let span = edited_bounds.entry(area).or_insert((cell, end));
+
+            span.0 = span.0.min(cell);
+            span.1 = span.1.max(end);
+
+        }
+    }
+
+    if edited_bounds.is_empty() {
+        return Ok(());
+    }
+
+    for item in land.objects.values() {
+        if item.holder.is_empty()
+            && item.on.is_empty()
+            && let Some(&clip) = edited_bounds.get(item.area.as_str())
+            && !item.spatial_spec().wall
+        {
+            check_terrain(item, item.bounds(true), &after, Some(&before), Some(clip))?;
         }
     }
 
@@ -235,10 +300,10 @@ pub(super) fn validate(previous: &Land, next: &Land, changed: &HashSet<String>, 
         let old = if moved {
             None
         } else {
-            Some(&*old_terrain.get_or_insert_with(|| Terrain::new(previous)))
+            Some(&*old_terrain.get_or_insert_with(|| Terrain::new(&previous.tiles)))
         };
 
-        check_terrain(item, bounds, terrain.get_or_insert_with(|| Terrain::new(next)), old)?;
+        check_terrain(item, bounds, terrain.get_or_insert_with(|| Terrain::new(&next.tiles)), old, None)?;
 
         // Rugs and loose river steps provide no soil. Index each side only
         // when a moved ground item needs to check the opposite side.
@@ -280,6 +345,202 @@ mod tests {
 
     fn edit(world: &mut Layout, root: &Path, patch: Value, commit: bool) -> Result<Value, String> {
         world.apply(root, &patch.to_string(), commit)
+    }
+
+    // Commit the same patch against a fresh copy. Only the receipt's revision
+    // differs. Neither a successful nor a rejected preview can touch the save.
+    fn compare_preview(world: &mut Layout, root: &Path, patch: Value) -> Result<Value, String> {
+        let before = world.state();
+        let params = patch.to_string();
+        let path = root.join("island.json");
+        let saved = fs::read(&path).unwrap();
+        let mut reference = Layout::default();
+
+        reference.read(root).unwrap();
+
+        let actual = world.apply(root, &params, false);
+        let scratch = tempfile::tempdir().unwrap();
+
+        let expected = reference.apply(scratch.path(), &params, true).map(|mut receipt| {
+
+            assert_eq!(receipt["revision"], before["revision"].as_u64().unwrap() + 1);
+
+            receipt["revision"] = before["revision"].clone();
+            receipt
+
+        });
+
+        assert_eq!(actual, expected, "{patch}");
+        assert_eq!(world.state(), before);
+        assert_eq!(fs::read(path).unwrap(), saved);
+
+        assert!(!root.join("island.last.json").exists());
+
+        actual
+    }
+
+    #[test]
+    fn tile_previews_preserve_old_placements_aliases_and_conflict_order() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut world = Layout::default();
+        let water = json!({"kind":"water","style":0});
+        let crossing = json!({"kind":"water","style":3});
+        let lawn = json!({"kind":"meadow","style":1});
+        let path = json!({"kind":"path","style":2});
+
+        let saved = json!({
+            "revision":7,
+            "objects":{
+                "a":{"id":"a","kind":"plant","name":"Palm","x":0.8,"z":0.5,"yaw":0.6},
+                "b":{"id":"b","kind":"flowers","name":"Daisy","x":-3.5,"z":0.5},
+                "c":{"id":"c","kind":"rock","name":"Stone","x":4.5,"z":0.5},
+                "d":{"id":"d","kind":"stepping_stones","name":"Steps","x":8.5,"z":1}
+            },
+            "tiles":{"bay:0:0":water,"bay:-4:+0":water,"bay:-4:0":lawn,"bay:4:0":water}
+        });
+
+        fs::write(root.join("island.json"), saved.to_string()).unwrap();
+        world.read(root).unwrap();
+
+        for tiles in [
+            json!({"bay:0:0":crossing}),
+            json!({"bay:0:0":null,"missing":null}),
+            json!({"bay:-4:+0":path}),
+            json!({"bay:-4:0":null,"bay:-4:+0":null}),
+            json!({"bay:7:0":crossing,"bay:8:2":crossing}),
+            json!({"bay:4:0":null,"bay:5:0":water}),
+        ] {
+
+            let receipt = compare_preview(&mut world, root, json!({"tiles":tiles,"revision":7})).unwrap();
+
+            assert_eq!(receipt, json!({"ok":true,"revision":7}));
+
+        }
+
+        for (tiles, reason) in [
+            (json!({"bay:1:0":water,"bay:-4:0":path}), "Palm cannot be placed in water."),
+            (json!({"bay:-4:0":null}), "Daisy cannot be placed in water."),
+            (json!({"bay:-4:00":path}), "Daisy needs soil. Choose lawn or meadow."),
+            (json!({"bay:4:0":crossing}), "Keep water crossings clear of Stone."),
+            (json!({"bay:8:1":crossing}), "Keep water crossings clear of Steps."),
+            (
+                json!({"bay:1:0":water,"bay:19:0":lawn}),
+                "Remove flooring outside the new room first.",
+            ),
+        ] {
+
+            let patch = json!({"tiles":tiles,"player":["bay",4.5,0.5]});
+
+            assert_eq!(compare_preview(&mut world, root, patch).unwrap_err(), reason);
+
+        }
+    }
+
+    #[test]
+    fn tile_previews_check_full_footprints_in_row_order_across_areas() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut world = Layout::default();
+        let island = "bay_00000000000000000000000000000001";
+
+        let setup = json!({
+            "islands":{(island):{"name":"Brook","style":"bay"}},
+            "put":[
+                {"id":"a","kind":"chair","name":"Seat"},
+                {"id":"b","kind":"wall_clock","name":"Clock","packed":true,"x":3.5,"z":0.5},
+                {"id":"c","kind":"roof","name":"Roof","x":6.,"z":1.,"y":2.64},
+                {"id":"d","kind":"shared.qa.bar","shared_size":[4.6,0.2,1.0],"x":10.5,"z":5.5,"yaw":std::f32::consts::FRAC_PI_4},
+                {"id":"e","kind":"tulips","name":"Flower","area":island,"x":0.5,"z":0.5}
+            ]
+        });
+
+        let water = json!({"kind":"water","style":0});
+        let crossing = json!({"kind":"water","style":4});
+
+        edit(&mut world, root, setup, true).unwrap();
+
+        // Both cells touch the chair. The first row wins over string-key order.
+        for (tiles, reason) in [
+            (json!({"bay:-1:0":water,"bay:0:-1":crossing}), "Keep water crossings clear of Seat."),
+            (json!({"bay:3:0":water}), "Clock cannot be placed in water."),
+            (json!({"bay:5:0":water}), "Roof cannot be placed in water."),
+            (json!({"bay:12:3":water}), "Shared object cannot be placed in water."),
+            (
+                json!({"bay:14:0":water,(format!("{island}:0:0")):water}),
+                "Flower cannot be placed in water.",
+            ),
+        ] {
+            assert_eq!(compare_preview(&mut world, root, json!({"tiles":tiles})).unwrap_err(), reason);
+        }
+
+        // This corner lies inside the rotated bar's bounding box but outside its footprint.
+        compare_preview(&mut world, root, json!({"tiles":{"bay:12:7":water}})).unwrap();
+    }
+
+    #[test]
+    fn tile_previews_keep_player_revision_and_mixed_patch_checks() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut world = Layout::default();
+        let tiles = json!({"bay:2:1":{"kind":"path","style":1}});
+        let chair = json!({"id":"chair","kind":"chair"});
+
+        edit(&mut world, root, json!({"put":[chair]}), true).unwrap();
+
+        for bad in [
+            json!({"kind":"path","style":1.5}),
+            json!({"kind":"water","style":6}),
+            json!({"kind":"chair","style":0}),
+            json!({"kind":"floor"}),
+        ] {
+
+            let patch = json!({"tiles":{"bay:2:1":bad}});
+
+            assert_eq!(
+                compare_preview(&mut world, root, patch).unwrap_err(),
+                "Remove flooring outside the new room first."
+            );
+
+        }
+
+        for (fields, reason) in [
+            (json!({"player":["bay",0,0]}), "Step out of the way before placing this."),
+            (json!({"player":["gone",0,0]}), "Leave the room first."),
+            (json!({"player":["@office",16,0]}), "Move closer to the middle of the room first."),
+            (json!({"revision":0,"player":["gone",0,0]}), "The island changed. Please retry."),
+            (json!({"pocket_slots":0}), "Choose between 1 and 10 pocket slots."),
+            (json!({"put":[{"id":"chair","kind":"desk"}]}), "Item type cannot be changed."),
+            (json!({"islands":{"bad":{}}}), "Choose a valid island and name."),
+            (
+                json!({"locations":{"bad":{"kind":"office","name":"Office","areas":{}}}}),
+                "Choose a valid location and name.",
+            ),
+            (
+                json!({"shelve":{"chair":"Home"}}),
+                "Finish the current move before changing the archive.",
+            ),
+            (
+                json!({"retrieve":{"chair":null}}),
+                "Finish the current move before changing the archive.",
+            ),
+        ] {
+
+            let mut patch = fields;
+
+            patch["tiles"] = tiles.clone();
+
+            assert_eq!(compare_preview(&mut world, root, patch).unwrap_err(), reason);
+
+        }
+
+        let remove = json!({"tiles":tiles,"remove":["chair"],"player":["bay",0,0]});
+
+        compare_preview(&mut world, root, remove).unwrap();
+
+        let spill = compare_preview(&mut world, root, json!({"tiles":tiles,"spill":true})).unwrap();
+
+        assert_eq!(spill["spilled"], json!([]));
     }
 
     #[test]
