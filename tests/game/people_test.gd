@@ -24,6 +24,14 @@ var failed := 0
 var checks := 0
 
 
+class SeatWorld:
+	var editing := false
+	var nodes := {}
+
+	func seat_taken(_id: String, _slot: int, _actor: Node3D) -> bool:
+		return false
+
+
 func _initialize() -> void:
 	run.call_deferred()
 
@@ -263,8 +271,53 @@ func bramble() -> void:
 	check(absf(cushion.end.y * .812 - Actor.Bramble.SEAT * actor._model.scale.y) < .005,
 		"Bramble's portable seat supports the paws and leaves the tail free")
 	props._put_away()
+	for frame in 60: actor.pose(.0, "", DT)
+	for frame in 42: actor.pose(.0, "", DT, false, -1., true)
+	check(absf(actor._model.basis.y.normalized().x) > .95, "Bramble rolls onto a flank")
+	check(absf(actor._knockout_bounds.position.y) < .009, "the curled coat settles against the ground")
+	var fallen_tail := rig.to_global(rig.get_bone_global_pose(tip).origin)
+	check(fallen_tail.y > actor.global_position.y + .03, "the tail clears the floor during the fall")
+	for frame in 42: actor.pose(.0, "", DT)
+	check(actor._model.basis.y.normalized().y > .999, "Bramble rises back onto the paws")
+	bramble_outing_stop()
 	actor.setup("fox")
 	check(not actor._bramble and actor._part.Head.layers != 0, "a replacement visitor uses its own mesh")
+
+
+func bramble_outing_stop() -> void:
+	var props = preload("res://world/worker_props.gd").new()
+	var seat := preload("res://world/props.gd").make("chair", 0)
+	root.add_child(seat)
+	var world := SeatWorld.new()
+	world.nodes["chair"] = seat
+	var game := {"stage": world}
+	var work := {
+		"_reached": true, "outing": {"seat": "chair", "seat_slot": 0}, "action": "command",
+		"station": "", "look_at": Vector3.INF, "aside": false, "dismissed": false,
+		"window_attention": false, "seeking": false, "tint": 0,
+	}
+	var guest := {
+		"actor": actor, "vel": Vector2.ZERO,
+		"passing": preload("res://world/courtesy.gd").new(),
+	}
+	actor.position = Vector3(.0, .0, 1.50)
+	var stop := actor.position
+	for frame in 105:
+		props.update(game, work, guest, DT, null, false)
+		actor.pose(.0, "", DT, props.seated)
+	check(props.island_seat == "chair" and props.seated and props.unfolded,
+		"Bramble keeps the outing stop while the stool is open")
+	check(actor.position.is_equal_approx(stop) and is_instance_valid(props.chair) and props.screen == null,
+		"Bramble sits at the approach with the brush clear of the furniture")
+	check(actor.assignment == "command", "a worker can keep the task pose on the stool")
+	work._reached = false
+	for frame in 95:
+		props.update(game, work, guest, DT, null, false)
+		actor.pose(.0, "", DT, props.seated)
+	check(props.island_seat.is_empty() and not props.seated and not is_instance_valid(props.chair),
+		"leaving the outing packs the stool and frees the reservation")
+	props.clear(world)
+	seat.free()
 
 
 func courier() -> void:

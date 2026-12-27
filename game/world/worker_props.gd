@@ -60,7 +60,8 @@ func leave_island_seat() -> void:
 func _sit_on_island(world, work, guest: Dictionary, stopped: bool, dt: float) -> void:
     var id: String = work.outing.seat
     var slot: int = work.outing.seat_slot
-    var active: bool = stopped and not unfolded and slot>=0 and world.nodes.has(id)
+    var stool_stop: bool = guest.actor.kind == "bramble"
+    var active: bool = stopped and (not unfolded or (stool_stop and island_seat == id)) and slot>=0 and world.nodes.has(id)
     if active and not island_seat:
         if world.seat_taken(id,slot,guest.actor):
             work.reset_route()
@@ -70,7 +71,7 @@ func _sit_on_island(world, work, guest: Dictionary, stopped: bool, dt: float) ->
         seat_slot = slot
         _seat_actor = guest.actor
         _seat_from = _seat_actor.position
-        _seat_to = seat.transform*world.seat_offset(world.db.objects[id].kind,_seat_actor,slot)
+        _seat_to = _seat_from if stool_stop else seat.transform*world.seat_offset(world.db.objects[id].kind,_seat_actor,slot)
         _seat_yaw = seat.rotation.y
         guest.vel = Vector2.ZERO
         guest.passing.speed = .0
@@ -82,7 +83,7 @@ func _sit_on_island(world, work, guest: Dictionary, stopped: bool, dt: float) ->
         return
     _seat_actor.position = _seat_from.lerp(_seat_to,smoothstep(.0,1.,_seat_depth))
     _seat_actor.rotation.y = lerp_angle(_seat_actor.rotation.y,_seat_yaw,1.-exp(-7.*dt))
-    seated = _seat_depth>.29
+    if not stool_stop: seated = _seat_depth>.29
 
 func _unpack(actor, tint: int, resting: bool) -> void:
     chair = Props.Interiors.bramble_stool(tint) if actor.kind=="bramble" else Props.make("desk_chair",tint)
@@ -127,10 +128,11 @@ func _gesture(t: float) -> Vector4:
 func _seat(game, work, guest: Dictionary, page: Texture2D, resting: bool, dt: float) -> void:
     var actor = guest.actor
     var active := page!=null or resting
+    var rest_mode: bool = work.aside or resting
     if active and not unfolded:
-        _unpack(actor,work.tint,work.aside)
+        _unpack(actor,work.tint,rest_mode)
     # Fold the previous seat before switching between browsing and resting.
-    if work.aside == is_instance_valid(screen): active = false
+    if rest_mode == is_instance_valid(screen): active = false
     _depth = move_toward(_depth,1. if active else 0.,dt*(.82 if active else 1.65))
     unfolded = _depth>0.
     seated = _depth>.308
@@ -148,7 +150,7 @@ func _seat(game, work, guest: Dictionary, page: Texture2D, resting: bool, dt: fl
     chair.rotation = Vector3(-.14*lift,-.98*lift,.24*lift)
     chair.scale = Vector3.ONE * (.012+.8*settle+.052*lift)
     if not is_instance_valid(screen):
-        actor.set_assignment("")
+        if not island_seat: actor.set_assignment("")
         return
     # Never leave the previous page on the glass while packing the chair.
     if not page:
@@ -191,10 +193,11 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
         var aim: Vector3 = work.look_at-actor.position
         aim.y = 0.
         browsing = actor.global_basis.z.dot(aim.normalized())>.96
-    var resting: bool = work.aside and stopped and not island_seat and not work.dismissed
+    var stool_stop: bool = actor.kind == "bramble" and not island_seat.is_empty()
+    var resting: bool = stopped and not work.dismissed and (stool_stop or (work.aside and not island_seat))
     if browsing or resting or unfolded:
         _seat(game,work,guest,page if browsing else null,resting,dt)
-        if unfolded: return
+        if unfolded and not stool_stop: return
     var pose: String = work.action
     var review_only: bool = can_review and work.confirmation.is_empty()
     var reduced_motion := false

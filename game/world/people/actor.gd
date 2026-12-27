@@ -806,15 +806,21 @@ func _attention_lift() -> void:
 func _lie_down() -> void:
 	var fall := smoothstep(.0, 1., _knockout)
 	var pivot := Vector3(.0, .68, .0)
-	var tilt := Basis.from_euler(Vector3(-PI * .5 * fall, .0, .18 * fall))
+	var roll := Vector3(-PI * .5, .0, .18)
+	if _bramble:
+		# The curled brush follows the body down beside the hips.
+		roll = Vector3(-.045, .0, PI * .5)
+	var tilt := Basis.from_euler(roll * fall)
 	_model.transform = Transform3D(tilt, pivot - tilt * pivot) * _upright_model
 	# Set the contact height from the dressed rig so the back, tail and
 	# accessories land above the surface on every animal.
 	var inv := global_transform.affine_inverse()
 	var body: MeshInstance3D = _part.Body
 	var bounds := (inv * body.global_transform) * body.get_aabb()
+	if _bramble:
+		bounds = _bramble.fallen_bounds(inv * _bramble.coat.global_transform)
 	for piece: Node3D in _part.values():
-		if piece is MeshInstance3D and piece.is_visible_in_tree():
+		if piece is MeshInstance3D and piece.is_visible_in_tree() and (not _bramble or piece.layers != 0):
 			bounds = bounds.merge((inv * piece.global_transform) * piece.get_aabb())
 	var floor_y := global_position.y
 	if floor_height.is_valid():
@@ -822,6 +828,9 @@ func _lie_down() -> void:
 			var point := to_global(Vector3(bounds.get_center().x, .0, edge))
 			floor_y = maxf(floor_y, float(floor_height.call(Vector2(point.x, point.z))))
 	var lift := (floor_y - global_position.y - bounds.position.y + .009) * fall
+	if _bramble:
+		# The extra travel clearance covers fur tips between the sampled vertices.
+		lift = floor_y - global_position.y - bounds.position.y + .0065 * fall + .010 * sin(PI * fall)
 	_model.position.y += lift
 	bounds.position.y += lift
 	_knockout_bounds = bounds

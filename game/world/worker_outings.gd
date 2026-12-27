@@ -72,6 +72,7 @@ func _seat_free(world, guest: Dictionary, id: String, slot: int) -> bool:
 func _choose_seat(world, work, guest: Dictionary, at: Vector2) -> Vector2:
     var best := INF
     var result := Vector2.INF
+    var brush_clearance: bool = guest.actor.kind == "bramble"
     for id: String in world.boxes:
         var place: Dictionary = world.boxes[id]
         if place.kind not in SEATS: continue
@@ -79,13 +80,15 @@ func _choose_seat(world, work, guest: Dictionary, at: Vector2) -> Vector2:
         var surfaces: Array = world.Seating.SURFACES[place.kind]
         for slot in surfaces.size():
             var local: Vector3 = surfaces[slot]
-            local.z = place.box.end.z+.56
+            # Bramble stops far enough forward to unfold a backless seat
+            # while the brush still curls away from the hips.
+            local.z = place.box.end.z+(1.18 if brush_clearance else .56)
             var front := node.transform*local
             var point := Vector2(front.x,front.z)
             var distance := at.distance_to(point)
             var score := absf(distance-6.2) - (2. if place.kind=="garden_bench" else .0)
             if distance>15. or score>=best or not _seat_free(world,guest,id,slot): continue
-            if not _clear(world,work,guest,point,2.1,id): continue
+            if not _clear(world,work,guest,point,2.1,"" if brush_clearance else id): continue
             best = score
             result = point
             seat = id
