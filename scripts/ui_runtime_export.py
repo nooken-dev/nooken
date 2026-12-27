@@ -332,17 +332,15 @@ texture_format/etc2_astc=true
             destination = out / relative
             destination.parent.mkdir()
             log = out / f"{relative.parent.name}-export.log"
-            arguments = ("--headless", "--path", project, "--export-release", name, destination)
-            try:
-                godot.run(log, *arguments)
-            except RuntimeError:
-                # A transient Godot pack write failure can leave a partial Mac ZIP.
-                # Retry that export once from scratch, preserving both diagnostics.
-                if name != "Mac Trial" or "ERR_FILE_CANT_WRITE" not in log.read_text(errors="replace"):
-                    raise
-                log.rename(out / "mac-export-first.log")
-                destination.unlink(missing_ok=True)
-                godot.run(log, *arguments)
+            if name == "Mac Trial":
+                # Godot stages direct ZIP exports in shared system temporary
+                # storage. Export the app into the build directory instead.
+                with tempfile.TemporaryDirectory(dir=destination.parent) as staging:
+                    app = Path(staging) / "Nooken Trial.app"
+                    godot.run(log, "--headless", "--path", project, "--export-release", name, app)
+                    shutil.make_archive(str(destination.with_suffix("")), "zip", root_dir=staging, base_dir=app.name)
+            else:
+                godot.run(log, "--headless", "--path", project, "--export-release", name, destination)
         with zipfile.ZipFile(out / TRIAL_DOWNLOADS["Mac Trial"]) as bundle:
             launchers = [file for file in bundle.infolist() if "/Contents/MacOS/" in file.filename and not file.is_dir()]
             if len(launchers) != 1 or not launchers[0].file_size or not (launchers[0].external_attr >> 16) & 0o111:
