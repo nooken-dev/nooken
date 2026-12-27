@@ -431,7 +431,11 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--character", choices=FITS, action="append")
+    parser.add_argument("--refresh-rabbit-mesh", action="store_true",
+                        help="rebake Rabbit's low-poly triangle selection")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
+    if args.check and args.refresh_rabbit_mesh:
+        parser.error("--check reads the baked mesh selection without overwriting it")
     stale = []
     with TemporaryDirectory() as temp:
         for name in args.character or FITS:
@@ -443,7 +447,7 @@ def main():
                 sys.path.insert(0, str(Path(__file__).resolve().parent))
                 import rabbit_layers
                 rabbit_layers.build(sys.modules[__name__], ROOT / "assets/characters/sources/rabbit",
-                                    Path(temp), generated)
+                                    Path(temp), generated, args.refresh_rabbit_mesh)
                 if args.check:
                     for motion in ("rabbit_wave.tres", "rabbit_walk.tres"):
                         existing = output.with_name(motion)

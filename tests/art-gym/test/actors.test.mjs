@@ -125,7 +125,7 @@ test('the waving elbows retain their surface orientation at close range', () => 
         sleeve.push(face)
       }
     }
-    assert.ok(sleeve.length > 500, id + ' has enough sleeve triangles to measure')
+    assert.ok(sleeve.length > (id === 'rabbit' ? 95 : 500), id + ' has enough arm triangles to measure')
     for (const frame of [26, 44, 56, 71, 82]) {
       const pose = skinMatrices(motion, id, names, inverse, 'wave', frame)
       function deform(i, values, direction) {
@@ -151,10 +151,14 @@ test('Rabbit uses separately textured clothing, with one rigid skin joint per sh
   const parts = model.meshes[0].primitives
   const original = readModel('rabbit', new URL('../../../assets/characters/sources/rabbit/body.glb', import.meta.url)).model
   const sourceBody = original.meshes[0].primitives[0]
-  assert.equal(model.accessors[parts[0].indices].count, original.accessors[sourceBody.indices].count,
-    'the fitted body must retain every triangle of the Tripo body')
-  assert.equal(model.accessors[parts[0].attributes.POSITION].count,
-    original.accessors[sourceBody.attributes.POSITION].count, 'the fitted body must retain all Tripo vertices')
+  assert.ok(model.accessors[parts[0].indices].count <= .35 * original.accessors[sourceBody.indices].count,
+    'the runtime body exceeds its triangle budget')
+  assert.ok(parts.reduce((sum, part) => sum + model.accessors[part.indices].count, 0) <= 36000,
+    'the fitted character exceeds 12,000 triangles')
+  assert.ok(parts.reduce((sum, part) => sum + model.accessors[part.attributes.POSITION].count, 0) <= 10000,
+    'the fitted character exceeds its exported vertex budget')
+  assert.ok(parts.every(part => model.accessors[part.indices].componentType === 5123),
+    'Rabbit should use 16-bit mesh indices')
   const body = parts[0].attributes
   const bodyPoints = read(body.POSITION, Float32Array, 3)
   const bodyJoints = read(body.JOINTS_0, Uint16Array, 4)
@@ -171,7 +175,7 @@ test('Rabbit uses separately textured clothing, with one rigid skin joint per sh
         'a palm vertex follows a joint outside its arm')
     }
   }
-  assert.ok(palms > 200)
+  assert.ok(palms > 75)
   assert.deepEqual(parts.map(part => model.materials[part.material].name),
     ['Rabbit body', 'Sweater', 'Trousers', 'Shoes'])
   assert.equal(new Set(parts.map(part => model.materials[part.material].pbrMetallicRoughness.baseColorTexture.index)).size, 4)
@@ -197,7 +201,33 @@ test('Rabbit uses separately textured clothing, with one rigid skin joint per sh
     assert.equal(names[knitJoints[4 * i]], 'Body')
     assert.equal(knitWeights[4 * i], 1)
   }
-  assert.ok(hem > 50)
+  assert.ok(hem > 12)
+})
+
+test('Rabbit cuffs have a single forearm anchor at each rim', () => {
+  const { model, read } = readModel('rabbit')
+  const { attributes } = model.meshes[0].primitives[1]
+  const points = read(attributes.POSITION, Float32Array, 3)
+  const joints = read(attributes.JOINTS_0, Uint16Array, 4)
+  const weights = read(attributes.WEIGHTS_0, Float32Array, 4)
+  const names = model.skins[0].joints.map(index => model.nodes[index].name)
+  for (const side of ['L', 'R']) {
+    const anchor = names.indexOf('Forearm' + side)
+    const point = name => new Vector3().fromArray(model.nodes.find(node => node.name === name + side).translation)
+    const elbow = point('Forearm')
+    const axis = point('Hand').sub(elbow).normalize()
+    let rim = 0
+    for (let i = 0; i < points.length / 3; i++) {
+      const vertex = new Vector3().fromArray(points, i * 3)
+      const offset = vertex.clone().sub(elbow)
+      if (Math.sign(vertex.x) !== Math.sign(elbow.x) || offset.length() > .15 ||
+          Math.abs(offset.dot(axis) - .066) > .0001) continue
+      assert.equal(joints[i * 4], anchor)
+      assert.equal(weights[i * 4], 1)
+      rim++
+    }
+    assert.ok(rim > 12, 'enough samples to measure each solid cuff')
+  }
 })
 
 test('Rabbit puts the pencil away between writing actions', () => {
@@ -215,12 +245,12 @@ test('Rabbit puts the pencil away between writing actions', () => {
   }
 })
 
-test('Rabbit garments have welded, closed surfaces with real sweater openings', () => {
+test('Rabbit runtime meshes stay closed and keep the real sweater openings', () => {
   const { model, read } = readModel('rabbit')
-  for (const [part, assemblies] of model.meshes[0].primitives.slice(1).map((part, i) => [part, i === 2 ? 2 : 1])) {
+  for (const [part, assemblies] of model.meshes[0].primitives.map((part, i) => [part, i === 3 ? 2 : 1])) {
     const name = model.materials[part.material].name
     const positions = read(part.attributes.POSITION, Float32Array, 3)
-    const faces = read(part.indices, Uint32Array, 1)
+    const faces = read(part.indices, Uint16Array, 1)
     const points = new Map()
     const welded = []
     const joints = read(part.attributes.JOINTS_0, Uint16Array, 4)
@@ -278,6 +308,10 @@ test('Rabbit garments have welded, closed surfaces with real sweater openings', 
     if (name === 'Sweater') {
       assert.equal(points.size - edges.size + faces.length / 3, -4,
         'the sweater walls join around the neck, two cuffs and lower hem')
+    }
+    if (name === 'Rabbit body') {
+      assert.equal(points.size - edges.size + faces.length / 3, 2,
+        'the runtime body keeps the source anatomy as a single closed surface')
     }
   }
 })

@@ -4,6 +4,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from rabbit_reduction import RabbitReduction
 
 
 PARTS = ("body", "sweater", "trousers", "shoes")
@@ -238,6 +239,35 @@ def knit_uv(points, bounds, band):
     return np.column_stack((u, v))
 
 
+def shape_cuffs(binder, points, bounds, outer, inner, skin, pivots):
+    """Fit each rim in the forearm's plane and carry the rim as one ring."""
+    for column, side in ((2, "L"), (3, "R")):
+        elbow, wrist = (pivots[name + side] for name in ("Forearm", "Hand"))
+        axis = (wrist - elbow) / np.linalg.norm(wrist - elbow)
+        cross = np.cross(axis, (0., 0., 1.))
+        cross /= np.linalg.norm(cross)
+        frame = np.column_stack((cross, np.cross(axis, cross)))
+        plane = elbow + .066 * axis
+        edge = bounds[:, column]
+        rim = np.abs(edge) < .000002
+        sleeve = (edge <= bounds.min(axis=1) + .000002) & (points[:, 0] * elbow[0] > 0.)
+        fit = (1. - binder.smooth(.009, .065, edge)) * sleeve
+        profile = (points - plane) @ frame
+        lo, hi = profile[rim].min(axis=0), profile[rim].max(axis=0)
+        center = (lo + hi) / 2.
+        extent = (hi - lo) / 2.
+        radial = (profile - center) / extent
+        radius = np.linalg.norm(radial, axis=1)
+        direction = radial / np.maximum(.001, radius[:, None])
+        extent *= max(1., np.quantile(radius[rim], .97))
+        rim_center = plane - edge[:, None] * axis + center @ frame.T
+        for garment, clearance in ((outer, .023), (inner, .008)):
+            rounded = rim_center + (direction * (extent + clearance)) @ frame.T
+            garment += (rounded - garment) * fit[:, None]
+        skin *= 1. - fit[:, None]
+        skin[:, binder.JOINTS.index("Forearm" + side)] += fit
+
+
 def sweater_fit(binder, reference, body, body_faces, body_normals, body_skin, pivots):
     """Build a single double-walled garment with physical neck, cuff and hem rims."""
     _, first, sewn = np.unique(body.round(6), axis=0, return_index=True, return_inverse=True)
@@ -249,9 +279,9 @@ def sweater_fit(binder, reference, body, body_faces, body_normals, body_skin, pi
     _, y, z = body.T
     cuffs = []
     for side, distance in zip(("L", "R"), binder.arm_distances(body, body_faces, (.409, .485, .0))):
-        shoulder, elbow, wrist = (pivots[name + side] for name in ("Arm", "Forearm", "Hand"))
-        axis = (wrist - shoulder) / np.linalg.norm(wrist - shoulder)
-        limit = .065 - (body - elbow) @ axis
+        elbow, wrist = (pivots[name + side] for name in ("Forearm", "Hand"))
+        axis = (wrist - elbow) / np.linalg.norm(wrist - elbow)
+        limit = .066 - (body - elbow) @ axis
         torso = binder.smooth(.236, .337, distance)
         cuffs.append(limit * (1. - torso) + .18 * torso)
     bounds = np.column_stack((.866 - .085 * z - y, y - .477, *cuffs))
@@ -293,6 +323,7 @@ def sweater_fit(binder, reference, body, body_faces, body_normals, body_skin, pi
     allowance = (.31 * np.minimum(.055, loft) + .025 * around_arm) * binder.smooth(.004, .049, edge)
     outer = points + normals * (.024 + allowance + rib)[:, None]
     inner = points + normals * .010
+    shape_cuffs(binder, points, data[:, -5:-1], outer, inner, skin, pivots)
     uv = knit_uv(points, data[:, -5:-1], data[:, -1].astype(int))
     coat = (data[:, -1] != 0.).astype(float)
     return seal_knit(outer, inner, normals, uv, faces, skin, coat)
@@ -315,37 +346,42 @@ def seal_knit(outer, inner, normals, uv, faces, skin, coat):
             faces, np.vstack((skin, skin)), np.tile(coat, 2))
 
 
-def texture(file, source, name):
+def texture(reduction, file, source, part, name):
     doc = source.doc
     info = doc["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"]
     original = doc["images"][doc["textures"][info["index"]]["source"]]
     view = doc["bufferViews"][original["bufferView"]]
     start = view.get("byteOffset", 0)
+    atlas = reduction.atlas(part, source.data[start:start + view["byteLength"]], original["mimeType"])
     while len(file.data) % 4:
         file.data.append(0)
     file.doc["bufferViews"].append({"buffer": 0, "byteOffset": len(file.data),
-                                    "byteLength": view["byteLength"]})
-    file.data.extend(source.data[start:start + view["byteLength"]])
-    file.doc["images"].append({"mimeType": original["mimeType"],
+                                    "byteLength": len(atlas)})
+    file.data.extend(atlas)
+    file.doc["images"].append({"mimeType": "image/jpeg",
                                "bufferView": len(file.doc["bufferViews"]) - 1})
     file.doc["textures"].append({"source": len(file.doc["images"]) - 1})
-    file.doc["materials"].append({"name": name, "doubleSided": True,
+    file.doc["materials"].append({"name": name,
         "pbrMetallicRoughness": {"baseColorTexture": {"index": len(file.doc["textures"]) - 1},
                                  "roughnessFactor": .74, "metallicFactor": 0.}})
     return len(file.doc["materials"]) - 1
 
 
-def surface(binder, file, source, name, data, weights, coat, expressions=None):
+def surface(binder, reduction, file, source, part, name, data, weights, coat, expressions=None):
     points, normals, uv, faces = data
-    used, indices = np.unique(faces, return_inverse=True)
-    joints, skin = binder.pack_skin(weights[used])
     coords, pigment, morphs = expressions or (np.zeros_like(uv), np.zeros_like(points), [])
+    joints, skin = binder.pack_skin(weights.copy())
+    faces = reduction.apply(part, points, normals, uv, faces, joints, skin, morphs)
+    used, first, indices = np.unique(faces, return_index=True, return_inverse=True)
+    order = np.argsort(first)
+    used = used[order]
+    indices = np.argsort(order)[indices]
     attrs = {key: file.add(value.astype(dtype), form, component, bounds=key == "POSITION")
              for key, value, dtype, form, component in (
         ("POSITION", points[used], "<f4", "VEC3", 5126), ("NORMAL", normals[used], "<f4", "VEC3", 5126),
         ("TEXCOORD_0", uv[used], "<f4", "VEC2", 5126), ("TEXCOORD_1", coords[used], "<f4", "VEC2", 5126),
         ("COLOR_0", np.column_stack((pigment, coat))[used], "<f4", "VEC4", 5126),
-        ("JOINTS_0", joints, "<u2", "VEC4", 5123), ("WEIGHTS_0", skin, "<f4", "VEC4", 5126))}
+        ("JOINTS_0", joints[used], "<u2", "VEC4", 5123), ("WEIGHTS_0", skin[used], "<f4", "VEC4", 5126))}
     if morphs:
         targets = [{key: file.add(delta[used].astype("<f4"), "VEC3", bounds=key == "POSITION")
                     for key, delta in morph.items()} for morph in morphs]
@@ -354,8 +390,8 @@ def surface(binder, file, source, name, data, weights, coat, expressions=None):
         file.doc["accessors"].append({"componentType": 5126, "count": len(used), "type": "VEC3",
                                       "min": [0., 0., 0.], "max": [0., 0., 0.]})
         targets = [{"POSITION": empty, "NORMAL": empty}] * 4
-    return {"attributes": attrs, "targets": targets, "material": texture(file, source, name),
-            "indices": file.add(indices.reshape(-1).astype("<u4"), "SCALAR", 5125)}
+    return {"attributes": attrs, "targets": targets, "material": texture(reduction, file, source, part, name),
+            "indices": file.add(indices.reshape(-1).astype("<u2"), "SCALAR", 5123)}
 
 
 def motion_tracks(root, output, joints):
@@ -413,7 +449,8 @@ def motion_tracks(root, output, joints):
             "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
-def build(binder, root, temp, output):
+def build(binder, root, temp, output, refresh_mesh=False):
+    reduction = RabbitReduction(root / "runtime-mesh.npz", temp, refresh_mesh)
     loaded = {part: load_scan(binder.Gltf, root, temp, part) for part in PARTS}
     source, bones = loaded["body"]
     raw, normals, uv, faces = shape(source)
@@ -435,6 +472,11 @@ def build(binder, root, temp, output):
     weights *= 1. - below_hips[:, None]
     weights += leg_skin(binder, body) * below_hips[:, None]
     arm_skin(binder, body, faces, pivots, weights)
+    # A UV split on the same point has to follow exactly the same bones.
+    welded, same_point = np.unique(body.round(6), axis=0, return_inverse=True)
+    shared_skin = np.zeros((len(welded), weights.shape[1]))
+    np.add.at(shared_skin, same_point, weights)
+    weights = shared_skin[same_point] / np.bincount(same_point)[same_point, None]
     body_surface_normals = body_normals(normals, raw)
     eye_uv, lid, blink = binder.eyelids("rabbit", body, body_surface_normals, FACE)
     raw_gltf = raw[:, [2, 1, 0]].copy()
@@ -448,7 +490,7 @@ def build(binder, root, temp, output):
     doc.clear()
     doc.update(asset={"version": "2.0", "generator": "Nooken layered Rabbit / Tripo"},
                accessors=[], buffers=[{}], bufferViews=[], materials=[], images=[], textures=[])
-    primitives = [surface(binder, file, source, "Rabbit body",
+    primitives = [surface(binder, reduction, file, source, "body", "Rabbit body",
                   (body, body_surface_normals, uv, faces), weights,
                   np.zeros(len(body)), (eye_uv, lid, blink + mouth))]
     body_tree = BVHTree.FromPolygons(body.tolist(), faces.tolist(), all_triangles=True)
@@ -481,7 +523,7 @@ def build(binder, root, temp, output):
         else:
             points, normals = fit_clearance(binder, body_tree, points, normals, triangles, .014)
             skin = leg_skin(binder, points)
-        primitives.append(surface(binder, file, source, part.title(), (points, normals, uv, triangles),
+        primitives.append(surface(binder, reduction, file, source, part, part.title(), (points, normals, uv, triangles),
                                   skin, coat))
     joints, inverse = binder.skin_at(file, pivots)
     ids = list(range(2, 2 + len(joints)))
@@ -493,3 +535,4 @@ def build(binder, root, temp, output):
     doc["skins"] = [{"name": "Crew / Tripo fit", "skeleton": 1, "joints": ids, "inverseBindMatrices": inverse}]
     file.write(output)
     motion_tracks(root, output, pivots)
+    reduction.save()

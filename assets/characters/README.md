@@ -53,8 +53,14 @@ The generated arm pivots sit inside the fitted scan. The shoulder, elbow and wri
 
 Rabbit's current artwork uses the four [Tripo exports](sources/rabbit/) from the supplied body, knit sweater, trousers and shoe turnarounds. The body export holds the original Tripo rig and its retargeted wave and walk. `rabbit_layers.py` preserves the full body surface, maps the weights onto the crew joints and fits the clothing around that surface at island scale. The sweater is one sewn shell with physical collar, cuff and hem rims. It shares the arm and torso weights and uses the Tripo knit atlas. The game takes use the Tripo arm motion with the island's existing ground contact. The body and each garment stay separately selectable in the Gym.
 
+The game and Gym use Rabbit's reduced mesh and smaller texture atlases. The complete scans stay in the source directory. The cuffs follow the forearms as rings through the bend so the sleeve and paw stay aligned. The [baked reduction](sources/rabbit/runtime-mesh.npz) stores the triangle selection and runtime atlases. Refresh it when changing the source topology or textures, using Blender with its Meshoptimizer library.
+
 ```sh
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/characters/bind_agents.py -- --character rabbit --check
+```
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/characters/bind_agents.py -- --character rabbit --refresh-rabbit-mesh
 ```
 
 ```sh

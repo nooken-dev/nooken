@@ -174,7 +174,7 @@ def main():
         page.evaluate("document.querySelector('.atlas').open = true")
         require(page, "document.querySelector('.atlas canvas').width >= 512")
         capture("agent-texture")
-        require(page, "document.querySelectorAll('.atlas canvas').length === 4")
+        require(page, "[...document.querySelectorAll('.atlas canvas')].map(c => c.width).join() === '1024,1024,512,512'")
         pick(page, '[aria-label="Isolate mesh"]', "Sweater")
         capture("rabbit-sweater")
         activate(page, "Edges")
