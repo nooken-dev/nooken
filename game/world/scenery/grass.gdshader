@@ -12,6 +12,7 @@ uniform vec2 feet = vec2(-50.);
 uniform vec2 precipitation = vec2(0.);
 uniform float evening = 0.;
 varying vec3 pigment;
+varying vec2 cap;
 
 void vertex() {
 	// Only the extra tufts wrap. Moving the camera never moves a blade.
@@ -40,9 +41,12 @@ void vertex() {
 	vec2 pos = base + offset*min(1.,height*3.) + lean*blade;
 	VERTEX = vec3(pos.x,y,pos.y);
 	vec3 lawn = meadow_wash(field);
-	float tip = smoothstep(.01,.168,VERTEX.y);
-	pigment = lawn * (.527 + .246*COLOR.r + .576*tip);
-	pigment += vec3(.037,.047,.007)*tip*COLOR.g;
+	// UV2 measures the width from the blade centre and height from its root.
+	// The ellipse meets the triangle edges tangentially at 90% height.
+	cap = (UV2 - vec2(0.,.86)) / vec2(.348,.14);
+	float tip = smoothstep(.0,.23,VERTEX.y);
+	pigment = lawn * (.59 + .31*COLOR.r + .65*tip);
+	pigment += vec3(.055,.064,.009)*tip*COLOR.g;
 	if (precipitation.x + precipitation.y > 0.) {
 		float cover = textureLod(weather_cover,base/48.+.5,0.).g;
 		vec2 wet = precipitation * (1.-smoothstep(.0,.92,cover));
@@ -52,6 +56,7 @@ void vertex() {
 }
 
 void fragment() {
+	if (cap.y > .286 && dot(cap,cap) > 1.) discard;
 	ALBEDO = pigment;
 	EMISSION = pigment*.075*(1.-evening*.79);
 	ROUGHNESS = 1.;

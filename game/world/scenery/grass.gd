@@ -58,34 +58,29 @@ func setup(land: Node3D) -> void:
 func _plot(rng: RandomNumberGenerator) -> ArrayMesh:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Each tuft fans out from one root in three directions. The shoulder
-	# vertices make a rounded cap without alpha testing or a second draw.
-	const PROFILE := [
-		Vector2(-.61,0.), Vector2(.61,0.), Vector2(1.,.58),
-		Vector2(.65,.897), Vector2(0.,1.), Vector2(-.65,.897), Vector2(-1.,.58)
-	]
-	const FACES := [0,1,2, 0,2,6, 6,2,3, 6,3,5, 5,3,4]
-	# 184 plots of 12 three-blade tufts cost 33,120 triangles.
-	for i in 12:
+	# One triangle per blade keeps all 34,040 blades in a single batch.
+	# Extend the point beyond the blade so the shader can cut a curved cap.
+	const APEX := 1.35
+	for i in 37:
 		var center := Vector2(rng.randf_range(-1.,1.), rng.randf_range(-1.,1.))
-		var height := rng.randf_range(.156,.34)
-		var turn := rng.randf_range(-PI,PI)
-		var tint := rng.randf()
-		for blade in 3:
-			var stem := Vector2.from_angle(turn + blade*TAU/3. + rng.randf_range(-.28,.28))
-			var foot := center + stem * rng.randf_range(.012,.034)
-			var side := stem.rotated(.73).orthogonal() * rng.randf_range(.037,.058)
-			var length := height * rng.randf_range(.77,1.11)
-			var bend := stem * length * rng.randf_range(.26,.51)
+		var height := rng.randf_range(.19,.397)
+		var lean := rng.randf_range(-.22,.33)
+		for blade in 5:
+			var angle := blade * 2.4 + rng.randf_range(-.48,.48)
+			var stem := Vector2.from_angle(angle)
+			var foot := center + stem * rng.randf_range(.018,.14)
+			var side := stem.orthogonal() * rng.randf_range(.025,.048)
+			var length := height * rng.randf_range(.67,1.18)
+			var tip := foot + (stem * .31 + Vector2(lean,.04)) * length * APEX
 			surface.set_uv(foot)
 			surface.set_normal(Vector3.UP)
-			surface.set_color(Color(tint,rng.randf(),0.))
-			var start := (i * 3 + blade) * PROFILE.size()
-			for p: Vector2 in PROFILE:
-				var at := foot + side * p.x + bend * p.y * p.y
-				surface.add_vertex(Vector3(at.x,length*p.y,at.y))
-			for index: int in FACES:
-				surface.add_index(start + index)
+			surface.set_color(Color(rng.randf(),rng.randf(),0.))
+			surface.set_uv2(Vector2(-1.,0.))
+			surface.add_vertex(Vector3(foot.x-side.x,0.,foot.y-side.y))
+			surface.set_uv2(Vector2(1.,0.))
+			surface.add_vertex(Vector3(foot.x+side.x,0.,foot.y+side.y))
+			surface.set_uv2(Vector2(0.,APEX))
+			surface.add_vertex(Vector3(tip.x,length*APEX,tip.y))
 	return surface.commit()
 
 

@@ -168,18 +168,9 @@ func _foliage_visibility() -> void:
     var index_count: int = grass.multimesh.mesh.surface_get_array_index_len(0)
     var triangles := maxi(points.size(), index_count) / 3
     check(triangles * grass.multimesh.instance_count <= 34100, "Keep the grass within its triangle budget")
-    # A rounded tip has a pair of shoulders near the top. Check each blade
-    # by its root UV so an isolated spike cannot hide within a full tuft.
-    var roots: PackedVector2Array = plot[Mesh.ARRAY_TEX_UV]
-    var heights := {}
-    for i in points.size():
-        if not heights.has(roots[i]): heights[roots[i]] = []
-        heights[roots[i]].append(points[i].y)
-    var rounded := not heights.is_empty()
-    for blade: Array in heights.values():
-        blade.sort()
-        if blade.size() < 5 or blade[-3] < .8 * blade[-1]: rounded = false
-    check(rounded, "Grass blades have broad rounded tips")
+    var roots := {}
+    for uv: Vector2 in plot[Mesh.ARRAY_TEX_UV]: roots[uv] = true
+    check(roots.size() * grass.multimesh.instance_count >= 34000, "Keep the dense meadow at every zoom")
     for pitch in [12.,31.,63.]:
         var arm := Vector3.BACK.rotated(Vector3.LEFT,deg_to_rad(pitch))
         camera.look_at_from_position(Vector3.UP*1.21 + arm*21., Vector3.UP*1.21)
@@ -192,6 +183,34 @@ func _foliage_visibility() -> void:
             for x in range(-64,64):
                 if image.get_pixelv(center + Vector2i(x,y)).a > .5: covered += 1
         check(covered > 512, "Grass remains around the camera target at full zoom and %d degrees" % pitch)
+
+    # Inspect a real blade head-on. A sharp triangle is only 5% of its base
+    # width at this row. A softly rounded blade keeps a visible shoulder.
+    grass.hide()
+    grass.step_at(Vector2(3.,3.))
+    plot[Mesh.ARRAY_TANGENT] = null
+    for i in plot.size():
+        if plot[i] != null: plot[i] = plot[i].slice(0,3)
+    var single := MeshInstance3D.new()
+    single.mesh = ArrayMesh.new()
+    single.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, plot)
+    single.material_override = grass.paint
+    view.add_child(single)
+    camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+    camera.size = points[2].y + .1
+    var center := (points[0] + points[1]) * .5 + Vector3.UP * points[2].y * .5
+    var normal := (points[1] - points[0]).cross(Vector3.UP).normalized()
+    camera.look_at_from_position(center + normal, center)
+    await process_frame
+    await RenderingServer.frame_post_draw
+    var blade := view.get_texture().get_image()
+    var rect := blade.get_used_rect()
+    var row := rect.position.y + roundi(rect.size.y * .05)
+    var width := 0
+    for x in range(rect.position.x,rect.end.x):
+        if blade.get_pixel(x,row).a > .5: width += 1
+    var base := points[0].distance_to(points[1]) * view.size.y / camera.size
+    check(width > base * .13 and width < base * .45, "Blades taper to a softly rounded tip")
     view.queue_free()
 
 
