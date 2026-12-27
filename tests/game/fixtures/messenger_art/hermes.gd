@@ -3,6 +3,7 @@ extends "res://world/people/actor.gd"
 ## poses and held equipment are supplied by Actor, just like the other visitors.
 
 const Messenger := preload("res://qa/fixtures/messenger_art/messenger.glb")
+const Regenerated := preload("res://qa/fixtures/messenger_art/hermes_tripo.glb")
 const FaceShader := preload("res://qa/fixtures/messenger_art/expression.gdshader")
 const JOINTS := [&"ThighL", &"CalfL", &"FootL", &"ThighR", &"CalfR", &"FootR",
     &"ArmL", &"ForearmL", &"HandL", &"ArmR", &"ForearmR", &"HandR"]
@@ -22,6 +23,10 @@ var _jaw := .0
 
 func setup(_which := "", outfit := 0) -> void:
     super.setup("otter", outfit)
+
+
+func _agent_surface_scene() -> PackedScene:
+    return Regenerated
 
 
 func _prepare_appearance() -> void:
@@ -81,6 +86,9 @@ func _prepare_appearance() -> void:
     _mount_arm(body.get_node("Left"), 9, model_inverse)
     body.get_node("Slate").free()
     source.free()
+    for part in [_hermes_head, _hermes_smile, _hermes_eyes[0], _hermes_eyes[1], body]:
+        part.layers = 0
+        part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _mount_arm(mesh: MeshInstance3D, first: int, model_inverse: Transform3D) -> void:

@@ -39,6 +39,7 @@ add('game/assets/art/nooken-coast.png')
 for (const name of readdirSync(join(root, 'game/world/people'))) {
   if (/^kitt_.*\.(jpg|png)$/.test(name)) add('game/world/people/' + name)
 }
+add('tests/game/fixtures/messenger_art/hermes_tripo.glb')
 add('tests/art-gym/tracks/actors.bin')
 
 const ink = source('game/ui/ink.gd').toString().split('const STROKES := {')[1].split('}')[0]
@@ -47,7 +48,7 @@ const data = { ids, icons, objects: prepareObjects(root) }
 const js = await build({
   absWorkingDir: here, entryPoints: ['app.mjs'], bundle: true, write: false,
   format: 'iife', target: 'es2022', minify: true, legalComments: 'inline',
-  loader: { '.gd': 'text', '.gdshader': 'text' },
+  loader: { '.gd': 'text', '.gdshader': 'text', '.gdshaderinc': 'text' },
 })
 const font = source('game/assets/art/fonts/Nunito.ttf').toString('base64')
 const css = read('style.css').replace('Nunito.ttf', 'data:font/ttf;base64,' + font)

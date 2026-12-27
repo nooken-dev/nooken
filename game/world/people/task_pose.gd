@@ -15,6 +15,7 @@ const ACTIONS := {
 	"attention_still": "", "rain_umbrella": "", "startled_run": "", "screen_knock": "", "fairy_bottle": "", "balloon_attention": ""
 }
 const PROPS := ["lens", "folder", "terminal", "cast", "check"]
+const PALM_ACTIVITIES := ["rain_umbrella", "balloon_attention", "fairy_bottle", "screen_knock"]
 var projection := .0
 var place_chair := .0
 var gesture := Vector4.ZERO
@@ -157,13 +158,14 @@ func _wave(hand: int, time: float, weight: float) -> void:
 	amount[hand] = weight
 
 
-func _pilot(body: Node3D) -> void:
+func _pilot(body: Node3D, rabbit: bool) -> void:
 	var lift_paw := smoothstep(.30, .80, elapsed)
 	var buckle := smoothstep(.77, 1.12, elapsed)
 	var stow := smoothstep(.0, Balloons.STOW_TIME, balloons.time) if balloons.phase == Balloons.Phase.STOW else .0
 	var free := 1 - Balloons.TORCH_HAND
 	palms[free] = Vector3(.34, -.024, .26).lerp(Vector3(.52, .46, .18), lift_paw)
-	palms[free] = palms[free].lerp(Vector3(.22, .431, -.16), buckle)
+	var strap := Vector3(.37, .373, .14) if rabbit else Vector3(.22, .431, -.16)
+	palms[free] = palms[free].lerp(strap, buckle)
 	amount[free] = smoothstep(.0, .29, elapsed) * (1. - smoothstep(.99, 1.37, elapsed))
 	var raise := smoothstep(.58, 1.32, elapsed) * (1. - stow)
 	palms[Balloons.TORCH_HAND] = Vector3(-.31, .042, .08).lerp(Vector3(-.47, .49, .31), raise)
@@ -211,10 +213,10 @@ func prepare(actor, body: Node3D, activity: String, hands_free := 1.) -> void:
 		amount = Vector2.ONE * smoothstep(.0, .16, elapsed)
 		body.rotation.z += .093 * flail
 	if activity == "balloon_attention" and not gear:
-		_pilot(body)
+		_pilot(body, actor.kind == "rabbit")
 	if activity == "attention_still" and not gear:
 		palms[1] = Vector3(.48, .54, .17)
-		amount[1] = 1.
+		amount[1] = smoothstep(.0, .25, elapsed) if actor.kind == "rabbit" else 1.
 	if activity == "screen_knock" and not gear:
 		var motion := Knock.motion(elapsed)
 		var side := Knock.side(knock.hand)
@@ -389,23 +391,29 @@ func face(actor, head: Node3D, activity: String) -> float:
 	return .0
 
 
+func _activity_palm(actor, side: int) -> Vector3:
+	if actor.kind == "rabbit" and actor._agent_surface:
+		var fitted: Vector3 = actor._agent_surface.palm(side)
+		if fitted.is_finite(): return fitted
+	return actor._model.to_global(actor._palms[side])
+
+
 func attach(actor, torso: Transform3D) -> void:
 	if actor.assignment == "rain_umbrella" and not gear:
-		var grip: Vector3 = actor.to_global(actor._model.transform * actor._palms[umbrella.hand])
+		var grip := _activity_palm(actor, umbrella.hand)
 		umbrella.hold(actor.global_basis, grip, actor.head_center())
 		return
 	if actor.assignment == "balloon_attention" and not gear:
 		var feet: Vector3 = actor.global_position + actor.attention_offset
 		var model: Transform3D = actor._model.global_transform
-		balloons.hold(actor.global_basis, feet, model * torso, model * actor._palms[Balloons.TORCH_HAND],
-			model * actor._palms[1 - Balloons.TORCH_HAND], elapsed)
+		balloons.hold(actor.global_basis, feet, model * torso, _activity_palm(actor, Balloons.TORCH_HAND),
+			_activity_palm(actor, 1 - Balloons.TORCH_HAND), elapsed)
 		return
 	if actor.assignment == "fairy_bottle" and not gear:
-		var model: Transform3D = actor._model.global_transform
-		fairy.hold(model * actor._palms[fairy.hand], model * actor._palms[1 - fairy.hand])
+		fairy.hold(_activity_palm(actor, fairy.hand), _activity_palm(actor, 1 - fairy.hand))
 		return
 	if actor.assignment == "screen_knock" and not gear:
-		var knuckles: Vector3 = actor.to_global(actor._model.transform * actor._palms[knock.hand])
+		var knuckles := _activity_palm(actor, knock.hand)
 		knuckles += actor.global_basis.z * .079 + Vector3.UP * .029
 		knock.strike(knuckles, elapsed)
 		return
@@ -415,7 +423,11 @@ func attach(actor, torso: Transform3D) -> void:
 	if draw <= .012: return
 	# Draw from the actual paw even as the elbow folds on the first beat.
 	var i := 1 if gear == "lens" else 0
-	var grip: Vector3 = torso.affine_inverse() * actor._palms[i]
+	var palm: Vector3 = actor._palms[i]
+	if actor._agent_surface:
+		var fitted: Vector3 = actor._agent_surface.palm(i)
+		if fitted.is_finite(): palm = actor._model.to_local(fitted)
+	var grip := torso.affine_inverse() * palm
 	var at := _mount
 	at.origin = grip + (_mount.origin - palms[i]) * draw
 	actor.hand_socket.transform = actor._model.transform * torso * at.scaled_local(Vector3.ONE * draw)

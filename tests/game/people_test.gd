@@ -76,9 +76,11 @@ func run() -> void:
 			field_notes()
 		high_rate()
 		if kind == "player":
+			check(actor._agent_surface == null, "player keeps its existing playable model")
 			courier()
 			visor()
 		else:
+			agent_surface()
 			check(not actor.get_accessory(&"nooken.visor"), "visitors do not inherit player equipment")
 	bramble()
 	print("People • ", checks, " checks, ", failed, " failures")
@@ -128,6 +130,39 @@ func wall_hulls() -> void:
 	right.free()
 	copied = null
 	check(released.get_ref() == null, "cached points do not keep a mesh alive")
+
+
+func agent_surface() -> void:
+	var surface := actor._agent_surface
+	check(surface != null, "the textured agent surface loads")
+	if not surface: return
+	var mesh := surface._mesh
+	check(valid_weights(mesh, "", "") and mesh.is_visible_in_tree() and actor._part.Head.layers == 0,
+		"draw the weighted Tripo surface over the crew joints")
+	settle("")
+	var arm := surface._skeleton.find_bone(&"ArmR")
+	check(arm >= 0, "the visible model has the greeting arm joint")
+	if arm >= 0:
+		var resting := surface._skeleton.get_bone_pose_rotation(arm)
+		settle("wave")
+		check(resting.angle_to(surface._skeleton.get_bone_pose_rotation(arm)) > .2
+			and mesh.get_blend_shape_value(mesh.find_blend_shape_by_name(&"Smile")) > .4,
+			"the visible arm and smile participate in the greeting")
+	actor.set_agent_outfit(3, Actor.AGENT_ACCESSORIES - 1)
+	check(mesh.get_instance_shader_parameter(&"coat_enabled") == 1. and is_instance_valid(actor._wearable),
+		"the generated mesh responds to coat dye and retains the accessory socket")
+	actor.set_agent_outfit(-1, 0)
+	check(mesh.get_instance_shader_parameter(&"coat_enabled") == 0., "default clothes restore the scan palette")
+	actor.equip_notebook()
+	actor.set_assignment("tool")
+	for frame in 96:
+		actor.pose(.0, "", DT)
+	var field := actor._field
+	var grip: Vector3 = surface.palm(0)
+	var offset: Vector3 = actor._part.Body.global_basis * (field._mount.origin - field.palms[0])
+	check(field.kit.terminal.is_visible_in_tree() and (grip + offset).distance_to(actor.hand_socket.global_position) < .016,
+		"the laptop rests against the visible supporting paw")
+	actor.set_assignment("")
 
 
 # Evaluate the visible paws with every influence, including the finger joints.
@@ -312,7 +347,9 @@ func bramble() -> void:
 		"Bramble's portable seat supports the paws and leaves the tail free")
 	props._put_away()
 	actor.setup("fox")
-	check(not actor._bramble and actor._part.Head.layers != 0, "a replacement visitor uses its own mesh")
+	var fox := actor._agent_surface
+	check(not rig.is_inside_tree() and not actor._bramble and fox and fox._mesh.layers != 0
+		and fox._mesh.is_visible_in_tree(), "a replacement visitor uses its own textured mesh")
 
 
 func courier() -> void:
@@ -679,8 +716,13 @@ func portraits() -> void:
 	actor.set_interest()
 	settle("")
 	check(absf(head.global_basis.z.normalized().x) < .21, "return gaze to horizon")
+	var rabbit_rest := Vector2.ZERO
+	if actor.kind == "rabbit":
+		rabbit_rest = Vector2(actor._model.to_local(actor._agent_surface.palm(0)).y,
+			actor._model.to_local(actor._agent_surface.palm(1)).y)
 	for pose in Actor.PHOTO_POSES:
 		var near := 9.
+		var raised := .0
 		actor._age = .0
 		actor.set_interest(Vector3(.65, .34, .91))
 		settle(pose)
@@ -689,10 +731,18 @@ func portraits() -> void:
 				actor.set_interest(Vector3(.0, 3., 4.))
 			actor.pose(.0, pose, DT)
 			near = minf(near, minf(face_gap(&"HandL"), face_gap(&"HandR")))
+			if actor.kind == "rabbit" and pose == "joy":
+				var left := actor._model.to_local(actor._agent_surface.palm(0)).y - rabbit_rest.x
+				var right := actor._model.to_local(actor._agent_surface.palm(1)).y - rabbit_rest.y
+				raised = maxf(raised, minf(left, right))
 		check(near > .999, "%s hand intersects face %f" % [pose, near])
 		match pose:
 			"wave": check(actor._palms[1].y > .73 and actor._palms[0].y < .58, "one hand raised")
-			"joy": check(actor._palms[0].y > .76 and actor._palms[1].y > .76, "both arms raised")
+			"joy":
+				if actor.kind == "rabbit":
+					check(raised > .16, "both fitted paws raised %.3f m" % raised)
+				else:
+					check(actor._palms[0].y > .76 and actor._palms[1].y > .76, "both arms raised")
 			"thinking": check(actor._palms[1].y > .79 and actor._palms[0].y > .54, "chin and chest")
 			"sleepy":
 				var closed: bool = actor._courier.face.get_blend_shape_value(Actor.Courier.BLINK_R) > .95 if actor.kind == "player" else actor._part[&"LashR"].visible
@@ -788,7 +838,8 @@ func field_notes() -> void:
 	var book := actor._part[&"Notebook"]
 	var pen := actor._part[&"Pencil"]
 	var rest := pen.transform
-	check(not book.visible and pen.visible, "pencil tucked away")
+	var pencil_on_ear := actor.kind != "rabbit"
+	check(not book.visible and pen.visible == pencil_on_ear, "off-duty pencil visibility")
 	actor.set_interest(Vector3(.36, .33, 1.2))
 	settle("work")
 	check(book.visible and pen.visible, "open notebook")
@@ -808,7 +859,8 @@ func field_notes() -> void:
 	check(error < .003, "keep pencil in paw %f" % error)
 	actor.set_interest()
 	settle("")
-	check(not book.visible and pen.visible and pen.transform.is_equal_approx(rest), "return pencil to ear")
+	check(not book.visible and pen.visible == pencil_on_ear and pen.transform.is_equal_approx(rest),
+		"restore off-duty pencil visibility and position")
 
 
 func high_rate() -> void:

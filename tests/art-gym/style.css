@@ -250,3 +250,6 @@ dialog dt, #tools dd { color: var(--pine); font: 540 .9em/1.42 var(--mono); }
 @media (prefers-reduced-motion: reduce) { *, *::after { transition: none !important; } }
 .library { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
 .pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.atlas { margin-top: .5em; }
+.atlas summary { cursor: pointer; color: var(--pine); }
+.atlas canvas { display: block; width: 100%; height: auto; margin-block: .6em; border-radius: 8px; }

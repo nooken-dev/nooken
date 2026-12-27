@@ -16,9 +16,10 @@ This compares each export with its game or plugin file byte for byte. Drop `--ch
 | `Kitt.blend` | The fitted boy, the original Mixamo skeleton, the projected maps and the `GoThere` take. Exports `kitt_portal.glb`, `kitt_albedo.jpg`, `kitt_normal.jpg`, `kitt_expression.png` and `kitt_eyes.png`. |
 | `Gaze.blend` | The `Portrait` scene bakes the eyelid patch into `courier_face.png`. Keep the original portrait, active bake node and scene name intact. `Iris left` and `Iris right` retain the packed paintings for reference. |
 | [`Bramble.blend`](Bramble.blend) | Bramble’s fitted Tripo rig, continuous coat, packed 4K maps and three animation takes. Exports `game/world/people/bramble.glb`. |
-| `axolotl`, `fox`, `otter`, `owl`, `auk`, `rabbit`, `red_panda` | Resident meshes under `game/world/people`. Preserve the independent eyes, eyelids and hand props. Check the head with alternate hats. |
+| `axolotl`, `fox`, `otter`, `owl`, `auk`, `rabbit`, `red_panda` | Crew rigs under `game/world/people` and textured agent surfaces under `game/world/people/agents`. Preserve the individual joints, expression controls and hand props. Check the head with alternate hats. |
 | `ant`, `cricket`, `fritillary`, `hoverfly`, `ladybird`, `sanderling` | Wildlife under `game/world/ecology`. Each species uses one mesh. The shader reads paint and motion tags from UVs. `Shell preview` is for Blender shading only. |
 | [messenger.blend](https://github.com/nooken-dev/nooken-plugins/blob/main/plugins/hermes/art/messenger.blend) | Hermes character under `plugins/plugins/hermes/messenger.glb`. The host poses the named parts. |
+| [`hermes_tripo.blend`](hermes_tripo.blend) | Textured Hermes appearance study for the Art Gym. Exports `tests/game/fixtures/messenger_art/hermes_tripo.glb`. |
 
 ## Edit Kitt
 
@@ -45,6 +46,28 @@ The coat includes the limbs, tail, cheek tufts and crest in one closed mesh. Pre
 Leave the 28 connected `Tail` joints straight in the bind pose. Blend the root into the pelvis and keep the leg weights clear of the moving tail. The game bends the chain into a standing curl, a running wave and a low sweep around the seated paws. The `Plant` shape key rounds the front paws as they take weight on the seat. Run the people test after changing the skin or taking new measurements for the paw contacts.
 
 ## Edit other meshes
+
+The seven resident masters and Hermes contain a hidden **Reference · Tripo multiview** collection with the textured Tripo HD 3.5 meshes from GPT Image front, left, right and rear sheets. Reveal the collection to inspect the generated surface. The crew rig supplies joint motion and prop positions. The binder follows the surface from the hand to the shoulder when weighting the sleeves. It stores eye patch coordinates in the second UV channel, eyelid pigment in the vertex RGB channels, and garment dye in vertex alpha. The lid morphs flatten the relief beneath each closed eye. The game and Gym share the same painted lid and use the same independent blink weights.
+
+The generated arm pivots sit inside the fitted scan. The shoulder, elbow and wrist each have a halfway-rotated joint to support the blended skin around the cuffs. After editing the arm fit, review a wave from the side and a tool pose from the front in the Gym and refresh the recorded takes.
+
+Rabbit's current artwork uses the four [Tripo exports](sources/rabbit/) from the supplied body, knit sweater, trousers and shoe turnarounds. The body export holds the original Tripo rig and its retargeted wave and walk. `rabbit_layers.py` preserves the full body surface, maps the weights onto the crew joints and fits the clothing around that surface at island scale. The sweater is one sewn shell with physical collar, cuff and hem rims. It shares the arm and torso weights and uses the Tripo knit atlas. The game takes use the Tripo arm motion with the island's existing ground contact. The body and each garment stay separately selectable in the Gym.
+
+The game and Gym use Rabbit's reduced mesh and smaller texture atlases. The complete scans stay in the source directory. The cuffs follow the forearms as rings through the bend so the sleeve and paw stay aligned. The [baked reduction](sources/rabbit/runtime-mesh.npz) stores the triangle selection and runtime atlases. Refresh it when changing the source topology or textures, using Blender with its Meshoptimizer library.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/characters/bind_agents.py -- --character rabbit --check
+```
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/characters/bind_agents.py -- --character rabbit --refresh-rabbit-mesh
+```
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/characters/bind_agents.py -- --check
+```
+
+Drop `--check` to write the surfaces. Refresh the [live portraits](../../tests/game/character_portraits.gd) after changing them.
 
 Work on the basis in Edit Mode. Use `Color` for linear vertex paint. Edit `Surface` and `Fabric` in the UV editor, keeping all corners of each vertex together. The game also uses these layers for material, dye, occlusion and motion data. Preserve `Split normal` and the V attributes, which retain the original precision across Blender's normal packing and V flip.
 

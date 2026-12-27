@@ -20,6 +20,9 @@ const _FABRIC_CACHE_LIMIT := 128
 const _SWATCHES := preload("res://world/people/palettes.gd").SWATCHES
 const _COATS := preload("res://world/people/palettes.gd").COATS
 const _WARDROBE := preload("res://world/people/agent_wardrobe.gd")
+const AgentSurface := preload("res://world/people/agent_surface.gd")
+const RABBIT_WAVE: Animation = preload("res://world/people/agents/rabbit_wave.tres")
+const RABBIT_WALK: Animation = preload("res://world/people/agents/rabbit_walk.tres")
 const AGENT_PALETTES := _WARDROBE.PALETTE_COUNT
 const AGENT_ACCESSORIES := _WARDROBE.COUNT
 const AGENT_ACCENTS := _WARDROBE.ACCENTS
@@ -93,6 +96,8 @@ var held_size := Vector3(.222, .224, .18)
 var _gait := _GAIT.new()
 var _daily := _DAILY.new()
 var _desk := preload("res://world/people/work_seat.gd").new()
+var _agent_surface: AgentSurface
+var _relay_legacy_lids := false
 var _walls: _WALLS
 var assignment := ""
 var _field: _TASK
@@ -171,6 +176,7 @@ var _rng := RandomNumberGenerator.new()
 var _age := 0.0
 var _blink := 0.0
 var _wave := 0.0
+var _wave_time := .0
 var _phone := 0.0
 var _work := 0.0
 var _carry := 0.0
@@ -215,6 +221,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_wearable = null
 	_rabbit_sweater = null
 	_courier = null
+	_agent_surface = null
 	_bramble = null
 	_model = _MODELS[kind].instantiate()
 	add_child(_model)
@@ -285,6 +292,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_motion = .0
 	_seated = false
 	_wave = 0.0
+	_wave_time = .0
 	_phone = 0.0
 	_checking = .0
 	_wrist_follow = .0
@@ -299,6 +307,12 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	if is_instance_valid(watch):
 		watch_walls(watch)
 	_prepare_appearance()
+	_relay_legacy_lids = not _courier and _rig_sides[0].eye.layers == 0
+	var surface := _agent_surface_scene()
+	if surface:
+		_agent_surface = AgentSurface.new()
+		_agent_surface.mount(_model, surface, _part, kind)
+		_dress_agent_surface()
 	_props_stowed = false
 	pose(.0, "", .0)
 
@@ -307,6 +321,10 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 func _prepare_appearance() -> void:
 	if kind == "bramble":
 		_bramble = Bramble.new(_rig, _part)
+
+
+func _agent_surface_scene() -> PackedScene:
+	return AgentSurface.scene(kind)
 
 
 func set_playable_model(scene: PackedScene) -> void:
@@ -372,6 +390,7 @@ func watch_walls(stage) -> void:
 func set_style(index: int) -> void:
 	style = 0 if kind == "player" else posmod(index, _SWATCHES.size())
 	_dress()
+	_dress_agent_surface()
 
 
 ## Dress a worker without changing its rig, pose or resident's base style.
@@ -383,6 +402,7 @@ func set_agent_outfit(palette: int, accessory: int) -> void:
 	agent_palette = palette
 	agent_accessory = accessory
 	_dress()
+	_dress_agent_surface()
 	if _rabbit_sweater:
 		_part.Body.mesh = _WARDROBE.plain_sweater(_rabbit_sweater) if palette >= 0 or accessory else _rabbit_sweater
 	if is_instance_valid(_wearable):
@@ -399,6 +419,16 @@ func set_agent_outfit(palette: int, accessory: int) -> void:
 	for cap in [&"Beanie", &"Sailor"]:
 		if _part.has(cap):
 			_part[cap].visible = accessory != _WARDROBE.BERET
+
+
+func _dress_agent_surface() -> void:
+	if not _agent_surface: return
+	var color := Color.TRANSPARENT
+	if agent_palette >= 0:
+		color = Color(_WARDROBE.PALETTES[agent_palette][0])
+	elif kind == "otter" and style:
+		color = Color(_UNIFORMS[style][0])
+	_agent_surface.dress(color)
 
 
 func attach_accessory(id: StringName, socket: StringName, accessory: Node3D, include_clearance := false) -> bool:
@@ -646,6 +676,10 @@ func _actions(action: String, seated: bool, dt: float, seat_weight: float) -> vo
 	_work = tasks.z
 	_carry = tasks.w
 	_wave = photos.x
+	if face == "wave":
+		_wave_time += dt
+	elif _wave < .001:
+		_wave_time = .0
 	_joy = photos.y
 	_joy_time = _joy_time + dt if _joy > .001 else .0
 	_thinking = photos.z
@@ -799,12 +833,22 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		_arm(i, breath)
 	if update_props: _attachments(action)
 	_attention_lift()
-	if on_assignment: _field.attach(self, torso.transform)
+	var fitted_grip := on_assignment and _agent_surface != null and (_field.gear in _TASK.PROPS
+		or (kind == "rabbit" and assignment in _TASK.PALM_ACTIVITIES))
+	if on_assignment and not fitted_grip: _field.attach(self, torso.transform)
 	if _walls:
 		_walls.finish(self, dt)
 	if _courier:
 		_courier.pose(self)
 		if _playable: _animate_character(action, pose_dt)
+	if _agent_surface:
+		var held := maxf(maxf(_work, _remote), maxf(_phone, _carry))
+		var contact := Vector2(held, held)
+		if _field and not _field.gear.is_empty():
+			contact = contact.max(Vector2(_field.amount[0], _field.amount[1]))
+		_agent_surface.pose(_resident_lids, maxf(_daily.expression.x, _wave + _joy),
+			_resident_jaw.x, contact * (1. - _knockout))
+		if fitted_grip: _field.attach(self, torso.transform)
 	if _bramble:
 		_bramble.pose(self)
 	if _knockout > .0:
@@ -827,11 +871,15 @@ func _lie_down() -> void:
 	# Set the contact height from the dressed rig so the back, tail and
 	# accessories land above the surface on every animal.
 	var inv := global_transform.affine_inverse()
-	var body: MeshInstance3D = _part.Body
-	var bounds := (inv * body.global_transform) * body.get_aabb()
-	for piece: Node3D in _part.values():
-		if piece is MeshInstance3D and piece.is_visible_in_tree():
-			bounds = bounds.merge((inv * piece.global_transform) * piece.get_aabb())
+	var bounds: AABB
+	if _agent_surface:
+		bounds = _agent_surface.fall_bounds(inv)
+	else:
+		var body: MeshInstance3D = _part.Body
+		bounds = (inv * body.global_transform) * body.get_aabb()
+		for piece: Node3D in _part.values():
+			if piece is MeshInstance3D and piece.is_visible_in_tree():
+				bounds = bounds.merge((inv * piece.global_transform) * piece.get_aabb())
 	var floor_pose := transform if floor_in_parent_space else global_transform
 	var floor_y := floor_pose.origin.y
 	if floor_height.is_valid():
@@ -926,7 +974,7 @@ func _head(breath: float, idle: float) -> void:
 		var shut := lids[i]
 		side.eye.position = side.eye_rest + Vector3(gaze_x, gaze_y, -.34 * sign_x * gaze_x) * (1. - shut)
 		# Hermes reads the hidden rig's eye height as its blink signal.
-		side.eye.scale.y = maxf(.052, 1. - shut) if side.eye.layers == 0 else 1.
+		side.eye.scale.y = maxf(.052, 1. - shut) if _relay_legacy_lids else 1.
 		side.lid.scale.y = 1.
 		side.lid.position = side.eye.position
 		if _resident_lids != lids:
@@ -1075,16 +1123,40 @@ func _arm(i: int, breath: float) -> void:
 	var sleeve := idle_arm
 	var cuff := idle_elbow
 	var wrist_roll := .0
+	var rabbit := kind == "rabbit" and _agent_surface != null
+	if rabbit and _gait.move > .01:
+		# Transfer Tripo's upper-body walk in step with the island's gait.
+		# Foot placement stays driven by the ground contact solver.
+		var phase := fposmod(_gait._cycle, 1.) * RABBIT_WALK.length
+		var blend := .56 * _gait.move * (1. - _gait.run)
+		sleeve = _mix_joint(sleeve, RABBIT_WALK, 3 * i, phase, blend)
+		cuff = _mix_joint(cuff, RABBIT_WALK, 3 * i + 1, phase, blend)
 	if hello > .0:
 		var shake := _age * 9.81 + sin(2.37 * _age)
-		var flap := .23 if kind == "auk" or kind == "owl" else .0
-		var wave_angle := 1.579 if kind == "player" else 1.772
-		sleeve = sleeve.lerp(Vector3(.244, -.124 * s, s * (wave_angle + .096 * sin(shake))), hello)
-		cuff = cuff.lerp(Vector3(.127, .0, s * (.895 - flap + (.422 - .39 * flap) * sin(shake + .53))), hello)
-		wrist_roll = .217 * hello * sin(shake + .053)
+		if _agent_surface:
+			var wing := kind == "auk" or kind == "owl"
+			sleeve = sleeve.lerp(Vector3(.10, -.21 * s, s * (1.36 + .065 * sin(shake))), hello)
+			cuff = cuff.lerp(Vector3(-.18, .0, s * ((.35 if wing else .42) + .12 * sin(shake + .53))), hello)
+			wrist_roll = (.08 if wing else .145) * hello * sin(shake + .053)
+			if rabbit:
+				var time := pingpong(_wave_time, RABBIT_WAVE.length)
+				sleeve = _mix_joint(sleeve, RABBIT_WAVE, 0, time, .76 * hello)
+				cuff = _mix_joint(cuff, RABBIT_WAVE, 1, time, .68 * hello)
+		else:
+			var flap := .23 if kind == "auk" or kind == "owl" else .0
+			var wave_angle := 1.579 if kind == "player" else 1.772
+			sleeve = sleeve.lerp(Vector3(.244, -.124 * s, s * (wave_angle + .096 * sin(shake))), hello)
+			cuff = cuff.lerp(Vector3(.127, .0, s * (.895 - flap + (.422 - .39 * flap) * sin(shake + .53))), hello)
+			wrist_roll = .217 * hello * sin(shake + .053)
 	if _joy > .0:
-		sleeve = sleeve.lerp(Vector3(.169, -.113 * s, s * (2.112 + .101 * sin(_age * 8.61 + .3 * s))), _joy)
-		cuff = cuff.lerp(Vector3(.0, .0, s * (.282 + .086 * sin(6.5 * _age))), _joy)
+		var bounce := .101 * sin(_age * 8.61 + .3 * s)
+		var flex := .086 * sin(6.5 * _age)
+		# Rabbit's oversized cheeks need a wider arc before the forearms rise.
+		var raised := Vector3(.10, -.09 * s, s * (1.20 + bounce)) if rabbit \
+			else Vector3(.169, -.113 * s, s * (2.112 + bounce))
+		var bent := Vector3(-.26, .0, s * (.72 + flex)) if rabbit else Vector3(.0, .0, s * (.282 + flex))
+		sleeve = sleeve.lerp(raised, _joy)
+		cuff = cuff.lerp(bent, _joy)
 	if _stow > .001 and right:
 		sleeve = sleeve.lerp(Vector3(.69, -.08, .37), _stow)
 		cuff = cuff.lerp(Vector3(-.805, -.47, .156), _stow)
@@ -1097,6 +1169,10 @@ func _arm(i: int, breath: float) -> void:
 	var elbow_basis := Basis.from_euler(cuff)
 	var wrist_basis := Basis.from_euler(Vector3(.16 * _carry + (.145 + .153 * typing) * _work, .0,
 		s * (wrist_roll + .145 * _joy)))
+	if rabbit and hello > .0:
+		var time := pingpong(_wave_time, RABBIT_WAVE.length)
+		wrist_basis = Basis(wrist_basis.get_rotation_quaternion().slerp(
+			RABBIT_WAVE.rotation_track_interpolate(2, time), .33 * hello))
 	var checking := _checking if not right else .0
 	var amount := _work + _remote + _phone + _carry + _thinking + _sleepy + checking
 	if amount == .0 and _sit == .0 and _motion == .0 and not _daily.active and not _field and not _courier:
@@ -1146,7 +1222,9 @@ func _arm(i: int, breath: float) -> void:
 	if _sleepy > .0001:
 		var snooze := .021 if kind == "player" else (.072 if kind == "auk" else .039)
 		var rest := Vector3(-.006, .399 - snooze, .237) if right else Vector3(-.139, .413 - snooze, .243)
-		target += _at_cheek(rest) * _sleepy
+		# Bring Rabbit's paws forward below the fitted muzzle.
+		var sleepy_palm := Vector3(.077 * s, .232, .375) if rabbit else _at_cheek(rest)
+		target += sleepy_palm * _sleepy
 	if _carry > .0001:
 		var broad := smoothstep(.298, .395, held_size.x)
 		var span := lerpf(.5 * held_size.x + .046, .164, broad)
@@ -1204,6 +1282,11 @@ func _arm(i: int, breath: float) -> void:
 		var wrist := ((upper.basis * lower.basis).transposed() * desired).orthonormalized()
 		hand.basis = hand.basis.slerp(wrist, grip).orthonormalized()
 	_palms[i] = _part[&"Body"].transform * upper.transform * lower.transform * hand.transform * Vector3(.0, -.042, .006)
+
+
+static func _mix_joint(pose: Vector3, clip: Animation, joint: int, at: float, amount: float) -> Vector3:
+	return Basis(Basis.from_euler(pose).get_rotation_quaternion().slerp(
+		clip.rotation_track_interpolate(joint, at), amount)).get_euler()
 
 
 func _field_palm(i: int) -> Vector3:
@@ -1271,7 +1354,7 @@ func _attachments(action: String) -> void:
 		# while the book is being lifted or put away.
 		if _remote < .54:
 			var tuck := 1. - smoothstep(.025, .34, _remote)
-			pencil.visible = not _bramble and tuck > .022
+			pencil.visible = not _bramble and kind != "rabbit" and tuck > .022
 			pencil.transform = _pen_rest.scaled_local(Vector3.ONE * maxf(.022, tuck))
 		else:
 			var reach := smoothstep(.54, .97, _remote)

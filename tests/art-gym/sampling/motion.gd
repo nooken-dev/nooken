@@ -45,13 +45,12 @@ static func clips(id: String = "player") -> Array[Dictionary]:
     var takes: Array[Dictionary] = [
         _take("idle", "At rest", "Expressions", 216, 23, {0: "Rest", 34: "Glance", 101: "Blink"}),
         _take("blink", "Soft blink", "Expressions", 78, 22, {12: "Close", 22: "Shut", 36: "Open", 55: "Quick blink"}),
-        _take("asymmetric", "Brow lift", "Expressions", 124, 30, {12: "Lift", 30: "Left", 62: "Switch", 85: "Right"}),
         _take("look", "Follow a point", "Expressions", 176, 76, {8: "Left", 46: "Up", 88: "Right", 124: "Down", 150: "Release"}),
     ]
     if id == "player":
-        takes.append(_take("wink", "Wink", "Expressions", 110, 30, {10: "Smile", 30: "Left", 54: "Open", 77: "Right"}))
-    if id != "hermes":
-        takes.append(_take("smile", "Smile", "Expressions", 108, 53, {10: "Lift", 42: "Smile", 64: "Release"}))
+        takes.insert(2, _take("asymmetric", "Brow lift", "Expressions", 124, 30, {12: "Lift", 30: "Left", 62: "Switch", 85: "Right"}))
+    takes.append(_take("wink", "Wink", "Expressions", 110, 30, {10: "Smile", 30: "Left", 54: "Open", 77: "Right"}))
+    takes.append(_take("smile", "Smile", "Expressions", 108, 53, {10: "Lift", 42: "Smile", 64: "Release"}))
     takes.append_array([
         _take("wave", "Wave", "Gesture", 124, 54, {6: "Raise", 47: "Wave", 91: "Lower"}),
         _take("joy", "Joy", "Gesture", 108, 49, {6: "Rise", 49: "Tiptoes", 74: "Release"}),
@@ -85,9 +84,24 @@ static func clips(id: String = "player") -> Array[Dictionary]:
         takes.append_array([
             _take("search", "Magnifying glass", "Field work", 164, 48, {6: "Raise", 45: "Focus", 112: "Sweep", 140: "Lower"}),
             _take("read", "Read folder", "Field work", 148, 60, {6: "Lift", 58: "Page up", 106: "Page down", 124: "Stow"}),
+            _take("carry", "Carry folder", "Field work", 132, 55, {6: "Lift", 54: "Carry", 108: "Stow"}),
+            _take("rummage", "Rummage through folder", "Field work", 156, 60, {6: "Lift", 49: "Search", 132: "Stow"}),
             _take("reply", "Reply", "Field work", 164, 54, {6: "Reach", 38: "Write", 96: "Read", 140: "Stow"}),
+            _take("edit", "Edit notes", "Field work", 144, 54, {6: "Reach", 49: "Write", 120: "Stow"}),
+            _take("plan", "Make a plan", "Field work", 148, 60, {6: "Reach", 58: "Plan", 124: "Stow"}),
             _take("tool", "Type on laptop", "Field work", 152, 49, {6: "Open", 49: "Type", 83: "Read", 128: "Close"}),
+            _take("command", "Run a command", "Field work", 152, 49, {6: "Open", 49: "Type", 128: "Close"}),
+            _take("web", "Use web on laptop", "Field work", 152, 49, {6: "Open", 49: "Use web", 128: "Close"}),
+            _take("browse", "Show a web preview", "Field work", 156, 60, {6: "Start", 49: "Browse", 132: "End"}),
             _take("confirm", "Request a decision", "Field work", 125, 48, {6: "Raise", 55: "Press", 72: "Release", 101: "Lower"}),
+            _take("think", "Thinking status", "Activity cues", 136, 53, {6: "Start", 52: "Think", 112: "End"}),
+            _take("question", "Ask a question", "Activity cues", 142, 52, {6: "Start", 49: "Signal", 118: "End"}),
+            _take("done", "Finish a task", "Activity cues", 130, 58, {6: "Start", 49: "Celebrate", 106: "End"}),
+            _take("attention_still", "Wait for attention", "Activity cues", 140, 58, {6: "Start", 62: "Wait", 116: "End"}),
+            _take("rain_umbrella", "Rain umbrella", "Activity cues", 192, 80, {6: "Start", 72: "Hold", 168: "End"}),
+            _take("screen_knock", "Screen knock", "Activity cues", 168, 60, {6: "Start", 56: "Knock", 144: "End"}),
+            _take("fairy_bottle", "Fairy bottle", "Activity cues", 192, 85, {6: "Start", 77: "Present", 168: "End"}),
+            _take("balloon_attention", "Balloon signal", "Activity cues", 216, 93, {6: "Start", 86: "Lift", 192: "End"}),
         ])
     return takes
 
@@ -220,7 +234,10 @@ func _step(take: Dictionary, stride: bool) -> void:
     if _clip == "startled_run":
         if t == -WARMUP: actor.set_assignment(_clip)
     elif Actor._TASK.ACTIONS.has(_clip):
-        if t == 6: actor.set_assignment(_clip)
+        if t == 6:
+            actor.set_assignment(_clip)
+            if _clip == "fairy_bottle":
+                actor._field.fairy.camera = actor.get_viewport().get_camera_3d()
         if t == take.frames - 24: actor.set_assignment("")
         if _clip == "confirm" and t == 55: actor._field.kit.clicked(true)
     # Run the regular lid curves once in slow motion and once at full speed.
@@ -237,7 +254,14 @@ func _step(take: Dictionary, stride: bool) -> void:
     if _clip == "wink":
         var left := smoothstep(21.,30.,t) * (1. - smoothstep(36.,51.,t))
         var right := smoothstep(68.,77.,t) * (1. - smoothstep(83.,98.,t))
-        actor._courier.look(Vector2(left, right), .8, _gaze(), Vector2(right, left) * .66)
+        if actor._courier:
+            actor._courier.look(Vector2(left, right), .8, _gaze(), Vector2(right, left) * .66)
+        elif actor._agent_surface:
+            var face = actor._agent_surface
+            face.expression(Vector3(left, right, .0), actor._daily.expression.x, face._face.w)
+    if _clip == "smile" and _messenger and actor._agent_surface:
+        var face = actor._agent_surface
+        face.expression(actor._resident_lids, actor._daily.expression.x, face._face.w)
     if _borrowed_pencil and actor._remote < .54:
         actor._part.Pencil.hide()
 
