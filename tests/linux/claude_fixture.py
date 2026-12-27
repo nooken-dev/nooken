@@ -15,7 +15,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--settings", type=Path, required=True)
 parser.add_argument("--resume", action="store_true")
 args = parser.parse_args()
-assert args.settings.parent.name.startswith("puffin-claude-")
+assert args.settings.parent.name.startswith("nooked-claude-")
 assert args.settings.is_file() and args.settings.parent.stat().st_mode & 0o777 == 0o700
 events = json.loads(args.settings.read_text())["hooks"]
 for name, fields in [

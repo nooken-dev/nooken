@@ -10,7 +10,7 @@ const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const GAME := "res://runtime/island.gd"
 const RESOURCES := [
     "res://world/people/player.glb","res://world/people/kitt_portal.glb","res://world/people/otter.glb",
-    "res://world/people/puffin.glb","res://world/scenery/house.glb","res://world/scenery/shop.glb",
+    "res://world/people/auk.glb","res://world/scenery/house.glb","res://world/scenery/shop.glb",
     "res://world/scenery/headland.glb","res://audio/meadow.ogg","res://audio/shore.ogg",
     "res://assets/art/miniatures0.png"
 ]
@@ -23,7 +23,7 @@ var reopen_system_settings := false
 func _ready() -> void:
     Logs.start()
     var window := get_window()
-    window.title = L10n.text("Nooken")
+    window.title = L10n.text("Nooked")
     if DisplayServer.get_name() == "Wayland" and OS.get_environment("NOOKEN_DEDICATED_DESKTOP") == "1":
         # The island is the tiled desktop. Floating apps must be able to draw above it.
         window.mode = Window.MODE_WINDOWED
@@ -74,7 +74,7 @@ func _launch() -> void:
     # initialization on the main thread and prefetch the imported data instead.
     var script := load(GAME) as Script
     if not script or not script.can_instantiate():
-        if screen: screen.failed(L10n.text("Nooken couldn’t load its game resources."))
+        if screen: screen.failed(L10n.text("Nooked couldn’t load its game resources."))
         else: get_tree().quit(2)
         return
     var game: Node = script.new()
@@ -90,7 +90,7 @@ func _launch() -> void:
         game.startup = screen
         game.startup_assets = assets
     name = "Launcher"
-    game.name = "Nooken"
+    game.name = "Nooked"
     tree.root.add_child(game)
     tree.current_scene = game
     queue_free()

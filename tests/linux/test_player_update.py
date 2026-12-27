@@ -81,7 +81,7 @@ class PlayerUpdateTest(unittest.TestCase):
             entry = (self.home / "data/applications/nooken-plugin.desktop").read_text()
             self.assertIn("x-scheme-handler/nooken;", entry)
             self.assertIn("--plugin-link %u", entry)
-            inbox = self.home / "data/GameOS/Puffin Bay/plugin-install.request"
+            inbox = self.home / "data/GameOS/Nooked/plugin-install.request"
             for slug in ("../file", "--shell", "office;exit", "office\n", "x"*201):
                 with self.assertRaises(player.UpdateError):
                     player.request_plugin(["plugin", "install", slug])
@@ -97,34 +97,21 @@ class PlayerUpdateTest(unittest.TestCase):
             launch.assert_called_once_with([])
 
     def test_windows_link_uses_wsl_exec_and_preserves_existing_associations(self):
-        program = Path("/home/puffin/.local/bin/nooken")
+        program = Path("/home/nooked/.local/bin/nooken")
         with patch("shutil.which", return_value="reg.exe"), patch("subprocess.run") as run:
-            player.register_windows_link(program, 'Invalid" --exec', "puffin")
+            player.register_windows_link(program, 'Invalid" --exec', "nooked")
             run.assert_not_called()
             run.return_value.returncode = 0
-            player.register_windows_link(program, "PuffinBay", "puffin")
+            player.register_windows_link(program, "Nooked", "nooked")
             self.assertEqual(run.call_count, 1)
             self.assertEqual(run.call_args.args[0][1], "query")
             run.reset_mock()
             run.side_effect = [subprocess.CompletedProcess([], code) for code in (1, 0, 0, 0)]
-            player.register_windows_link(program, "PuffinBay", "puffin")
+            player.register_windows_link(program, "Nooked", "nooked")
             command = run.call_args_list[1].args[0][-2]
-            self.assertIn('--distribution PuffinBay --user puffin', command)
+            self.assertIn('--distribution Nooked --user nooked', command)
             self.assertTrue(command.endswith(f'--exec {program} --plugin-link "%1"'))
             self.assertIn("URL Protocol", run.call_args.args[0])
-
-    def test_rollback_translates_the_environment_for_older_launchers(self):
-        release = self.release(OLD)
-        launcher = release / "scripts/launch/linux.sh"
-        launcher.parent.mkdir(parents=True)
-        env = {"NOOKEN_PLAYER_BUILD": str(release / "build"), "NOOKEN_EXTERNAL_PLUGINS": "office"}
-        old_prefix = "puffin".upper() + "_"
-        launcher.write_text(f'echo "${old_prefix}PLAYER_BUILD"\n')
-        translated = player.launcher_env(launcher, env)
-        self.assertEqual(translated[old_prefix + "PLAYER_BUILD"], env["NOOKEN_PLAYER_BUILD"])
-        self.assertEqual(translated[old_prefix + "EXTERNAL_PLUGINS"], "office")
-        launcher.write_text('echo "$NOOKEN_PLAYER_BUILD"\n')
-        self.assertEqual(player.launcher_env(launcher, env), env)
 
     def test_zip_requires_the_published_sha256(self):
         data = b"one specific archive"
@@ -226,16 +213,13 @@ class PlayerUpdateTest(unittest.TestCase):
         personal.write_text("personal")
         player.install_agent_links(old)
         player.set_selected("current", old)
-        cmd = self.home / ".local/bin/puffin-bay-mcp"
-        branded = self.home / ".local/bin/nooken-mcp"
+        cmd = self.home / ".local/bin/nooken-mcp"
         skill = self.home / ".agents/skills/nooken/SKILL.md"
         self.assertEqual(cmd.read_text(), OLD)
-        self.assertEqual(branded.read_text(), OLD)
         self.assertEqual(skill.read_text(), OLD)
         player.install_agent_links(new)
         player.set_selected("current", new)
         self.assertEqual(cmd.read_text(), NEW)
-        self.assertEqual(branded.read_text(), NEW)
         self.assertEqual(skill.read_text(), NEW)
         self.assertEqual(personal.read_text(), "personal")
 
@@ -244,7 +228,7 @@ class PlayerUpdateTest(unittest.TestCase):
         new = self.release(NEW)
         player.set_selected("current", new)
         old_mcp = self.root / "current/linux/mcp"
-        command = self.home / ".local/bin/puffin-bay-mcp"
+        command = self.home / ".local/bin/nooken-mcp"
         command.parent.mkdir(parents=True)
         command.symlink_to(old_mcp / "launch.sh")
         skill = self.home / ".agents/skills/nooken"

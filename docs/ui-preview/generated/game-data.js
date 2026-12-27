@@ -788,30 +788,30 @@ const gameData = {
     "watch": {
       "version": "1.0.1",
       "min_game_version": "1.1.0",
-      "id": "puffin.watch"
+      "id": "nooken.watch"
     },
     "visor": {
       "version": "1.0.1",
       "min_game_version": "1.1.0",
-      "id": "puffin.visor"
+      "id": "nooken.visor"
     },
     "christmas": {
-      "id": "puffin.christmas",
+      "id": "nooken.christmas",
       "version": "1.1.0",
       "min_game_version": "1.7.2"
     },
     "moon": {
-      "id": "puffin.moon",
+      "id": "nooken.moon",
       "version": "1.1.1",
       "min_game_version": "1.6.1"
     },
     "snapmaker": {
-      "id": "puffin.snapmaker",
+      "id": "nooken.snapmaker",
       "version": "1.0.5",
       "min_game_version": "1.6.2"
     },
     "tailscale": {
-      "id": "puffin.tailscale",
+      "id": "nooken.tailscale",
       "version": "1.0.3",
       "min_game_version": "1.6.1"
     },
@@ -943,7 +943,7 @@ const gameData = {
       "red_panda": "Red panda",
       "rabbit": "Rabbit",
       "otter": "Otter",
-      "puffin": "Puffin",
+      "auk": "Auk",
       "bramble": "Bramble"
     },
     "apps": {
@@ -966,7 +966,7 @@ const gameData = {
       "red_panda": "../game/world/people/portraits/red_panda.webp",
       "rabbit": "../game/world/people/portraits/rabbit.webp",
       "otter": "../game/world/people/portraits/otter.webp",
-      "puffin": "../game/world/people/portraits/puffin.webp",
+      "auk": "../game/world/people/portraits/auk.webp",
       "bramble": "../game/world/people/portraits/bramble.webp"
     }
   },
@@ -1361,7 +1361,7 @@ const gameData = {
   "tourWindows": {
     "browser": [
       "Open a web browser",
-      "Use the shortcut or click Open browser. This opens your real browser inside Nooken.",
+      "Use the shortcut or click Open browser. This opens your real browser inside Nooked.",
       "Open browser",
       "browser"
     ],
@@ -1442,8 +1442,8 @@ const gameData = {
     "cursor": "../game/assets/badges/agent_apps/cursor.png",
     "t3": "../game/assets/badges/agent_apps/t3.png"
   },
-  "tourRequest": "Please build my starter village in Nooken. Use the starter village tool to place the furnished cottage and its entrance path. Preview the placement, then build it. Keep everything I’ve already placed.",
-  "tourT3Request": "Please build my starter village in Nooken. Run ~/.local/bin/nooken-mcp --tutorial-build preview, then run the same command with place to build it. Keep everything I’ve already placed.",
+  "tourRequest": "Please build my starter village in Nooked. Use the starter village tool to place the furnished cottage and its entrance path. Preview the placement, then build it. Keep everything I’ve already placed.",
+  "tourT3Request": "Please build my starter village in Nooked. Run ~/.local/bin/nooken-mcp --tutorial-build preview, then run the same command with place to build it. Keep everything I’ve already placed.",
   "tourT3Signin": "Open T3 Code, sign in to a provider, then paste the copied connection message into a chat.",
   "windowNotes": {
     "frame": "Choose windows to preview together. Your apps keep their size and position.",
@@ -1574,7 +1574,7 @@ const gameData = {
       "fullscreen": "Full screen · island",
       "desktop_screens": "Apps and screen layout · desktop",
       "desktop_stats": "Show desktop statistics · desktop",
-      "desktop_fullscreen": "Full screen · Nooken",
+      "desktop_fullscreen": "Full screen · Nooked",
       "back": "Leave the focused window",
       "escape": "Send plain Escape to the app",
       "terminal": "Terminal",
@@ -1790,7 +1790,7 @@ const gameData = {
         "Shift + arrows"
       ],
       [
-        "Full screen inside Nooken",
+        "Full screen inside Nooked",
         "F"
       ],
       [
@@ -1890,7 +1890,7 @@ const gameData = {
         "F9"
       ],
       [
-        "Full screen · Nooken",
+        "Full screen · Nooked",
         "F11"
       ],
       [
@@ -2519,7 +2519,7 @@ const gameData = {
       ],
       [
         "Guide",
-        "puffin",
+        "auk",
         "help",
         "controls Skipper help keyboard"
       ],
@@ -2957,7 +2957,7 @@ const gameData = {
       "plugins",
       "detect_install_commands",
       "true",
-      "Recognize catalog commands and links on returning to Nooken or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change.",
+      "Recognize catalog commands and links on returning to Nooked or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change.",
       "game.toml"
     ],
     [
@@ -2978,7 +2978,7 @@ const gameData = {
       "plugins",
       "watch_enabled",
       "true",
-      "Default for the bundled Nooken Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.",
+      "Default for the bundled Nooked Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.",
       "game.toml"
     ],
     [
@@ -3104,7 +3104,7 @@ const gameData = {
       "preferences.display",
       "app_theme",
       "\"light\"",
-      "Appearance of Nooken and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\".",
+      "Appearance of Nooked and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\".",
       "game.toml"
     ],
     [
@@ -3188,7 +3188,7 @@ const gameData = {
       "preferences.appearance",
       "watch",
       "false",
-      "Wear the Nooken Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game.",
+      "Wear the Nooked Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game.",
       "game.toml"
     ],
     [
@@ -3209,7 +3209,7 @@ const gameData = {
       "preferences.agents",
       "agent_characters",
       "[]",
-      "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex or claude) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter, puffin or bramble). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running.",
+      "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex or claude) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter, auk or bramble). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running.",
       "game.toml"
     ],
     [
@@ -3685,7 +3685,7 @@ const gameData = {
       "ui.wifi_signin",
       "poll_seconds",
       "10.0",
-      "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Nooken reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately.",
+      "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Nooked reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately.",
       "game.toml"
     ],
     [
@@ -3706,7 +3706,7 @@ const gameData = {
       "ui.loading",
       "logo_width_px",
       "288",
-      "Maximum width of the Nooken logo in UI pixels (140–420, default 288). Applies on the next launch.",
+      "Maximum width of the Nooked logo in UI pixels (140–420, default 288). Applies on the next launch.",
       "game.toml"
     ],
     [
@@ -6156,7 +6156,7 @@ const gameData = {
       "desktop.windows",
       "show_title_bar",
       "false",
-      "Window decorations take their values from TOML and update open desktop app windows on save. Show Nooken's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button.",
+      "Window decorations take their values from TOML and update open desktop app windows on save. Show Nooked's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button.",
       "game.toml"
     ],
     [
@@ -13163,7 +13163,7 @@ const gameData = {
       "ui.colors",
       "native_icon_paper",
       "\"#fff6d8\"",
-      "Ivory enamel, linework and reflections on Nooken's illustrated tiles.",
+      "Ivory enamel, linework and reflections on Nooked's illustrated tiles.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -13324,7 +13324,7 @@ const gameData = {
       "ui.colors",
       "native_icon_slate_face",
       "\"#83b5d6\"",
-      "Steel, smoked glass and the Nooken gateway.",
+      "Steel, smoked glass and the Nooked gateway.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -22260,245 +22260,245 @@ const gameData = {
       "config.d/ui-shared.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "cream",
       "\"$table_ribbon_surface\"",
       "Accent used by the printer’s status and pairing controls.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "pale",
       "\"#eaf5ef\"",
       "Accent used by the printer’s status and pairing controls.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "pink",
       "\"#ffe0d4\"",
       "Accent used by the printer’s status and pairing controls.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "rust",
       "\"#963c2e\"",
       "Accent used by the printer’s status and pairing controls.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "temperature_panel",
       "\"#48231420\"",
       "Border around a filament color swatch.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "glaze_lagoon",
       "\"#1ca58c\"",
       "Lagoon glaze on model file props.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "glaze_papaya",
       "\"#ef7057\"",
       "Papaya glaze on model file props.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "glaze_marigold",
       "\"#eeaa31\"",
       "Marigold glaze on model file props.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "glaze_periwinkle",
       "\"#5683c4\"",
       "Periwinkle glaze on model file props.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "glaze_orchid",
       "\"#ae76b6\"",
       "Orchid glaze on model file props.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "glaze_porcelain",
       "\"#f4ecdb\"",
       "Porcelain glaze on model file props.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "display_ready",
       "\"$snapmaker_display_ready\"",
       "Accent on the printer display when ready, printing, or complete.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "display_paused",
       "\"$snapmaker_display_paused\"",
       "Accent on the printer display when paused or waiting for attention.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "display_error",
       "\"$snapmaker_display_error\"",
       "Accent on the printer display when a reading fails.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "reel_1",
       "\"$snapmaker_reel_1\"",
       "Filament swatches when the slicer supplies no color metadata.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "reel_2",
       "\"$snapmaker_reel_2\"",
       "",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "reel_3",
       "\"$snapmaker_reel_3\"",
       "",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "reel_4",
       "\"$snapmaker_reel_4\"",
       "",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "widget_surface",
       "\"$snapmaker_widget_surface\"",
       "Smoked glass, edge reflection, labels and empty part of the progress track.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "widget_edge",
       "\"$snapmaker_widget_edge\"",
       "",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "widget_ink",
       "\"$native_icon_highlight\"",
       "",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "widget_muted",
       "\"$snapmaker_widget_secondary\"",
       "",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "widget_track",
       "\"$snapmaker_widget_track\"",
       "",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "widget_progress",
       "\"$snapmaker_display_ready\"",
       "Printer HUD progress, active spool outline and job status on the dark widget surface.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "widget_paused",
       "\"$selection_accent\"",
       "Printer HUD progress, active spool outline and status while paused.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "widget_error",
       "\"$snapmaker_display_error\"",
       "Printer HUD status when it needs attention or is offline.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "widget_shell",
       "\"$snapmaker_widget_shell\"",
       "The enclosure, trim and build chamber in the printer illustration.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "widget_trim",
       "\"$snapmaker_widget_shell_shadow\"",
       "",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "widget_chamber",
       "\"$snapmaker_widget_chamber\"",
       "",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "widget_spool_flange",
       "\"$snapmaker_widget_graphite\"",
       "The spool flanges, their highlight, and windings with no reported color.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "widget_spool_rim",
       "\"$native_icon_highlight\"",
       "",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.puffin.snapmaker",
+      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
       "widget_spool_unknown",
       "\"$snapmaker_widget_spool_unknown\"",
       "",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
+      "ui.palette.dark.plugin_defaults.nooken.snapmaker",
       "cream",
       "\"$raised_surface_dark\"",
       "Inactive bed and nozzle readings use the raised surface behind light text.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
+      "ui.palette.dark.plugin_defaults.nooken.snapmaker",
       "pale",
       "\"$selected_surface_dark\"",
       "Surface behind the paired printer location action.",
       "config.d/ui-snapmaker.toml"
     ],
     [
-      "ui.palette.dark.plugin_defaults.puffin.snapmaker",
+      "ui.palette.dark.plugin_defaults.nooken.snapmaker",
       "temperature_panel_text",
       "\"#a08d8520\"",
       "Text color for devices temperature.",
@@ -24296,7 +24296,7 @@ const gameData = {
     "fan",
     "hub",
     "otter",
-    "puffin",
+    "auk",
     "koi_pond",
     "cherry_tree",
     "rose_arch",
@@ -24421,7 +24421,7 @@ const gameData = {
       "fan",
       "hub",
       "otter",
-      "puffin",
+      "auk",
       "koi_pond",
       "cherry_tree",
       "rose_arch",
@@ -27467,7 +27467,7 @@ const gameData = {
     "more": "more"
   },
   "moon": {
-    "id": "puffin.moon",
+    "id": "nooken.moon",
     "name": "Moon",
     "version": "1.1.1",
     "build_api": 1,

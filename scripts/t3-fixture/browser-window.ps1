@@ -5,7 +5,7 @@ $child = [Diagnostics.Process]::GetProcessById([int]$env:NOOKEN_QA_T3_PID)
 $null = $child.Handle
 if ($child.HasExited -or $child.MainModule.FileName -ne $env:NOOKEN_QA_T3_EXE) { throw 'Unexpected fixture PID' }
 if ($env:NOOKEN_QA_T3_TOKEN -notmatch '^[0-9a-f-]{36}$') { throw 'Missing fixture token' }
-$prefix = 'Nooken QA ' + $env:NOOKEN_QA_T3_TOKEN
+$prefix = 'Nooked QA ' + $env:NOOKEN_QA_T3_TOKEN
 Add-Type -TypeDefinition @"
 using System;
 using System.Diagnostics;

@@ -91,7 +91,7 @@ func _ready():
     Config.watch(self,["game.session","world.camera","world.time"],_configure_gameplay)
     get_tree().auto_accept_quit=false
     var win=get_window()
-    win.title=L10n.text("Nooken Trial") if Platform.trial() else L10n.text("Nooken")
+    win.title=L10n.text("Nooked Trial") if Platform.trial() else L10n.text("Nooked")
     win.min_size=windows.configured_minimum()
     if not startup and DisplayServer.get_name()!="headless":
         startup = LaunchScreen.new()
@@ -240,7 +240,7 @@ func _boot():
         var agent_bridge = load("res://desktop/agent_bridge.gd").new()
         add_child(agent_bridge)
         agent_bridge.setup(self)
-    print("Nooken island ready (save revision %d)"%db.revision)
+    print("Nooked island ready (save revision %d)"%db.revision)
     started.emit()
     if OS.get_name()=="macOS" and (qa_path.is_empty() or (mac_check and "--native-desktop" in OS.get_cmdline_user_args())):
         monitors.start_mac_desktop()
@@ -1148,7 +1148,7 @@ func label_for(id:String) -> String:
         var worker = modules.crew.by_visitor[id.substr(1)]
         return worker.interaction_label if worker.interaction_label else "Talk to "+worker.source
     if id=="@otter":return "Pip"
-    if id=="@puffin":return "Skipper · Island guide"
+    if id=="@auk":return "Skipper · Island guide"
     if not db.objects.has(id):return ""
     var o:Dictionary=db.objects[id]
     if o.get("packed",false) and not o.holder:return "Build "+db.title(id)

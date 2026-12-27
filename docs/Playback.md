@@ -1,4 +1,4 @@
-# Movies and music in Nooken
+# Movies and music in Nooked
 
 Bring a local video or audio file into the island. Hold the tape or record and use a **TV** or **stereo**. You can also open **Now playing** and choose **Browse** on a placed player. The island includes a short film and a record for trying both.
 
@@ -70,7 +70,7 @@ These shortcuts work while the player has focus. Typing in a collection search u
 
 Use **CC** on a movie or the audio button on a record. Available choices depend on the recording. Choose an embedded audio or subtitle track, or jump to a named chapter. For separate captions, bring a UTF-8 `.srt` or `.vtt` file of up to 4 MiB into the island. Select it under **Captions → From your collection**. The caption file stays in place. The player never searches neighbouring folders for subtitles.
 
-Adjust timing in quarter-second steps up to ten seconds earlier or later, or choose **Reset**. The recording remembers the active soundtrack, captions and timing. **Larger captions** applies across movies. Image-based subtitles and embedded styling can limit text resizing or repositioning. The player uses the [mpv playback engine](https://mpv.io/manual/stable/) installed by Nooken setup. Unsupported or damaged recordings can still be ejected.
+Adjust timing in quarter-second steps up to ten seconds earlier or later, or choose **Reset**. The recording remembers the active soundtrack, captions and timing. **Larger captions** applies across movies. Image-based subtitles and embedded styling can limit text resizing or repositioning. The player uses the [mpv playback engine](https://mpv.io/manual/stable/) installed by Nooked setup. Unsupported or damaged recordings can still be ejected.
 
 ## Implementation and checks
 

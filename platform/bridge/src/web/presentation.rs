@@ -186,11 +186,11 @@ impl Browser {
 
         view.evaluate_script_with_callback(
             r"(() => {
-               const v = document.querySelector('video[data-puffin-video]') || document.querySelector('video');
+               const v = document.querySelector('video[data-nooked-video]') || document.querySelector('video');
                if(!v) return null;
                const r = v.getBoundingClientRect();
                return {progress:v.currentTime,ready:v.readyState,paused:v.paused,allowed:!v.disablePictureInPicture,
-                 pip:v.hasAttribute('data-puffin-video'),sized:r.width>=innerWidth-3 && r.height>=innerHeight-3,
+                 pip:v.hasAttribute('data-nooked-video'),sized:r.width>=innerWidth-3 && r.height>=innerHeight-3,
                  controls:v.controls,width:v.videoWidth,height:v.videoHeight};
             })()",
             move |result| {

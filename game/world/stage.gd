@@ -166,7 +166,7 @@ func setup(database) -> void:
     player.floor_height=altitude
     player.flat_floor_height=shared_altitude
     Props.shade(player,1.04,.85,.025)
-    for name:String in ["otter","puffin"]:
+    for name:String in ["otter","auk"]:
         var start:=Vector2(-9.7,3.89) if name=="otter" else Vector2(8.32,-1.47)
         add_visitor(name,name,start)
     db.changed.connect(_update)

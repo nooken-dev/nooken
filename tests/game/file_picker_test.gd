@@ -231,18 +231,18 @@ func _browser(kind: String) -> bool:
     var id := await ready_slot(kind,space.sessions.app_owner(kind,owner))
     if id < 0: return false
     var token: String = feeds.info(id).token
-    if not await title_has(id,"Puffin upload ready"):
+    if not await title_has(id,"Nooked upload ready"):
         check(false,kind+" loaded the disposable local upload page")
         return false
     if space.zoomed != id: space.zoom(id)
     await pause(.6)
     if not await _upload_prompt(id,kind,token): return false
     if not await Picker.respond(self,[],1): return false
-    var cancelled := await title_has(id,"Puffin upload cancelled",5.)
+    var cancelled := await title_has(id,"Nooked upload cancelled",5.)
     check(cancelled and feeds.active == id,kind+" receives cancellation and regains focus")
     if not cancelled or not await _upload_prompt(id,kind,token): return false
     if not await Picker.respond(self,[_folder.path_join("picker-letter.txt")]): return false
-    var received := await title_has(id,"Puffin upload received",5.)
+    var received := await title_has(id,"Nooked upload received",5.)
     check(received and feeds.active == id and feeds.info(id).get("token") == token,
         kind+" reads the selected fixture bytes on the original page and regains focus")
     return received

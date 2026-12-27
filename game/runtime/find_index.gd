@@ -19,7 +19,7 @@ const TOOLS=[
     ["Builder","build","build","design house construction furniture walls"],
     ["Island archive","cabinet","archive","recover restore files"],
     ["Travel","location","islands","map islands office moon visit landscape"],
-    ["Guide","puffin","help","controls Skipper help keyboard"],
+    ["Guide","auk","help","controls Skipper help keyboard"],
     ["Settings","settings","settings","preferences options"]
 ]
 const FILTERS=["All","Files","Web","Island","Tools"]
@@ -111,7 +111,7 @@ func rebuild(app):
     for tool in tools:
         if linux and tool[2]=="browser":continue
         add({"type":"app","tag":"Tool","symbol":tool[1],"title":L10n.text(tool[0]),
-            "page":tool[2],"action":L10n.text("Open"),"detail":db.project().name if tool[2] in ["browser","board","drawer"] else "Nooken"},
+            "page":tool[2],"action":L10n.text("Open"),"detail":db.project().name if tool[2] in ["browser","board","drawer"] else "Nooked"},
             tool[3]+" "+tool[0],24)
     Destinations.add_to(self,app,true)
 

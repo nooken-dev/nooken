@@ -20,7 +20,7 @@ const tools = new Map([
 ])
 
 export default {
-  id: "puffin-bay",
+  id: "nooked",
   setup(ctx) {
     let events, select, decisions, timer
     const controller = new AbortController()

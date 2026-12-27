@@ -8,6 +8,7 @@ const Release := preload("res://runtime/release_version.gd")
 const SetupRequirements := preload("res://plugins/host/setup_requirements.gd")
 
 const API := 1
+const FIRST_PARTY_ZIPS := ["nooken.hermes", "nooken.office"]
 const MAX_BYTES := 16 * 1024 * 1024
 const GROUPS := ["commands", "models", "characters", "playable_characters", "wearables", "viewers"]
 const EVENTS := ["area_entered", "item_used", "interval", "walking_path_drawn"]
@@ -70,8 +71,9 @@ static func display_manifest(manifest: Dictionary) -> Dictionary:
 
 static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictionary:
     var id: Variant = data.get("id")
-    if not id is String or id.length() > 80 or id.begins_with("puffin.") or not _matches(id, "^[a-z0-9][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*)+$"):
-        return {"error": L10n.text("Use a plugin ID such as author.plugin-name. The puffin namespace is reserved.")}
+    if not id is String or id.length() > 80 or not _matches(id, "^[a-z0-9][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*)+$") \
+            or (id.begins_with("nooken.") and id not in FIRST_PARTY_ZIPS):
+        return {"error": L10n.text("Use a plugin ID such as author.plugin-name. The nooken namespace is reserved.")}
     var display_name: Variant = data.get("name")
     var version: Variant = data.get("version")
     var description: Variant = data.get("description", "")
@@ -196,7 +198,7 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
 
 static func _compatibility_error(api: Variant, minimum: Variant) -> String:
     if not (api is int or api is float) or api != API:
-        return L10n.text("This plugin requires a different Nooken plugin API.")
+        return L10n.text("This plugin requires a different Nooked plugin API.")
     return Release.minimum_error(minimum)
 
 

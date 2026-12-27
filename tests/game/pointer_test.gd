@@ -239,7 +239,7 @@ func run_desks():
     if not await tap_named(game.ui,"DeskBrowser"): return
     var web := await ready_slot("firefox",computer_profile("shore"))
     if web < 0: return
-    check(await title_has(web,"Puffin ready"),"Firefox opens the local cursor page")
+    check(await title_has(web,"Nooked ready"),"Firefox opens the local cursor page")
     var a = space.views[web]
     space.set_layout("floating")
     await pause(.6)
@@ -282,7 +282,7 @@ func run_desks():
     var top_pixel := Vector2i(a.source.get_center().x, a.source.position.y + 1)
     var top: Vector2 = a.point_for(Vector2(top_pixel))
     await hover(top)
-    check(space._hovered_title.visible and "Puffin" in space._hovered_title.text
+    check(space._hovered_title.visible and "Nooked" in space._hovered_title.text
         and pointer.slot == web, "The title appears at the top edge while the app keeps the pointer")
     check(a.bounds == bounds and a.display_rect == content, "Hovering leaves client geometry in place")
     await hit(top)
@@ -302,7 +302,7 @@ func run_desks():
     check(space.launch("chrome",computer_profile("shore")),"Launch Chrome beside Firefox")
     var chrome := await ready_slot("chrome",computer_profile("shore"))
     if chrome < 0: return
-    check(await title_has(chrome,"Puffin ready"),"Chrome opens the local cursor page")
+    check(await title_has(chrome,"Nooked ready"),"Chrome opens the local cursor page")
     var b = space.views[chrome]
     var chrome_origin: Vector2 = b.bounds.position
     var delta := Vector2(-44., -29.)
@@ -313,7 +313,7 @@ func run_desks():
     var tab_strip: Vector2 = b.point_for(Vector2(b.source.position) + Vector2(b.source.size.x * .7, 17.))
     await drag(tab_strip, tab_strip + offset)
     check(b._header == 0. and b.bounds.position == chrome_origin + delta,
-        "Chrome moves from its empty tab strip with Nooken's title bar hidden")
+        "Chrome moves from its empty tab strip with Nooked's title bar hidden")
     check(not b._drag and desk._held == 0, "Releasing the pointer ends the client-requested move")
     await check_snap_restore(b)
     game.windows.fullscreen(true)

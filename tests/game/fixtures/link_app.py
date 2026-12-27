@@ -80,7 +80,7 @@ def receive(value):
     record("link", link=value)
     show("Link received\n" + value)
     if "--several" in options:
-        Gio.AppInfo.launch_default_for_uri("puffin-test://from/portal", None)
+        Gio.AppInfo.launch_default_for_uri("nooked-test://from/portal", None)
 
 
 def incoming(*_):

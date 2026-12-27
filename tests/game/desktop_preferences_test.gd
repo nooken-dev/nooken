@@ -236,7 +236,7 @@ func _plugins() -> void:
         if not await _press("Plugin_" + entry.id.validate_node_name()): return
         check(game.mode == "plugin_details" and game.args.get("plugin") == entry.id
             and _control("OptionsPage").size == menu_size, "Open " + entry.name + " in the same menu frame")
-        if entry.id == "puffin.tailscale":
+        if entry.id == "nooken.tailscale":
             if not await _press("TailscalePref_accept-dns"): return
             check(not game.plugins.plugin(entry.id).client.preferences["accept-dns"],
                 "The embedded network control updates only the fixture")
@@ -260,7 +260,7 @@ func exercise() -> void:
         var space = game.monitors.workspace
         check(space.dock.edge == "top" and space.dock.visibility_mode == "reserved" and space.dock.reserved_height() > 0.,
             "A fresh desktop reserves space for the dock at the top")
-    var network = game.plugins.plugin("puffin.tailscale")
+    var network = game.plugins.plugin("nooken.tailscale")
     var previous = network.client
     network.client = FixtureClient.new()
     network.add_child(network.client)

@@ -1,6 +1,6 @@
-name: puffin-bay
+name: nooked
 version: 1.2.0
-description: Share local Hermes activity, questions, and delegation with the Nooken visitor.
+description: Share local Hermes activity, questions, and delegation with the Nooked visitor.
 provides_hooks:
   - pre_llm_call
   - pre_api_request

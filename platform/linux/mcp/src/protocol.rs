@@ -135,8 +135,8 @@ impl Server {
     /// as MCP content so callers can read a localized diagnostic from the island.
     fn call_tool(&self, parameters: &Map<String, Value>) -> Result<Value, RpcError> {
         let name = parameters.get("name").and_then(Value::as_str).ok_or(RpcError::UnknownTool)?;
-        // Existing clients can keep sending their saved tool names. Discovery lists Nooken names.
-        let alias = name.strip_prefix("puffin_").map(|suffix| format!("nooken_{suffix}"));
+        // Existing clients can keep sending their saved tool names. Discovery lists Nooked names.
+        let alias = name.strip_prefix("nooked_").map(|suffix| format!("nooken_{suffix}"));
         let tool = self.catalog.find(alias.as_deref().unwrap_or(name)).ok_or(RpcError::UnknownTool)?;
         let defaults = Map::new();
         let arguments = parameters.get("arguments").map_or(Some(&defaults), Value::as_object);

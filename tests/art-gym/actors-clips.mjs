@@ -7,7 +7,7 @@ export const cast = [
   {"id":"red_panda","label":"Red panda","styles":4},
   {"id":"rabbit","label":"Rabbit","styles":4},
   {"id":"otter","label":"Otter","styles":4},
-  {"id":"puffin","label":"Puffin","styles":4},
+  {"id":"auk","label":"Auk","styles":4},
   {"id":"hermes","label":"Hermes","styles":1},
 ]
 
@@ -45,7 +45,7 @@ const library = {
 
 export function clips(id = "player") {
   if (["player"].includes(id)) return ["idle","blink","asymmetric","look","wink","smile","wave","joy","thinking","sleepy","message","player_walk","player_run","fall","pickup","place","tap","phone","inspect_wrist","hang","build"].map(key => library[key])
-  if (["fox","owl","axolotl","red_panda","rabbit","otter","puffin"].includes(id)) return ["idle","blink","asymmetric","look","smile","wave","joy","thinking","sleepy","walk","run","fall","startled_run","pickup","place","tap","search","read","reply","tool","confirm"].map(key => library[key])
+  if (["fox","owl","axolotl","red_panda","rabbit","otter","auk"].includes(id)) return ["idle","blink","asymmetric","look","smile","wave","joy","thinking","sleepy","walk","run","fall","startled_run","pickup","place","tap","search","read","reply","tool","confirm"].map(key => library[key])
   if (["hermes"].includes(id)) return ["idle","blink","asymmetric","look","wave","joy","thinking","sleepy","walk","run","fall","startled_run","pickup","place","tap","search","read","reply","tool","confirm"].map(key => library[key])
   return []
 }

@@ -6,7 +6,7 @@ import {join,basename} from 'node:path'
 import assert from 'node:assert/strict'
 
 const path=await directory('folder')
-const label='Puffin-'+basename(path)
+const label='Nooked-'+basename(path)
 const outer=join(path,label)
 const inner=join(outer,label+'-inside')
 const marker=label+'-test'

@@ -84,7 +84,7 @@ for method, response in [
             home = Path(directory)
             setup.t3_setup("status", home)
             report.assert_called_once_with("missing")
-            launcher = home / ".local/bin/puffin-t3"
+            launcher = home / ".local/bin/nooked-t3"
 
             def install(command, **kwargs):
                 self.assertEqual(command, ["/bin/bash", SOURCE.parents[1] / "install-t3.sh"])

@@ -15,7 +15,7 @@ patch_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 patches=("$patch_dir/dzn-wsl-nvidia.patch" "$patch_dir/dzn-wsl-uploads.patch"
          "$patch_dir/dzn-wsl-present.patch")
 revision=$(cat "${patches[@]}" | sha256sum | cut -d' ' -f1)
-root="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/dzn"
+root="${XDG_CACHE_HOME:-$HOME/.cache}/nooked/dzn"
 mkdir -p "$root"
 cd "$root"
 exec 8>build.lock
@@ -27,7 +27,7 @@ probe() {
     printf '\nTo select Dozen for a single command, prefix it with\nVK_DRIVER_FILES=%q\n' "$icd"
 }
 if [[ -s "$icd" && -s "$prefix/lib/libvulkan_dzn.so" &&
-      -f "$prefix/.puffin-revision" && $(<"$prefix/.puffin-revision") == "$revision" ]]; then
+      -f "$prefix/.nooked-revision" && $(<"$prefix/.nooked-revision") == "$revision" ]]; then
     probe
     exit 0
 fi
@@ -81,5 +81,5 @@ meson setup build mesa-26.3.2 "${common[@]}" \
 ninja -C build -j"${JOBS:-$(nproc)}"
 meson install -C build --no-rebuild
 probe
-printf '%s\n' "$revision" > "$prefix/.puffin-revision"
+printf '%s\n' "$revision" > "$prefix/.nooked-revision"
 touch "$prefix/.nooken-env"

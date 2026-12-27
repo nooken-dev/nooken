@@ -1,4 +1,4 @@
-//! The minimal Nooken SDK guest from the plugin authoring guide.
+//! The minimal Nooked SDK guest from the plugin authoring guide.
 
 use nooken_plugin_sdk::{
     Event, Input, NoContribution, Plugin, Reply, contribution_ids, export_plugin,

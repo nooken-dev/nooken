@@ -19,8 +19,8 @@ case "$version" in
 esac
 wrapper=7af2517e4dab199610dee29a5e469fa6c14d3d545228f376a22a255fe58ea077
 work=${BASH_SOURCE[0]%/*}
-[[ $resolved == */.local/opt/puffin/t3-"$version"/launch &&
-   -f $app/.puffin-sha256 && $(<"$app/.puffin-sha256") == "$release" &&
+[[ $resolved == */.local/opt/nooked/t3-"$version"/launch &&
+   -f $app/.nooked-sha256 && $(<"$app/.nooked-sha256") == "$release" &&
    $(sha256sum -- "$resolved") == "$wrapper "* &&
    -f $app/resources/app.asar && -x $app/t3code &&
    -f $work/t3_preview.cjs && -f $work/t3_keyring.cjs ]] || ordinary_launch "$@"

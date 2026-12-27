@@ -332,7 +332,7 @@ shelf('Wardrobe', 'game/world/people', [
 ])
 
 shelf('Wardrobe', 'game/plugins/bundled/watch', [
-  ['wristwatch', 'Nooken Watch', 4, '', [-66, 17]],
+  ['wristwatch', 'Nooked Watch', 4, '', [-66, 17]],
 ])
 
 shelf('Wardrobe', 'plugins/tailscale/godot', [

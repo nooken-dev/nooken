@@ -130,7 +130,7 @@ def shortcut_icons(apps):
         "animation": ("gtk3-demo.desktop", "org.gtk.Demo4.desktop"),
     }
     icons = {kind: desktop_icon(apps, *desktop_ids) for kind, desktop_ids in ids.items()}
-    firefox = os.path.expanduser("~/.local/opt/puffin-firefox/icon.png")
+    firefox = os.path.expanduser("~/.local/opt/nooked-firefox/icon.png")
     icons["firefox"] = icon_for(Gio.FileIcon.new(Gio.File.new_for_path(firefox))) or icons["firefox"]
     icons["terminal"] = icons["terminal"] or icon_for(Gio.ThemedIcon.new("utilities-terminal"))
     return {kind: image for kind, image in icons.items() if image}
@@ -152,7 +152,7 @@ def linux_program(name, search=search_path):
 
 def electron_app(program):
     # Electron chooses the system keyring only on desktops it recognizes, and
-    # PuffinBay is not one of them. Detect its runtime beside the executable,
+    # Nooked is not one of them. Detect its runtime beside the executable,
     # or in the binary or app.asar a launcher script starts, so the bridge can
     # ask for the keyring explicitly. Other programs never get the switch.
     def runtime(path):
@@ -443,7 +443,7 @@ if opening or checking:
     try:
         open_default(sys.argv[2])
     except (OSError, GLib.Error, ValueError, KeyError):
-        sys.exit("No compatible Linux default app could open this item inside Nooken.")
+        sys.exit("No compatible Linux default app could open this item inside Nooked.")
     sys.exit(0)
 
 
@@ -501,7 +501,7 @@ for item in entries:
     item["file_manager"] = item is manager
 # A player may choose a portable program without a .desktop launcher.
 # Store a single private symlink, never shell source or argument strings.
-folder = os.path.join(profile_data, "puffin-bay", "shortcuts")
+folder = os.path.join(profile_data, "nooked", "shortcuts")
 try:
     info = os.lstat(folder)
     if stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid():

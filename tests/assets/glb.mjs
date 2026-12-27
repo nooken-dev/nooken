@@ -10,7 +10,7 @@ function requireField(ok, message) {
   if (!ok) throw Error(message)
 }
 
-// Nooken ships binary glTF 2.0 meshes with one embedded buffer. Read the
+// Nooked ships binary glTF 2.0 meshes with one embedded buffer. Read the
 // source attributes directly so Godot cannot repair a bad export for the test.
 export function openGlb(data) {
   requireField(data.length >= 28 && data.toString('ascii', 0, 4) === 'glTF' &&

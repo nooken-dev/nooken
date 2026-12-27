@@ -4,24 +4,8 @@
 set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$repo"
-# Installed supervisors and bundled portable launchers can predate this release.
-# Translate their private handoff only for the managed release they launched.
-previous_brand=puffin
-previous_prefix=${previous_brand^^}_
-previous_build=${previous_prefix}PLAYER_BUILD
-if [[ -f "$repo/.revision" && ${!previous_build:-} == "$repo/build" ]]; then
-  for key in PLAYER_BUILD PLAYER_PREPARED PLAYER_READY UPDATE_SCRIPT SOURCE_PROJECT BUILD_REVISION \
-             GAME_CONFIG PORTABLE_TRIAL PORTABLE_CHOICE_FILE UPDATE_RECOVERED DESKTOP_CONFIG_HOME DESKTOP_DATA_HOME; do
-    current=NOOKEN_$key previous=$previous_prefix$key
-    if [[ ! -v $current && -v $previous ]]; then export "$current=${!previous}"; fi
-  done
-fi
-if [[ ${XDG_CURRENT_DESKTOP:-} == Nooken || ${XDG_CURRENT_DESKTOP:-} == PuffinBay ]]; then
+if [[ ${XDG_CURRENT_DESKTOP:-} == Nooked ]]; then
   export NOOKEN_DEDICATED_DESKTOP="${NOOKEN_DEDICATED_DESKTOP:-1}"
-  previous_fifo=${previous_prefix}WAYLAND_NATIVE_FIFO
-  if [[ ! -v NOOKEN_WAYLAND_NATIVE_FIFO && -v $previous_fifo ]]; then
-    export NOOKEN_WAYLAND_NATIVE_FIFO="${!previous_fifo}"
-  fi
 fi
 export NOOKEN_INSTALLER="$repo/platform/linux/install.sh"
 export NOOKEN_AGENT_TUTORIAL="$repo/platform/linux/agents/tutorial_setup.py"
@@ -41,7 +25,7 @@ export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 export NOOKEN_PROJECT="${NOOKEN_SOURCE_PROJECT:-$repo}"
 export NOOKEN_CODEX_EVENTS="${NOOKEN_CODEX_EVENTS:-1}"
 export NOOKEN_OPENCODE_EVENTS="${NOOKEN_OPENCODE_EVENTS:-1}"
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/nooked"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$cache/target}"
 managed=${NOOKEN_PLAYER_BUILD:-}
 prepared=${NOOKEN_PLAYER_PREPARED:-}
@@ -53,7 +37,7 @@ if [[ -z $managed ]]; then
 fi
 if (( host )); then
   # Never replace the .so, game assets or rendering settings of a WSLg run.
-  cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin-fast/puffin"
+  cache="${XDG_CACHE_HOME:-$HOME/.cache}/nooked-fast/nooked"
 fi
 game="${managed:-$cache}/island"
 compositor=${NOOKEN_COMPOSITOR_BUILD:-${managed:-$cache}/compositor}
@@ -101,7 +85,7 @@ mkdir -p "$cache"
 # Keep the lock in this shell. An app or tray process may outlive the game.
 if (( !private_build )); then
   exec 9>"$cache/session.lock"
-  flock -n 9 || { echo "Nooken is already building or running."; exit 1; }
+  flock -n 9 || { echo "Nooked is already building or running."; exit 1; }
 fi
 
 # A running supervisor from before the layout change validates its MCP path
@@ -119,12 +103,12 @@ fi
 if [[ $prepared != 1 ]]; then
   if [[ ! -d "$game" ]]; then
     mkdir -p "$game"
-    touch "$game/.puffin-runtime"
+    touch "$game/.nooked-runtime"
   fi
-  [[ -f "$game/.puffin-runtime" && ! -L "$game" && -f game/project.godot ]] || {
+  [[ -f "$game/.nooked-runtime" && ! -L "$game" && -f game/project.godot ]] || {
     echo "Unexpected runtime folder at $game" >&2; exit 1;
   }
-  rsync -rt --delete --exclude='/.puffin-runtime' --exclude='/.godot/' --exclude='/bin/' \
+  rsync -rt --delete --exclude='/.nooked-runtime' --exclude='/.godot/' --exclude='/bin/' \
     --exclude='/game.local.toml' --exclude='/config.d/*.local.toml' \
     --exclude='/export_credentials.cfg' --exclude='/export_presets.cfg' \
     --exclude='/plugins/external/' --exclude='/qa/' game/ "$game/"
@@ -139,8 +123,6 @@ if [[ $prepared != 1 ]]; then
   install -m 755 "$CARGO_TARGET_DIR/$profile/nooken-lock" "$game/bin/nooken-lock"
   cargo build --locked --manifest-path platform/linux/desktop/outputs/Cargo.toml "${build_flags[@]}"
   install -m 755 "$CARGO_TARGET_DIR/$profile/nooken-outputs" "$game/bin/"
-  # Older dedicated desktop installations still call the output helper by this name.
-  ln -sfn -- nooken-outputs "$game/bin/puffin-outputs"
   cargo build --locked --manifest-path platform/linux/mcp/Cargo.toml --bins "${build_flags[@]}"
   install -m 755 "$CARGO_TARGET_DIR/$profile/nooken-mcp" "$game/bin/"
   if [[ ${1:-} == --test-opencode-pacing ]]; then build_flags+=(--features opencode-qa); fi
@@ -151,10 +133,10 @@ if [[ $prepared != 1 ]]; then
 fi
 export NOOKEN_COMPOSITOR_LIBRARY="$compositor/libnooken_wayland.so"
 [[ -s $NOOKEN_COMPOSITOR_LIBRARY && -s "$game/bin/libgameos_bridge.so" ]] || {
-  echo "Nooken's Linux libraries are missing." >&2; exit 1;
+  echo "Nooked's Linux libraries are missing." >&2; exit 1;
 }
 [[ -x "$game/bin/nooken-mcp" ]] || {
-  echo "Nooken's Linux agent tools are missing." >&2; exit 1;
+  echo "Nooked's Linux agent tools are missing." >&2; exit 1;
 }
 export NOOKEN_MCP_BINARY="$(realpath -- "$game/bin/nooken-mcp")"
 export NOOKEN_LOCK_PROGRAM="$game/bin/nooken-lock"
@@ -182,22 +164,18 @@ elif [[ -e /dev/dxg && -d /mnt/wslg ]]; then
   export NOOKEN_WSLG=1
   icd="$cache/dzn/local/share/vulkan/icd.d/dzn_icd.x86_64.json"
   if [[ $renderer != gl && $renderer != system && -s "$icd" && -s "$cache/dzn/local/lib/libvulkan_dzn.so" &&
-        -s "$cache/dzn/local/.puffin-revision" ]]; then
+        -s "$cache/dzn/local/.nooked-revision" ]]; then
     export VK_DRIVER_FILES="$icd" NOOKEN_DOZEN=1
     # Only WSLg + the private Dozen build uses these shared-memory shortcuts.
     export NOOKEN_DIRECT_WAYLAND="${NOOKEN_DIRECT_WAYLAND:-1}"
     export NOOKEN_DZN_FAST_PRESENT="${NOOKEN_DZN_FAST_PRESENT:-1}"
-    # Previously installed Mesa builds look up the old driver option.
-    if [[ ! -f "$cache/dzn/local/.nooken-env" ]]; then
-      export "${previous_prefix}DZN_FAST_PRESENT=$NOOKEN_DZN_FAST_PRESENT"
-    fi
     opts+=(--gpu-index "${NOOKEN_GPU:-0}")
   elif [[ $renderer == auto ]]; then
     echo "Using WSLg OpenGL. For Forward+ run bash platform/linux/build-dzn.sh." >&2
     renderer=gl
   fi
 fi
-nooken_export_engine_features "$godot" "$previous_prefix"
+nooken_export_engine_features "$godot"
 case "$renderer" in
   auto|forward|system) opts+=(--rendering-method forward_plus --rendering-driver vulkan) ;;
   gl)
@@ -209,7 +187,7 @@ esac
 build_cache=${managed:-$cache}
 if [[ $prepared != 1 ]] && {
   [[ ! -s "$game/.godot/extension_list.cfg" || "${NOOKEN_IMPORT:-}" == 1 || ! -f "$build_cache/imported" ||
-      "$game/.puffin-extras" -nt "$build_cache/imported" ]] ||
+      "$game/.nooked-extras" -nt "$build_cache/imported" ]] ||
   [[ -n "$(find "$game" -name .godot -prune -o -name bin -prune -o -type f -newer "$build_cache/imported" -print -quit 2>/dev/null || :)" ]];
 }; then
   echo "Importing island assets with Linux Godot…"
@@ -255,7 +233,7 @@ if [[ ${1:-} == --test-wechat ]]; then
   export XDG_CACHE_HOME="$NOOKEN_WORKSPACE_QA/cache" XDG_STATE_HOME="$NOOKEN_WORKSPACE_QA/state"
   mkdir -p "$XDG_DATA_HOME/applications" "$NOOKEN_WORKSPACE_QA/bin"
   install -m 700 tests/linux/wechat_window.py "$NOOKEN_WORKSPACE_QA/bin/wechat"
-  cat > "$XDG_DATA_HOME/applications/puffin-wechat-test.desktop" <<EOF
+  cat > "$XDG_DATA_HOME/applications/nooked-wechat-test.desktop" <<EOF
 [Desktop Entry]
 Name=QA WeChat
 Type=Application
@@ -381,7 +359,7 @@ PYPORTAL
   if [[ ${1:-} == --agents ]]; then
     shift
     export NOOKEN_VERIFY_AGENTS=1
-    install -m 700 platform/linux/check-agents.sh "$NOOKEN_WORKSPACE_QA/bin/puffincheck"
+    install -m 700 platform/linux/check-agents.sh "$NOOKEN_WORKSPACE_QA/bin/nookedcheck"
   fi
   case "$suite" in
     --test-pdf|--test-share|--test-audio)
@@ -430,9 +408,9 @@ PYPORTAL
       export XDG_DATA_HOME="$NOOKEN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$NOOKEN_WORKSPACE_QA/config"
       if [[ $suite == --test-opencode-pacing || $suite == --test-agent-visits ]]; then
         NOOKEN_QA_OPENCODE_EXE=$(realpath "$(type -P opencode)") || exit 2
-        if [[ -x "$HOME/.local/opt/puffin/foot/launch" ]]; then
-          mkdir -p "$NOOKEN_WORKSPACE_QA/home/.local/opt/puffin"
-          ln -s "$HOME/.local/opt/puffin/foot" "$NOOKEN_WORKSPACE_QA/home/.local/opt/puffin/foot"
+        if [[ -x "$HOME/.local/opt/nooked/foot/launch" ]]; then
+          mkdir -p "$NOOKEN_WORKSPACE_QA/home/.local/opt/nooked"
+          ln -s "$HOME/.local/opt/nooked/foot" "$NOOKEN_WORKSPACE_QA/home/.local/opt/nooked/foot"
         fi
         export NOOKEN_QA_OPENCODE_EXE NOOKEN_OPENCODE_EVENTS=0 HOME="$NOOKEN_WORKSPACE_QA/home" XDG_STATE_HOME="$NOOKEN_WORKSPACE_QA/state"
         install -m 700 tests/linux/opencode_pacing.sh "$NOOKEN_WORKSPACE_QA/bin/opencode"
@@ -468,7 +446,7 @@ PYPORTAL
       elif [[ $suite == --test-typing ]]; then
         case "${NOOKEN_TYPING_BROWSER:-chrome}" in
           chrome) command -v google-chrome-stable >/dev/null || { echo "Install Google Chrome for Linux before running $suite." >&2; exit 2; };;
-          firefox) command -v puffin-firefox >/dev/null || { echo "Install Nooken Firefox before running $suite." >&2; exit 2; };;
+          firefox) command -v nooked-firefox >/dev/null || { echo "Install Nooked Firefox before running $suite." >&2; exit 2; };;
           *) echo "Set NOOKEN_TYPING_BROWSER to chrome or firefox." >&2; exit 2;;
         esac
         opts+=(--script res://qa/typing_test.gd --audio-driver Dummy)
@@ -485,7 +463,7 @@ PYPORTAL
         export NOOKEN_GAME_CONFIG="$NOOKEN_WORKSPACE_QA/game.local.toml"
         opts+=(--script res://qa/pointer_test.gd --audio-driver Dummy)
       elif [[ $suite == --test-t3-crew ]]; then
-        [[ -x "$HOME/.local/bin/puffin-t3" ]] || { echo "Install T3 Code for Linux first." >&2; exit 2; }
+        [[ -x "$HOME/.local/bin/nooked-t3" ]] || { echo "Install T3 Code for Linux first." >&2; exit 2; }
         export NOOKEN_T3_EVENTS=1
         install -m700 tests/linux/t3_status.py "$NOOKEN_WORKSPACE_QA/bin/t3_status.py"
         touch "$NOOKEN_WORKSPACE_QA/t3-crew.fixture"
@@ -504,7 +482,7 @@ PYPORTAL
         # This suite copies from a private Wayland seat into the island.
         # Keep its fixture data off the shared Windows clipboard.
         unset WSL_DISTRO_NAME
-        install -Dm700 tests/linux/drag_source.py "$HOME/.local/bin/puffin-t3"
+        install -Dm700 tests/linux/drag_source.py "$HOME/.local/bin/nooked-t3"
         opts+=(--script res://qa/app_drop_test.gd --audio-driver Dummy)
       elif [[ $suite == --test-files ]]; then
         opts+=(--script res://qa/file_picker_test.gd --audio-driver Dummy)
@@ -528,7 +506,7 @@ PYPORTAL
       else
         export NOOKEN_MCP_TEST_SCRIPT="$repo/tests/linux/mcp/test_controls.py"
         export NOOKEN_MCP_TEST_ROOT
-        NOOKEN_MCP_TEST_ROOT=$(mktemp -d /tmp/puffin-ui.XXXXXXXX)
+        NOOKEN_MCP_TEST_ROOT=$(mktemp -d /tmp/nooked-ui.XXXXXXXX)
         # The suite saves this patch to switch the agent tools on and off.
         printf '[game.session]\nagent_tools_enabled = true\n' > "$NOOKEN_MCP_TEST_ROOT/agent-tools.toml"
         export NOOKEN_GAME_CONFIG="$NOOKEN_MCP_TEST_ROOT/agent-tools.toml"
@@ -606,7 +584,7 @@ if [[ ${suite:-} == --test-hud || ${suite:-} == --test-keybindings ]]; then
 fi
 # Only opt-in WSL players publish the Windows webcam. The helper watches
 # this launcher's pidfd and must never inherit the player/build lock.
-camera_config="${XDG_CONFIG_HOME:-$HOME/.config}/puffin-bay/wsl-camera"
+camera_config="${XDG_CONFIG_HOME:-$HOME/.config}/nooked/wsl-camera"
 if [[ -n ${WSL_DISTRO_NAME:-} && -z ${suite:-} && -z ${mode:-} && -s "$camera_config" ]]; then
   python3 -I platform/linux/wsl/camera.py --parent "$$" --camera "$(<"$camera_config")" 9>&- </dev/null &
 fi
@@ -645,11 +623,11 @@ else
   (
     if [[ -n ${SWAYSOCK:-} && -n ${XDG_RUNTIME_DIR:-} && ${NOOKEN_DEDICATED_DESKTOP:-} == 1 ]]; then
       socket=${SWAYSOCK##*/}
-      export NOOKEN_OUTPUTS_STATE="$XDG_RUNTIME_DIR/puffin-bay-${socket%.sock}"
+      export NOOKEN_OUTPUTS_STATE="$XDG_RUNTIME_DIR/nooked-${socket%.sock}"
       "$game/bin/nooken-outputs" watch "$game/assets/art/samples/Pier.bin" 9>&- &
       background=$!
       trap 'kill "$background" 2>/dev/null || :; wait "$background" || :' EXIT
-    elif [[ -n ${SWAYSOCK:-} && ( ${XDG_CURRENT_DESKTOP:-} == NookenPortable || ${XDG_CURRENT_DESKTOP:-} == PuffinBayPortable ) &&
+    elif [[ -n ${SWAYSOCK:-} && ${XDG_CURRENT_DESKTOP:-} == NookedPortable &&
            -n ${NOOKEN_PLAYER_READY:-} ]] &&
        command -v swaybg >/dev/null; then
       # Wait until the fullscreen island covers the game output before adding wallpaper.

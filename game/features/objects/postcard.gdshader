@@ -1,6 +1,6 @@
 shader_type spatial;
 
-// Original "Nooken" prints. The same view lives quietly on the idle
+// Original "Nooked" prints. The same view lives quietly on the idle
 // displays. Their material can be replaced directly by a video or photo.
 uniform float aspect;
 uniform int scene;

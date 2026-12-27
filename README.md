@@ -1,10 +1,10 @@
-# Nooken
+# Nooked
 
 <img src="game/assets/art/nooken-logo.svg" width="156" height="156" alt="">
 
-Nooken is a third-person workspace for Linux and Windows. A computer opens a work corner. On Linux each computer keeps its own app sessions, even when two desks share the same project. Photos, recordings, code and documents have their own places in the world.
+Nooked is a third-person workspace for Linux and Windows. A computer opens a work corner. On Linux each computer keeps its own app sessions, even when two desks share the same project. Photos, recordings, code and documents have their own places in the world.
 
-![Nooken in daylight](docs/ui-preview/assets/bay-day.webp)
+![Nooked in daylight](docs/ui-preview/assets/bay-day.webp)
 
 ## Repository layout
 
@@ -17,11 +17,11 @@ Nooken is a third-person workspace for Linux and Windows. A computer opens a wor
 | [tests/](tests/) | Game and platform suites, UI checks, and plugin fixtures |
 | [docs/](docs/) and [assets/](assets/README.md) | Guides, offline preview, and editable source artwork |
 
-The localized site, player guides and plugin marketplace live in the [Nooken website repository](https://github.com/nooken-dev/nooken-website).
+The localized site, player guides and plugin marketplace live in the [Nooked website repository](https://github.com/nooken-dev/nooken-website).
 
 ## Play on Linux
 
-Install on **Omarchy, Ubuntu or Arch Linux** with `bash platform/linux/install.sh` from a Linux checkout. At first launch, choose whether to keep your desktop or boot into Nooken with its own lock screen. [Linux installation and recovery](docs/LinuxInstall.md)
+Install on **Omarchy, Ubuntu or Arch Linux** with `bash platform/linux/install.sh` from a Linux checkout. At first launch, choose whether to keep your desktop or boot into Nooked with its own lock screen. [Linux installation and recovery](docs/LinuxInstall.md)
 
 Press **Ctrl + Alt + A** for **All apps** or **F8** on the island for the window picker. Launch installed Linux applications such as **T3 Code**, **Firefox** and **Google Chrome**. Click a window to work at full resolution and press **Ctrl + F8** to switch apps. **F9** on the island or **Super + F9** in an app shows live performance.
 
@@ -39,7 +39,7 @@ The [optional MCP server](platform/linux/mcp/README.md) lets an agent change the
 
 On Linux, **Super + Shift + F** opens [Files](docs/Linux.md#files-inside-the-game). For [fullscreen app work](docs/LinuxPerformance.md#fullscreen-apps-at-3840--1600), use **F11** on the island, then **Super + F** on a window and **Super + P** for Focus.
 
-**Develop on Windows with Linux apps** · Launch **Nooken** from Start on the configured PC or use [scripts/launch/windows/Wayland.cmd](scripts/launch/windows/Wayland.cmd) in WSL2. The island, Rust bridge and apps run together in Linux. [Linux performance](docs/LinuxPerformance.md) covers WSLg graphics and high-refresh setup. The [Windows presenter](docs/HighRefresh.md) remains available as a separate experiment.
+**Develop on Windows with Linux apps** · Launch **Nooked** from Start on the configured PC or use [scripts/launch/windows/Wayland.cmd](scripts/launch/windows/Wayland.cmd) in WSL2. The island, Rust bridge and apps run together in Linux. [Linux performance](docs/LinuxPerformance.md) covers WSLg graphics and high-refresh setup. The [Windows presenter](docs/HighRefresh.md) remains available as a separate experiment.
 
 ## Agents on the island
 
@@ -79,7 +79,7 @@ Open **[scripts/launch/windows/Play.cmd](scripts/launch/windows/Play.cmd)**. It 
 
 The regular build uses Windows x64 and Vulkan. PDFs open in the system’s default PDF app. Desktop.cmd selects Direct3D 12 for GPU capture. Local movies and music use the libmpv runtime installed by Setup. The game can start offline. Browsing the web and contacting other devices depend on your connections and accounts.
 
-Nooken remembers the island window and the two picture-in-picture players separately. If a display is disconnected, it fits the restored window to an available screen. To clear saved positions and full screen, close the game and run `.\dist\Nooken.exe -- --reset-windows` from this folder.
+Nooked remembers the island window and the two picture-in-picture players separately. If a display is disconnected, it fits the restored window to an available screen. To clear saved positions and full screen, close the game and run `.\dist\Nooken.exe -- --reset-windows` from this folder.
 
 ## Try a project
 
@@ -96,7 +96,7 @@ Nooken remembers the island window and the two picture-in-picture players separa
 | Click or E · right click or F | Use a prop or inspect its other actions |
 | Drag an item · R · Esc | Move a [portable item](docs/IslandGuide.md#drag-a-file), rotate it or cancel the move. Ctrl + Z / Y undoes or redoes a move. |
 | F1 · Esc | Open the guide or go back. Esc on the island opens Settings with empty hands. |
-| H | Check [Nooken Watch](docs/IslandGuide.md#nooken-watch) and wear it to show CPU, memory and free disk space |
+| H | Check [Nooked Watch](docs/IslandGuide.md#nooked-watch) and wear it to show CPU, memory and free disk space |
 | I · 1–0 · X | Open Pockets, hold a quick item or place it |
 | Ctrl + Alt + K | The [Launcher](docs/Corners.md#quick-find) searches across projects. It also works inside hosted Linux apps. |
 | Ctrl + O · Ctrl + F | Bring in real files or find things anywhere in the world |
@@ -115,7 +115,7 @@ An island file has a stable identity. A loose file stores its position and orien
 
 Use **Settings → System → Settings backups** to save or restore your game preferences and Stock settings on Windows, macOS, Linux and WSL. Read the [settings backup guide](docs/Backups.md).
 
-The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory private. It includes the island index and previous revision, managed files, local projects, device settings, conversations and work history. **Archive** puts files away and keeps their contents on disk. The standalone [Backup.cmd](scripts/launch/windows/Backup.cmd) makes a checked copy of the whole Windows island with the game closed. [Restore.cmd](scripts/launch/windows/Restore.cmd) can restore to the same account and save path. Archives are unencrypted. Back up linked folders separately.
+The Windows save lives at `%APPDATA%\GameOS\Nooked`. Keep this directory private. It includes the island index and previous revision, managed files, local projects, device settings, conversations and work history. **Archive** puts files away and keeps their contents on disk. The standalone [Backup.cmd](scripts/launch/windows/Backup.cmd) makes a checked copy of the whole Windows island with the game closed. [Restore.cmd](scripts/launch/windows/Restore.cmd) can restore to the same account and save path. Archives are unencrypted. Back up linked folders separately.
 
 ## Guides
 

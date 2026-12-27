@@ -30,7 +30,7 @@ function nativeStore(storage, timeoutMs = 2500) {
   async function verify() {
     if (!nativeBackends.has(storage.getSelectedStorageBackend())) return false
     if (!(await storage.isAsyncEncryptionAvailable())) return false
-    const probe = await storage.encryptStringAsync('Nooken keyring check')
+    const probe = await storage.encryptStringAsync('Nooked keyring check')
     return protectedBytes(probe)
   }
 
@@ -87,12 +87,12 @@ function patchCredentialStorage(source, helperPath) {
   const adapt = (code, before, after) => replaceOnce(code, `try_({\n${before}`, `tryPromise({\n${after}`)
   let storage = source.slice(start, end)
   storage = adapt(storage, '\t\t\ttry: () => electron.safeStorage.isEncryptionAvailable(),',
-    '\t\t\ttry: () => puffinNativeStore.available(),')
+    '\t\t\ttry: () => nookedNativeStore.available(),')
   storage = adapt(storage, '\t\t\t\ttry: () => electron.safeStorage.encryptString(value),',
-    '\t\t\t\ttry: () => puffinNativeStore.encrypt(value),')
+    '\t\t\t\ttry: () => nookedNativeStore.encrypt(value),')
   storage = adapt(storage, '\t\t\t\ttry: () => electron.safeStorage.decryptString(Buffer.from(value)),',
-    '\t\t\t\ttry: () => puffinNativeStore.decrypt(value),')
-  let patched = source.slice(0, start) + `const puffinNativeStore = ${helper};\n` + storage + source.slice(end)
+    '\t\t\t\ttry: () => nookedNativeStore.decrypt(value),')
+  let patched = source.slice(0, start) + `const nookedNativeStore = ${helper};\n` + storage + source.slice(end)
 
   // A fresh profile with no legacy connections has nothing for the keyring.
   const migration = 'const migrateLegacyCatalog = gen(function* () {'

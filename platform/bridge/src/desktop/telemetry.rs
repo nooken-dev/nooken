@@ -204,7 +204,7 @@ impl Telemetry {
         let (output, samples) = mpsc::sync_channel::<Sample>(3);
 
         let worker = thread::Builder::new()
-            .name("Puffin counters".into())
+            .name("Nooked counters".into())
             .spawn(move || {
 
                 let game = format!("pid_{}_", std::process::id()).encode_utf16().collect::<Vec<_>>();

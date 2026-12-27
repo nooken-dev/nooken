@@ -57,9 +57,9 @@ pub enum Preview {
     },
 }
 
-/// Effects that Nooken may apply after one event.
+/// Effects that Nooked may apply after one event.
 ///
-/// Effects can be combined. Nooken applies each permitted effect and uses the
+/// Effects can be combined. Nooked applies each permitted effect and uses the
 /// preview on a file viewer request.
 #[derive(Debug, Default, Serialize)]
 pub struct Reply {

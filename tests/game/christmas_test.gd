@@ -2,7 +2,7 @@ extends "res://qa/ui_test.gd"
 ## Use the real plugin manager, Builder, Rust validator and a disposable island.
 const Kit := preload("res://plugins/external/christmas/kit.gd")
 const World := preload("res://desktop/agent_world.gd")
-const ID := "puffin.christmas"
+const ID := "nooken.christmas"
 var area: String
 var profile: String
 

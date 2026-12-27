@@ -2,14 +2,14 @@
 
 For a Linux desktop, start with [the Linux player](LinuxPerformance.md). It runs the island and applications together, including during WSLg development.
 
-This launcher presents Nooken directly on the Windows display while the island save, file services, agents, Wayland compositor and applications run in Linux. This is a development option for WSL2. On a Linux desktop, use [the native Wayland player](Linux.md).
+This launcher presents Nooked directly on the Windows display while the island save, file services, agents, Wayland compositor and applications run in Linux. This is a development option for WSL2. On a Linux desktop, use [the native Wayland player](Linux.md).
 
 ## Play on the configured PC
 
 Open `scripts/launch/windows/HighRefresh.cmd` to play with agent tools off. To enable the local MCP tools, run this from PowerShell.
 
 ```powershell
-wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash scripts/launch/linux.sh --high-refresh
+wsl.exe -d Nooked --cd ~/nooken --exec /bin/bash scripts/launch/linux.sh --high-refresh
 ```
 
 Set `game.session.agent_tools_enabled` to `false` in [game.toml](../game/game.toml) to keep the local agent tools off. See [MCP permissions and setup](../platform/linux/mcp/README.md). The existing `scripts/launch/windows/Wayland.cmd` and `bash scripts/launch/linux.sh` still run the Linux executable through the parent Wayland display. Save your work and quit one player before starting the other. Both use the same Linux island and enforce its exclusive lock. They do not open the original Windows save.
@@ -43,7 +43,7 @@ bash scripts/launch/linux.sh --high-refresh --prepare
 
 The launcher expects Windows Godot 4.8 at `%LOCALAPPDATA%\GameOSTools\Godot_v4.8-stable_win64_console.exe`. Set `NOOKEN_HOST_GODOT` to its `/mnt/c/...` path for other installations. Set `GODOT` separately for the Linux executable. WSL interop must be enabled.
 
-All source, Cargo targets, imports and packing stay on the Linux filesystem. The presenter has its own disposable cache at `~/.cache/puffin-fast/puffin`. Godot generates a local developer pack with the current distribution's DLL path. The launcher stages one temporary copy of that pack on Windows to avoid thousands of slow cross-filesystem reads and unlinks it on exit. Set `NOOKEN_STAGE_PACK=0` to read it directly from Linux. Saves and app profiles are outside the pack. Launch logs stay in the per-session directory printed by the launcher. The renderer has a separate Godot cache from the original Windows player.
+All source, Cargo targets, imports and packing stay on the Linux filesystem. The presenter has its own disposable cache at `~/.cache/nooked-fast/nooked`. Godot generates a local developer pack with the current distribution's DLL path. The launcher stages one temporary copy of that pack on Windows to avoid thousands of slow cross-filesystem reads and unlinks it on exit. Set `NOOKEN_STAGE_PACK=0` to read it directly from Linux. Saves and app profiles are outside the pack. Launch logs stay in the per-session directory printed by the launcher. The renderer has a separate Godot cache from the original Windows player.
 
 ## Repeat the checks
 

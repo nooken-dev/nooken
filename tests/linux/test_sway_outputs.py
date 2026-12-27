@@ -131,9 +131,9 @@ class Session:
         socket = wait_for("private Sway socket", lambda: next(root.glob("sway-ipc.*.sock"), None))
         display = wait_for("private Wayland socket", lambda: next((path for path in root.glob("wayland-*") if path.is_socket()), None))
         self.environment.update(SWAYSOCK=str(socket), WAYLAND_DISPLAY=display.name)
-        self.folder = root / f"puffin-bay-{socket.stem}"
+        self.folder = root / f"nooked-{socket.stem}"
         self.state = self.folder / "outputs.json"
-        self.preferences = root / "config/puffin-bay/displays.json"
+        self.preferences = root / "config/nooked/displays.json"
         self.preferences.parent.mkdir(parents=True)
         self.outputs = [entry["name"] for entry in self.query("get_outputs")]
         assert len(self.outputs) == 2 and set(self.outputs) == {LEFT, RIGHT}
@@ -218,7 +218,7 @@ def exercise(session):
     external = session.surface("External", "A pre-existing outer app")
     wait_for("scratchpad parking", lambda: placement(session.query("get_tree"), external) == "__i3")
     assert session.state.stat().st_mtime_ns == timestamp, "An unchanged topology should not be republished"
-    for name, origin, target in [("Nooken", RIGHT, LEFT), ("Puffin Bay", LEFT, RIGHT), ("Landside", RIGHT, LEFT)]:
+    for name, origin, target in [("Nooked", RIGHT, LEFT), ("Nooked", LEFT, RIGHT)]:
         session.command(f"focus output {origin}")
         panel = session.surface("GameOS", f"{name} workspace · {target}")
         wait_for(f"{name} companion on {target}", lambda: placement(session.query("get_tree"), panel) == target)
@@ -227,7 +227,7 @@ def exercise(session):
         assert not session.pending()
         print(f"PASS {name} companion mapped to {target} with {origin} focused")
     session.command(f"focus output {LEFT}")
-    game = session.surface("GameOS", "Nooken test game")
+    game = session.surface("GameOS", "Nooked test game")
     current = session.snapshot(game=LEFT, game_visible=True)
     assert current["panels"][LEFT]["game_here"] and not current["panels"][LEFT]["visible"]
     assert current["game_rect"]["width"] > 0
@@ -279,7 +279,7 @@ def exercise(session):
     assert not session.pending()
     session.command(f"focus output {LEFT}")
     # A different application can display a matching title without being a companion.
-    cover = session.surface("GameOS-Notes", f"Nooken workspace · {RIGHT}")
+    cover = session.surface("GameOS-Notes", f"Nooked workspace · {RIGHT}")
     assert placement(session.query("get_tree"), cover, sticky=False) == LEFT, "A different application was moved"
     session.command(f"[pid={cover.pid}] fullscreen enable")
     session.snapshot(game=LEFT, game_visible=False, covered=[LEFT])

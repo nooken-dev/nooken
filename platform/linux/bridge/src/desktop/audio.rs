@@ -56,7 +56,7 @@ impl Playback {
             props.push(" ");
         }
 
-        props.push(format!("puffin.launch={}", self.tag.simple()));
+        props.push(format!("nooken.launch={}", self.tag.simple()));
         command.env("PULSE_PROP", props);
     }
 
@@ -117,7 +117,7 @@ fn stream(row: &Value) -> Option<Stream> {
 
     Some(Stream {
         input: Input {
-            tag: Uuid::parse_str(props["puffin.launch"].as_str()?).ok()?,
+            tag: Uuid::parse_str(props["nooken.launch"].as_str()?).ok()?,
             index: row["index"].as_u64()?.try_into().ok()?,
             pid: props["application.process.id"].as_str().and_then(|id| id.parse().ok()),
             sink: row["sink"].as_u64()?.try_into().ok()?,
@@ -418,7 +418,7 @@ mod tests {
         json!({
             "index": index, "sink": 1, "corked": false, "mute": muted,
             "properties": {
-                "puffin.launch": launch.tag.simple().to_string(),
+                "nooken.launch": launch.tag.simple().to_string(),
                 "application.process.id": "45",
                 "application.name": "Chrome",
                 "media.name": "/private/path",
@@ -451,7 +451,7 @@ mod tests {
 
         launch.configure(&mut command);
 
-        let tag = format!("puffin.launch={}", launch.tag.simple());
+        let tag = format!("nooken.launch={}", launch.tag.simple());
 
         assert!(
             command
@@ -466,7 +466,7 @@ mod tests {
         assert!(stream(&row).is_none());
 
         row["corked"] = json!(false);
-        row["properties"]["puffin.launch"] = Value::Null;
+        row["properties"]["nooken.launch"] = Value::Null;
 
         assert!(stream(&row).is_none());
 

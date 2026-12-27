@@ -6,7 +6,7 @@ func setup_association(folder: String) -> String:
     var config := folder.path_join("config")
     DirAccess.make_dir_recursive_absolute(data.path_join("applications"))
     DirAccess.make_dir_recursive_absolute(config)
-    var handler := folder.path_join("puffin-test-open-file")
+    var handler := folder.path_join("nooked-test-open-file")
     var received := folder.path_join("received.txt")
     var script := FileAccess.open(handler, FileAccess.WRITE)
     script.store_string("#!/bin/sh\nprintf '%%s' \"$1\" > \"%s\"\n" % received)
@@ -15,10 +15,10 @@ func setup_association(folder: String) -> String:
     var associations := ""
     var types := ["application/pdf", "text/csv", "text/tab-separated-values"]
     for mime: String in types:
-        associations += mime + "=puffin-test-file.desktop;\n"
+        associations += mime + "=nooked-test-file.desktop;\n"
     FileAccess.open(config.path_join("mimeapps.list"), FileAccess.WRITE).store_string("[Default Applications]\n" + associations)
-    FileAccess.open(data.path_join("applications/puffin-test-file.desktop"), FileAccess.WRITE).store_string(
-        "[Desktop Entry]\nType=Application\nName=File test handler\nExec=puffin-test-open-file %%f\nMimeType=%s;\nTerminal=false\n" % ";".join(types))
+    FileAccess.open(data.path_join("applications/nooked-test-file.desktop"), FileAccess.WRITE).store_string(
+        "[Desktop Entry]\nType=Application\nName=File test handler\nExec=nooked-test-open-file %%f\nMimeType=%s;\nTerminal=false\n" % ";".join(types))
     FileAccess.open(data.path_join("applications/mimeinfo.cache"), FileAccess.WRITE).store_string("[MIME Cache]\n" + associations)
     OS.set_environment("XDG_CONFIG_HOME",config)
     OS.set_environment("XDG_DATA_HOME",data)

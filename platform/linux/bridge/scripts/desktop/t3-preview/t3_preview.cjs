@@ -348,7 +348,7 @@ function start() {
       try {
         source = patchCredentialStorage(source, join(__dirname, 't3_keyring.cjs'))
       } catch {
-        console.error('Nooken could not adapt the pinned T3 credential store')
+        console.error('Nooked could not adapt the pinned T3 credential store')
       }
       if (!socketPath) return { ...result, source }
       const anchor = 'return DesktopBrowserHost.of({'
@@ -356,8 +356,8 @@ function start() {
       const signal = 'const { threadId, tabId, phase, x, y } = command.value;'
       const host = 'tabs, agentTurns, agentLedPage, isShown, syncPainting'
       const helper = `require(${JSON.stringify(__filename)})`
-      const call = `const puffin = ${helper}; puffin.observe(${host});`
-      const relay = 'if (agentTurns.has(threadId)) puffin.pointer(tab, phase, x, y);'
+      const call = `const nooked = ${helper}; nooked.observe(${host});`
+      const relay = 'if (agentTurns.has(threadId)) nooked.pointer(tab, phase, x, y);'
       source = source
         .replace(mainWindow, () => `${mainWindow}${helper}.selection(window.webContents);`)
         .replace(signal, () => signal + relay)

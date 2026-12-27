@@ -1,4 +1,4 @@
-// Windows-side timing check for an explicitly launched WSLg Nooken QA walk.
+// Windows-side timing check for an explicitly launched WSLg Nooked QA walk.
 // Count capture timestamps only. Never map, copy, encode or save the game's pixels.
 // This is a standalone observer, never loaded by the player.
 #include <windows.h>
@@ -21,9 +21,9 @@ using namespace winrt::Windows::Graphics::Capture;
 using namespace winrt::Windows::Graphics::DirectX;
 using namespace std::chrono_literals;
 
-static HWND puffinWindow()
+static HWND nookedWindow()
 {
-    HWND hwnd = FindWindowW(nullptr, L"Nooken (DEBUG) (PuffinBay)");
+    HWND hwnd = FindWindowW(nullptr, L"Nooked (DEBUG) (Nooked)");
     wchar_t path[MAX_PATH]{};
     if (!hwnd || !IsWindowVisible(hwnd) || IsIconic(hwnd))
         return nullptr;
@@ -47,9 +47,9 @@ struct Stats {
 int main()
 try {
     init_apartment(apartment_type::multi_threaded);
-    HWND window = puffinWindow();
+    HWND window = nookedWindow();
     if (!window) {
-        puts("No visible Nooken debug surface from WSLg");
+        puts("No visible Nooked debug surface from WSLg");
         return 2;
     }
     com_ptr<ID3D11Device> device;
@@ -91,7 +91,7 @@ try {
     });
     printf("%d x %d\n", size.Width, size.Height);
     fflush(stdout);
-    if (puffinWindow() != window)
+    if (nookedWindow() != window)
         return 4;
     session.StartCapture();
     Sleep(650);

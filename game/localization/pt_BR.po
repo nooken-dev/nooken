@@ -1,7 +1,7 @@
-# Nooken interface
+# Nooked interface
 msgid ""
 msgstr ""
-"Project-Id-Version: Nooken\n"
+"Project-Id-Version: Nooked\n"
 "Language: pt_BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -405,8 +405,8 @@ msgstr "%s   ·   %s de %s"
 msgid "%s %d m"
 msgstr "%s %d m"
 
-msgid "%s can only see what you choose in Nooken. Your computer’s desktop stays private."
-msgstr "%s só pode ver o que você escolher em Nooken. A área de trabalho do seu computador permanece privada."
+msgid "%s can only see what you choose in Nooked. Your computer’s desktop stays private."
+msgstr "%s só pode ver o que você escolher em Nooked. A área de trabalho do seu computador permanece privada."
 
 msgid "%s changed during import. Try again."
 msgstr "%s mudou durante a importação."
@@ -894,8 +894,8 @@ msgstr "Trocar de computador"
 msgid "The dimensions below use canvas pixels and update the dock on save. HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. The default (-1) aligns a fitted dock with the shortcut row and insets a full bar by 8. Updates on save."
 msgstr "As dimensões abaixo usam pixels da área de desenho e atualizam o dock ao salvar. Espaçamento do HUD · Distância da borda escolhida na ilha, de -1 a 96 pixels da área de desenho. O padrão (-1) alinha o dock ajustado ao conteúdo à fileira de atalhos e mantém uma margem de 8 no dock de largura total. Atualiza ao salvar."
 
-msgid "This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooken on a Linux computer or in a Linux virtual machine.*"
-msgstr "Esta demonstração não abre nem gerencia os apps do Windows ou do Mac. Para usar o gerenciador de janelas, instale o Nooken em um computador com Linux ou em uma máquina virtual com Linux.*"
+msgid "This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooked on a Linux computer or in a Linux virtual machine.*"
+msgstr "Esta demonstração não abre nem gerencia os apps do Windows ou do Mac. Para usar o gerenciador de janelas, instale o Nooked em um computador com Linux ou em uma máquina virtual com Linux.*"
 
 msgid "Use smaller icons and numbered workspaces. Hover to see names."
 msgstr "Use ícones menores e áreas de trabalho numeradas. Passe o ponteiro para ver os nomes."
@@ -1429,8 +1429,8 @@ msgstr "Permitir esta sessão"
 msgid "Allow layout"
 msgstr "Permitir layout"
 
-msgid "Allow Screen Recording and reopen Nooken."
-msgstr "Permitir Gravação de Tela e reabrir Nooken."
+msgid "Allow Screen Recording and reopen Nooked."
+msgstr "Permitir Gravação de Tela e reabrir Nooked."
 
 msgid "Allow viewing"
 msgstr "Permitir visualização"
@@ -1570,8 +1570,8 @@ msgstr "Aparência"
 msgid "Appearance is managed by the game configuration."
 msgstr "A aparência é gerenciada pela configuração do jogo."
 
-msgid "Appearance of Nooken and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\"."
-msgstr "Aparência de Nooken e aplicativos hospedados compatíveis. Use \"light\" (padrão), \"dark\" ou \"system\"."
+msgid "Appearance of Nooked and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\"."
+msgstr "Aparência de Nooked e aplicativos hospedados compatíveis. Use \"light\" (padrão), \"dark\" ou \"system\"."
 
 msgid "Appears during Pip activity or when replies are waiting."
 msgstr "Aparece durante a atividade Pip ou quando as respostas estão esperando."
@@ -1585,8 +1585,8 @@ msgstr "Aparece quando um aplicativo tem uma fonte de som."
 msgid "Appears when this computer has no open apps."
 msgstr "Aparece quando este computador não tem aplicativos abertos."
 
-msgid "Appears while wearing the Nooken Watch."
-msgstr "Aparece enquanto usa o relógio Puffin."
+msgid "Appears while wearing the Nooked Watch."
+msgstr "Aparece enquanto usa o relógio Nooked."
 
 msgid "Application"
 msgstr "Aplicativo"
@@ -2098,8 +2098,8 @@ msgstr "Placa salva como Markdown em "
 msgid "Bookmark this page in your browser."
 msgstr "Marque esta página no seu navegador."
 
-msgid "Boot into Nooken"
-msgstr "Iniciar no Nooken"
+msgid "Boot into Nooked"
+msgstr "Iniciar no Nooked"
 
 msgid "Border around a filament color swatch."
 msgstr "Borda em torno de uma amostra de cor de filamento."
@@ -2419,8 +2419,8 @@ msgstr "Construir."
 msgid "Builder"
 msgstr "Construção"
 
-msgid "Building Nooken on this device…"
-msgstr "Compilando o Nooken neste dispositivo…"
+msgid "Building Nooked on this device…"
+msgstr "Compilando o Nooked neste dispositivo…"
 
 msgid "Building the island…"
 msgstr "Montando a ilha…"
@@ -2632,8 +2632,8 @@ msgstr "Regras de personagens"
 msgid "Character rules are managed in the game configuration."
 msgstr "As regras do personagem são gerenciadas na configuração do jogo."
 
-msgid "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex or claude) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter, puffin or bramble). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running."
-msgstr "Regras de aparência para os agentes que chegam à ilha. Com a lista vazia, a aparência é automática. Cada tabela precisa de um aplicativo em app (t3, opencode, codex ou claude) e de um ou mais personagens em characters (fox, owl, axolotl, red_panda, rabbit, otter, puffin ou bramble). Os campos opcionais model e runtime usam os IDs informados. Omita o campo ou use \"\" para aceitar qualquer valor. Exemplo de regra — agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] As regras salvas têm prioridade, exceto quando profile.override_saved_preferences é true. As alterações valem a partir da chegada do próximo agente, mesmo que sejam feitas durante o jogo."
+msgid "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex or claude) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter, auk or bramble). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running."
+msgstr "Regras de aparência para os agentes que chegam à ilha. Com a lista vazia, a aparência é automática. Cada tabela precisa de um aplicativo em app (t3, opencode, codex ou claude) e de um ou mais personagens em characters (fox, owl, axolotl, red_panda, rabbit, otter, auk ou bramble). Os campos opcionais model e runtime usam os IDs informados. Omita o campo ou use \"\" para aceitar qualquer valor. Exemplo de regra — agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] As regras salvas têm prioridade, exceto quando profile.override_saved_preferences é true. As alterações valem a partir da chegada do próximo agente, mesmo que sejam feitas durante o jogo."
 
 msgid "Characters"
 msgstr "Personagens"
@@ -2704,8 +2704,8 @@ msgstr "Cereja."
 msgid "Choose"
 msgstr "Escolher"
 
-msgid "Check Nooken Watch for CPU, memory and disk space."
-msgstr "Consulte o Nooken Watch para ver o uso da CPU, a memória e o espaço em disco."
+msgid "Check Nooked Watch for CPU, memory and disk space."
+msgstr "Consulte o Nooked Watch para ver o uso da CPU, a memória e o espaço em disco."
 
 msgid "Choose 30 FPS to save power on the desktop."
 msgstr "Escolha 30 FPS para economizar energia na área de trabalho."
@@ -2788,8 +2788,8 @@ msgstr "Escolha uma fotografia e faça uma nova impressão."
 msgid "Choose a pocket slot."
 msgstr "Escolha um espaço nos bolsos."
 
-msgid "Choose a Nooken .baysettings backup."
-msgstr "Escolha um backup .baysettings Nooken."
+msgid "Choose a Nooked .baysettings backup."
+msgstr "Escolha um backup .baysettings Nooked."
 
 msgid "Choose a readable plugin ZIP of at most 16 MiB."
 msgstr "Escolha um plugin legível ZIP de no máximo 16 MiB."
@@ -2980,8 +2980,8 @@ msgstr "Escolha a janela"
 msgid "Christmas"
 msgstr "Natal"
 
-msgid "Christmas in Nooken"
-msgstr "Natal em Nooken"
+msgid "Christmas in Nooked"
+msgstr "Natal em Nooked"
 
 msgid "Chrome keeps playing video behind a full-screen game"
 msgstr "Chrome continua jogando vídeo por trás de um jogo em tela cheia"
@@ -3521,8 +3521,8 @@ msgstr "Conecte dispositivos a objetos na ilha."
 msgid "Connect speakers or headphones, then refresh."
 msgstr "Conecte alto-falantes ou fones de ouvido e, em seguida, atualize."
 
-msgid "Connect to my Nooken island. Run ~/.local/bin/nooken-mcp --tutorial-connect "
-msgstr "Conecte-se à minha ilha no Nooken. Execute ~/.local/bin/nooken-mcp --tutorial-connect "
+msgid "Connect to my Nooked island. Run ~/.local/bin/nooken-mcp --tutorial-connect "
+msgstr "Conecte-se à minha ilha no Nooked. Execute ~/.local/bin/nooken-mcp --tutorial-connect "
 
 msgid "Connect to Tailscale"
 msgstr "Conecte-se a Tailscale"
@@ -3926,8 +3926,8 @@ msgstr "Não foi possível salvar as configurações do dispositivo."
 msgid "Couldn’t start sharing. Try again."
 msgstr "Não pude começar a compartilhar."
 
-msgid "Couldn’t start the Nooken updater."
-msgstr "Não consegui iniciar o updater Nooken."
+msgid "Couldn’t start the Nooked updater."
+msgstr "Não consegui iniciar o updater Nooked."
 
 msgid "Couldn’t store %s. Import the collection again."
 msgstr "Não foi possível armazenar %s. Importar a coleção novamente."
@@ -4214,8 +4214,8 @@ msgstr "Distância padrão do lado de fora, em metros, presa aos limites de zoom
 msgid "Default filament colors when a slicer supplies no swatches."
 msgstr "Cores de filamentos padrão quando um cortador não fornece amostras."
 
-msgid "Default for the bundled Nooken Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
-msgstr "Estado inicial do Nooken Watch incluído no jogo para perfis sem uma escolha salva em Plugins. Lido ao iniciar uma sessão na ilha. Ative ou desative na hora em Configurações → Integrações → Plugins."
+msgid "Default for the bundled Nooked Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
+msgstr "Estado inicial do Nooked Watch incluído no jogo para perfis sem uma escolha salva em Plugins. Lido ao iniciar uma sessão na ilha. Ative ou desative na hora em Configurações → Integrações → Plugins."
 
 msgid "Default for the bundled VR Headset on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
 msgstr "Estado inicial dos Óculos de realidade virtual incluídos no jogo para perfis sem uma escolha salva em Plugins. Lido ao iniciar uma sessão na ilha. Ative ou desative na hora em Configurações → Integrações → Plugins."
@@ -4784,8 +4784,8 @@ msgstr "Digite o PIN do acessório ou do manual. Muitos fones de ouvido usam 000
 msgid "Enter the Wi-Fi password. Your system manages saved passwords."
 msgstr "Digite a senha Wi-Fi. Seu sistema gerencia senhas salvas."
 
-msgid "Entire Nooken screen"
-msgstr "Tela inteira Nooken"
+msgid "Entire Nooked screen"
+msgstr "Tela inteira Nooked"
 
 msgid "Environment"
 msgstr "Ambiente"
@@ -5480,8 +5480,8 @@ msgstr "Tela cheia quando o jogo é dono do teclado."
 msgid "Full screen · island"
 msgstr "Tela cheia · ilha"
 
-msgid "Full screen · Nooken"
-msgstr "Tela cheia · Nooken"
+msgid "Full screen · Nooked"
+msgstr "Tela cheia · Nooked"
 
 msgid "Full screen · window"
 msgstr "Tela cheia · janela"
@@ -5558,8 +5558,8 @@ msgstr "Ferramentas de jogo estão desligadas."
 msgid "Game updates"
 msgstr "Atualizações do jogo"
 
-msgid "Nooken · "
-msgstr "Nooken · "
+msgid "Nooked · "
+msgstr "Nooked · "
 
 msgid "Gap between tiled windows, including Niri columns, in physical pixels from 0 to 48. Reflows existing windows on save."
 msgstr "Gap entre janelas em mosaico, incluindo colunas Niri, em pixels físicos de 0 a 48. Reflui as janelas existentes ao salvar."
@@ -5930,8 +5930,8 @@ msgstr "Nome do host"
 msgid "Hot cocoa"
 msgstr "Cacau quente"
 
-msgid "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Nooken reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately."
-msgstr "Redes Wi-Fi de hotéis, cafés e escritórios que exigem login em uma página antes de liberar o acesso à internet. Disponível apenas no Linux com NetworkManager. O Nooken consulta a verificação de internet do perfil de Wi-Fi ativo e nunca digita nem armazena dados de login. Intervalo entre verificações de internet, em segundos (2–300). A alteração vale a partir da próxima verificação. Ao entrar em uma rede em Configurações › Conectividade, a verificação também ocorre imediatamente."
+msgid "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Nooked reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately."
+msgstr "Redes Wi-Fi de hotéis, cafés e escritórios que exigem login em uma página antes de liberar o acesso à internet. Disponível apenas no Linux com NetworkManager. O Nooked consulta a verificação de internet do perfil de Wi-Fi ativo e nunca digita nem armazena dados de login. Intervalo entre verificações de internet, em segundos (2–300). A alteração vale a partir da próxima verificação. Ao entrar em uma rede em Configurações › Conectividade, a verificação também ocorre imediatamente."
 
 msgid "Hover and pressed fills on controls that rest on a transparent surface."
 msgstr "Passe o cursor e pressione os controles que repousam em uma superfície transparente."
@@ -6332,8 +6332,8 @@ msgstr "Os itens mantêm a numeração dos espaços."
 msgid "Press 0 to use slot 10."
 msgstr "Pressione 0 para usar o espaço 10."
 
-msgid "Ivory enamel, linework and reflections on Nooken's illustrated tiles."
-msgstr "Esmalte de marfim, linhas e reflexões sobre os azulejos ilustrados de Nooken."
+msgid "Ivory enamel, linework and reflections on Nooked's illustrated tiles."
+msgstr "Esmalte de marfim, linhas e reflexões sobre os azulejos ilustrados de Nooked."
 
 msgid "Jan"
 msgstr "jan."
@@ -6431,8 +6431,8 @@ msgstr "Mantenha esta nota dentro de %d caracteres."
 msgid "Keep your backups private."
 msgstr "Mantenha seus backups privados."
 
-msgid "Keep your saves. Register Nooken as a sign-in session with administrator approval."
-msgstr "Mantenha seus dados salvos. Registre o Nooken como uma sessão de login com a aprovação do administrador."
+msgid "Keep your saves. Register Nooked as a sign-in session with administrator approval."
+msgstr "Mantenha seus dados salvos. Registre o Nooked como uma sessão de login com a aprovação do administrador."
 
 msgid "Keeps rooms, tiles, files, consoles, occupied and protected furniture, and their supports."
 msgstr "Mantém quartos, azulejos, arquivos, consoles, móveis ocupados e protegidos, e seus suportes."
@@ -6596,8 +6596,8 @@ msgstr "Deixe o aplicativo em tela cheia ou volte para a ilha de uma janela foca
 msgid "Leave fullscreen or return to the island."
 msgstr "Saia em tela cheia ou volte para a ilha."
 
-msgid "Leave Nooken?"
-msgstr "Sair de Nooken?"
+msgid "Leave Nooked?"
+msgstr "Sair de Nooked?"
 
 msgid "Leave the contents on the floor. Ctrl + Z to undo."
 msgstr "Deixe o conteúdo no chão. Ctrl + Z para desfazer."
@@ -8041,8 +8041,8 @@ msgstr "Abra %s nesta tela"
 msgid "Open a card, or click twice on blank cork to write."
 msgstr "Abra um cartão, ou clique duas vezes em cortiça em branco para escrever."
 
-msgid "Open a conversation with access to Nooken’s tools."
-msgstr "Abra uma conversa com acesso às ferramentas do Nooken."
+msgid "Open a conversation with access to Nooked’s tools."
+msgstr "Abra uma conversa com acesso às ferramentas do Nooked."
 
 msgid "Open a file with the default app for its type."
 msgstr "Abra um arquivo com o aplicativo padrão para seu tipo."
@@ -8107,8 +8107,8 @@ msgstr "Abra o modo Construção e coloque uma planta em um espaço livre no ch�
 msgid "Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled."
 msgstr "Abra o Natal no Construtor para uma vila de inverno, móveis de férias e fogos de artifício de Ano Novo."
 
-msgid "Open Chrome with the separate Nooken profile. Choose a regular window from the list above."
-msgstr "Abra o Chrome com o perfil separado Nooken. Escolha uma janela regular na lista acima."
+msgid "Open Chrome with the separate Nooked profile. Choose a regular window from the list above."
+msgstr "Abra o Chrome com o perfil separado Nooked. Escolha uma janela regular na lista acima."
 
 msgid "Open Claude Code in "
 msgstr "Abra Claude Code em "
@@ -9151,41 +9151,41 @@ msgstr "Projetar a mesma janela em uma tela 3D com foco no teclado"
 msgid "Prompt copied. Paste it into your agent and send it."
 msgstr "Prompt copiado. Cole na conversa com seu agente e envie."
 
-msgid "Nooken"
-msgstr "Nooken"
+msgid "Nooked"
+msgstr "Nooked"
 
-msgid "Nooken couldn’t find "
-msgstr "Nooken não conseguiu encontrar "
+msgid "Nooked couldn’t find "
+msgstr "Nooked não conseguiu encontrar "
 
-msgid "Nooken couldn’t load its game resources."
-msgstr "Nooken não poderia carregar seus recursos de jogo."
+msgid "Nooked couldn’t load its game resources."
+msgstr "Nooked não poderia carregar seus recursos de jogo."
 
-msgid "Nooken couldn’t save your choice. Check that your home directory is writable."
-msgstr "Nooken não pôde salvar sua escolha. Verifique se seu diretório pessoal é gravável."
+msgid "Nooked couldn’t save your choice. Check that your home directory is writable."
+msgstr "Nooked não pôde salvar sua escolha. Verifique se seu diretório pessoal é gravável."
 
-msgid "Nooken opens at its lock screen. Unlock with your Linux account password."
-msgstr "Nooken abre na tela de bloqueio. Desbloqueie com sua senha de conta Linux."
+msgid "Nooked opens at its lock screen. Unlock with your Linux account password."
+msgstr "Nooked abre na tela de bloqueio. Desbloqueie com sua senha de conta Linux."
 
-msgid "Nooken requires Wayland session locking and a Linux password policy."
-msgstr "Nooken requer Wayland bloqueio de sessão e uma política de senha Linux."
+msgid "Nooked requires Wayland session locking and a Linux password policy."
+msgstr "Nooked requer Wayland bloqueio de sessão e uma política de senha Linux."
 
-msgid "Nooken Trial"
-msgstr "Teste de Nooken"
+msgid "Nooked Trial"
+msgstr "Teste de Nooked"
 
-msgid "Nooken will open the app here and display its live window until you leave the desk."
-msgstr "Nooken abrirá o aplicativo aqui e exibirá sua janela ao vivo até você sair da mesa."
+msgid "Nooked will open the app here and display its live window until you leave the desk."
+msgstr "Nooked abrirá o aplicativo aqui e exibirá sua janela ao vivo até você sair da mesa."
 
-msgid "Nooken will open when this PC restarts."
-msgstr "Nooken será aberto quando este PC reiniciar."
+msgid "Nooked will open when this PC restarts."
+msgstr "Nooked será aberto quando este PC reiniciar."
 
-msgid "Nooken will save and reload your island to apply the language. Save any work in your open apps first."
-msgstr "Nooken vai salvar e recarregar sua ilha para aplicar o idioma. Salve primeiro o trabalho nos aplicativos abertos."
+msgid "Nooked will save and reload your island to apply the language. Save any work in your open apps first."
+msgstr "Nooked vai salvar e recarregar sua ilha para aplicar o idioma. Salve primeiro o trabalho nos aplicativos abertos."
 
-msgid "Nooken will save your island and open %s. Save any work in your open apps first."
-msgstr "Nooken salvará sua ilha e abrirá %s. Salve qualquer trabalho em seus aplicativos abertos primeiro."
+msgid "Nooked will save your island and open %s. Save any work in your open apps first."
+msgstr "Nooked salvará sua ilha e abrirá %s. Salve qualquer trabalho em seus aplicativos abertos primeiro."
 
-msgid "Nooken Watch"
-msgstr "Nooken Watch"
+msgid "Nooked Watch"
+msgstr "Nooked Watch"
 
 msgid "Put a regular ZIP file in the profile’s Plugins/Incoming folder."
 msgstr "Coloque um arquivo ZIP regular na pasta Plugins/Incoming do perfil."
@@ -9634,8 +9634,8 @@ msgstr "Resposta do alvo da câmera ao jogador em segundos inversos, 1-80."
 msgid "Restart"
 msgstr "Reiniciar"
 
-msgid "Restart Nooken?"
-msgstr "Reiniciar Nooken?"
+msgid "Restart Nooked?"
+msgstr "Reiniciar Nooked?"
 
 msgid "Restart to update…"
 msgstr "Reiniciar para atualizar…"
@@ -10025,8 +10025,8 @@ msgstr "Tela %d   ·   %s"
 msgid "Screen brightness"
 msgstr "Brilho da tela"
 
-msgid "Screen Recording lets Nooken show windows you select."
-msgstr "Gravação de tela permite Nooken mostrar janelas que você selecionar."
+msgid "Screen Recording lets Nooked show windows you select."
+msgstr "Gravação de tela permite Nooked mostrar janelas que você selecionar."
 
 msgid "Screen sharing is unavailable."
 msgstr "O compartilhamento de tela não está disponível."
@@ -10460,8 +10460,8 @@ msgstr "Configure essa rede nas configurações do sistema primeiro."
 msgid "Sets"
 msgstr "Conjuntos"
 
-msgid "Sets the theme for Nooken and supported apps. System follows the operating system’s appearance."
-msgstr "Define o tema para Nooken e aplicativos suportados. O sistema segue a aparência do sistema operacional."
+msgid "Sets the theme for Nooked and supported apps. System follows the operating system’s appearance."
+msgstr "Define o tema para Nooked e aplicativos suportados. O sistema segue a aparência do sistema operacional."
 
 msgid "Settings"
 msgstr "Configurações"
@@ -11324,8 +11324,8 @@ msgstr "Começar de novo?"
 msgid "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. First-time players practice on a separate island before opening their furnished village."
 msgstr "Inicia ou retoma um tutorial incompleto ao abrir o jogo (true ou false). A prática com janelas recomeça com o navegador. A opção Refazer o tutorial em Configurações → Controles reinicia o tutorial na ilha atual. O marcador de caminhada permanece no mesmo lugar ao reiniciar. Os itens temporários da prática são recriados quando a lição recomeça. Na primeira partida, você pratica em uma ilha separada antes de abrir sua vila mobiliada."
 
-msgid "Start this PC at the Nooken lock screen."
-msgstr "Inicie este PC na tela de bloqueio Nooken."
+msgid "Start this PC at the Nooked lock screen."
+msgstr "Inicie este PC na tela de bloqueio Nooked."
 
 msgid "Start with"
 msgstr "Comece com"
@@ -11354,8 +11354,8 @@ msgstr "Cria um grupo separado com contorno no dock."
 msgid "Stay here"
 msgstr "Ficar aqui"
 
-msgid "Steel, smoked glass and the Nooken gateway."
-msgstr "Aço, vidro fumê e o portal do Nooken."
+msgid "Steel, smoked glass and the Nooked gateway."
+msgstr "Aço, vidro fumê e o portal do Nooked."
 
 msgid "Step outside"
 msgstr "Sair"
@@ -12278,8 +12278,8 @@ msgstr "Esta unidade precisa de mais espaço. Selecione menos arquivos ou mude p
 msgid "This entrance is unavailable."
 msgstr "Esta entrada não está disponível."
 
-msgid "This file isn’t a supported Nooken settings backup."
-msgstr "Este arquivo não é um backup de configurações Nooken suportado."
+msgid "This file isn’t a supported Nooked settings backup."
+msgstr "Este arquivo não é um backup de configurações Nooked suportado."
 
 msgid "This folder isn’t available."
 msgstr "Esta pasta não está disponível."
@@ -12326,8 +12326,8 @@ msgstr "Este plugin não tem esse comando."
 msgid "This plugin is no longer installed."
 msgstr "Este plugin não está mais instalado."
 
-msgid "This plugin requires a different Nooken plugin API."
-msgstr "Este plugin requer uma API de plugin Nooken diferente."
+msgid "This plugin requires a different Nooked plugin API."
+msgstr "Este plugin requer uma API de plugin Nooked diferente."
 
 msgid "This plugin returned no preview."
 msgstr "Este plugin não retornou nenhuma visualização."
@@ -12344,8 +12344,8 @@ msgstr "Isso substitui qualquer senha existente. Confirme como administrador no 
 msgid "This replaces the selected computer’s active profile. Close its apps before copying."
 msgstr "Isso substitui o perfil ativo do computador selecionado. Feche os aplicativos antes de copiar."
 
-msgid "This replaces your preferences and Stock settings. Nooken keeps a copy of your current settings and reloads the island. Save any work in your open apps first."
-msgstr "Isso substitui suas preferências e configurações de estoque. Nooken mantém uma cópia de suas configurações atuais e recarrega a ilha. Salve qualquer trabalho em seus aplicativos abertos primeiro."
+msgid "This replaces your preferences and Stock settings. Nooked keeps a copy of your current settings and reloads the island. Save any work in your open apps first."
+msgstr "Isso substitui suas preferências e configurações de estoque. Nooked mantém uma cópia de suas configurações atuais e recarrega a ilha. Salve qualquer trabalho em seus aplicativos abertos primeiro."
 
 msgid "This save’s settings changed elsewhere. Reload them before editing."
 msgstr "As configurações deste save foram alteradas em outro lugar. Recarregue-as antes de editar."
@@ -12938,8 +12938,8 @@ msgstr "Use um NAS para salvar um novo ZIP em uma pasta escolhida."
 msgid "Use a Paint component ID and a recipe object."
 msgstr "Use uma identificação de componente Paint e um objeto de receita."
 
-msgid "Use a plugin ID such as author.plugin-name. The puffin namespace is reserved."
-msgstr "Use um ID de plugin como autor.plugin-name. O namespace do puffin é reservado."
+msgid "Use a plugin ID such as author.plugin-name. The nooken namespace is reserved."
+msgstr "Use um ID de plugin como autor.plugin-name. O namespace do nooken é reservado."
 
 msgid "Use a private IPv4 address and optional port."
 msgstr "Use um endereço IPv4 privado e uma porta opcional."
@@ -13088,8 +13088,8 @@ msgstr "Use o atalho dos óculos de RV para tirá-los ou escolha Continuar."
 msgid "Use the network settings on your computer."
 msgstr "Use as configurações de rede no seu computador."
 
-msgid "Nooken connects to the local IPv4 address and port you save here. The default port is 7125."
-msgstr "O Nooken se conecta ao endereço IPv4 local e à porta que você salvar aqui. A porta padrão é 7125."
+msgid "Nooked connects to the local IPv4 address and port you save here. The default port is 7125."
+msgstr "O Nooked se conecta ao endereço IPv4 local e à porta que você salvar aqui. A porta padrão é 7125."
 
 msgid "Use the Windows logo key for Super"
 msgstr "Usar a tecla com o logotipo do Windows como Super"
@@ -13130,8 +13130,8 @@ msgstr "Use ↑ ↓ para escolher uma janela e pressione Enter."
 msgid "Use ↑ ↓ to select a window, then Enter to show it."
 msgstr "Use ↑ ↓ para selecionar uma janela e pressione Enter para exibi-la."
 
-msgid "Used by the game and by Linux shortcuts and lid actions connected to Nooken."
-msgstr "Usado pelo jogo e por Linux atalhos e ações de tampa ligados a Nooken."
+msgid "Used by the game and by Linux shortcuts and lid actions connected to Nooked."
+msgstr "Usado pelo jogo e por Linux atalhos e ações de tampa ligados a Nooked."
 
 msgid "Username"
 msgstr "Nome de utilizador"
@@ -13565,8 +13565,8 @@ msgstr "Coloque os óculos de RV e organize as telas em 3D"
 msgid "Wear the headset to see, use, and arrange live app screens on the island."
 msgstr "Coloque os óculos de RV para ver, usar e organizar as telas dos aplicativos em tempo real na ilha."
 
-msgid "Wear the Nooken Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game."
-msgstr "Use o Nooken Watch e mostre suas leituras de sistema no HUD. Aplica-se ao salvar quando gerenciado pelo TOML, ou imediatamente quando alterado no jogo."
+msgid "Wear the Nooked Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game."
+msgstr "Use o Nooked Watch e mostre suas leituras de sistema no HUD. Aplica-se ao salvar quando gerenciado pelo TOML, ou imediatamente quando alterado no jogo."
 
 msgid "Wear the VR headset to see 3D apps"
 msgstr "Coloque os óculos de RV para ver os aplicativos em 3D"
@@ -13652,8 +13652,8 @@ msgstr "quarta-feira"
 msgid "Weight Neutral system text and technical readouts (300 to 500)."
 msgstr "Peso Texto do sistema neutro e leituras técnicas (300 a 500)."
 
-msgid "Welcome to Nooken"
-msgstr "Boas-vindas a Nooken"
+msgid "Welcome to Nooked"
+msgstr "Boas-vindas a Nooked"
 
 msgid "What are you working on?"
 msgstr "Em que está trabalhando?"
@@ -13739,8 +13739,8 @@ msgstr "O controle da janela paira e pressiona a luz."
 msgid "Window control pressed fill in Dark."
 msgstr "Controle de janela pressionado preencher escuro."
 
-msgid "Window decorations take their values from TOML and update open desktop app windows on save. Show Nooken's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button."
-msgstr "A decoração das janelas usa os valores do TOML. Ao salvar, as janelas de aplicativos abertas são atualizadas. A barra de título arrastável do Nooken fica oculta por padrão. Passe o ponteiro pela borda superior para ver o título ou pelo canto superior para ver os controles. Aplicativos Wayland ainda podem iniciar um arrasto pelos próprios controles. O seletor de arquivos do Linux sempre mostra o título e o botão Fechar."
+msgid "Window decorations take their values from TOML and update open desktop app windows on save. Show Nooked's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button."
+msgstr "A decoração das janelas usa os valores do TOML. Ao salvar, as janelas de aplicativos abertas são atualizadas. A barra de título arrastável do Nooked fica oculta por padrão. Passe o ponteiro pela borda superior para ver o título ou pelo canto superior para ver os controles. Aplicativos Wayland ainda podem iniciar um arrasto pelos próprios controles. O seletor de arquivos do Linux sempre mostra o título e o botão Fechar."
 
 msgid "Window layout"
 msgstr "Layout das janelas"
@@ -13904,8 +13904,8 @@ msgstr "Seu marcador"
 msgid "Your real apps"
 msgstr "Seus aplicativos reais"
 
-msgid "Your T3 Code agent is connected to Nooken."
-msgstr "Seu agente T3 Code está conectado ao Nooken."
+msgid "Your T3 Code agent is connected to Nooked."
+msgstr "Seu agente T3 Code está conectado ao Nooked."
 
 msgid "Your test save lasts until you quit this trial."
 msgstr "Seu jogo de teste fica salvo até você sair desta sessão de avaliação."
@@ -14170,8 +14170,8 @@ msgstr "Interface Neutra"
 msgid "Omarchy"
 msgstr "Omarchy"
 
-msgid "Open Nooken Watch"
-msgstr "Abrir o Nooken Watch"
+msgid "Open Nooked Watch"
+msgstr "Abrir o Nooked Watch"
 
 msgid "Open Tailscale"
 msgstr "Abrir o Tailscale"
@@ -14662,8 +14662,8 @@ msgstr "Usar Niri"
 msgid "Use Tiled"
 msgstr "Usar layout em grade"
 
-msgid "Use the shortcut or click Open browser. This opens your real browser inside Nooken."
-msgstr "Use o atalho ou clique em Abrir navegador. Seu navegador será aberto dentro de Nooken."
+msgid "Use the shortcut or click Open browser. This opens your real browser inside Nooked."
+msgstr "Use o atalho ou clique em Abrir navegador. Seu navegador será aberto dentro de Nooked."
 
 msgid "Use the shortcut to put the other window in focus. Watch which title bar lights up."
 msgstr "Use o atalho para colocar a outra janela em foco. Observe qual barra de título fica realçada."
@@ -14833,8 +14833,8 @@ msgstr "Abrir apps aqui"
 msgid "Apply color"
 msgstr "Aplicar cor"
 
-msgid "Drag an app by its title bar or top border to another display. Its window stays in Nooken. You can also use Super+Ctrl+Shift+an arrow key or choose Move here."
-msgstr "Arraste um app pela barra de título ou pela borda superior para outro monitor. A janela continua dentro do Nooken. Você também pode usar Super+Ctrl+Shift+uma seta ou escolher Mover para cá."
+msgid "Drag an app by its title bar or top border to another display. Its window stays in Nooked. You can also use Super+Ctrl+Shift+an arrow key or choose Move here."
+msgstr "Arraste um app pela barra de título ou pela borda superior para outro monitor. A janela continua dentro do Nooked. Você também pode usar Super+Ctrl+Shift+uma seta ou escolher Mover para cá."
 
 msgid "Select another connected display to open its Launcher."
 msgstr "Selecione outro monitor conectado para abrir o Inicializador nele."
@@ -15050,26 +15050,26 @@ msgstr "Controles locais"
 
 
 
-msgid "Declare min_game_version as a Nooken version such as 1.1.0."
-msgstr "Declare min_game_version com uma versão do Nooken, como 1.1.0."
+msgid "Declare min_game_version as a Nooked version such as 1.1.0."
+msgstr "Declare min_game_version com uma versão do Nooked, como 1.1.0."
 
-msgid "This build has no valid Nooken version for checking plugin requirements."
-msgstr "Esta compilação não tem uma versão válida do Nooken para verificar os requisitos dos plugins."
+msgid "This build has no valid Nooked version for checking plugin requirements."
+msgstr "Esta compilação não tem uma versão válida do Nooked para verificar os requisitos dos plugins."
 
-msgid "This plugin requires Nooken %s or later. This game is %s."
-msgstr "Este plugin precisa do Nooken %s ou posterior. A versão instalada é %s."
+msgid "This plugin requires Nooked %s or later. This game is %s."
+msgstr "Este plugin precisa do Nooked %s ou posterior. A versão instalada é %s."
 
 msgid "Incompatible"
 msgstr "Incompatível"
 
-msgid "Requires Nooken %s or later"
-msgstr "Requer Nooken %s ou posterior"
+msgid "Requires Nooked %s or later"
+msgstr "Requer Nooked %s ou posterior"
 
-msgid "Choose a Nooken plugin package"
-msgstr "Escolha um pacote de plugin do Nooken"
+msgid "Choose a Nooked plugin package"
+msgstr "Escolha um pacote de plugin do Nooked"
 
-msgid "Nooken plugin package"
-msgstr "Pacote de plugin do Nooken"
+msgid "Nooked plugin package"
+msgstr "Pacote de plugin do Nooked"
 
 msgid "Plugin package installed."
 msgstr "Pacote de plugin instalado."
@@ -15158,8 +15158,8 @@ msgstr "Amostras com nome em Configurações → Aparência."
 msgid "Main accent used for controls, links, and line icons."
 msgstr "Cor de destaque principal de controles, links e ícones de contorno."
 
-msgid "Maximum width of the Nooken logo in UI pixels (140–420, default 288). Applies on the next launch."
-msgstr "Largura máxima do logotipo do Nooken em pixels da interface (140–420, padrão 288). Entra em vigor na próxima abertura."
+msgid "Maximum width of the Nooked logo in UI pixels (140–420, default 288). Applies on the next launch."
+msgstr "Largura máxima do logotipo do Nooked em pixels da interface (140–420, padrão 288). Entra em vigor na próxima abertura."
 
 msgid "Playing sound indicator in the dock. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
 msgstr "Indicador de reprodução de áudio no dock. Use uma $variável, #RRGGBB ou #RRGGBBAA. Atualiza ao salvar."
@@ -15221,8 +15221,8 @@ msgstr "Tonalidade translúcida atrás do texto selecionado nos campos. Atualiza
 msgid "Menu, control and selection shades. Repaints on save."
 msgstr "Tons de menus, controles e seleção. Atualiza ao salvar."
 
-msgid "This extension isn’t included in this build of Nooken."
-msgstr "Esta extensão não está incluída nesta versão do Nooken."
+msgid "This extension isn’t included in this build of Nooked."
+msgstr "Esta extensão não está incluída nesta versão do Nooked."
 
 msgid "The publisher hasn’t provided an installable ZIP."
 msgstr "O publicador não forneceu um ZIP para instalação."
@@ -15287,8 +15287,8 @@ msgstr "Não foi possível carregar o catálogo de plugins. Verifique a conexão
 msgid "Browse, install and manage plugins."
 msgstr "Explore, instale e gerencie plugins."
 
-msgid "Recognize catalog commands and links on returning to Nooken or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change."
-msgstr "Reconhece comandos e links do catálogo ao voltar ao Nooken ou copiar em um app do jogo. Com true, apenas abre a tela de revisão. Com false, desativa a detecção na próxima cópia ou mudança de foco."
+msgid "Recognize catalog commands and links on returning to Nooked or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change."
+msgstr "Reconhece comandos e links do catálogo ao voltar ao Nooked ou copiar em um app do jogo. Com true, apenas abre a tela de revisão. Com false, desativa a detecção na próxima cópia ou mudança de foco."
 
 msgctxt "nooken.office"
 msgid "1 · Reception"

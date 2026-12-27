@@ -66,7 +66,7 @@ func _window(slot: int) -> Dictionary:
 
 func _restore(type: int, token: String) -> void:
     if type == SCREEN and token == "" and _game.feeds.native.has_method("desktop_share_frame"):
-        _show_stream(true,L10n.text("Nooken"))
+        _show_stream(true,L10n.text("Nooked"))
         return
     if type == WINDOW and token:
         for slot: int in _game.feeds.clients:
@@ -105,9 +105,9 @@ func _open(game, owner: Dictionary, types: int) -> void:
     U.glyph(heading,"laptop",U.ICON,U.PINE)
     U.txt(heading,L10n.text("Choose what to share"),U.HEADING,U.INK,U.HEAVY)
     var requester := Apps.name_of(game.feeds.info(owner.slot))
-    U.wrap(U.txt(body,L10n.text("%s can only see what you choose in Nooken. Your computer’s desktop stays private.") % requester,U.SMALL,U.SOFT,U.REGULAR))
+    U.wrap(U.txt(body,L10n.text("%s can only see what you choose in Nooked. Your computer’s desktop stays private.") % requester,U.SMALL,U.SOFT,U.REGULAR))
     if types & SCREEN:
-        _choice(body,-1,L10n.text("Entire Nooken screen"),L10n.text("Includes notifications and every app you switch to."))
+        _choice(body,-1,L10n.text("Entire Nooked screen"),L10n.text("Includes notifications and every app you switch to."))
     if types & WINDOW:
         _window_choices(body,frame,center)
     var actions := U.row(body,U.GAP,BoxContainer.ALIGNMENT_END)
@@ -249,7 +249,7 @@ func _approve() -> void:
         shutdown()
         _game.toast(L10n.text("Couldn’t start sharing. Try again."),"laptop")
         return
-    var label: String = L10n.text("Nooken") if slot < 0 else _selected.get_meta("label")
+    var label: String = L10n.text("Nooked") if slot < 0 else _selected.get_meta("label")
     _dismiss()
     _show_stream(slot < 0,label)
 

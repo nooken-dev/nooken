@@ -1,4 +1,4 @@
-//! Private Smithay displays for applications running inside Nooken.
+//! Private Smithay displays for applications running inside Nooked.
 //!
 //! The game calls the stable `pb_*` interface only on its main thread. Each
 //! launch has its own socket and seat. Top-level windows share that connection

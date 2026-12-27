@@ -113,7 +113,7 @@ impl Counters {
         counters.child = Some(process);
 
         counters.worker = thread::Builder::new()
-            .name("Puffin GPU".into())
+            .name("Nooked GPU".into())
             .spawn(move || {
                 for row in BufReader::new(stdout).lines().map_while(Result::ok) {
                     if let Some(reading) = nvidia_row(&adapter, &row)

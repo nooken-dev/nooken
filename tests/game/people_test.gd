@@ -13,7 +13,7 @@ const RADII := {
 	"fox": Vector3(.407, .346, .36),
 	"red_panda": Vector3(.42, .337, .36),
 	"rabbit": Vector3(.389, .335, .36),
-	"puffin": Vector3(.421, .375, .367),
+	"auk": Vector3(.421, .375, .367),
 	"owl": Vector3(.426, .354, .344),
 	"axolotl": Vector3(.447, .306, .351)
 }
@@ -69,14 +69,14 @@ func run() -> void:
 		interactions()
 		if kind == "player":
 			keyboard()
-		elif kind != "puffin":
+		elif kind != "auk":
 			field_notes()
 		high_rate()
 		if kind == "player":
 			courier()
 			visor()
 		else:
-			check(not actor.get_accessory(&"puffin.visor"), "visitors do not inherit player equipment")
+			check(not actor.get_accessory(&"nooken.visor"), "visitors do not inherit player equipment")
 	bramble()
 	print("People • ", checks, " checks, ", failed, " failures")
 	quit(1 if failed else 0)
@@ -361,7 +361,7 @@ func courier() -> void:
 
 func watch_fit(rig: Skeleton3D) -> void:
 	var device := preload("res://plugins/bundled/watch/wristwatch.gd").new()
-	const ID := &"puffin.watch"
+	const ID := &"nooken.watch"
 	check(actor.attach_accessory(ID, &"ForearmL", device), "equip the watch")
 	var forearm := rig.find_bone("mixamorig_RightForeArm")
 	var hand := rig.find_bone("mixamorig_RightHand")
@@ -411,8 +411,8 @@ func valid_weights(suit: MeshInstance3D, rigid_bone := "",
 func visor() -> void:
 	var gear := Visor.new()
 	var head: Node3D = actor._part.Head
-	check(not actor.get_accessory(&"puffin.visor"), "headset starts off")
-	check(actor.attach_accessory(&"puffin.visor", &"Head", gear, true) and gear.mesh and gear.get_parent() == head,
+	check(not actor.get_accessory(&"nooken.visor"), "headset starts off")
+	check(actor.attach_accessory(&"nooken.visor", &"Head", gear, true) and gear.mesh and gear.get_parent() == head,
 		"visor attached to the animated head")
 	gear.show()
 	var follows_head := true
@@ -421,8 +421,8 @@ func visor() -> void:
 		follows_head = follows_head and gear.is_visible_in_tree() and gear.global_transform.is_equal_approx(head.global_transform)
 	check(follows_head, "Headset follows walking and phone poses")
 	check(actor._part.HatPost.visible and not actor._part.HatStraw.visible, "The headset leaves Kitt’s original cap in place")
-	actor.detach_accessory(&"puffin.visor")
-	check(not actor.get_accessory(&"puffin.visor"), "unregistered headset leaves the head socket")
+	actor.detach_accessory(&"nooken.visor")
+	check(not actor.get_accessory(&"nooken.visor"), "unregistered headset leaves the head socket")
 
 
 func altitude(point: Vector2) -> float:

@@ -175,11 +175,11 @@ static func _merge_sources(sources: Array, parser: RefCounted, stock := [],
         var source: Variant = entry[1]
         if source == null: continue
         if source is int:
-            push_warning("Nooken config kept its previous settings. Cannot read %s (%s)." % [entry[0], error_string(source)])
+            push_warning("Nooked config kept its previous settings. Cannot read %s (%s)." % [entry[0], error_string(source)])
             return null
         var parsed: Dictionary = parser.parse(source)
         if parsed.has("error"):
-            push_warning("Nooken config kept its previous settings. %s\n%s" % [entry[0], parsed.error])
+            push_warning("Nooked config kept its previous settings. %s\n%s" % [entry[0], parsed.error])
             return null
         PaletteNames.migrate(parsed.values)
         _merge_tables(values, parsed.values)

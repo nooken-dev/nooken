@@ -49,7 +49,7 @@ class SampleArchive extends RefCounted:
 # Use the same optional widget rows and ordering for both pixel capture hosts.
 # Normal launches, including interactive Web previews, keep the user's choices.
 static func enable_capture_widgets(manager: Node) -> String:
-    for id in ["puffin.snapmaker", "puffin.tailscale"]:
+    for id in ["nooken.snapmaker", "nooken.tailscale"]:
         if manager.list_plugins().any(func(entry): return entry.id == id and not entry.enabled):
             var problem: String = manager.set_enabled(id,true)
             if problem: return problem

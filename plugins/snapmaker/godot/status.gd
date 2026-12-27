@@ -36,7 +36,7 @@ func source() -> Dictionary:
         "unlinked_title": L10n.text("No printer linked"), "unlinked_note": L10n.text("Choose a saved printer to see its print progress and camera here."),
         "empty_note": L10n.text("Pair your Snapmaker U1 to see print progress, temperatures, and the camera."),
         "picker": L10n.text("Saved printer"), "link": L10n.text("Link printer"),
-        "form_note": L10n.text("Nooken connects to the local IPv4 address and port you save here. The default port is 7125."),
+        "form_note": L10n.text("Nooked connects to the local IPv4 address and port you save here. The default port is 7125."),
         "example_name": L10n.text("Workshop printer"), "address_label": L10n.text("Printer address"),
         "example_address": "Local IPv4 or IPv4:port", "address_length": 32,
         "palette": Colors.GROUP}
@@ -271,7 +271,7 @@ func _temperature(parent:Control,label:String,reading:Dictionary,active:bool,ree
         U.min_width(swatch, U.ICON_XS)
         U.min_height(swatch, U.ICON_XS)
         swatch.size_flags_vertical=U.MID
-        swatch.add_theme_stylebox_override("panel",U.plate(reel,U.R_CHIP,0,0,0,&"plugins.puffin.snapmaker.temperature_panel",U.RULE,false))
+        swatch.add_theme_stylebox_override("panel",U.plate(reel,U.R_CHIP,0,0,0,&"plugins.nooken.snapmaker.temperature_panel",U.RULE,false))
     U.txt(top,label,U.SMALL,Colors.PINE if active else Colors.SOFT,U.HEAVY)
     var now:=Reading.number(reading.get("temperature"),INF)
     var target:=Reading.number(reading.get("target"),INF)

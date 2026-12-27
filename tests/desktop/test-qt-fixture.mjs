@@ -185,7 +185,7 @@ export async function withQtFixture(run, { compact = false } = {}) {
     })
     env.NOOKEN_QA_T3_PID = String(child.pid)
     const initial = await until(
-      (s) => s.ready && s.pid === child.pid && s.hwnd > 0 && s.title === 'Nooken QA ' + token,
+      (s) => s.ready && s.pid === child.pid && s.hwnd > 0 && s.title === 'Nooked QA ' + token,
       20000
     )
     ready = true
@@ -209,7 +209,7 @@ export async function withQtFixture(run, { compact = false } = {}) {
 
 async function verify({ env, initial, command, state }) {
   assert.equal(initial.pid, Number(env.NOOKEN_QA_T3_PID))
-  assert.equal(initial.title, 'Nooken QA ' + env.NOOKEN_QA_T3_TOKEN)
+  assert.equal(initial.title, 'Nooked QA ' + env.NOOKEN_QA_T3_TOKEN)
   assert.ok(initial.visible && !initial.focused && !initial.closed && initial.resizable && initial.topLevel)
   assert.ok(initial.className.startsWith('Qt') && initial.bounds.x >= 10800)
   for (const p of [initial.draftPoint, initial.clickPoint]) {

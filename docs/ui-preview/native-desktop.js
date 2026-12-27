@@ -61,8 +61,8 @@ commands.openRemovableDrive=()=>{
 }
 
 const shareSources={
-  game:['Entire Nooken screen','Includes notifications and every app you switch to.','laptop'],
-  window:['Chrome','Nooken share source','browser'],
+  game:['Entire Nooked screen','Includes notifications and every app you switch to.','laptop'],
+  window:['Chrome','Nooked share source','browser'],
   notes:['Mousepad','Meeting notes.txt','editor'],
   terminal:['Terminal','Project shell','terminal'],
 }
@@ -76,8 +76,8 @@ const shareChoiceMarkup=kind=>{
   return `<button class="chunk share-choice" data-act="previewShareSelect:${kind}" aria-pressed="false" title="${esc(title)}. ${esc(detail)}">
     ${kind==='game'?glyph(symbol):badge(symbol)}<span><strong>${esc(title)}</strong><small>${esc(detail)}</small></span>${glyph('check')}</button>`
 }
-register('share_picker','Screen sharing','laptop',()=>hint('Preview a browser’s sharing request for one app window or the entire Nooken screen.')+
-  actions(act('App window','previewShareSource:window','desktop','primary'),act('Nooken screen','previewShareSource:game','laptop','primary'),
+register('share_picker','Screen sharing','laptop',()=>hint('Preview a browser’s sharing request for one app window or the entire Nooked screen.')+
+  actions(act('App window','previewShareSource:window','desktop','primary'),act('Nooked screen','previewShareSource:game','laptop','primary'),
     act('No other windows','previewShareSource:empty','desktop')),'screen sharing permissions stop sharing Chrome PipeWire')
 commands.previewShareSource=kind=>{
   shareChoice=sharedSource=''
@@ -85,7 +85,7 @@ commands.previewShareSource=kind=>{
   const windows=kind==='window'?`<div class="share-list" role="group" aria-label="App windows">${shareWindows.map(shareChoiceMarkup).join('')}</div>`:
     hint('No other windows are open.')
   const options=kind==='game'?shareChoiceMarkup(kind):`<section class="share-windows"><h3>App windows</h3>${windows}</section>`
-  openDialog(glyph('laptop')+'Choose what to share',hint('Chrome 2 can only see what you choose in Nooken. Your computer’s desktop stays private.')+
+  openDialog(glyph('laptop')+'Choose what to share',hint('Chrome 2 can only see what you choose in Nooked. Your computer’s desktop stays private.')+
     options+nativeActions(act('Cancel','previewShareCancel'),button('Share','data-act="previewShareConfirm" disabled','check','primary')),
     '[data-act=previewShareCancel]','share-picker')
 }
@@ -105,7 +105,7 @@ function syncSharingIndicator(){
   if(!sharedSource){cancelAnimationFrame(sharingFrame);shareNotice.replaceChildren();return}
   if(shareNotice.firstElementChild?.dataset.source===sharedSource)return
   cancelAnimationFrame(sharingFrame)
-  const label=sharedSource==='game'?'Nooken':shareSources[sharedSource][0]
+  const label=sharedSource==='game'?'Nooked':shareSources[sharedSource][0]
   shareNotice.innerHTML=`<div class="sharing-indicator" data-source="${sharedSource}">${glyph('laptop')}<span role="status">Sharing ${esc(label)}</span>
     ${act('Stop sharing','previewShareStop','stop','danger')}</div>`
   placeSharingIndicator()

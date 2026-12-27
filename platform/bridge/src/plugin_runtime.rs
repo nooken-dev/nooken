@@ -116,7 +116,7 @@ impl Worker {
         let shutdown = stopped.clone();
 
         let thread = thread::Builder::new()
-            .name("puffin-plugin".into())
+            .name("nooked-plugin".into())
             .spawn(move || {
 
                 let mut runtime = Runtime::new();

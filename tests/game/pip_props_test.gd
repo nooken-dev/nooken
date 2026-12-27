@@ -34,7 +34,7 @@ func check(ok: bool, note: String) -> void:
 
 func run() -> void:
 	root.add_child(pip)
-	for kind in ["player", "puffin"]:
+	for kind in ["player", "auk"]:
 		pip.setup(kind)
 		pip.set_assignment("search")
 		check(pip.assignment.is_empty() and not pip.hand_socket.get_child_count(), "Only Pip takes assignments")

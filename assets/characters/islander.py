@@ -107,8 +107,8 @@ def encode_parts(scene, path, doc, buffers, write_morph):
     # animation. Only the visible geometry and its skin come from the live cages.
     groups = defaultdict(list)
     for obj in scene.objects:
-        if obj.get("landside_file") == path:
-            groups[obj["landside_node"]].append(obj)
+        if obj.get("export_file") == path:
+            groups[obj["export_node"]].append(obj)
     nodes = doc["nodes"]
     origins = {}
     for i, node in enumerate(nodes):

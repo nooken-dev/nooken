@@ -107,15 +107,10 @@ fn blocked_executable(name: &str) -> bool {
         "nooken.exe"
             | "nooken-trial.exe"
             | "nookenbackup.exe"
-            | "landside.exe"
-            | "landside-trial.exe"
-            | "landsidebackup.exe"
             | "gameos.exe"
-            | "puffinbay.exe"
-            | "puffinbay-win64-shipping.exe"
-            | "puffin_desk.exe"
+            | "nooked-trial.exe"
             | "nooken_desk.exe"
-            | "puffinbaybackup.exe"
+            | "nookedbackup.exe"
             | "shellexperiencehost.exe"
             | "shellhost.exe"
             | "startmenuexperiencehost.exe"
@@ -652,7 +647,7 @@ impl CalculatorLaunch {
                     return Ok(None);
                 }
 
-                return Err("Windows kept Calculator in front. Return to Nooken and select Calculator.".into());
+                return Err("Windows kept Calculator in front. Return to Nooked and select Calculator.".into());
 
             }
 
@@ -706,7 +701,7 @@ mod tests {
     #[test]
     fn helper_binaries_are_not_choices() {
         assert!(blocked_executable("Nooken.exe"));
-        assert!(blocked_executable("Puffin_Desk.exe"));
+        assert!(blocked_executable("Nooked_Desk.exe"));
         assert!(blocked_executable("ShellExperienceHost.exe"));
         assert!(!blocked_executable("explorer.exe"));
         assert!(!blocked_executable("CalculatorApp.exe"));

@@ -1,4 +1,4 @@
-//! The closed sets used by Nooken plugin manifests.
+//! The closed sets used by Nooked plugin manifests.
 
 use serde::{Deserialize, Serialize};
 

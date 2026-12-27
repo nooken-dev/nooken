@@ -1,4 +1,4 @@
-//! Builder contributions for Christmas in Nooken.
+//! Builder contributions for Christmas in Nooked.
 
 use nooken_plugin_sdk::{
     BuilderCollection, BuilderLayout, BuilderPiece, Event, Input, NoContribution, Plugin, Reply,

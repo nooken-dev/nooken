@@ -63,7 +63,7 @@ func exercise():
     if not OS.is_debug_build() or not preload("res://desktop/platform.gd").wayland() \
             or not output.is_absolute_path() or not output.get_file().begins_with("workspace.") \
             or DirAccess.dir_exists_absolute(profile) or not FileAccess.file_exists(output.path_join("firefox/user.js")) \
-            or not FileAccess.file_exists(page) or not FileAccess.get_file_as_string(page).contains("Puffin ready"):
+            or not FileAccess.file_exists(page) or not FileAccess.get_file_as_string(page).contains("Nooked ready"):
         printerr("Use scripts/launch/linux.sh --test-profiles with a fresh workspace.")
         quit(2)
         return

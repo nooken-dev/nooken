@@ -36,7 +36,7 @@ var _installer := OS.get_environment("NOOKEN_INSTALLER")
 
 
 static func mode_file() -> String:
-    return OS.get_environment("HOME").path_join(".config/puffin-bay/install-mode")
+    return OS.get_environment("HOME").path_join(".config/nooked/install-mode")
 
 
 static func should_offer(profile: String) -> bool:
@@ -51,7 +51,7 @@ static func should_offer(profile: String) -> bool:
 
 
 static func _desktop_configured() -> bool:
-    return OS.get_environment("XDG_CURRENT_DESKTOP") in ["Nooken", "PuffinBay"] or FileAccess.file_exists(mode_file())
+    return OS.get_environment("XDG_CURRENT_DESKTOP") == "Nooked" or FileAccess.file_exists(mode_file())
 
 
 static func _supported_distro() -> bool:
@@ -103,20 +103,20 @@ func _show(step: Step) -> void:
     match step:
         Step.CHOOSE, Step.PORTABLE:
             var trial := step == Step.PORTABLE
-            _header(body, L10n.text("Welcome to Nooken"), L10n.text("Choose how the game opens on this PC."))
+            _header(body, L10n.text("Welcome to Nooked"), L10n.text("Choose how the game opens on this PC."))
             var options := _flow(body)
             if trial:
                 _option(options, Mode.ALONGSIDE, L10n.text("Try without installing"),
                     L10n.text("Play for this session. The trial clears its saves when you quit."), "play")
                 _option(options, Mode.DEDICATED, L10n.text("Install for this account"),
-                    L10n.text("Keep your saves. Register Nooken as a sign-in session with administrator approval."), "download")
+                    L10n.text("Keep your saves. Register Nooked as a sign-in session with administrator approval."), "download")
                 _options[Mode.ALONGSIDE].button.name = "TryWithoutInstalling"
                 _options[Mode.DEDICATED].button.name = "InstallForAccount"
             else:
                 _option(options, Mode.ALONGSIDE, L10n.text("Alongside your desktop"),
                     L10n.text("Play as an app in your current Linux desktop."), "desktop")
-                _option(options, Mode.DEDICATED, L10n.text("Boot into Nooken"),
-                    L10n.text("Start this PC at the Nooken lock screen."), "power")
+                _option(options, Mode.DEDICATED, L10n.text("Boot into Nooked"),
+                    L10n.text("Start this PC at the Nooked lock screen."), "power")
             _select_mode(_mode)
             var footer := _flow(body, FlowContainer.ALIGNMENT_END)
             _action(footer, L10n.text("Continue"), _continue_mode, U.ACTIVE, "right").name = "ContinueStartup"
@@ -124,13 +124,13 @@ func _show(step: Step) -> void:
         Step.PLUGINS:
             focus = _show_plugins(body)
         Step.DEDICATED:
-            _header(body, L10n.text("Boot into Nooken"), L10n.text("Setup opens a Linux terminal for administrator approval."))
+            _header(body, L10n.text("Boot into Nooked"), L10n.text("Setup opens a Linux terminal for administrator approval."))
             var note := U.row(U.sheet(body, U.WHITE, U.R_CARD, U.MD, U.MD), U.MD)
             U.glyph(note, "lock", U.ICON_LG)
             var copy := U.col(note, U.XS)
             U.stretch(copy)
             U.txt(copy, L10n.text("At the next boot"), U.LEAD, U.INK, U.HEAVY)
-            _label(copy, L10n.text("Nooken opens at its lock screen. Unlock with your Linux account password."))
+            _label(copy, L10n.text("Nooked opens at its lock screen. Unlock with your Linux account password."))
             _label(body, L10n.text("You can restore your previous desktop from a Linux terminal."))
             var footer := _flow(body, FlowContainer.ALIGNMENT_END)
             _back = _action(footer, L10n.text("Back"), _show.bind(Step.CHOOSE), U.FOG, "back")
@@ -146,7 +146,7 @@ func _show(step: Step) -> void:
             _command.hide()
             focus = _back
         Step.READY:
-            _header(body, L10n.text("Ready for the next boot"), L10n.text("Nooken will open when this PC restarts."))
+            _header(body, L10n.text("Ready for the next boot"), L10n.text("Nooked will open when this PC restarts."))
             var footer := _flow(body, FlowContainer.ALIGNMENT_END)
             focus = _action(footer, L10n.text("Continue to the island"), finished.emit, U.ACTIVE, "play")
     _status = U.wrap(U.txt(body, "", U.BODY, U.SOFT))
@@ -366,7 +366,7 @@ func _alongside() -> void:
                 finished.emit()
                 return
             DirAccess.remove_absolute(staged)
-    _message(L10n.text("Nooken couldn’t save your choice. Check that your home directory is writable."))
+    _message(L10n.text("Nooked couldn’t save your choice. Check that your home directory is writable."))
 
 
 func _copy_command() -> void:
@@ -380,7 +380,7 @@ func _copy_command() -> void:
 
 
 func _open_terminal() -> void:
-    _terminal = OS.create_process("/usr/bin/foot", ["--hold", "--title=Nooken setup",
+    _terminal = OS.create_process("/usr/bin/foot", ["--hold", "--title=Nooked setup",
         "/bin/bash", _installer, "--mode", "dedicated"])
     if _terminal < 0:
         _message(L10n.text("Couldn’t open the setup terminal. Copy the command to run it yourself."))

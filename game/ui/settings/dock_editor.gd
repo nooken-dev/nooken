@@ -190,7 +190,7 @@ func _hint(key: String) -> String:
         "battery": return L10n.text("Shows charge and power settings on a laptop.")
         "clock": return L10n.text("Shows local time. Select to open date and time settings.")
         "pip": return L10n.text("Appears during Pip activity or when replies are waiting.")
-        "watch": return L10n.text("Appears while wearing the Nooken Watch.")
+        "watch": return L10n.text("Appears while wearing the Nooked Watch.")
         "focus": return L10n.text("Appears in Focus mode.")
     return _name(key)
 

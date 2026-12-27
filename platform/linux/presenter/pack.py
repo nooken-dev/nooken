@@ -34,8 +34,8 @@ def build(cache, engine):
                           .replace("res://bin/gameos_bridge.release.dll", win_path))
         project = export / "project.godot"
         project.write_text(project.read_text().replace(
-            'custom_user_dir_name="GameOS/Puffin Bay"',
-            'custom_user_dir_name="GameOS/Puffin Renderer"'))
+            'custom_user_dir_name="GameOS/Nooked"',
+            'custom_user_dir_name="GameOS/Nooked Renderer"'))
         packed = root / "presenter.pck"
         log = cache / "pack.log"
         with log.open("wb") as stream:

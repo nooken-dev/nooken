@@ -9,7 +9,7 @@ use std::{
 pub fn path(runtime: &Path, display: &OsStr, kind: &str) -> PathBuf {
     let mut key = DefaultHasher::new();
     runtime.join(display).hash(&mut key);
-    runtime.join(format!("puffin-lock-{:016x}-{kind}", key.finish()))
+    runtime.join(format!("nooked-lock-{:016x}-{kind}", key.finish()))
 }
 
 pub fn held(file: &File) -> io::Result<bool> {

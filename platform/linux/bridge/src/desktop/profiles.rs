@@ -25,7 +25,7 @@ pub(super) fn data_home(qa: Option<&Path>) -> io::Result<PathBuf> {
 }
 
 fn sessions(data: &Path) -> PathBuf {
-    data.join("puffin-bay/sessions")
+    data.join("nooked/sessions")
 }
 
 fn digest(owner: &str) -> String {

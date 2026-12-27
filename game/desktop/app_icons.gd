@@ -10,7 +10,7 @@ static var _textures: Dictionary[String, Texture2D] = {}
 
 
 static func folder() -> String:
-    return OS.get_data_dir().path_join("puffin-bay/icons")
+    return OS.get_data_dir().path_join("nooked/icons")
 
 
 static func refresh() -> bool:

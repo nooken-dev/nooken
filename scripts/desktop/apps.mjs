@@ -71,7 +71,7 @@ export async function guard(...processNames){
   if(processNames.some(n=>active.includes(n.toLowerCase()+'.exe')))throw Error('Existing '+processNames[0]+' session, skipping to protect other windows.')
 }
 export async function notepad(path){
-  const label='Puffin-'+basename(path)
+  const label='Nooked-'+basename(path)
   const file=join(path,label+'.txt')
   const known=await native('notepad',label,'list')
   if(!known.length){
@@ -109,7 +109,7 @@ export async function cleanupNote(w,g){
 }
 
 export async function calculator(path){
-  const label='Puffin-'+basename(path)
+  const label='Nooked-'+basename(path)
   await guard('Calculator','CalculatorApp')
   if((await native('calculator',label,'list')).length)throw Error('Calculator is already open')
   open(join(sys,'calc.exe'),[])
@@ -124,7 +124,7 @@ export async function calculator(path){
 }
 
 export async function codeWindow(path){
-  const token='Puffin-'+basename(path)
+  const token='Nooked-'+basename(path)
   const a=join(path,token+'-a.txt'),b=join(path,token+'-b.txt')
   const root=join(path,'private-code')
   const dir=join(root,'User')

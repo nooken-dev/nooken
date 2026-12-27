@@ -1,10 +1,10 @@
 #!/bin/bash
 # The macOS Chrome launch path uses a disposable profile for this test.
 set -euo pipefail
-app=${1:-"$HOME/Applications/Nooken Preview.app"}
+app=${1:-"$HOME/Applications/Nooked Preview.app"}
 codesign --verify --deep --strict "$app"
-if pgrep -x 'Nooken Preview' >/dev/null; then echo "Quit the preview before testing."; exit 1; fi
-stage=$(mktemp -d "${TMPDIR:-/tmp}/puffin-hover.XXXXXXXX")
+if pgrep -x 'Nooked Preview' >/dev/null; then echo "Quit the preview before testing."; exit 1; fi
+stage=$(mktemp -d "${TMPDIR:-/tmp}/nooked-hover.XXXXXXXX")
 stage=$(cd "$stage" && pwd -P)
 open -n -W --stderr "$stage/diagnostic.log" "$app" --args --windowed --resolution 1600x960 \
     --log-file "$stage/game.log" -- --verify-mac-window --youtube-hover
@@ -24,7 +24,7 @@ for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
         continue
     path = Path(line.split("Chrome test directory ", 1)[1])
     if (not path.is_dir() or path.is_symlink() or path.resolve().parent != root
-            or not re.fullmatch(r"puffin-chrome-check-[0-9A-Fa-f-]{36}", path.name)):
+            or not re.fullmatch(r"nooked-chrome-check-[0-9A-Fa-f-]{36}", path.name)):
         continue
     for _ in range(30):
         if str(path) not in subprocess.check_output(["ps", "-ax", "-o", "command="], text=True):

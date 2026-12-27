@@ -1,7 +1,7 @@
-# Nooken interface
+# Nooked interface
 msgid ""
 msgstr ""
-"Project-Id-Version: Nooken\n"
+"Project-Id-Version: Nooked\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -400,8 +400,8 @@ msgstr "%s   ·   %s / %s"
 msgid "%s %d m"
 msgstr "%s %d 米"
 
-msgid "%s can only see what you choose in Nooken. Your computer’s desktop stays private."
-msgstr "%s 只能看到您选择的内容 Nooken。您的计算机桌面是私有的。"
+msgid "%s can only see what you choose in Nooked. Your computer’s desktop stays private."
+msgstr "%s 只能看到您选择的内容 Nooked。您的计算机桌面是私有的。"
 
 msgid "%s changed during import. Try again."
 msgstr "%s 在导入时更改。 再试一次。"
@@ -889,8 +889,8 @@ msgstr "切换电脑"
 msgid "The dimensions below use canvas pixels and update the dock on save. HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. The default (-1) aligns a fitted dock with the shortcut row and insets a full bar by 8. Updates on save."
 msgstr "以下尺寸以画布像素为单位，保存时更新程序坞。HUD 间距 · 在岛上，程序坞与所选屏幕边缘之间的距离，范围为 -1 到 96 个画布像素。默认值（-1）使适应内容的程序坞与快捷方式行对齐，全宽程序坞与边缘相距 8 个画布像素。保存时更新。"
 
-msgid "This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooken on a Linux computer or in a Linux virtual machine.*"
-msgstr "此演示版无法打开或管理 Windows 或 Mac 应用。要使用窗口管理器，请在 Linux 电脑或 Linux 虚拟机中安装 Nooken。*"
+msgid "This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooked on a Linux computer or in a Linux virtual machine.*"
+msgstr "此演示版无法打开或管理 Windows 或 Mac 应用。要使用窗口管理器，请在 Linux 电脑或 Linux 虚拟机中安装 Nooked。*"
 
 msgid "Use smaller icons and numbered workspaces. Hover to see names."
 msgstr "使用较小的图标和带编号的工作区。悬停可查看名称。"
@@ -1424,8 +1424,8 @@ msgstr "仅本次会话允许"
 msgid "Allow layout"
 msgstr "允许布局"
 
-msgid "Allow Screen Recording and reopen Nooken."
-msgstr "允许屏幕记录并重新打开 Nooken。"
+msgid "Allow Screen Recording and reopen Nooked."
+msgstr "允许屏幕记录并重新打开 Nooked。"
 
 msgid "Allow viewing"
 msgstr "允许查看"
@@ -1565,8 +1565,8 @@ msgstr "外观"
 msgid "Appearance is managed by the game configuration."
 msgstr "外观由游戏配置管理。"
 
-msgid "Appearance of Nooken and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\"."
-msgstr "显示 Nooken 并支持主机应用程序。 使用“ 亮度” (默认 )、 “ 暗度” 或“ 系统 ”。"
+msgid "Appearance of Nooked and supported hosted apps. Use \"light\" (default), \"dark\" or \"system\"."
+msgstr "显示 Nooked 并支持主机应用程序。 使用“ 亮度” (默认 )、 “ 暗度” 或“ 系统 ”。"
 
 msgid "Appears during Pip activity or when replies are waiting."
 msgstr "在Pip活动期间或在等待答复时出现。"
@@ -1580,8 +1580,8 @@ msgstr "当应用程序有声音源时显示。"
 msgid "Appears when this computer has no open apps."
 msgstr "当该计算机没有打开的应用程序时, 就会出现。"
 
-msgid "Appears while wearing the Nooken Watch."
-msgstr "佩戴 Nooken 手表时显示。"
+msgid "Appears while wearing the Nooked Watch."
+msgstr "佩戴 Nooked 手表时显示。"
 
 msgid "Application"
 msgstr "应用"
@@ -2093,8 +2093,8 @@ msgstr "棋盘已保存为标记在 "
 msgid "Bookmark this page in your browser."
 msgstr "在您的浏览器中将此页面标记为书签。"
 
-msgid "Boot into Nooken"
-msgstr "开机进入 Nooken"
+msgid "Boot into Nooked"
+msgstr "开机进入 Nooked"
 
 msgid "Border around a filament color swatch."
 msgstr "丝色表的边框。"
@@ -2414,8 +2414,8 @@ msgstr "建起来"
 msgid "Builder"
 msgstr "建造工具"
 
-msgid "Building Nooken on this device…"
-msgstr "正在本机编译 Nooken…"
+msgid "Building Nooked on this device…"
+msgstr "正在本机编译 Nooked…"
 
 msgid "Building the island…"
 msgstr "正在构建岛屿…"
@@ -2627,8 +2627,8 @@ msgstr "角色规则"
 msgid "Character rules are managed in the game configuration."
 msgstr "角色规则由游戏配置管理。"
 
-msgid "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex or claude) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter, puffin or bramble). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running."
-msgstr "输入工人的字符规则。 空列表使用自动外观。 每个表格都需要一个应用程序( t3、 opencode、 codex 或 clude) 和一个或多个字符( fox、owl、axolotl、red_panda、rabbit、otter、puffin 或 bramble )。 可选模型和运行时间字段使用已报告的 ID。 使用字段或“ ” 来匹配任何值。 例如: agent_ characters = [{ app = t3, model = gpt- 6. astra] 字符、 字符 = [fox, “ owl”}] 保存的规则优先, 除非配置为真。 override_ saved_ preferences is truement. change for the next workers arrive, 包括游戏运行期间所作的编辑。"
+msgid "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex or claude) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter, auk or bramble). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running."
+msgstr "输入工人的字符规则。 空列表使用自动外观。 每个表格都需要一个应用程序( t3、 opencode、 codex 或 clude) 和一个或多个字符( fox、owl、axolotl、red_panda、rabbit、otter、auk 或 bramble )。 可选模型和运行时间字段使用已报告的 ID。 使用字段或“ ” 来匹配任何值。 例如: agent_ characters = [{ app = t3, model = gpt- 6. astra] 字符、 字符 = [fox, “ owl”}] 保存的规则优先, 除非配置为真。 override_ saved_ preferences is truement. change for the next workers arrive, 包括游戏运行期间所作的编辑。"
 
 msgid "Characters"
 msgstr "角色"
@@ -2699,8 +2699,8 @@ msgstr "樱桃树"
 msgid "Choose"
 msgstr "选择"
 
-msgid "Check Nooken Watch for CPU, memory and disk space."
-msgstr "在 Nooken Watch 上查看 CPU、内存和磁盘空间。"
+msgid "Check Nooked Watch for CPU, memory and disk space."
+msgstr "在 Nooked Watch 上查看 CPU、内存和磁盘空间。"
 
 msgid "Choose 30 FPS to save power on the desktop."
 msgstr "选择 30 FPS 可在使用桌面时节省电量。"
@@ -2783,8 +2783,8 @@ msgstr "选择一张照片, 并制作新的打印。"
 msgid "Choose a pocket slot."
 msgstr "请选择口袋格。"
 
-msgid "Choose a Nooken .baysettings backup."
-msgstr "请选择 Nooken 的 .baysettings 备份文件。"
+msgid "Choose a Nooked .baysettings backup."
+msgstr "请选择 Nooked 的 .baysettings 备份文件。"
 
 msgid "Choose a readable plugin ZIP of at most 16 MiB."
 msgstr "选择最多为 16 MiB 的可读插件 ZIP。"
@@ -2975,8 +2975,8 @@ msgstr "选择窗口"
 msgid "Christmas"
 msgstr "圣诞节"
 
-msgid "Christmas in Nooken"
-msgstr "Nooken 圣诞节"
+msgid "Christmas in Nooked"
+msgstr "Nooked 圣诞节"
 
 msgid "Chrome keeps playing video behind a full-screen game"
 msgstr "铬一直在全屏游戏背后播放视频"
@@ -3516,8 +3516,8 @@ msgstr "将设备关联到岛上的物件。"
 msgid "Connect speakers or headphones, then refresh."
 msgstr "连接扬声器或耳机,然后刷新。"
 
-msgid "Connect to my Nooken island. Run ~/.local/bin/nooken-mcp --tutorial-connect "
-msgstr "请连接到我的 Nooken 岛屿。请运行 ~/.local/bin/nooken-mcp --tutorial-connect "
+msgid "Connect to my Nooked island. Run ~/.local/bin/nooken-mcp --tutorial-connect "
+msgstr "请连接到我的 Nooked 岛屿。请运行 ~/.local/bin/nooken-mcp --tutorial-connect "
 
 msgid "Connect to Tailscale"
 msgstr "连接到 Tailscale"
@@ -3921,7 +3921,7 @@ msgstr "无法保存您的设备设置。"
 msgid "Couldn’t start sharing. Try again."
 msgstr "无法开始共享。请重试。"
 
-msgid "Couldn’t start the Nooken updater."
+msgid "Couldn’t start the Nooked updater."
 msgstr "无法启动Nooken更新器。"
 
 msgid "Couldn’t store %s. Import the collection again."
@@ -4209,8 +4209,8 @@ msgstr "离相机的缩放限制有一定的距离。 对摄像头重置或到�
 msgid "Default filament colors when a slicer supplies no swatches."
 msgstr "当切片机不提供显示器时, 默认的丝状颜色。"
 
-msgid "Default for the bundled Nooken Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
-msgstr "若当前玩家尚未在“插件”中选择是否启用内置的 Nooken 手表，则在进入岛屿时读取此默认值。在“设置 → 集成 → 插件”中启用或停用手表会立即生效。"
+msgid "Default for the bundled Nooked Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
+msgstr "若当前玩家尚未在“插件”中选择是否启用内置的 Nooked 手表，则在进入岛屿时读取此默认值。在“设置 → 集成 → 插件”中启用或停用手表会立即生效。"
 
 msgid "Default for the bundled VR Headset on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
 msgstr "若当前玩家尚未在“插件”中选择是否启用内置的 VR 头显，则在进入岛屿时读取此默认值。在“设置 → 集成 → 插件”中启用或停用头显会立即生效。"
@@ -4779,7 +4779,7 @@ msgstr "请输入设备或说明书上提供的 PIN。许多耳机使用 0000。
 msgid "Enter the Wi-Fi password. Your system manages saved passwords."
 msgstr "输入 Wi-Fi 密码。 您的系统管理保存的密码。"
 
-msgid "Entire Nooken screen"
+msgid "Entire Nooked screen"
 msgstr "整个Nooken屏幕"
 
 msgid "Environment"
@@ -5475,8 +5475,8 @@ msgstr "当游戏拥有键盘时, 全屏。"
 msgid "Full screen · island"
 msgstr "全屏 · 岛屿"
 
-msgid "Full screen · Nooken"
-msgstr "全屏 · Nooken"
+msgid "Full screen · Nooked"
+msgstr "全屏 · Nooked"
 
 msgid "Full screen · window"
 msgstr "全屏 · 窗口"
@@ -5553,8 +5553,8 @@ msgstr "游戏工具关闭"
 msgid "Game updates"
 msgstr "游戏更新"
 
-msgid "Nooken · "
-msgstr "Nooken · "
+msgid "Nooked · "
+msgstr "Nooked · "
 
 msgid "Gap between tiled windows, including Niri columns, in physical pixels from 0 to 48. Reflows existing windows on save."
 msgstr "包括Niri 柱子在内的平铺式窗口之间在物理像素上的缺口从0到48之间。"
@@ -5925,8 +5925,8 @@ msgstr "主机名"
 msgid "Hot cocoa"
 msgstr "热可可"
 
-msgid "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Nooken reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately."
-msgstr "适用于酒店、咖啡馆和办公室中需要先登录才能上网的 Wi-Fi。仅在使用 NetworkManager 的 Linux 上可用。Nooken 会读取当前 Wi-Fi 配置的联网检查结果，绝不会输入或保存登录信息。联网检查间隔为 2–300 秒，于下次检查时生效。在设置 › 连接中加入网络也会立即触发检查。"
+msgid "Hotel, café and office Wi-Fi that shows a sign-in page before the internet works. Linux with NetworkManager only. Nooked reads the active Wi-Fi profile's internet check and never types or stores sign-in details. Seconds between internet checks (2–300). Applies at the next check. Joining a network in Settings › Connectivity also checks immediately."
+msgstr "适用于酒店、咖啡馆和办公室中需要先登录才能上网的 Wi-Fi。仅在使用 NetworkManager 的 Linux 上可用。Nooked 会读取当前 Wi-Fi 配置的联网检查结果，绝不会输入或保存登录信息。联网检查间隔为 2–300 秒，于下次检查时生效。在设置 › 连接中加入网络也会立即触发检查。"
 
 msgid "Hover and pressed fills on controls that rest on a transparent surface."
 msgstr "堵车,并按下填充控制在透明表面。"
@@ -6327,7 +6327,7 @@ msgstr "物品会保留原来的口袋格编号。"
 msgid "Press 0 to use slot 10."
 msgstr "按 0 可使用第 10 格。"
 
-msgid "Ivory enamel, linework and reflections on Nooken's illustrated tiles."
+msgid "Ivory enamel, linework and reflections on Nooked's illustrated tiles."
 msgstr "Ivory enamel, 线条和对Nooken 张插图中的瓷砖的反省。"
 
 msgid "Jan"
@@ -6426,8 +6426,8 @@ msgstr "将此便条保持在 %d 个字符内。"
 msgid "Keep your backups private."
 msgstr "保持备份的隐私。"
 
-msgid "Keep your saves. Register Nooken as a sign-in session with administrator approval."
-msgstr "保留游戏存档。经管理员授权后，将 Nooken 注册为登录会话。"
+msgid "Keep your saves. Register Nooked as a sign-in session with administrator approval."
+msgstr "保留游戏存档。经管理员授权后，将 Nooked 注册为登录会话。"
 
 msgid "Keeps rooms, tiles, files, consoles, occupied and protected furniture, and their supports."
 msgstr "保存房间、瓷砖、文件、控制台、占用和保护家具及其支持。"
@@ -6591,8 +6591,8 @@ msgstr "离开程序全屏或从焦点窗口返回岛上。"
 msgid "Leave fullscreen or return to the island."
 msgstr "离开全屏或返回岛上。"
 
-msgid "Leave Nooken?"
-msgstr "退出 Nooken？"
+msgid "Leave Nooked?"
+msgstr "退出 Nooked？"
 
 msgid "Leave the contents on the floor. Ctrl + Z to undo."
 msgstr "移除后，里面的物品会留在地上。按 Ctrl + Z 撤销。"
@@ -8035,8 +8035,8 @@ msgstr "在此屏幕上打开 %s"
 msgid "Open a card, or click twice on blank cork to write."
 msgstr "打开卡片，或双击软木板空白处开始书写。"
 
-msgid "Open a conversation with access to Nooken’s tools."
-msgstr "打开可使用 Nooken 工具的对话。"
+msgid "Open a conversation with access to Nooked’s tools."
+msgstr "打开可使用 Nooked 工具的对话。"
 
 msgid "Open a file with the default app for its type."
 msgstr "用该文件类型的默认应用打开文件。"
@@ -8101,8 +8101,8 @@ msgstr "打开建造工具，在空地上摆放一株植物。"
 msgid "Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled."
 msgstr "在Builder为冬季村庄开放圣诞节、节日家具和新年烟花。当残废时放置碎片。"
 
-msgid "Open Chrome with the separate Nooken profile. Choose a regular window from the list above."
-msgstr "使用独立的 Nooken 配置打开 Chrome。请从上方列表中选择普通窗口。"
+msgid "Open Chrome with the separate Nooked profile. Choose a regular window from the list above."
+msgstr "使用独立的 Nooked 配置打开 Chrome。请从上方列表中选择普通窗口。"
 
 msgid "Open Claude Code in "
 msgstr "打开 Claude Code 英寸 "
@@ -9145,41 +9145,41 @@ msgstr "将同一个窗口投放到三维屏幕上, 并以键盘为焦点"
 msgid "Prompt copied. Paste it into your agent and send it."
 msgstr "已复制提示词。请粘贴到智能体对话中并发送。"
 
-msgid "Nooken"
-msgstr "Nooken"
+msgid "Nooked"
+msgstr "Nooked"
 
-msgid "Nooken couldn’t find "
-msgstr "Nooken 找不到 "
+msgid "Nooked couldn’t find "
+msgstr "Nooked 找不到 "
 
-msgid "Nooken couldn’t load its game resources."
+msgid "Nooked couldn’t load its game resources."
 msgstr "Nooken无法装载游戏资源。"
 
-msgid "Nooken couldn’t save your choice. Check that your home directory is writable."
-msgstr "Nooken 无法保存您的选择。 请检查您的主目录是否可写。"
+msgid "Nooked couldn’t save your choice. Check that your home directory is writable."
+msgstr "Nooked 无法保存您的选择。 请检查您的主目录是否可写。"
 
-msgid "Nooken opens at its lock screen. Unlock with your Linux account password."
-msgstr "开机后将显示 Nooken 锁屏。请使用 Linux 账号密码解锁。"
+msgid "Nooked opens at its lock screen. Unlock with your Linux account password."
+msgstr "开机后将显示 Nooked 锁屏。请使用 Linux 账号密码解锁。"
 
-msgid "Nooken requires Wayland session locking and a Linux password policy."
+msgid "Nooked requires Wayland session locking and a Linux password policy."
 msgstr "Nooken需要Wayland会话锁定和Linux密码政策。"
 
-msgid "Nooken Trial"
-msgstr "Nooken 试玩版"
+msgid "Nooked Trial"
+msgstr "Nooked 试玩版"
 
-msgid "Nooken will open the app here and display its live window until you leave the desk."
+msgid "Nooked will open the app here and display its live window until you leave the desk."
 msgstr "Nooken将在这里打开应用程序并显示其实时窗口,直到您离开办公桌。"
 
-msgid "Nooken will open when this PC restarts."
-msgstr "Nooken 将在此 PC 重新启动时打开。"
+msgid "Nooked will open when this PC restarts."
+msgstr "Nooked 将在此 PC 重新启动时打开。"
 
-msgid "Nooken will save and reload your island to apply the language. Save any work in your open apps first."
-msgstr "Nooken 将保存并重新加载岛屿以应用语言。请先保存已打开应用中的工作。"
+msgid "Nooked will save and reload your island to apply the language. Save any work in your open apps first."
+msgstr "Nooked 将保存并重新加载岛屿以应用语言。请先保存已打开应用中的工作。"
 
-msgid "Nooken will save your island and open %s. Save any work in your open apps first."
-msgstr "Nooken 将保存当前岛屿并打开 %s。请先保存已打开应用中的工作。"
+msgid "Nooked will save your island and open %s. Save any work in your open apps first."
+msgstr "Nooked 将保存当前岛屿并打开 %s。请先保存已打开应用中的工作。"
 
-msgid "Nooken Watch"
-msgstr "Nooken 手表"
+msgid "Nooked Watch"
+msgstr "Nooked 手表"
 
 msgid "Put a regular ZIP file in the profile’s Plugins/Incoming folder."
 msgstr "在配置文件的插件/ 收件人文件夹中设置常规 ZIP 文件。"
@@ -9628,8 +9628,8 @@ msgstr "摄像头目标对播放器反向反应 1 -80秒"
 msgid "Restart"
 msgstr "重启"
 
-msgid "Restart Nooken?"
-msgstr "要重启 Nooken 吗？"
+msgid "Restart Nooked?"
+msgstr "要重启 Nooked 吗？"
 
 msgid "Restart to update…"
 msgstr "重启以更新…"
@@ -10017,8 +10017,8 @@ msgstr "屏幕 %d - %s"
 msgid "Screen brightness"
 msgstr "屏幕亮度"
 
-msgid "Screen Recording lets Nooken show windows you select."
-msgstr "屏幕记录让 Nooken 显示您选择的窗口。"
+msgid "Screen Recording lets Nooked show windows you select."
+msgstr "屏幕记录让 Nooked 显示您选择的窗口。"
 
 msgid "Screen sharing is unavailable."
 msgstr "无法共享屏幕。"
@@ -10452,8 +10452,8 @@ msgstr "首先在您的系统设置中设置此网络。"
 msgid "Sets"
 msgstr "套装"
 
-msgid "Sets the theme for Nooken and supported apps. System follows the operating system’s appearance."
-msgstr "设置 Nooken 及受支持应用的主题。选择“系统”时跟随操作系统的外观。"
+msgid "Sets the theme for Nooked and supported apps. System follows the operating system’s appearance."
+msgstr "设置 Nooked 及受支持应用的主题。选择“系统”时跟随操作系统的外观。"
 
 msgid "Settings"
 msgstr "设置"
@@ -11316,8 +11316,8 @@ msgstr "要重新开始吗？"
 msgid "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. First-time players practice on a separate island before opening their furnished village."
 msgstr "在启动时开始或恢复未完成的教程( 真实的或虚假的)。 窗口练习会与浏览器重新开始。 在设置 ` 控件 ' 中重新播放教程。 漫步针会停留在同一位置上, 然后再重新开始。 临时练习会用他们的课重新开始。 第一次玩家会在一个单独的岛上练习, 然后打开他们的村庄。"
 
-msgid "Start this PC at the Nooken lock screen."
-msgstr "让这台电脑开机时直接显示 Nooken 锁屏。"
+msgid "Start this PC at the Nooked lock screen."
+msgstr "让这台电脑开机时直接显示 Nooked 锁屏。"
 
 msgid "Start with"
 msgstr "以"
@@ -11346,8 +11346,8 @@ msgstr "在程序坞中新建带独立边框的分组。"
 msgid "Stay here"
 msgstr "留在这里"
 
-msgid "Steel, smoked glass and the Nooken gateway."
-msgstr "钢材、烟色玻璃和 Nooken 传送门。"
+msgid "Steel, smoked glass and the Nooked gateway."
+msgstr "钢材、烟色玻璃和 Nooked 传送门。"
 
 msgid "Step outside"
 msgstr "出来吧"
@@ -12270,8 +12270,8 @@ msgstr "此驱动器需要更多的空间。 选择更少的文件或切换到�
 msgid "This entrance is unavailable."
 msgstr "此入口无法进入。"
 
-msgid "This file isn’t a supported Nooken settings backup."
-msgstr "此文件不是一个支持的 Nooken 设置备份。"
+msgid "This file isn’t a supported Nooked settings backup."
+msgstr "此文件不是一个支持的 Nooked 设置备份。"
 
 msgid "This folder isn’t available."
 msgstr "此文件夹不可用。"
@@ -12318,8 +12318,8 @@ msgstr "此插件没有此命令。"
 msgid "This plugin is no longer installed."
 msgstr "此插件已卸载。"
 
-msgid "This plugin requires a different Nooken plugin API."
-msgstr "此插件需要一个不同的 Nooken 插件 API。"
+msgid "This plugin requires a different Nooked plugin API."
+msgstr "此插件需要一个不同的 Nooked 插件 API。"
 
 msgid "This plugin returned no preview."
 msgstr "此插件没有返回预览。"
@@ -12336,8 +12336,8 @@ msgstr "这将替换已有密码。请在终端中以管理员身份确认，再
 msgid "This replaces the selected computer’s active profile. Close its apps before copying."
 msgstr "这将替换所选电脑当前使用的配置。请先关闭该电脑上的应用再复制。"
 
-msgid "This replaces your preferences and Stock settings. Nooken keeps a copy of your current settings and reloads the island. Save any work in your open apps first."
-msgstr "这会覆盖你的偏好和默认设置。Nooken 将备份当前设置并重新加载岛屿。请先保存已打开应用中的工作。"
+msgid "This replaces your preferences and Stock settings. Nooked keeps a copy of your current settings and reloads the island. Save any work in your open apps first."
+msgstr "这会覆盖你的偏好和默认设置。Nooked 将备份当前设置并重新加载岛屿。请先保存已打开应用中的工作。"
 
 msgid "This save’s settings changed elsewhere. Reload them before editing."
 msgstr "此存档的设置已在别处更改。请重新加载后再编辑。"
@@ -12930,7 +12930,7 @@ msgstr "使用 NAS 将新的 ZIP 保存到所选文件夹中。"
 msgid "Use a Paint component ID and a recipe object."
 msgstr "使用油漆组件 ID 和配方对象。"
 
-msgid "Use a plugin ID such as author.plugin-name. The puffin namespace is reserved."
+msgid "Use a plugin ID such as author.plugin-name. The nooken namespace is reserved."
 msgstr "使用像作者. plugin name 这样的插件 ID。 浮雕命名空间被保留。"
 
 msgid "Use a private IPv4 address and optional port."
@@ -13080,8 +13080,8 @@ msgstr "按头显快捷键摘下头显，或选择“继续”。"
 msgid "Use the network settings on your computer."
 msgstr "使用计算机上的网络设置。"
 
-msgid "Nooken connects to the local IPv4 address and port you save here. The default port is 7125."
-msgstr "Nooken 会连接到你在此保存的本地 IPv4 地址和端口。默认端口为 7125。"
+msgid "Nooked connects to the local IPv4 address and port you save here. The default port is 7125."
+msgstr "Nooked 会连接到你在此保存的本地 IPv4 地址和端口。默认端口为 7125。"
 
 msgid "Use the Windows logo key for Super"
 msgstr "使用 Windows 徽标键作为 Super 键"
@@ -13122,7 +13122,7 @@ msgstr "按 ↑ ↓ 选择窗口，再按 Enter 确认。"
 msgid "Use ↑ ↓ to select a window, then Enter to show it."
 msgstr "按 ↑ ↓ 选择窗口，再按 Enter 显示该窗口。"
 
-msgid "Used by the game and by Linux shortcuts and lid actions connected to Nooken."
+msgid "Used by the game and by Linux shortcuts and lid actions connected to Nooked."
 msgstr "被游戏和Linux快捷键和盖子操作所使用,与Nooken有关。"
 
 msgid "Username"
@@ -13557,7 +13557,7 @@ msgstr "戴上头显并排列 3D 屏幕"
 msgid "Wear the headset to see, use, and arrange live app screens on the island."
 msgstr "戴上头显后，即可在岛上查看、使用和排列实时应用窗口。"
 
-msgid "Wear the Nooken Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game."
+msgid "Wear the Nooked Watch and show its system readings in the HUD. Applies on save when managed by TOML, or immediately when changed in the game."
 msgstr "使用 Piffin 监视器并在 HUD 中显示其系统读数。 由 TOML 管理时, 或当游戏改变时, 立即应用。"
 
 msgid "Wear the VR headset to see 3D apps"
@@ -13644,8 +13644,8 @@ msgstr "星期三"
 msgid "Weight Neutral system text and technical readouts (300 to 500)."
 msgstr "中度系统文本和技术读数(300至500)。"
 
-msgid "Welcome to Nooken"
-msgstr "欢迎来到 Nooken"
+msgid "Welcome to Nooked"
+msgstr "欢迎来到 Nooked"
 
 msgid "What are you working on?"
 msgstr "你在忙什麽?"
@@ -13731,8 +13731,8 @@ msgstr "窗口控制盘旋并按住光填充。"
 msgid "Window control pressed fill in Dark."
 msgstr "窗口控制按住 Dark 填充。"
 
-msgid "Window decorations take their values from TOML and update open desktop app windows on save. Show Nooken's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button."
-msgstr "窗口装饰使用 TOML 中的设置，保存后会更新已打开的桌面应用窗口。Nooken 的可拖动标题栏默认隐藏。将指针移到顶部边缘可显示标题，移到上角可显示窗口控件。Wayland 应用仍可通过自己的窗口控件开始拖动。Linux 文件选择器始终显示标题和关闭按钮。"
+msgid "Window decorations take their values from TOML and update open desktop app windows on save. Show Nooked's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls. Wayland apps can still start a drag from their own window controls. Linux file pickers always show a title and Close button."
+msgstr "窗口装饰使用 TOML 中的设置，保存后会更新已打开的桌面应用窗口。Nooked 的可拖动标题栏默认隐藏。将指针移到顶部边缘可显示标题，移到上角可显示窗口控件。Wayland 应用仍可通过自己的窗口控件开始拖动。Linux 文件选择器始终显示标题和关闭按钮。"
 
 msgid "Window layout"
 msgstr "窗口布局"
@@ -13896,8 +13896,8 @@ msgstr "你的标记"
 msgid "Your real apps"
 msgstr "本机应用"
 
-msgid "Your T3 Code agent is connected to Nooken."
-msgstr "你的 T3 Code 智能体已连接到 Nooken。"
+msgid "Your T3 Code agent is connected to Nooked."
+msgstr "你的 T3 Code 智能体已连接到 Nooked。"
 
 msgid "Your test save lasts until you quit this trial."
 msgstr "测试存档会保留到本次试玩结束。"
@@ -14162,8 +14162,8 @@ msgstr "中性界面"
 msgid "Omarchy"
 msgstr "Omarchy"
 
-msgid "Open Nooken Watch"
-msgstr "打开 Nooken 手表"
+msgid "Open Nooked Watch"
+msgstr "打开 Nooked 手表"
 
 msgid "Open Tailscale"
 msgstr "打开 Tailscale"
@@ -14654,8 +14654,8 @@ msgstr "使用 Niri"
 msgid "Use Tiled"
 msgstr "使用平铺布局"
 
-msgid "Use the shortcut or click Open browser. This opens your real browser inside Nooken."
-msgstr "使用快捷键或点击“打开浏览器”。浏览器会在 Nooken 内打开。"
+msgid "Use the shortcut or click Open browser. This opens your real browser inside Nooked."
+msgstr "使用快捷键或点击“打开浏览器”。浏览器会在 Nooked 内打开。"
 
 msgid "Use the shortcut to put the other window in focus. Watch which title bar lights up."
 msgstr "使用快捷键将焦点切换到另一个窗口，观察哪个标题栏会高亮。"
@@ -14825,8 +14825,8 @@ msgstr "在此打开应用"
 msgid "Apply color"
 msgstr "应用颜色"
 
-msgid "Drag an app by its title bar or top border to another display. Its window stays in Nooken. You can also use Super+Ctrl+Shift+an arrow key or choose Move here."
-msgstr "拖动应用的标题栏或上边框，将窗口移到另一台显示器。窗口仍留在 Nooken 中。也可以按 Super+Ctrl+Shift+方向键，或选择「移到这里」。"
+msgid "Drag an app by its title bar or top border to another display. Its window stays in Nooked. You can also use Super+Ctrl+Shift+an arrow key or choose Move here."
+msgstr "拖动应用的标题栏或上边框，将窗口移到另一台显示器。窗口仍留在 Nooked 中。也可以按 Super+Ctrl+Shift+方向键，或选择「移到这里」。"
 
 msgid "Select another connected display to open its Launcher."
 msgstr "请用另一台已连接的显示器打开启动器。"
@@ -15041,26 +15041,26 @@ msgstr "位置控制"
 
 
 
-msgid "Declare min_game_version as a Nooken version such as 1.1.0."
-msgstr "请将 min_game_version 设为 Nooken 的版本号，例如 1.1.0。"
+msgid "Declare min_game_version as a Nooked version such as 1.1.0."
+msgstr "请将 min_game_version 设为 Nooked 的版本号，例如 1.1.0。"
 
-msgid "This build has no valid Nooken version for checking plugin requirements."
-msgstr "此构建缺少有效的 Nooken 版本号，无法检查插件要求。"
+msgid "This build has no valid Nooked version for checking plugin requirements."
+msgstr "此构建缺少有效的 Nooked 版本号，无法检查插件要求。"
 
-msgid "This plugin requires Nooken %s or later. This game is %s."
-msgstr "此插件需要 Nooken %s 或更高版本。当前版本为 %s。"
+msgid "This plugin requires Nooked %s or later. This game is %s."
+msgstr "此插件需要 Nooked %s 或更高版本。当前版本为 %s。"
 
 msgid "Incompatible"
 msgstr "不兼容"
 
-msgid "Requires Nooken %s or later"
-msgstr "需要 Nooken %s 或更高版本"
+msgid "Requires Nooked %s or later"
+msgstr "需要 Nooked %s 或更高版本"
 
-msgid "Choose a Nooken plugin package"
-msgstr "选择 Nooken 插件包"
+msgid "Choose a Nooked plugin package"
+msgstr "选择 Nooked 插件包"
 
-msgid "Nooken plugin package"
-msgstr "Nooken 插件包"
+msgid "Nooked plugin package"
+msgstr "Nooked 插件包"
 
 msgid "Plugin package installed."
 msgstr "插件包已安装。"
@@ -15149,8 +15149,8 @@ msgstr "设置 → 外观中的带标签色块。"
 msgid "Main accent used for controls, links, and line icons."
 msgstr "控件、链接和线条图标的主要强调色。"
 
-msgid "Maximum width of the Nooken logo in UI pixels (140–420, default 288). Applies on the next launch."
-msgstr "Nooken 标志的最大宽度，以界面像素为单位（140–420，默认 288）。下次启动时生效。"
+msgid "Maximum width of the Nooked logo in UI pixels (140–420, default 288). Applies on the next launch."
+msgstr "Nooked 标志的最大宽度，以界面像素为单位（140–420，默认 288）。下次启动时生效。"
 
 msgid "Playing sound indicator in the dock. Use a $variable, #RRGGBB or #RRGGBBAA. Repaints on save."
 msgstr "程序坞中的声音播放指示。使用 $variable、#RRGGBB 或 #RRGGBBAA。保存时更新。"
@@ -15212,8 +15212,8 @@ msgstr "输入框中所选文本的半透明背景色。保存时更新。"
 msgid "Menu, control and selection shades. Repaints on save."
 msgstr "菜单、控件和选中状态的色调。保存时更新。"
 
-msgid "This extension isn’t included in this build of Nooken."
-msgstr "此版本的 Nooken 不包含此扩展。"
+msgid "This extension isn’t included in this build of Nooked."
+msgstr "此版本的 Nooked 不包含此扩展。"
 
 msgid "The publisher hasn’t provided an installable ZIP."
 msgstr "发布者尚未提供可安装的 ZIP 包。"
@@ -15278,8 +15278,8 @@ msgstr "无法加载插件目录。请检查网络连接并重试。"
 msgid "Browse, install and manage plugins."
 msgstr "浏览、安装和管理插件。"
 
-msgid "Recognize catalog commands and links on returning to Nooken or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change."
-msgstr "返回 Nooken 或在游戏内应用中复制时识别插件目录命令和链接。设为 true 仅打开确认页。设为 false 将在下次复制或切换焦点时停用剪贴板检测。"
+msgid "Recognize catalog commands and links on returning to Nooked or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change."
+msgstr "返回 Nooked 或在游戏内应用中复制时识别插件目录命令和链接。设为 true 仅打开确认页。设为 false 将在下次复制或切换焦点时停用剪贴板检测。"
 
 msgctxt "nooken.office"
 msgid "1 · Reception"

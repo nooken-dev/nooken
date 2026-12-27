@@ -13,7 +13,7 @@ case "$target" in
     *) exit 2 ;;
 esac
 if [[ ${ID:-} != "$distro" || $(uname -m) != x86_64 || ( -n $version && ${VERSION_ID:-} != "$version" ) ]]; then
-    printf 'This Nooken build requires %s on x86-64.\n' "$distribution" >&2
+    printf 'This Nooked build requires %s on x86-64.\n' "$distribution" >&2
     exit 1
 fi
 login_action=
@@ -42,11 +42,11 @@ for tool in "${tools[@]}"; do
 done
 
 desktop_runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
-game_lock="$desktop_runtime/puffin-bay-portable.lock"
-setup_lock="$desktop_runtime/puffin-bay-portable-setup.lock"
+game_lock="$desktop_runtime/nooked-portable.lock"
+setup_lock="$desktop_runtime/nooked-portable-setup.lock"
 host_data=$(realpath -m -- "${XDG_DATA_HOME:-$HOME/.local/share}")
-installed="$host_data/puffin-bay-portable/Puffin-Bay.run"
-login_installed="$host_data/puffin-bay-portable-login/Puffin-Bay.run"
+installed="$host_data/nooked-portable/Nooked.run"
+login_installed="$host_data/nooked-portable-login/Nooked.run"
 wayland=${WAYLAND_DISPLAY:-wayland-0}
 if [[ $wayland != /* ]]; then
     wayland="$desktop_runtime/$wayland"
@@ -66,9 +66,9 @@ if [[ -z $login_action && ( ! -S $wayland || ( $distro == cachyos && -z ${WAYLAN
         display_socket=
     else
         if [[ $distro == cachyos ]]; then
-            echo 'Open Nooken from your local desktop or an active Linux console.' >&2
+            echo 'Open Nooked from your local desktop or an active Linux console.' >&2
         else
-            echo 'Open Nooken from your Wayland desktop.' >&2
+            echo 'Open Nooked from your Wayland desktop.' >&2
         fi
         exit 1
     fi
@@ -76,7 +76,7 @@ fi
 
 notify() {
     if command -v notify-send >/dev/null; then
-        timeout 4s notify-send 'Nooken' "$1" || true
+        timeout 4s notify-send 'Nooked' "$1" || true
     fi
     printf '%s\n' "$1"
 }
@@ -97,14 +97,14 @@ if (($# == 0)); then
     if [[ -n $display_socket ]]; then desktop_socket=$(stat -Lc '%d:%i' -- "$display_socket"); fi
     exec {launch_lock}>>"$game_lock"
     if ! flock -n "$launch_lock"; then
-        notify 'Nooken (Portable) is already running in this account.' >&2
+        notify 'Nooked (Portable) is already running in this account.' >&2
         exit 1
     fi
     normal_launch=true
     set -- --fullscreen
 fi
 
-session=$(mktemp -d /var/tmp/puffin-bay.XXXXXXXX)
+session=$(mktemp -d /var/tmp/nooked.XXXXXXXX)
 choice_file="$session/launch-choice"
 ready_file="$session/player-ready"
 profile=${profile:-$session}
@@ -148,7 +148,7 @@ if [[ -n $login_action ]]; then
     exit
 fi
 
-printf 'Preparing Nooken %.8s for this session.\n' "$revision"
+printf 'Preparing Nooked %.8s for this session.\n' "$revision"
 mkdir -- "$session"/{config,player,project,run,runtime,tmp}
 mkdir -p -- "$profile"/{cache,config,data,home,state}
 extract_player
@@ -164,7 +164,7 @@ if [[ -z $sandbox && -x $session/runtime/bin/bwrap ]]; then
     sandbox="$session/runtime/bin/bwrap"
 fi
 if [[ -z $sandbox ]]; then
-    echo 'Nooken needs Bubblewrap to start a temporary session.' >&2
+    echo 'Nooked needs Bubblewrap to start a temporary session.' >&2
     exit 1
 fi
 overlay=()
@@ -172,12 +172,12 @@ if [[ -d $session/runtime/usr ]]; then
     overlay=(--overlay-src /usr --overlay-src "$session/runtime/usr" --ro-overlay /usr)
 fi
 if [[ $backend != wayland && ! -x $session/runtime/usr/bin/weston ]]; then
-    echo 'This Nooken build is missing its local Wayland compositor.' >&2
+    echo 'This Nooked build is missing its local Wayland compositor.' >&2
     exit 1
 fi
 unset NOOKEN_PORTABLE_FIREFOX_MISSING
 if [[ $distro == fedora ]]; then
-    install -Dm755 -- "$session/runtime/puffin-firefox" "$profile/home/.local/bin/puffin-firefox"
+    install -Dm755 -- "$session/runtime/nooked-firefox" "$profile/home/.local/bin/nooked-firefox"
     schemas="$session/runtime/usr/share/glib-2.0/schemas"
     cp -a --update=none -- /usr/share/glib-2.0/schemas/. "$schemas/"
     glib-compile-schemas "$schemas"
@@ -187,7 +187,7 @@ else
     browser=$(type -P firefox || type -P cachy-browser || :)
     if [[ -n $browser ]]; then
         mkdir -p -- "$profile/home/.local/bin"
-        shim="$profile/home/.local/bin/puffin-firefox"
+        shim="$profile/home/.local/bin/nooked-firefox"
         {
             printf '#!/usr/bin/env bash\nbrowser=%q\n' "$browser"
             cat <<'FIREFOX'
@@ -195,7 +195,7 @@ set -euo pipefail
 unset DISPLAY WAYLAND_SOCKET
 export MOZ_ENABLE_WAYLAND=1 GDK_BACKEND=wayland
 # The Personal desktop uses the default profile when no separate one was requested.
-profile=${NOOKEN_FIREFOX_PROFILE:-${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/firefox/default}
+profile=${NOOKEN_FIREFOX_PROFILE:-${XDG_DATA_HOME:-$HOME/.local/share}/nooked/firefox/default}
 if [[ ! -d $profile ]]; then
     mkdir -p -- "$profile"
     cat > "$profile/prefs.js" <<'PREFS'
@@ -299,7 +299,7 @@ fi
 if $normal_launch && $try_player && [[ -f $choice_file && $(<"$choice_file") == install ]]; then
     # Run setup from a verified extraction that was never writable by the game.
     cleanup
-    session=$(mktemp -d /var/tmp/puffin-bay.XXXXXXXX)
+    session=$(mktemp -d /var/tmp/nooked.XXXXXXXX)
     extract_player "${login_files[@]}"
     bash "$session/player/platform/linux/portable_install.sh" "$0" "$host_data" login
     # Package downloads can outlast the desktop session. Only the running game
@@ -309,14 +309,14 @@ if $normal_launch && $try_player && [[ -f $choice_file && $(<"$choice_file") == 
     flock -n "$registration_lock" || registration_status=$?
     exec {launch_lock}>&-
     if ((registration_status == 0)); then
-        notify 'Setting up Nooken sign-in. Wait for confirmation before signing out.' {registration_lock}>&-
+        notify 'Setting up Nooked sign-in. Wait for confirmation before signing out.' {registration_lock}>&-
         setup=add-graphical
         if [[ $backend == drm ]]; then setup=add; fi
         if /usr/bin/python3 -I "$session/player/platform/linux/portable/login_setup.py" \
                 "$setup" "$login_installed" {registration_lock}>&-; then
-            message='Sign out and choose Nooken (Portable) from the sign-in session menu.'
+            message='Sign out and choose Nooked (Portable) from the sign-in session menu.'
         else
-            message='Nooken is in your app menu. Open the downloaded file again to retry sign-in setup.'
+            message='Nooked is in your app menu. Open the downloaded file again to retry sign-in setup.'
         fi
         notify "$message" {registration_lock}>&-
     fi

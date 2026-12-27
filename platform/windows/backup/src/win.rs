@@ -135,7 +135,7 @@ pub fn lock(path: &Path) -> Result<File> {
         .with_context(|| format!("Cannot open the transfer lock at {}.", path.display()))?;
     stamp(&file, false)?;
     file.try_lock()
-        .context("Please close Nooken and wait for any other backup to finish.")?;
+        .context("Please close Nooked and wait for any other backup to finish.")?;
     Ok(file)
 }
 

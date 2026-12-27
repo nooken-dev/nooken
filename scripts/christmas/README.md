@@ -1,4 +1,4 @@
-# Christmas in Nooken
+# Christmas in Nooked
 
 The [Blender masters and exporter](../../assets/christmas/README.md) are the source for the 24 painted pieces and snow globe glass. The procedural scripts here document the original designs. Running the superseded `bake.py` overwrites the edited GLBs. The optional extension uses the exported meshes and portraits in `plugins/christmas/godot`. Playing the game needs no Blender installation.
 

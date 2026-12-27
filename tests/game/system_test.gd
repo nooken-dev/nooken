@@ -11,7 +11,7 @@ var status := {
         "input":"mic", "inputs":[{"id":"mic","name":"Built-in microphone"}],
         "brightness":74, "battery":-1, "battery_status":"", "ac":true, "laptop":true,
         "profiles":["power-saver","balanced","performance"], "profile":"balanced",
-        "lock_screen":{"provider":"system", "providers":["system","puffin-bay","swaylock"]},
+        "lock_screen":{"provider":"system", "providers":["system","nooked","swaylock"]},
         "can_lock":true, "can_suspend":true, "can_restart":true, "can_shutdown":true},
     "clock":{"timezone":"Asia/Shanghai", "can_ntp":true, "ntp":true, "synchronized":true},
     "accounts":{"available":true, "users":[
@@ -200,14 +200,14 @@ func power() -> void:
     await keyboard(KEY_ENTER)
     await keyboard(KEY_DOWN)
     await keyboard(KEY_ENTER)
-    check(pending.get("args") == {"action":"lock_provider","value":"puffin-bay"},
+    check(pending.get("args") == {"action":"lock_provider","value":"nooked"},
         "Keyboard selection requests a Linux lock provider without locking the screen")
     if not pending.is_empty():
         var reply: Callable = pending.reply
         pending = {}
-        status.controls.lock_screen.provider = "puffin-bay"
+        status.controls.lock_screen.provider = "nooked"
         reply.call({"lock_screen":status.controls.lock_screen.duplicate()})
-    check(locker.get_item_text(locker.selected) == "Nooken", "Power displays the saved lock provider")
+    check(locker.get_item_text(locker.selected) == "Nooked", "Power displays the saved lock provider")
     check(control("SystemPowerSource").text == "AC power" and control("SystemBattery").text.is_empty(),
         "A laptop without a battery shows AC power and no percentage")
     await capture("system-ac")

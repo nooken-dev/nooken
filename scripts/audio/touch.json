@@ -30,7 +30,7 @@
       },
       "variant": "Q8_0"
     },
-    "puffinHello": {
+    "aukHello": {
       "workflow": "music",
       "mode": "sfx",
       "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
@@ -452,17 +452,17 @@
       "peak": -21.4,
       "ms": 582
     },
-    "puffin0": {
+    "auk0": {
       "lufs": -30.5,
       "peak": -19.2,
       "ms": 794
     },
-    "puffin1": {
+    "auk1": {
       "lufs": -30.7,
       "peak": -19.5,
       "ms": 505
     },
-    "puffin2": {
+    "auk2": {
       "lufs": -30.8,
       "peak": -17.1,
       "ms": 582

@@ -9,10 +9,10 @@ import assert from 'node:assert/strict'
 import { base,directory,save } from './session.mjs'
 import { buildMotion,buildProbe,guard,native,windowOf } from './apps.mjs'
 const path=await directory('shipping')
-const label='Puffin-'+basename(path)
+const label='Nooked-'+basename(path)
 const staged=process.argv.includes('--staged')
 const calculator=process.argv.includes('--calculator')
-if(!staged)await guard('Nooken')
+if(!staged)await guard('Nooked')
 await buildProbe()
 console.log('Release check',path)
 // No user window is a test target. Only inspect and close a new Calculator
@@ -27,7 +27,7 @@ try{
   const env={...process.env,NOOKEN_EXPORT_CHECK:path,NOOKEN_MOTION_PID:String(w.pid)}
   for(const key of ['NOOKEN_QA_PROFILES','NOOKEN_DESKTOP_QA','NOOKEN_QA_T3_PID'])delete env[key]
   env.NOOKEN_TEST_CALCULATOR=calculator?'1':'0'
-  const payload=['Nooken.exe','Nooken.pck','gameos_bridge.release.dll','nooken_desk.exe']
+  const payload=['Nooken.exe','Nooked.pck','gameos_bridge.release.dll','nooken_desk.exe']
   for(const file of payload)await copyFile(join(base,staged?'target/godot/pack':'dist',file),join(path,file))
   // Release templates ignore --script. In this disposable copy only, load a
   // different main scene via the documented project overrides mechanism.

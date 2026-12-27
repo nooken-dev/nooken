@@ -2,8 +2,8 @@
 const launcherHistory=new Map([['t3',[4,Date.now()]],['chrome',[2,Date.now()]],['editor',[1,Date.now()]]])
 const launcherRoutes={grid:'app_library',focus:'focus_mode',files:'drawer',firefox:'browser',chrome:'browser',
   nautilus:'drawer'}
-const appKeyStore='puffin-bay.app-launch-letters'
-const replacedKeyStore='puffin-bay.replaced-app-shortcuts'
+const appKeyStore='nooked.app-launch-letters'
+const replacedKeyStore='nooked.replaced-app-shortcuts'
 const appLaunchShortcuts=new Map(),replacedAppActions=new Map()
 let shortcutApp={id:'calculator',title:'Calculator',art:'calculator',hud:null}
 const appShortcutHelp='Right-click or Shift + F10 for keyboard shortcut'
@@ -154,7 +154,7 @@ function launcherEntries(){
       app:id,newWindow:true,action:'New window',categories}
   })
   const toolsHere=tools.filter(([, ,id])=>routeAvailable(id)&&id!=='browser').map(([label,art,id,terms])=>
-    ({id,label,art,terms,tag:'Tool',detail:'Nooken',rank:24,app:'tool:'+id,categories:['Tools']}))
+    ({id,label,art,terms,tag:'Tool',detail:'Nooked',rank:24,app:'tool:'+id,categories:['Tools']}))
   const commands=actions.filter(([,id])=>id!=='files').map(([label,id,symbol,terms])=>
     ({id,label,symbol,terms,detail,tag:'Action',rank:23,categories:['Tools']}))
   const contexts=[
@@ -441,7 +441,7 @@ function setupLauncher(text='',category='All',selection=0){
   query.focus({preventScroll:true})
 }
 
-const libraryPreference='puffin-bay.app-library-view'
+const libraryPreference='nooked.app-library-view'
 let libraryView=gameData.appLibrary.defaultView,libraryResize
 try{
   const saved=localStorage.getItem(libraryPreference)

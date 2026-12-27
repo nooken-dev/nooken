@@ -99,7 +99,7 @@ mod tests {
 
     #[test]
     fn only_the_portals_private_remote_and_home_are_accepted() {
-        let home = OsStr::new("/tmp/puffin-cast-test");
+        let home = OsStr::new("/tmp/nooked-cast-test");
         let desktop = OsStr::new("/run/user/1000");
         let remote = OsStr::new("pipewire-0");
         assert!(private_runtime(home, home, home, remote));

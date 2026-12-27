@@ -147,7 +147,7 @@ fn panels() -> [Tool; 3] {
     [
         Tool::new(
             "nooken_open_panel",
-            "Open a Nooken game panel, go back, or return to the island. Use nooken_settings or \
+            "Open a Nooked game panel, go back, or return to the island. Use nooken_settings or \
              nooken_set_weather for settings changes without moving focus.",
             vec![Field::required(
                 "panel",

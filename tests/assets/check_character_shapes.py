@@ -40,9 +40,9 @@ def channel(accessor, views):
 
 def check_shape(build, scene, part, name):
     obj = scene.objects[part]
-    path = obj["landside_file"]
-    doc, streams = json.loads(zlib.decompress(scene["landside_bindings"]))[path]
-    mesh = doc["meshes"][next(n["mesh"] for n in doc["nodes"] if n["name"] == obj["landside_node"])]
+    path = obj["export_file"]
+    doc, streams = json.loads(zlib.decompress(scene["export_bindings"]))[path]
+    mesh = doc["meshes"][next(n["mesh"] for n in doc["nodes"] if n["name"] == obj["export_node"])]
     slot = mesh["extras"]["targetNames"].index(name)
     target = mesh["primitives"][0]["targets"][slot]
     position, normal = target["POSITION"], target["NORMAL"]

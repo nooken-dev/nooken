@@ -127,7 +127,7 @@ func follow_preference():
     await advance(1.15)
     if not await worker_action(runner,"Follow"): return
     check(runner.follows_player() and not runner.seeking, "Following is independent of a question or tool action")
-    start_at("puffin",Vector2(6,4))
+    start_at("auk",Vector2(6,4))
     start_at(worker,Vector2(0,-2.5))
     var target := Vector2(0,6.5)
     check(stage.footpath.go(target),"Walk away while the follower is separated by a wall")
@@ -182,7 +182,7 @@ func follow(seconds: float, watch_peer := false) -> bool:
         var at := position_of(worker)
         steps += 1
         max_side=maxf(max_side,absf(at.x))
-        if watch_peer: smallest_gap=minf(smallest_gap,at.distance_to(position_of("puffin")))
+        if watch_peer: smallest_gap=minf(smallest_gap,at.distance_to(position_of("auk")))
         if not db.native.can_stand(db.area,at,.295) or prev.distance_to(at)>.65 or not stage.visitors[worker].actor.visible: ok=false
         prev = at
         if at.distance_to(db.player)<1.61 and stage.nearby()=="@"+worker: break
@@ -190,7 +190,7 @@ func follow(seconds: float, watch_peer := false) -> bool:
     return position_of(worker).distance_to(db.player)<1.68 and stage.nearby()=="@"+worker
 
 func read_at_rest():
-    start_at("puffin",Vector2(5,2))
+    start_at("auk",Vector2(5,2))
     report(1,"carry")
     await advance(.12)
     var runner = crew.by_visitor[worker]
@@ -210,7 +210,7 @@ func read_at_rest():
 func work_walks() -> void:
     var runner = crew.by_visitor[worker]
     var start := Vector2(3.,3.6)
-    start_at("puffin",Vector2(6.,5.))
+    start_at("auk",Vector2(6.,5.))
     var second := await launch("paper")
     check(not second.is_empty(),"A second worker joins the same island")
     if second.is_empty(): return
@@ -308,7 +308,7 @@ func wildlife_stop() -> void:
     life._process(0.)
 
 func barrier():
-    start_at("puffin",Vector2(5,2))
+    start_at("auk",Vector2(5,2))
     start_at(worker,Vector2(0,-2.5))
     ask_worker(1,"Check the wall?")
     var arrived := await follow(6.4)
@@ -340,7 +340,7 @@ func replace_ground():
 func crowd():
     stage.arrive(land,Vector2(0,10),0.)
     await advance(.48)
-    start_at("puffin",Vector2(-.8,7.5))
+    start_at("auk",Vector2(-.8,7.5))
     start_at(worker,Vector2(-1.07,4.5))
     check(await follow(5.,true),"Run past a stationary resident on the approach")
     check(smallest_gap>.85,"Pip and the other resident never overlap")

@@ -22,7 +22,7 @@ static int write_payload(const unsigned char *start, const unsigned char *end)
         if (count <= 0) {
             if (count == 0)
                 errno = EIO;
-            perror("Writing Nooken payload");
+            perror("Writing Nooked payload");
             return 1;
         }
         start += count;
@@ -42,13 +42,13 @@ int main(int argc, char **argv)
     }
     if (argc == 2 && strcmp(argv[1], "--help") == 0) {
 #if NOOKEN_CACHYOS
-        puts("Nooken " NOOKEN_REVISION " for CachyOS x86-64\n"
+        puts("Nooked " NOOKEN_REVISION " for CachyOS x86-64\n"
              "Run from a Wayland or X11 desktop, or the active Linux console.\n"
              "Choose a fullscreen trial or install and add a sign-in session.\n"
              "  --add-login-session     Add the sign-in option from a terminal (sudo).\n"
              "  --remove-login-session  Remove the optional sign-in entry (sudo).");
 #else
-        puts("Nooken " NOOKEN_REVISION " for Fedora 45 x86-64\n"
+        puts("Nooked " NOOKEN_REVISION " for Fedora 45 x86-64\n"
              "Run from a Wayland desktop. Choose Install for this account to add a Fedora sign-in option.\n"
              "  --add-login-session     Add the sign-in option from a terminal (sudo).\n"
              "  --remove-login-session  Remove the optional sign-in entry (sudo).");
@@ -59,14 +59,14 @@ int main(int argc, char **argv)
     char executable[PATH_MAX];
     ssize_t length = readlink("/proc/self/exe", executable, sizeof(executable) - 1);
     if (length < 0 || (size_t)length >= sizeof(executable) - 1) {
-        fputs("Could not locate the Nooken executable.\n", stderr);
+        fputs("Could not locate the Nooked executable.\n", stderr);
         return 1;
     }
     executable[length] = '\0';
 
     char **arguments = calloc((size_t)argc + 4, sizeof(*arguments));
     if (arguments == NULL) {
-        perror("Preparing Nooken launcher");
+        perror("Preparing Nooked launcher");
         return 1;
     }
     arguments[0] = "bash";
@@ -78,7 +78,7 @@ int main(int argc, char **argv)
 
     unsetenv("BASH_ENV");
     execv("/bin/bash", arguments);
-    perror("Starting Nooken launcher");
+    perror("Starting Nooked launcher");
     free(arguments);
     return 1;
 }

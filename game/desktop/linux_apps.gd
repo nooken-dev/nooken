@@ -25,7 +25,7 @@ const TERMS := {
 # Key by the launch registry ID, never a window title or the order jobs arrive.
 const AGENTS := {
     "t3":{"model":"rabbit", "tint":1},
-    "claude":{"model":"puffin", "tint":2},
+    "claude":{"model":"auk", "tint":2},
     "opencode":{"model":"red_panda", "tint":2},
     "codex":{"model":"fox", "tint":3}
 }

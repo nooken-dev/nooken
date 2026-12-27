@@ -12,7 +12,7 @@ import sys
 from gi.repository import Gio, GLib
 
 BLUEZ = "org.bluez"
-AGENT = "/org/puffinbay/bluetooth/agent"
+AGENT = "/org/nooked/bluetooth/agent"
 XML = """<node><interface name="org.bluez.Agent1">
   <method name="Release"/>
   <method name="RequestPinCode"><arg type="o" direction="in"/><arg type="s" direction="out"/></method>
@@ -270,7 +270,7 @@ class Agent:
             GLib.source_remove(self.prompt_timer)
             self.prompt_timer = 0
         if self.invocation and error:
-            self.invocation.return_dbus_error(error, "Pairing was not confirmed in Nooken.")
+            self.invocation.return_dbus_error(error, "Pairing was not confirmed in Nooked.")
         self.invocation = None
         self.prompt = None
 
@@ -298,7 +298,7 @@ class Agent:
         args = params.unpack()
         address = address_of(args[0])
         if not address or address != self.armed:
-            invocation.return_dbus_error(REJECTED, "Pairing was not started in Nooken.")
+            invocation.return_dbus_error(REJECTED, "Pairing was not started in Nooked.")
             return
         if method == "RequestConfirmation":
             self.open_prompt("confirm", address, "%06d" % args[1], invocation)

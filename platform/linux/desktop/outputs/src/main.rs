@@ -1,4 +1,4 @@
-//! Dedicated Sway display monitor and one-shot keyboard commands for Nooken.
+//! Dedicated Sway display monitor and one-shot keyboard commands for Nooked.
 
 mod background;
 mod seat;
@@ -43,7 +43,7 @@ impl Session {
     /// Returns a missing seat environment variable or a runtime directory error.
     fn open() -> io::Result<Self> {
         let socket = PathBuf::from(required("SWAYSOCK")?);
-        let mut name = OsString::from("puffin-bay-");
+        let mut name = OsString::from("nooked-");
         name.push(socket.file_stem().ok_or_else(|| io::Error::other("Invalid SWAYSOCK"))?);
         let folder = PathBuf::from(required("XDG_RUNTIME_DIR")?).join(name);
         if let Err(error) = DirBuilder::new().mode(0o700).create(&folder)

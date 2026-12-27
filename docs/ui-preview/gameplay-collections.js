@@ -338,7 +338,7 @@ function rememberImportedFile(file){
   importedFiles.set(id,file.name)
   importedBytes.set(id,file)
   if(file.type.startsWith('image/')||/\.(png|jpeg|jpg|webp|gif)$/i.test(file.name))
-    appendAlbumPhoto(id,file.name,URL.createObjectURL(file),'Nooken')
+    appendAlbumPhoto(id,file.name,URL.createObjectURL(file),'Nooked')
   return id
 }
 commands.storageImport=(type,box=inventoryBox)=>{

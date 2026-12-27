@@ -12,27 +12,27 @@ if [[ ${1:-} == --native-calculator ]]; then
     shift
 fi
 if [[ ${1:-} == --native ]]; then native=true; shift; fi
-app=${1:-"$HOME/Applications/Nooken Preview.app"}
+app=${1:-"$HOME/Applications/Nooked Preview.app"}
 codesign --verify --deep --strict "$app"
-if pgrep -x 'Nooken Preview' >/dev/null || pgrep -x WindowFixture >/dev/null; then
+if pgrep -x 'Nooked Preview' >/dev/null || pgrep -x WindowFixture >/dev/null; then
     echo "Close the running preview or window fixture before this test."
     exit 1
 fi
 base=${TMPDIR:-/tmp}
-stage=$(mktemp -d "$base/puffin-window.XXXXXXXX")
+stage=$(mktemp -d "$base/nooked-window.XXXXXXXX")
 stage=$(cd "$stage" && pwd -P)
 fixture="$stage/WindowFixture.app"
 args=(--verify-mac-window)
 if $native; then
     # Exercise the real launch path. The picker indexes the user's Applications
     # directory. Never replace a pre-existing application, even a broken link.
-    target="$HOME/Applications/Nooken Window Check.app"
+    target="$HOME/Applications/Nooked Window Check.app"
     [[ ! -e $target && ! -L $target ]] || { echo "Test name already in use."; exit 1; }
 fi
 mkdir -p "$fixture/Contents/MacOS"
 plist="$fixture/Contents/Info.plist"
 plutil -create xml1 "$plist"
-plutil -insert CFBundleIdentifier -string local.puffinbay.windowfixture "$plist"
+plutil -insert CFBundleIdentifier -string local.nooked.windowfixture "$plist"
 plutil -insert CFBundleExecutable -string WindowFixture "$plist"
 plutil -insert CFBundleName -string WindowFixture "$plist"
 plutil -insert CFBundlePackageType -string APPL "$plist"

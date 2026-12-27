@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Forward shortcuts from older /etc/puffin-bay/desktop/session installations."""
+"""Forward shortcuts from older /etc/nooked/desktop/session installations."""
 
 import os
 from pathlib import Path

@@ -73,13 +73,13 @@ sealed class DesktopMotion : Form {
             g.FillPolygon(j==0?foam:j==1?water:Brushes.MidnightBlue,curve);
         }
         g.DrawString("Tide station  "+(index+1).ToString("00"),heading,Brushes.White,30,23);
-        g.DrawString("Nooken    /    "+frames.ToString("000000")+"    /    "+clicks.ToString()+" taps",note,foam,33,h-61);
+        g.DrawString("Nooked    /    "+frames.ToString("000000")+"    /    "+clicks.ToString()+" taps",note,foam,33,h-61);
         g.FillRectangle(sand,0,h-8,(int)((time%4)*w/4),8);
         frames++;
     }
     [STAThread]
     static int Main(string[] args){
-        if(args.Length!=5||!args[0].StartsWith("Puffin-"))return 2;
+        if(args.Length!=5||!args[0].StartsWith("Nooked-"))return 2;
         int count=int.Parse(args[1]),width=int.Parse(args[2]),height=int.Parse(args[3]);
         if(count<1||count>10||width<256||width>3840||height<180||height>2160)return 3;
         var parent=Process.GetProcessById(int.Parse(args[4]));

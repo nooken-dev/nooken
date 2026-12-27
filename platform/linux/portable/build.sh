@@ -32,7 +32,7 @@ sed -e "s/^revision=BUILD_REVISION$/revision=$revision/" \
 bash -n launcher.embedded.sh
 cc -std=c17 -Os -Wall -Wextra -Werror -s -Wl,-z,relro,-z,now \
     -DNOOKEN_REVISION=\""${revision:0:8}"\" -DNOOKEN_CACHYOS="$cachyos" \
-    "$source/launcher.c" "$source/payload.S" -o Nooken.run
-install -m 755 -- Nooken.run "$output"
+    "$source/launcher.c" "$source/payload.S" -o Nooked.run
+install -m 755 -- Nooked.run "$output"
 file "$output"
 sha256sum "$output"

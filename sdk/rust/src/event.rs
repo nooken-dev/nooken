@@ -1,9 +1,9 @@
-//! Event payloads a guest can receive from Nooken.
+//! Event payloads a guest can receive from Nooked.
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use std::{borrow::Cow, fmt};
 
-/// The most file data Nooken sends with a preview request.
+/// The most file data Nooked sends with a preview request.
 const FILE_SAMPLE_BYTES: usize = 8 * 1024;
 
 /// The input to a plugin invocation.
@@ -11,7 +11,7 @@ const FILE_SAMPLE_BYTES: usize = 8 * 1024;
 pub struct Input<'event, Command, Viewer> {
     /// The event and its event-specific data.
     pub event: Event<'event, Command, Viewer>,
-    /// The language selected in Nooken, when supplied.
+    /// The language selected in Nooked, when supplied.
     pub locale: Option<Cow<'event, str>>,
     /// Aggregate system readings when the plugin has permission.
     pub metrics: Option<Metrics>,
@@ -30,7 +30,7 @@ pub enum Event<'event, Command, Viewer> {
     AreaEntered(Area),
     /// The player interacted with an item.
     ItemUsed {
-        /// Nooken's item kind, which may come from another plugin.
+        /// Nooked's item kind, which may come from another plugin.
         kind: Cow<'event, str>,
     },
     /// A host tick, delivered about every two seconds when subscribed.
@@ -53,7 +53,7 @@ pub enum Area {
     Outdoor,
 }
 
-/// Aggregate readings from the machine running Nooken.
+/// Aggregate readings from the machine running Nooked.
 ///
 /// A missing reading means the host could not measure it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, serde::Deserialize)]

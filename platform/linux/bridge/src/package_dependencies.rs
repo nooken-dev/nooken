@@ -6,7 +6,7 @@ const SOURCES: &str = "/etc/apt/sources.list.d/ubuntu.sources";
 const KEYRING: &str = "/usr/share/keyrings/ubuntu-archive-keyring.gpg";
 const APT: &str = "/usr/bin/apt-get";
 const SUDO: &str = "/usr/bin/sudo";
-const UNAVAILABLE: &str = "A standard, signed Ubuntu archive is required to install the packages from Nooken.";
+const UNAVAILABLE: &str = "A standard, signed Ubuntu archive is required to install the packages from Nooked.";
 
 pub(super) fn prepare(request: &Value) -> Result<Vec<String>, String> {
     let packages = package_names(request).ok_or("Invalid Ubuntu package names.")?;

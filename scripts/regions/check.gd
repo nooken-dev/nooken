@@ -150,7 +150,7 @@ func travel() -> void:
         expect(sky.get_shader_parameter("region_id")==Region.IDS.find(style),"Sky "+style)
         expect(not stage.nodes.has("cottage") and stage.nodes.has(house),"No stale models")
         expect(climate._active and climate.is_sheltered(terrace),"Roof on new island")
-        expect(not climate.is_sheltered(Vector2(-4.14,.32)),"No stale roof from Nooken")
+        expect(not climate.is_sheltered(Vector2(-4.14,.32)),"No stale roof from Nooked")
         expect(is_equal_approx(stage.altitude(dock),.013),"Active path raised")
         expect(life.visible and life.habitat.blooms.size()==1,"New habitat")
         if life.habitat.blooms.size()==1:

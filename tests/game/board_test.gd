@@ -252,7 +252,7 @@ func scenarios() -> void:
     check(first != "" and board.current.cards.size() == 1, "Create a sticky note")
     check(board.pin_item("gift_picture"), "Pin the framed photograph")
     var photo := card_id("gift_picture")
-    var url := "https://example.org/puffin-bay"
+    var url := "https://example.org/nooked"
     var quote := "Look for sea thrift along the cliffs."
     check(board.pin_page(url, "Coastal field notes", quote) and board.current.cards.size() == 3 and board.current.cards[-1].get("quote") == quote,
         "Pin a web reference with a quote and source")
@@ -457,8 +457,8 @@ func scenarios() -> void:
     await capture("close")
 
 func model() -> void:
-    if not game.plugins.plugin("puffin.snapmaker"):
-        check(game.plugins.set_enabled("puffin.snapmaker",true).is_empty(),"Enable the Snapmaker fixture")
+    if not game.plugins.plugin("nooken.snapmaker"):
+        check(game.plugins.set_enabled("nooken.snapmaker",true).is_empty(),"Enable the Snapmaker fixture")
     var sample := path.path_join("Coast marker.obj")
     var file := FileAccess.open(sample, FileAccess.WRITE)
     file.store_string("v 0 0 0\nv 20 0 0\nv 0 20 0\nv 0 0 20\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n")

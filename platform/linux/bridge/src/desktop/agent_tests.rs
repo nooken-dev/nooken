@@ -405,7 +405,7 @@ fn opencode_loopback() {
             .arg(
                 std::env::var_os("NOOKEN_COMPOSITOR_LIBRARY")
                     .map(PathBuf::from)
-                    .unwrap_or_else(|| home.join(".cache/puffin/compositor/libnooken_wayland.so")),
+                    .unwrap_or_else(|| home.join(".cache/nooked/compositor/libnooken_wayland.so")),
             )
             .arg(std::env::current_exe().unwrap())
             .env_clear()

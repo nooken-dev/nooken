@@ -1,4 +1,4 @@
-//! Native services shared by Nooken.
+//! Native services shared by Nooked.
 
 // Link the window manager's GodotClass registrations into every native bridge.
 #[cfg(feature = "godot")]

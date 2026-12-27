@@ -28,7 +28,7 @@ fn launcher(path: PathBuf) -> Terminal {
 
 impl Terminal {
     fn driver(&self) -> &str {
-        if self.binary.ends_with(".local/opt/puffin/foot/launch") {
+        if self.binary.ends_with(".local/opt/nooked/foot/launch") {
             "foot"
         } else {
             self.binary.file_name().and_then(|name| name.to_str()).unwrap_or("")
@@ -113,7 +113,7 @@ pub(super) fn resolve(
     installed: &[Terminal],
 ) -> Option<Terminal> {
     let bin = Path::new("/usr/bin");
-    let private = || launcher(home.join(".local/opt/puffin/foot/launch"));
+    let private = || launcher(home.join(".local/opt/nooked/foot/launch"));
     let xfce = || launcher(bin.join("xfce4-terminal"));
     let override_kind = (kind == "opencode")
         .then(|| std::env::var("NOOKEN_OPENCODE_TERMINAL").ok())

@@ -12,19 +12,19 @@ import time
 
 from test_wayland import DEFAULT_LIBRARY, bind
 
-TEXT = "Nooken 🐧\n复制 & paste.\nStraße"
+TEXT = "Nooked 🐧\n复制 & paste.\nStraße"
 SECOND = "A second selection — 42"
 WEB = "Browser → Linux\nこんにちは"
 LARGE = "Ω" * 150_000
-FILES = b"file:///tmp/puffin%20one.txt\r\nfile:///tmp/puffin-two.txt\r\n"
-RICH = b"<strong>puffin-markup</strong>"
+FILES = b"file:///tmp/nooked%20one.txt\r\nfile:///tmp/nooked-two.txt\r\n"
+RICH = b"<strong>nooked-markup</strong>"
 
 
 def gtk_app():
     runtime = Path(os.environ["XDG_RUNTIME_DIR"])
     display = Path(os.environ["WAYLAND_DISPLAY"])
     assert display.is_socket() and display.parent.parent == runtime
-    assert display.match("puffin-??????/wayland") and "WAYLAND_SOCKET" not in os.environ
+    assert display.match("nooked-??????/wayland") and "WAYLAND_SOCKET" not in os.environ
     if os.environ["GDK_BACKEND"] == "x11":
         assert Path(os.environ["XAUTHORITY"]).parent == display.parent
     import gi
@@ -206,7 +206,7 @@ class Session:
                     box.value === '{SECOND}' ? 'received' : 'wrong';
                 </script>""")
             env["NOOKEN_FIREFOX_PROFILE"] = str(profile)
-            cmd = [Path.home() / ".local/bin/puffin-firefox", page.as_uri()]
+            cmd = [Path.home() / ".local/bin/nooked-firefox", page.as_uri()]
             if kind == "chrome":
                 env["HOME"] = str(work)
                 cmd = chrome_command(env, profile, page.as_uri())

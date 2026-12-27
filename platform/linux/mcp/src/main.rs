@@ -1,4 +1,4 @@
-//! Linux executable for the managed Nooken MCP command.
+//! Linux executable for the managed Nooked MCP command.
 
 use std::env;
 use std::io;

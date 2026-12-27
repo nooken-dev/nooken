@@ -7,8 +7,8 @@ const STATES={
     "complete":"Finished", "cancelled":"Cancelled", "error":"Printer error",
     "not ready":"Not ready", "unknown":"Waiting", "offline":"Offline"
 }
-const REELS=[&"plugins.puffin.snapmaker.reel_1", &"plugins.puffin.snapmaker.reel_2",
-    &"plugins.puffin.snapmaker.reel_3", &"plugins.puffin.snapmaker.reel_4"]
+const REELS=[&"plugins.nooken.snapmaker.reel_1", &"plugins.nooken.snapmaker.reel_2",
+    &"plugins.nooken.snapmaker.reel_3", &"plugins.nooken.snapmaker.reel_4"]
 
 class Spool:
     var empty := false

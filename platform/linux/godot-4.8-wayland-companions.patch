@@ -162,7 +162,7 @@
 +
 +	if (p_layer_output) {
 +		const uint32_t layer = p_overlay ? ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY : ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM;
-+		ws.layer_surface = zwlr_layer_shell_v1_get_layer_surface(registry.layer_shell, ws.wl_surface, p_layer_output, layer, "puffin-bay");
++		ws.layer_surface = zwlr_layer_shell_v1_get_layer_surface(registry.layer_shell, ws.wl_surface, p_layer_output, layer, "nooken");
 +		static constexpr struct zwlr_layer_surface_v1_listener listener = {
 +			.configure = _layer_surface_configure,
 +			.closed = _layer_surface_closed,

@@ -1,5 +1,5 @@
 extends Node
-## Private local input for the optional Nooken MCP server. Validate every
+## Private local input for the optional Nooked MCP server. Validate every
 ## operation here as well as in the stdio adapter. Native app contents stay private.
 const DECOR := ["flowers", "tulips", "bush", "rock", "lamp", "rug", "chair", "table"]
 const Config := preload("res://config/game_config.gd")
@@ -43,7 +43,7 @@ func _agent_tools() -> void:
     if game.modules.has("app_library") and not game.modules.has("agent_access"):
         game.install("agent_access","res://desktop/agent_access.gd")
     set_process(true)
-    print("Nooken MCP ready")
+    print("Nooked MCP ready")
 
 func _supports_plugins() -> bool:
     return "plugins" in game and game.plugins.has_method("agent_plugins")
@@ -140,7 +140,6 @@ func _confirm(args: Dictionary) -> Dictionary:
 func _call_tool(tool, args) -> Dictionary:
     if not tool is String or not args is Dictionary or not game.initialized:
         return {"error":"Island unavailable."}
-    if tool.begins_with("puffin_"): tool = "nooken_" + tool.trim_prefix("puffin_")
     if tool in Diagnostics.TOOLS: return Diagnostics.call_tool(game, tool, args)
     if game.busy:
         return {"error":"Island unavailable."}

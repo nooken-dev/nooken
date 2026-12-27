@@ -7,7 +7,7 @@ const BASE=[
     "lamp","mailbox","desk","computer","keyboard","printer","usb","lamp_desk",
     "link","tv","frame","wall_frame","radio","case","basket","shelf",
     "plant","sofa","chair","bed","table","rug","photo","tape",
-    "disc","paper","code","archive","fan","hub","otter","puffin",
+    "disc","paper","code","archive","fan","hub","otter","auk",
 ]+preload("res://features/garden/garden.gd").IDS+preload("res://features/workshop/kit.gd").IDS+preload("res://features/interiors/interiors.gd").IDS+preload("res://features/board/kit.gd").IDS+preload("res://world/streams/streams.gd").KINDS+preload("res://features/patterns/kit.gd").IDS+preload("res://features/keypad/kit.gd").IDS+["cabinet","wall_cinema","code_pin","tuner","display_rack"]
 const Holiday=preload("res://world/holiday_content.gd")
 const CORE_IDS=["debug_console"]+BASE+Furniture.PORTRAITS+Holiday.IDS

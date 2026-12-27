@@ -53,7 +53,7 @@ pub struct Floor {
     pub furnishings: Vec<Furnishing>,
 }
 
-/// An editable object from Nooken's shared Builder catalog.
+/// An editable object from Nooked's shared Builder catalog.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Furnishing {
@@ -93,7 +93,7 @@ fn is_false(value: &bool) -> bool {
     !value
 }
 
-/// A template supplied by Nooken for an in-game project.
+/// A template supplied by Nooked for an in-game project.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Project {

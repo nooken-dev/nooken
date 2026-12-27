@@ -516,12 +516,12 @@ function installPreview(){
   const focus='data-install-focus'
   const portable=installStep==='portable'
   const form=portable||installStep==='choose'?
-    installHeader('Welcome to Nooken','Choose how the game opens on this PC.')+
-    `<div class="install-options" role="group" aria-label="How Nooken opens">
+    installHeader('Welcome to Nooked','Choose how the game opens on this PC.')+
+    `<div class="install-options" role="group" aria-label="How Nooked opens">
     ${portable?installOption('alongside','Try without installing','Play for this session. The trial clears its saves when you quit.','play'):
       installOption('alongside','Alongside your desktop','Play as an app in your current Linux desktop.','desktop')}
-    ${portable?installOption('dedicated','Install for this account','Keep your saves. Register Nooken as a sign-in session with administrator approval.','download'):
-      installOption('dedicated','Boot into Nooken','Start this PC at the Nooken lock screen.','power')}
+    ${portable?installOption('dedicated','Install for this account','Keep your saves. Register Nooked as a sign-in session with administrator approval.','download'):
+      installOption('dedicated','Boot into Nooked','Start this PC at the Nooked lock screen.','power')}
     </div>`+
     installFooter(act('Continue','installContinue','right','primary')):
     installStep==='plugins'?
@@ -532,11 +532,11 @@ function installPreview(){
       installFooter(`<span class="install-scroll-hint">${icon('down')}Scroll for more</span>`,
         act('Enter island','installPluginContinue','right','primary')):
     installStep==='ready'?
-      installHeader('Ready for the next boot','Nooken will open when this PC restarts.')+
+      installHeader('Ready for the next boot','Nooked will open when this PC restarts.')+
       installFooter(button('Continue to the island',`data-act="beginSampleTour" ${focus}`,'play','primary')):
-    installHeader('Boot into Nooken','Setup opens a Linux terminal for administrator approval.')+
+    installHeader('Boot into Nooked','Setup opens a Linux terminal for administrator approval.')+
     `<div class="install-note">${icon('lock')}<div><strong>At the next boot</strong>
-      <p>Nooken opens at its lock screen. Unlock with your Linux account password.</p></div></div>
+      <p>Nooked opens at its lock screen. Unlock with your Linux account password.</p></div></div>
     <p class="install-details">You can restore your previous desktop from a Linux terminal.</p>`+
     installFooter(
       button('Back',`data-act="installBack" ${focus} ${installStep==='terminal'?'disabled':''}`,'back'),
@@ -544,7 +544,7 @@ function installPreview(){
       button('Open setup terminal',`data-act="installTerminal" ${installStep==='terminal'?'disabled':''}`,'terminal','primary'))+
     (installMessage===installCopyMessage?`<input type="text" class="sink-text" aria-label="Setup command" value="${esc(installCommand)}" readonly>`:'')+
     (installStep==='terminal'?installFooter(act('Finish sample setup','installReady','check')):'')
-  return `<section class="install-choice" aria-label="Nooken Linux setup">
+  return `<section class="install-choice" aria-label="Nooked Linux setup">
     <div class="install-panel sheet paint-dialog" style="zoom:${nativeCanvasScale()||1}">
     <img class="setup-mark" src="${gameData.nookenMark}" alt="">${form}
     ${installMessage?`<p role="status">${esc(installMessage)}</p>`:''}</div></section>`
@@ -597,12 +597,12 @@ function launchPreview(failed){
   const stockSize=key=>appliedStock('ui.loading.'+key)+'px'
   const size=`--launch-width:${stockSize('message_width_px')};--launch-logo-width:${stockSize('logo_width_px')};--launch-message-size:${stockSize('message_size_px')};--launch-scale:${nativeCanvasScale()||1}`
   const first=gameData.launchStages[0][0]
-  return `<section class="launch-sample" aria-label="Nooken startup" style="${size}">
+  return `<section class="launch-sample" aria-label="Nooked startup" style="${size}">
     <div class="launch-backdrop"><img class="launch-art" src="${gameData.launchIllustration}" alt=""></div>
     <div class="launch-content">
-      <h1><img class="launch-logo" src="${gameData.nookenWordmark}" alt="Nooken"></h1>
+      <h1><img class="launch-logo" src="${gameData.nookenWordmark}" alt="Nooked"></h1>
       ${failed?'':'<progress aria-label="Loading progress" value="0" max="1"></progress>'}
-      <p role="status">${failed?'Nooken couldn’t load its game resources.':esc(first)}</p>
+      <p role="status">${failed?'Nooked couldn’t load its game resources.':esc(first)}</p>
       ${failed?act('Close','back'):''}
     </div></section>`
 }
@@ -629,7 +629,7 @@ const importedFiles=new Map()
 const albumId=index=>index===1?'photo':'album-photo-'+index
 const albumFile=id=>id==='photo'?gameData.album[1]:id?.startsWith('album-photo-')?gameData.album[Number(id.slice(12))]:id?gameData.album.find(row=>row[3]===id):null
 function appendAlbumPhoto(id,name,source,location){gameData.album.push([name,source,location,id]);photoNames.push(name)}
-const pocketTitle=id=>values['name_'+id]||importedFiles.get(id)||albumFile(id)?.[0]||inventoryRecords.get(id)?.name||({link:'Godot',tape:'Welcome to Nooken.mp4',disc:'Tidepool.ogg',paper:'Letter from Pip.txt'})[id]||itemTitle(id)
+const pocketTitle=id=>values['name_'+id]||importedFiles.get(id)||albumFile(id)?.[0]||inventoryRecords.get(id)?.name||({link:'Godot',tape:'Welcome to Nooked.mp4',disc:'Tidepool.ogg',paper:'Letter from Pip.txt'})[id]||itemTitle(id)
 const pieceFinishes={}
 function pocketArt(id,finish=pieceFinishes[id]?.[0]){
   const kind=inventoryKind(id)
@@ -661,7 +661,7 @@ function sampleCompass(){
   return id
 }
 commands.previewCompass=()=>commands.item(sampleCompass())
-const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'media',board:'board',code:'editor',otter:'worker_menu',puffin:'help',archive:'archive',cabinet:'archive',tv:'cinema',book_divider:'storage',display_rack:'display'}
+const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'media',board:'board',code:'editor',otter:'worker_menu',auk:'help',archive:'archive',cabinet:'archive',tv:'cinema',book_divider:'storage',display_rack:'display'}
 const itemGrid=(ids,op='item')=>`<div class="item-grid">${ids.map(id=>`<button class="choice" data-act="${op}:${id}" data-search="${id}">${artTile(id)}<span>${esc(itemTitle(id))}</span></button>`).join('')}</div>`
 commands.item=id=>{
   const old=selectedItem,depth=history.length
@@ -1131,7 +1131,7 @@ document.addEventListener('keydown',event=>{
 },true)
 register('organize','Organize files','folder',()=>workOrganize())
 const archiveEntries=new Map([
-  ['archive-log','Harbor maintenance log.txt','paper','trunk','Travel chest · Nooken','2026-12-18',3298],
+  ['archive-log','Harbor maintenance log.txt','paper','trunk','Travel chest · Nooked','2026-12-18',3298],
   ['archive-audio','Pier ambience.ogg','disc','shelf','Studio shelf · Seaside Studio','2026-12-17',2519824],
   ['archive-code','ferry-times.ts','code','shore-stick','Studio drive · Garden desk','2026-12-16',872],
 ].map(([id,title,art,holder,place,date,bytes])=>[id,{id,title,art,holder,place,date,bytes}]))

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Nooked (Portable, X11)
+Comment=Start Nooked fullscreen with an X11 login manager
+Exec=/usr/local/libexec/nooked-portable/x11-session
+TryExec=/usr/local/libexec/nooked-portable/x11-session
+Type=Application

@@ -31,7 +31,7 @@ const _MODELS := {
 	"fox": preload("res://world/people/fox.glb"),
 	"red_panda": preload("res://world/people/red_panda.glb"),
 	"rabbit": preload("res://world/people/rabbit.glb"),
-	"puffin": preload("res://world/people/puffin.glb"),
+	"auk": preload("res://world/people/auk.glb"),
 	"owl": preload("res://world/people/owl.glb"),
 	"axolotl": preload("res://world/people/axolotl.glb")
 }
@@ -327,7 +327,7 @@ func _accessory_joint(socket: StringName, id: StringName, use_model := true) -> 
 	if use_model and _playable:
 		var custom := _playable.animation.socket(socket) if _playable.animation else null
 		return custom if custom else _part.get(socket)
-	if _courier and socket == &"ForearmL" and id == &"puffin.watch":
+	if _courier and socket == &"ForearmL" and id == &"nooken.watch":
 		return _courier.watch_mount
 	return _part.get(socket)
 
@@ -514,7 +514,7 @@ func _exit_tree() -> void:
 
 ## A work event owns a worker's paws until its next event or an explicit
 ## clear. The caller can repeat the current activity at any frame rate.
-## The island puffin is also a visiting worker. Only the visitor needs the
+## The island auk is also a visiting worker. Only the visitor needs the
 ## writing props. Share the otter's meshes and use this actor's own palette.
 func equip_notebook() -> void:
 	if _part.has(&"Notebook"): return
@@ -754,7 +754,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 			+ .046 * _stow - .066 * _joy + .052 * _sleepy,
 		.113 * swing + .026 * idle * sin(_age * 1.35) + _lean
 			+ .067 * _wave + .17 * _stow + .023 * _work * sin(_age * 2.6),
-		(.084 if kind == "puffin" else .036) * sway + .101 * _wave + .016 * idle * sin(_age * 1.7 + .26)
+		(.084 if kind == "auk" else .036) * sway + .101 * _wave + .016 * idle * sin(_age * 1.7 + .26)
 			- .103 * _gait.turn + .088 * _sleepy - .065 * _thinking + .083 * _joy * sin(_age * 5.4))
 	if _daily.active:
 		angles += _daily.body
@@ -930,7 +930,7 @@ func _muzzle(alarm: float, dt: float) -> void:
 	var lift := maxf(smoothstep(.0, .76, smile), _fright)
 	var opening := smoothstep(.17, .97, smile) * (.68 + .32 * _joy)
 	var jaw := lerpf(opening, .89, _fright)
-	if kind == "puffin":
+	if kind == "auk":
 		_part.Beak.rotation.x = .018 + jaw * (.355 + .041 * sin(_age * 12.4))
 	var purse := maxf(_fright, .63 * _thinking + .18 * _sleepy)
 	var pose := Vector3(jaw, lift, purse)
@@ -1018,7 +1018,7 @@ func _at_cheek(point: Vector3) -> Vector3:
 	var center := head * Vector3(.0, .342, -.01)
 	var axis := point - center
 	var direction := axis.normalized()
-	var radius := .477 if kind == "puffin" else .461
+	var radius := .477 if kind == "auk" else .461
 	if kind == "player":
 		# Let the palms follow the lower jaw as the chin tips down.
 		var local := head.basis.transposed() * direction
@@ -1060,7 +1060,7 @@ func _arm(i: int, breath: float) -> void:
 	var wrist_roll := .0
 	if hello > .0:
 		var shake := _age * 9.81 + sin(2.37 * _age)
-		var flap := .23 if kind == "puffin" or kind == "owl" else .0
+		var flap := .23 if kind == "auk" or kind == "owl" else .0
 		var wave_angle := 1.579 if kind == "player" else 1.772
 		sleeve = sleeve.lerp(Vector3(.244, -.124 * s, s * (wave_angle + .096 * sin(shake))), hello)
 		cuff = cuff.lerp(Vector3(.127, .0, s * (.895 - flap + (.422 - .39 * flap) * sin(shake + .53))), hello)
@@ -1127,7 +1127,7 @@ func _arm(i: int, breath: float) -> void:
 	if _thinking > .0001:
 		target += (_at_cheek(Vector3(.083, .454 + .006 * breath, .19)) if right else Vector3(-.061, .169, .25)) * _thinking
 	if _sleepy > .0001:
-		var snooze := .021 if kind == "player" else (.072 if kind == "puffin" else .039)
+		var snooze := .021 if kind == "player" else (.072 if kind == "auk" else .039)
 		var rest := Vector3(-.006, .399 - snooze, .237) if right else Vector3(-.139, .413 - snooze, .243)
 		target += _at_cheek(rest) * _sleepy
 	if _carry > .0001:

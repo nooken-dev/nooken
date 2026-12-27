@@ -96,8 +96,8 @@ class TestAuthoring(unittest.TestCase):
         pending.replace(folder / "collection.json")
 
     def test_live_authoring_and_reopen(self):
-        project = os.environ.get("NOOKEN_TEST_PROJECT", str(Path.home() / ".cache/puffin/island"))
-        with tempfile.TemporaryDirectory(prefix="puffin-authoring-qa-") as temp:
+        project = os.environ.get("NOOKEN_TEST_PROJECT", str(Path.home() / ".cache/nooked/island"))
+        with tempfile.TemporaryDirectory(prefix="nooked-authoring-qa-") as temp:
             root = Path(temp)
             with self.game(root, project) as info:
                 clip_guide = Path(info["playable_character_guide"]).read_text(encoding="utf-8")
@@ -180,7 +180,7 @@ class TestAuthoring(unittest.TestCase):
         self.assertEqual(installed["id"], manifest["id"])
         repeat = json.loads(subprocess.check_output(terminal, env=self.game_env, text=True))
         self.assertEqual(repeat["installed_digest"], installed["digest"])
-        self.assertEqual(list(folder.glob("puffin-install-*.zip")), [])
+        self.assertEqual(list(folder.glob("nooked-install-*.zip")), [])
         manifest["id"] = PLUGIN
         stage()
         self.assertIn("error", self.call("install_plugin", filename="../" + filename))

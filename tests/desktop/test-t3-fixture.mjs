@@ -64,7 +64,7 @@ async function prepare(root, zip) {
   }
   await writeFile(
     path.join(app, 'package.json'),
-    JSON.stringify({ name: 'puffin-qa-window', version: '1.0.0', main: 'main.cjs' })
+    JSON.stringify({ name: 'nooked-qa-window', version: '1.0.0', main: 'main.cjs' })
   )
   return path.join(runtime, 'electron.exe')
 }
@@ -178,7 +178,7 @@ export async function withFixture(run, { compact = false, titlebar = false } = {
     })
     env.NOOKEN_QA_T3_PID = String(child.pid)
     const initial = await waitFor(
-      (s) => s.ready && s.pid === child.pid && s.hwnd > 0 && s.title === 'Nooken QA ' + token,
+      (s) => s.ready && s.pid === child.pid && s.hwnd > 0 && s.title === 'Nooked QA ' + token,
       25000
     )
     started = true
@@ -204,7 +204,7 @@ export async function withFixture(run, { compact = false, titlebar = false } = {
 
 async function selfTest({ initial, command, state, env }) {
   assert.equal(initial.pid, Number(env.NOOKEN_QA_T3_PID))
-  assert.equal(initial.title, 'Nooken QA ' + env.NOOKEN_QA_T3_TOKEN)
+  assert.equal(initial.title, 'Nooked QA ' + env.NOOKEN_QA_T3_TOKEN)
   assert.ok(initial.visible && !initial.focused && !initial.closed)
   assert.ok(initial.client.width > 0 && initial.client.height > 0)
   assert.equal((await state()).hwnd, initial.hwnd)

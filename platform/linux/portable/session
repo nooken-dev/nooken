@@ -2,15 +2,15 @@
 # GDM runs this after authenticating the player's account.
 set -euo pipefail
 
-player=$(realpath -e -- "$HOME/.local/share/puffin-bay-portable-login/login-player") || {
-    echo 'Run Nooken with --add-login-session from this account first.' >&2
+player=$(realpath -e -- "$HOME/.local/share/nooked-portable-login/login-player") || {
+    echo 'Run Nooked with --add-login-session from this account first.' >&2
     exit 1
 }
-[[ $EUID != 0 && $player == */puffin-bay-portable-login/Puffin-Bay.run && -x $player ]]
-export XDG_DATA_HOME="${player%/puffin-bay-portable-login/Puffin-Bay.run}"
+[[ $EUID != 0 && $player == */nooked-portable-login/Nooked.run && -x $player ]]
+export XDG_DATA_HOME="${player%/nooked-portable-login/Nooked.run}"
 
 if [[ ${1:-} == play ]]; then
-    [[ ( ${XDG_CURRENT_DESKTOP:-} == NookenPortable || ${XDG_CURRENT_DESKTOP:-} == PuffinBayPortable ) && -S ${SWAYSOCK:-} ]]
+    [[ ${XDG_CURRENT_DESKTOP:-} == NookedPortable && -S ${SWAYSOCK:-} ]]
     source "$(dirname -- "${BASH_SOURCE[0]}")/graphical-session"
     lock='/usr/bin/swaylock -f --color 123031'
     /usr/bin/swayidle -w lock "$lock" before-sleep "$lock" timeout 600 "$lock" &
@@ -21,13 +21,13 @@ if [[ ${1:-} == play ]]; then
         /usr/bin/swaymsg -s "$SWAYSOCK" exit >/dev/null 2>&1 || true
     }
     trap cleanup EXIT
-    nooken_session_start || echo 'Nooken could not start graphical services.' >&2
+    nooken_session_start || echo 'Nooked could not start graphical services.' >&2
     "$player"
 else
-    export XDG_CURRENT_DESKTOP=NookenPortable XDG_SESSION_DESKTOP=NookenPortable
+    export XDG_CURRENT_DESKTOP=NookedPortable XDG_SESSION_DESKTOP=NookedPortable
     export XDG_SESSION_TYPE=wayland
     unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET SWAYSOCK
-    args=(-c /usr/local/libexec/puffin-bay-portable/sway.conf)
+    args=(-c /usr/local/libexec/nooked-portable/sway.conf)
     if [[ -d /sys/module/nvidia ]]; then args+=(--unsupported-gpu); fi
     exec /usr/bin/sway "${args[@]}"
 fi

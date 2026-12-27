@@ -1,6 +1,6 @@
 extends Node
 ## Owns printer status and the island's printer and model props.
-const ID := "puffin.snapmaker"
+const ID := "nooken.snapmaker"
 const U := preload("res://ui/paint.gd")
 const Miniatures := preload("res://plugins/external/snapmaker/miniature.gd")
 const Status := preload("res://plugins/external/snapmaker/status.gd")

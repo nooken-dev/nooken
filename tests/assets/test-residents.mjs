@@ -5,7 +5,7 @@ import { openGlb } from './glb.mjs'
 import { checkResident } from './residents.mjs'
 
 const root = process.argv[2] ? resolve(process.argv[2]) : fileURLToPath(new URL('../../', import.meta.url))
-for (const kind of ['axolotl', 'fox', 'otter', 'owl', 'puffin', 'rabbit', 'red_panda']) {
+for (const kind of ['axolotl', 'fox', 'otter', 'owl', 'auk', 'rabbit', 'red_panda']) {
   try {
     const path = join(root, 'game/world/people', kind + '.glb')
     const count = checkResident(openGlb(readFileSync(path)), kind)

@@ -53,7 +53,7 @@ const _BIRDS := [
 	preload("res://audio/fx/bird3.ogg"),
 ]
 const SURFACES:=["grass","sand","stone","wood","water","snow","dirt","rug","wet"]
-const GREETINGS:=["otter","puffin"]
+const GREETINGS:=["otter","auk"]
 var footsteps:=1.
 var _takes:Dictionary={}
 var _last:Dictionary={}

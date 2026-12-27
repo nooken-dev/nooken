@@ -268,7 +268,7 @@ fn start_producer(root: &Path) -> (Process, UnixStream, u32) {
 
 #[test]
 fn termination_and_partial_input_closure_both_release_a_pending_grant() {
-    let root = tempfile::Builder::new().prefix("puffin-cast-").tempdir_in("/tmp").unwrap();
+    let root = tempfile::Builder::new().prefix("nooked-cast-").tempdir_in("/tmp").unwrap();
     let (daemon, socket) = start_server(root.path());
     let (stopped, pending_input, _) = start_producer(root.path());
     kill_process(Pid::from_child(&stopped.0), Signal::TERM).unwrap();
@@ -282,7 +282,7 @@ fn termination_and_partial_input_closure_both_release_a_pending_grant() {
 
 #[test]
 fn two_complete_images_cross_the_private_remote_and_releasing_the_input_ends_the_grant() {
-    let root = tempfile::Builder::new().prefix("puffin-cast-").tempdir_in("/tmp").unwrap();
+    let root = tempfile::Builder::new().prefix("nooked-cast-").tempdir_in("/tmp").unwrap();
     let (daemon, socket) = start_server(root.path());
     let (producer, mut input, node) = start_producer(root.path());
     fs::remove_file(root.path().join("pipewire-0")).unwrap();

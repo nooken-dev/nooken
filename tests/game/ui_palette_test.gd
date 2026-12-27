@@ -40,7 +40,7 @@ func _exercise() -> void:
     app.qa_path = folder.path_join("save")
     root.add_child(app)
     await app.started
-    for id in ["puffin.tailscale"]:
+    for id in ["nooken.tailscale"]:
         if app.plugins.list_plugins().any(func(entry): return entry.id == id):
             _check(app.plugins.set_enabled(id,true).is_empty(),"Enable " + id + " for palette coverage")
     # Harbor Robot inherits Paint, so the stock color probe reaches its action.
@@ -774,7 +774,7 @@ func _assert_contrast(ink: Color, surface: Color, minimum: float, label: String)
 func _reported_controls(app, mode: String, folder: String) -> void:
     var edge := U.color(U.CARD_OUTLINE)
     _assert_contrast(edge, U.background(U.PAPER), 3., mode + " card against paper")
-    for fill in [U.WHITE, U.FACE, &"plugins.puffin.snapmaker.cream", &"plugins.puffin.snapmaker.white"]:
+    for fill in [U.WHITE, U.FACE, &"plugins.nooken.snapmaker.cream", &"plugins.nooken.snapmaker.white"]:
         var tile := U.plate(fill, U.R_CONTROL)
         var label := "%s %s card" % [mode, fill]
         _check(tile.border_width_top == U.px(U.FOCUS) and tile.border_color == edge, label + " uses the shared outline")

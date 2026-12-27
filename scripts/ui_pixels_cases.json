@@ -768,15 +768,15 @@
       "native": {
         "page": "plugins",
         "steps": [
-          {"action": "type", "target": "DirectorySearch", "value": "Nooken Watch"},
-          {"action": "focus", "target": "Plugin_puffin_watch"}
+          {"action": "type", "target": "DirectorySearch", "value": "Nooked Watch"},
+          {"action": "focus", "target": "Plugin_nooked_watch"}
         ],
-        "assertions": [{"target": "Plugin_puffin_watch", "expect": {"visible": true, "focused": true}}]
+        "assertions": [{"target": "Plugin_nooked_watch", "expect": {"visible": true, "focused": true}}]
       },
       "web": {
         "route": "plugins",
         "steps": [
-          {"action": "type", "target": "#content .bay-search input", "value": "Nooken Watch"},
+          {"action": "type", "target": "#content .bay-search input", "value": "Nooked Watch"},
           {"action": "focus", "target": ".plugin-row[data-go='watch_settings']"}
         ],
         "expect": {"visible": [".plugin-row[data-go='watch_settings']:focus"]}
@@ -2029,7 +2029,7 @@
       }
     },
     {
-      "id": "puffin-watch",
+      "id": "nooked-watch",
       "category": "Plugins",
       "native": {"page": "watch"},
       "web": {"route": "watch"}
@@ -2039,10 +2039,10 @@
       "category": "Plugins",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.watch", "title": "Nooken Watch settings"},
+        "args": {"plugin": "nooken.watch", "title": "Nooked Watch settings"},
         "assertions": [
           {"target": "TogglePlugin", "expect": {"visible": true}},
-          {"target": "PluginMinimumVersion", "expect": {"visible": true, "text": "Requires Nooken 1.1.0 or later"}}
+          {"target": "PluginMinimumVersion", "expect": {"visible": true, "text": "Requires Nooked 1.1.0 or later"}}
         ]
       },
       "web": {"route": "watch_settings", "expect": {"visible": [".plugin-minimum-version"]}}
@@ -2052,7 +2052,7 @@
       "category": "Plugins",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.visor", "title": "VR Headset settings"},
+        "args": {"plugin": "nooken.visor", "title": "VR Headset settings"},
         "assertions": [
           {"target": "TogglePlugin", "expect": {"visible": true}}
         ]
@@ -2064,7 +2064,7 @@
       "category": "Plugins",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.snapmaker", "title": "Snapmaker U1 settings"},
+        "args": {"plugin": "nooken.snapmaker", "title": "Snapmaker U1 settings"},
         "assertions": [
           {"target": "TogglePlugin", "expect": {"visible": true}}
         ]
@@ -2076,7 +2076,7 @@
       "category": "Plugins",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.tailscale", "title": "Tailscale settings"},
+        "args": {"plugin": "nooken.tailscale", "title": "Tailscale settings"},
         "assertions": [
           {"target": "TogglePlugin", "expect": {"visible": true}}
         ]
@@ -2088,7 +2088,7 @@
       "category": "Plugins",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.christmas", "title": "Christmas in Nooken settings"},
+        "args": {"plugin": "nooken.christmas", "title": "Christmas in Nooked settings"},
         "assertions": [
           {"target": "TogglePlugin", "expect": {"visible": true}}
         ]
@@ -2154,7 +2154,7 @@
       "category": "Plugins",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.moon", "title": "Moon settings"},
+        "args": {"plugin": "nooken.moon", "title": "Moon settings"},
         "assertions": [{"target": "TogglePlugin", "expect": {"visible": true}}]
       },
       "web": {"route": "moon_settings"}
@@ -2467,7 +2467,7 @@
           {"target": "SetupPluginCount", "expect": {"text": "5 of 8 enabled", "fully_visible": true}},
           {"target": "SetupPluginScrollHint", "expect": {"visible": true}}
         ],
-        "steps": [{"action": "click", "target": "SetupPlugin_puffin_christmas"}]
+        "steps": [{"action": "click", "target": "SetupPlugin_nooked_christmas"}]
       },
       "web": {
         "route": "tour_plugins",
@@ -2818,7 +2818,7 @@
           {"target": "LoadingStage", "expect": {"text": "Loading game resources…"}}
         ]
       },
-      "web": {"route": "loading", "expect": {"visible": [".launch-art", ".launch-logo[alt='Nooken']", ".launch-sample progress"]}}
+      "web": {"route": "loading", "expect": {"visible": [".launch-art", ".launch-logo[alt='Nooked']", ".launch-sample progress"]}}
     },
     {
       "id": "native-startup-failure",
@@ -2831,7 +2831,7 @@
           {"target": "text:Close", "expect": {"fully_visible": true, "focused": true}}
         ]
       },
-      "web": {"route": "loading_failed", "expect": {"visible": [".launch-art", ".launch-logo[alt='Nooken']", ".launch-sample button:focus"]}}
+      "web": {"route": "loading_failed", "expect": {"visible": [".launch-art", ".launch-logo[alt='Nooked']", ".launch-sample button:focus"]}}
     },
     {
       "id": "addon-installed-settings",
@@ -4477,7 +4477,7 @@
       "native": {
         "page": "quick_find",
         "steps": [
-          {"action": "type", "target": "LauncherQuery", "value": "no matching puffin sample"}
+          {"action": "type", "target": "LauncherQuery", "value": "no matching nooked sample"}
         ],
         "assertions": [
           {"target": "LauncherQuery", "expect": {"focused": true}},
@@ -4487,7 +4487,7 @@
       "web": {
         "route": "launcher",
         "steps": [
-          {"action": "type", "target": "#launcher-query", "value": "no matching puffin sample"}
+          {"action": "type", "target": "#launcher-query", "value": "no matching nooked sample"}
         ],
         "expect": {
           "view": "launcher",
@@ -4660,13 +4660,13 @@
       "native": {
         "page": "bag",
         "steps": [
-          {"action": "type", "target": "text:Find something in your pockets", "value": "no-such-puffin-file"}
+          {"action": "type", "target": "text:Find something in your pockets", "value": "no-such-nooked-file"}
         ]
       },
       "web": {
         "route": "bag",
         "steps": [
-          {"action": "type", "target": "[data-filter='pockets']", "value": "no-such-puffin-file"}
+          {"action": "type", "target": "[data-filter='pockets']", "value": "no-such-nooked-file"}
         ],
         "expect": {"view": "bag", "visible": [".gameplay-pockets .bay-empty:not([hidden])"]}
       }
@@ -4694,7 +4694,7 @@
     },
     {
       "id": "watch-storage-chart",
-      "title": "Nooken Watch storage selected",
+      "title": "Nooked Watch storage selected",
       "category": "Interaction",
       "native": {
         "page": "watch",
@@ -4709,7 +4709,7 @@
     },
     {
       "id": "watch-memory-chart",
-      "title": "Nooken Watch memory activity selected",
+      "title": "Nooked Watch memory activity selected",
       "category": "Interaction",
       "native": {
         "page": "watch",
@@ -5228,7 +5228,7 @@
       "category": "Interaction",
       "native": {
         "page": "plugin_details",
-        "args": {"plugin": "puffin.watch", "title": "Nooken Watch settings"},
+        "args": {"plugin": "nooken.watch", "title": "Nooked Watch settings"},
         "steps": [
           {"action": "click", "target": "TogglePlugin"}
         ],

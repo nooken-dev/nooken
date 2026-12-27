@@ -89,7 +89,7 @@ impl Observer {
     fn create() -> io::Result<Self> {
         // Short ASCII path fits sockaddr_un and needs no shell interpolation
         // of user-controlled filenames. mkdir is exclusive and owner-only.
-        let path = PathBuf::from(format!("/tmp/puffin-claude-{}", uuid::Uuid::new_v4().simple()));
+        let path = PathBuf::from(format!("/tmp/nooked-claude-{}", uuid::Uuid::new_v4().simple()));
 
         fs::DirBuilder::new().mode(0o700).create(&path)?;
 

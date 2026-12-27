@@ -38,15 +38,15 @@ func start(host: String) -> void:
     U.stretch(_aspect, true)
     add_child(_aspect)
     var frame := U.sheet(_aspect, U.WHITE, U.R_CARD, U.XS, U.XS)
-    var backing := U.sheet(frame, &"plugins.puffin.snapmaker.widget_chamber", U.R_CONTROL, 0, 0)
+    var backing := U.sheet(frame, &"plugins.nooken.snapmaker.widget_chamber", U.R_CONTROL, 0, 0)
     backing.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
     _photo = U.texture(backing, null, 0)
     _photo.name = "CameraImage"
     _photo.accessibility_name = L10n.text("Live printer camera image")
     U.stretch(_photo, true)
     _placeholder = U.col(U.pad(backing, U.MD, U.SM), U.SM, BoxContainer.ALIGNMENT_CENTER)
-    U.glyph(_placeholder, "video_camera", U.ICON_FEATURE, &"plugins.puffin.snapmaker.widget_muted").size_flags_horizontal = U.MID
-    _message = U.wrap(U.txt(_placeholder, "", U.LEAD, &"plugins.puffin.snapmaker.widget_ink",
+    U.glyph(_placeholder, "video_camera", U.ICON_FEATURE, &"plugins.nooken.snapmaker.widget_muted").size_flags_horizontal = U.MID
+    _message = U.wrap(U.txt(_placeholder, "", U.LEAD, &"plugins.nooken.snapmaker.widget_ink",
         U.STRONG, HORIZONTAL_ALIGNMENT_CENTER))
     _retry = U.button(_placeholder, L10n.text("Retry"), _connect_camera, Colors.FOG, Colors.INK, "reload", U.TOOL)
     _retry.size_flags_horizontal = U.MID

@@ -1,4 +1,4 @@
-# A morning in Nooken
+# A morning in Nooked
 
 This continuous 57-second tour begins on the path by the TV. It follows a walk, a photograph swap, the new Field Notes house and its shelves, then Pockets. The computer, work folder, picture and video are part of a disposable island. The cursor is drawn into the render using the same positions as the input events.
 
@@ -9,7 +9,7 @@ node scripts/tour/record.mjs --stills
 node scripts/tour/record.mjs
 ```
 
-The first command tests the interactions and writes small review stills under `target/godot/tour`. The second uses Godot Movie Maker to capture the viewport and game audio at a fixed 60 frames per second and writes `target/godot/tour/A-morning-in-Puffin-Bay.mp4`. It never captures the Windows desktop or microphone. Movie Maker captures the Godot viewport. For desktop app captures see the [Windows desktop guide](../../docs/WindowsDesktop.md).
+The first command tests the interactions and writes small review stills under `target/godot/tour`. The second uses Godot Movie Maker to capture the viewport and game audio at a fixed 60 frames per second and writes `target/godot/tour/A-morning-in-Nooked.mp4`. It never captures the Windows desktop or microphone. Movie Maker captures the Godot viewport. For desktop app captures see the [Windows desktop guide](../../docs/WindowsDesktop.md).
 
 The script trims setup and shutdown, applies short fades at either end, adjusts loudness for video and encodes H.264 and AAC. A failing interaction stops publication of a new recording. To repeat just the encode from the same verified AVI and log, run `node scripts/tour/record.mjs --encode-only`. The recording speed is independent of real-time rendering performance.
 

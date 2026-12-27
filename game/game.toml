@@ -1,4 +1,4 @@
-# Nooken master configuration (TOML).
+# Nooked master configuration (TOML).
 # Save a change while the game is running to apply it within about a second.
 # Options that apply at startup, on opening a view or at the next transition say so below.
 # For local customization, put the sections and keys you want to change in game.local.toml
@@ -33,7 +33,7 @@ tutorial_enabled = true
 agent_tools_enabled = true
 
 [plugins]
-  # Recognize catalog commands and links on returning to Nooken or copying in a hosted app.
+  # Recognize catalog commands and links on returning to Nooked or copying in a hosted app.
   # True opens a review only. False disables clipboard detection on the next copy or focus change.
   detect_install_commands = true
 # Offer the Office location and its indoor Builder collection (true or false, default true).
@@ -44,7 +44,7 @@ office_enabled = true
 # Read at startup if no choice is saved. Plugins applies changes immediately.
 # Switching it off returns you to Island and keeps your lunar buildings and furniture.
 moon_enabled = true
-# Default for the bundled Nooken Watch on profiles that haven't made a Plugins choice.
+# Default for the bundled Nooked Watch on profiles that haven't made a Plugins choice.
 # Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.
 watch_enabled = true
 # Default for the bundled VR Headset on profiles that haven't made a Plugins choice.
@@ -112,7 +112,7 @@ glove_cursor = false
 # Keep Christmas toys, lights and flames still and hide the firework bursts.
 # Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible.
 reduced_motion = false
-# Appearance of Nooken and supported hosted apps. Use "light" (default), "dark" or "system".
+# Appearance of Nooked and supported hosted apps. Use "light" (default), "dark" or "system".
 app_theme = "light"
 # Color family for menus, controls, focus and selection. Applies immediately in all appearances.
 # Use "yellow" (default), "orange", "coral", "blue", "teal", "green", "pink", "violet" or "slate".
@@ -151,7 +151,7 @@ directional = true
 visor = false
 
 [preferences.appearance]
-# Wear the Nooken Watch and show its system readings in the HUD.
+# Wear the Nooked Watch and show its system readings in the HUD.
 # Applies on save when managed by TOML, or immediately when changed in the game.
 watch = false
 # Watch strap index, 0 to 3. Lagoon, Mandarin, Blueberry, Graphite.
@@ -163,7 +163,7 @@ tailscale_pendant = false
 [preferences.agents]
 # Character rules for incoming workers. The empty list uses automatic appearances.
 # Each table needs an app (t3, opencode, codex or claude) and one or more characters
-# (fox, owl, axolotl, red_panda, rabbit, otter, puffin or bramble). Optional model and runtime
+# (fox, owl, axolotl, red_panda, rabbit, otter, auk or bramble). Optional model and runtime
 # fields use the reported IDs. Omit either field or use "" to match any value.
 # Example: agent_characters = [{ app = "t3", model = "gpt-6.3-astra", characters = ["fox", "owl"] }]
 # Saved rules take precedence unless profile.override_saved_preferences is true.
@@ -370,7 +370,7 @@ poll_seconds = 8.0
 
 [ui.wifi_signin]
 # Hotel, café and office Wi-Fi that shows a sign-in page before the internet works.
-# Linux with NetworkManager only. Nooken reads the active Wi-Fi profile's internet check and never
+# Linux with NetworkManager only. Nooked reads the active Wi-Fi profile's internet check and never
 # types or stores sign-in details.
 # Seconds between internet checks (2–300). Applies at the next check.
 # Joining a network in Settings › Connectivity also checks immediately.
@@ -382,7 +382,7 @@ signin_url = "http://neverssl.com"
 [ui.loading]
 # Preferred status width in UI pixels (160–550, default 280). Applies on the next launch.
 message_width_px = 280
-# Maximum width of the Nooken logo in UI pixels (140–420, default 288). Applies on the next launch.
+# Maximum width of the Nooked logo in UI pixels (140–420, default 288). Applies on the next launch.
 logo_width_px = 288
 # Loading status text in UI pixels (12–28, default 16). Applies on the next launch.
 message_size_px = 16
@@ -1178,7 +1178,7 @@ snap_distance_px = 24.0
 
 [desktop.windows]
 # Window decorations take their values from TOML and update open desktop app windows on save.
-# Show Nooken's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls.
+# Show Nooked's draggable title bar. Off by default. Hover the top edge for the title or the upper corner for window controls.
 # Wayland apps can still start a drag from their own window controls.
 # Linux file pickers always show a title and Close button.
 show_title_bar = false

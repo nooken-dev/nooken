@@ -23,7 +23,7 @@ await withFixture(
 )
 ```
 
-The four identity keys are `NOOKEN_QA_T3_PID`, `NOOKEN_QA_T3_EXE`, `NOOKEN_QA_T3_TOKEN` and `NOOKEN_QA_T3_DIR`. `NOOKEN_QA_TITLEBAR` is `1` for the custom toolbar and `0` for native framing. The primary title is `Nooken QA <token>`. The second window appends ` Two`. Environment values and test text belong only to the local test run.
+The four identity keys are `NOOKEN_QA_T3_PID`, `NOOKEN_QA_T3_EXE`, `NOOKEN_QA_T3_TOKEN` and `NOOKEN_QA_T3_DIR`. `NOOKEN_QA_TITLEBAR` is `1` for the custom toolbar and `0` for native framing. The primary title is `Nooked QA <token>`. The second window appends ` Two`. Environment values and test text belong only to the local test run.
 
 ## Custom toolbar
 

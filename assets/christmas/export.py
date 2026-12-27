@@ -117,7 +117,7 @@ def glb(name):
     attributes = dict(POSITION=0, NORMAL=1, COLOR_0=2, TEXCOORD_0=3)
     surface = dict(attributes=attributes, indices=4, material=0)
     document = dict(
-        asset=dict(version="2.0", generator="Nooken / Blender 5.2"),
+        asset=dict(version="2.0", generator="Nooked / Blender 5.2"),
         scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=name)],
         meshes=[dict(name=name, primitives=[surface])], materials=[material],
         buffers=[dict(byteLength=len(blob))], bufferViews=views, accessors=accessors,

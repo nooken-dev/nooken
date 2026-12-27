@@ -12,7 +12,7 @@ import unittest
 HERE = Path(__file__).resolve().parent
 SERVER = HERE.parents[2] / "platform/linux/mcp/launch.sh"
 GODOT = os.environ.get("GODOT", "godot")
-RUNTIME = Path(os.environ.get("NOOKEN_TEST_PROJECT", Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "puffin/island"))
+RUNTIME = Path(os.environ.get("NOOKEN_TEST_PROJECT", Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "nooked/island"))
 
 
 class TestBridge(unittest.TestCase):
@@ -80,11 +80,11 @@ class TestBridge(unittest.TestCase):
                 with subprocess.Popen(cmd, env=env) as gd:
                     try:
                         deadline = time.monotonic() + 6.
-                        while not list(Path(temp).glob("puffin-mcp-*")):
+                        while not list(Path(temp).glob("nooked-mcp-*")):
                             self.assertIsNone(gd.poll())
                             self.assertLess(time.monotonic(), deadline)
                             time.sleep(.05)
-                        folder = next(Path(temp).glob("puffin-mcp-*"))
+                        folder = next(Path(temp).glob("nooked-mcp-*"))
                         metrics = tool("nooken_debug_metrics")
                         oversized = tool("nooken_open_app", app="chrome", url="https://example.org/" + "鳥" * 840)
                         self.assertIn("too large", oversized["error"])
@@ -240,7 +240,7 @@ class TestBridge(unittest.TestCase):
                         (Path(temp) / "end").touch()
                         gd.wait(timeout=4)
                     self.assertEqual(gd.returncode, 0)
-                    self.assertFalse(list(Path(temp).glob("puffin-mcp-*")))
+                    self.assertFalse(list(Path(temp).glob("nooked-mcp-*")))
 
 
 if __name__ == "__main__":

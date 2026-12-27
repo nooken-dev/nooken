@@ -1,4 +1,4 @@
-"""Mouldings for Nooken's panorama wall cinema. Y up; front is +Z."""
+"""Mouldings for Nooked's panorama wall cinema. Y up; front is +Z."""
 
 from pathlib import Path
 from math import cos, sin, pi

@@ -30,7 +30,7 @@ var _borrowed_pencil := false
 static func cast_list() -> Array[Dictionary]:
     var cast: Array[Dictionary] = [{"id": "player", "label": "Kitt"}]
     # The Gym drives the shared resident rig. Bramble has a dedicated skeleton.
-    for id in ["fox", "owl", "axolotl", "red_panda", "rabbit", "otter", "puffin"]:
+    for id in ["fox", "owl", "axolotl", "red_panda", "rabbit", "otter", "auk"]:
         cast.append({"id": id, "label": RESIDENTS[id]})
     if ResourceLoader.exists(HERMES):
         cast.append({"id": "hermes", "label": "Hermes"})

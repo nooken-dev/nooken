@@ -1,4 +1,4 @@
-"""GlobalShortcuts v1 backend for the outer Nooken Sway session."""
+"""GlobalShortcuts v1 backend for the outer Nooked Sway session."""
 
 import json
 import signal

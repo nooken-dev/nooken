@@ -7,7 +7,7 @@ if [[ ${1:-} == --help ]]; then
   cat <<'HELP'
 Usage: scripts/performance/run.sh RUNTIME RESULTS [Godot options ...]
 
-RUNTIME is an imported Nooken release with island/ and the native bridge.
+RUNTIME is an imported Nooked release with island/ and the native bridge.
 GODOT selects the engine binary. NOOKEN_COMPOSITOR_LIBRARY selects the Wayland
 library for hosted browser cases. The defaults beside island/ are godot-4.8
 and libnooken_wayland.so. Run from a native Wayland session. The game uses a

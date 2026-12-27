@@ -1,7 +1,7 @@
 (() => {
     const status = document.querySelector('#status');
     const canvas = document.querySelector('#canvas');
-    const base = new URL('https://puffin-bay.invalid/');
+    const base = new URL('https://nooked.invalid/');
 
     async function start(settings, options, port) {
         let nextRequest = 0;

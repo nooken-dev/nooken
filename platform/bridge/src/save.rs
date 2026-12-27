@@ -138,7 +138,7 @@ pub fn lock(root: &Path) -> Result<File, String> {
     // must never start building a fresh world in the middle of that swap.
     let startup = if root
         .file_name()
-        .is_some_and(|name| name.eq_ignore_ascii_case(std::ffi::OsStr::new("Puffin Bay")))
+        .is_some_and(|name| name.eq_ignore_ascii_case(std::ffi::OsStr::new("Nooked")))
     {
 
         let parent = root.parent().ok_or("No island data folder.")?;
@@ -150,7 +150,7 @@ pub fn lock(root: &Path) -> Result<File, String> {
             .write(true)
             .create(true)
             .truncate(false)
-            .open(parent.join(".puffinbay-transfer.lock"))
+            .open(parent.join(".nooked-transfer.lock"))
             .map_err(|e| e.to_string())?;
 
         transfer
@@ -229,7 +229,7 @@ impl PreferenceWriter {
         }
 
         let worker = std::thread::Builder::new()
-            .name("puffin-preferences".into())
+            .name("nooked-preferences".into())
             .spawn(move || prefs(&root, group, &body).map(|_| ()))
             .map_err(|error| error.to_string())?;
 
@@ -407,8 +407,8 @@ mod tests {
     #[test]
     fn no_island_start_during_a_backup_or_restore() {
         let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path().join("Puffin Bay");
-        let guard = File::create_new(tmp.path().join(".puffinbay-transfer.lock")).unwrap();
+        let root = tmp.path().join("Nooked");
+        let guard = File::create_new(tmp.path().join(".nooked-transfer.lock")).unwrap();
 
         guard.try_lock().unwrap();
 
@@ -418,7 +418,7 @@ mod tests {
         drop(guard);
 
         let _main = lock(&root).unwrap();
-        let other = File::open(tmp.path().join(".puffinbay-transfer.lock")).unwrap();
+        let other = File::open(tmp.path().join(".nooked-transfer.lock")).unwrap();
 
         assert!(other.try_lock().is_ok());
         assert!(File::open(root.join(".gameos.lock")).unwrap().try_lock().is_err());

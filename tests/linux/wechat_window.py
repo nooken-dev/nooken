@@ -10,7 +10,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, Gtk
 
 display = Path(os.environ["WAYLAND_DISPLAY"])
-assert display.is_socket() and display.match("puffin-??????/wayland")
+assert display.is_socket() and display.match("nooked-??????/wayland")
 assert display.parent.parent == Path(os.environ["XDG_RUNTIME_DIR"])
 assert Path(os.environ["XAUTHORITY"]).parent == display.parent
 assert os.environ["GDK_BACKEND"] == "x11"

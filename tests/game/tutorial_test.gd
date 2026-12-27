@@ -139,7 +139,7 @@ func _onboarding(test_root: String) -> void:
     var picker := tour._picker
     var enabled: Array = picker._plugin_choices.keys().filter(func(id): return picker._plugin_choices[id])
     enabled.sort()
-    check(enabled == ["nooken.office","puffin.moon","puffin.visor","puffin.watch"],
+    check(enabled == ["nooken.office","nooken.moon","nooken.visor","nooken.watch"],
         "The chooser enables exactly the four requested plugins")
     if "--captures" in OS.get_cmdline_user_args(): await capture("tutorial-plugins")
     await _review_plugins(picker, enabled.size())
@@ -172,7 +172,7 @@ func _onboarding(test_root: String) -> void:
         and db.objects.shore.name != "Practice desk" and db.objects.get("rest",{}).get("area","") == "cottage",
         "The permanent island has a furnished village and preserves the separate practice save")
     check(FileAccess.file_exists(profile.path_join("Tutorial/island.json")) and not game.ui.teaching()
-        and game.plugins.plugin("puffin.watch") != null and not game.pages.has("phone") and not game.pages.has("projects"),
+        and game.plugins.plugin("nooken.watch") != null and not game.pages.has("phone") and not game.pages.has("projects"),
         "The game saves the plugin selection and opens the normal island HUD")
     if game.feeds.nested:
         check(game.ui.shortcuts.pins.bottom == ["browser","selected_agent","build"]
@@ -389,7 +389,7 @@ func _capture(lesson: String) -> void:
     var mark: Rect2 = card._mark.get_global_rect()
     var seam: float = card.get_global_rect().position.y + Tour.U.px(Tour.U.SELECT)*.5
     check(mark.size.x == mark.size.y and mark.position.y < seam and mark.end.y > seam,
-        "The Nooken mark sits on the rim of the "+lesson+" card")
+        "The Nooked mark sits on the rim of the "+lesson+" card")
     if "--captures" in OS.get_cmdline_user_args(): await capture("tutorial-"+lesson)
 
 

@@ -14,7 +14,7 @@ use std::{
 
 // Keep in sync with platform/linux/install-agents.sh. Don't change launches for a
 // different CLI, local wrapper, or an ambiguous relative PATH entry.
-const MANAGED: &str = ".local/opt/puffin/codex-0.177.4/bin/codex";
+const MANAGED: &str = ".local/opt/nooked/codex-0.177.4/bin/codex";
 
 fn managed(home: &Path, search: &OsStr) -> bool {
     for dir in std::env::split_paths(search) {
@@ -271,7 +271,7 @@ mod tests {
             let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/linux/codex_tui_loopback.py");
             let library = std::env::var_os("NOOKEN_COMPOSITOR_LIBRARY")
                 .map(std::path::PathBuf::from)
-                .unwrap_or_else(|| home.join(".cache/puffin/compositor/libnooken_wayland.so"));
+                .unwrap_or_else(|| home.join(".cache/nooked/compositor/libnooken_wayland.so"));
             let status = Command::new("/usr/bin/unshare")
                 .args([
                     "--user",

@@ -1,16 +1,16 @@
 # Playable character animations
 
-A playable character ZIP embeds its animation set in the character GLB. Nooken selects clips when the player walks, interacts with objects, changes poses, or travels. The game owns position, heading, collisions, interaction timing, and the camera. The Harbor Robot builder shows how to name and bake every clip and package the result without an editor. [ZIP format](Plugins.md#playable-characters) · [Harbor Robot model](../plugins/harbor-robot/harbor-robot.glb) · [Builder source](../plugins/harbor-robot/build.py)
+A playable character ZIP embeds its animation set in the character GLB. Nooked selects clips when the player walks, interacts with objects, changes poses, or travels. The game owns position, heading, collisions, interaction timing, and the camera. The Harbor Robot builder shows how to name and bake every clip and package the result without an editor. [ZIP format](Plugins.md#playable-characters) · [Harbor Robot model](../plugins/harbor-robot/harbor-robot.glb) · [Builder source](../plugins/harbor-robot/build.py)
 
 ## Required clips
 
 Use the exact lowercase names in the clip-by-clip authoring guide. It explains each action's starting pose, timing, contacts, and finish, including how to assemble gait cycles, one-shots, and the five optional seated loops. Give the same guide to an authoring agent. Installed agents can find it through `nooken_authoring`. [Clip-by-clip authoring guide](../platform/linux/mcp/skills/nooken/references/playable-character-clips.md) · [Runtime clip list](../game/world/people/character_clips.gd)
 
-Every new or replacement playable character ZIP requires all 26 named clips in each playable GLB. Each clip must decode with a transform track and a positive duration. Settings and agent inspection identify the GLB and list missing required clips before installation. If a seated variant is absent, Nooken uses the model’s `sit` clip for that action.
+Every new or replacement playable character ZIP requires all 26 named clips in each playable GLB. Each clip must decode with a transform track and a positive duration. Settings and agent inspection identify the GLB and list missing required clips before installation. If a seated variant is absent, Nooked uses the model’s `sit` clip for that action.
 
 ## Model and attachment markers
 
-Model upright in metres with **+Y up** and **+Z forward**. Nooken centers the resting bounds over the player's feet and scales the model down if it exceeds 1.6 m tall or a 0.5 m horizontal radius. Export the markers as actual glTF nodes, for example empties parented to the hand or head bone. Use each marker once and align it in the relevant clips.
+Model upright in metres with **+Y up** and **+Z forward**. Nooked centers the resting bounds over the player's feet and scales the model down if it exceeds 1.6 m tall or a 0.5 m horizontal radius. Export the markers as actual glTF nodes, for example empties parented to the hand or head bone. Use each marker once and align it in the relevant clips.
 
 | Optional node | What it drives |
 | --- | --- |

@@ -97,11 +97,11 @@ static BOOL placeWindow(AXUIElementRef window, NSInteger placement, CGRect area)
 
 - (instancetype)init {
     if ((self = [super init])) {
-        _queue = dispatch_queue_create("local.puffinbay.native-windows",DISPATCH_QUEUE_SERIAL);
+        _queue = dispatch_queue_create("local.nooked.native-windows",DISPATCH_QUEUE_SERIAL);
         _firstView = YES;
         _button = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
-        _button.button.image = [NSImage imageWithSystemSymbolName:@"sun.horizon.fill" accessibilityDescription:@"Nooken"];
-        _button.button.toolTip = @"Nooken · Mac apps";
+        _button.button.image = [NSImage imageWithSystemSymbolName:@"sun.horizon.fill" accessibilityDescription:@"Nooked"];
+        _button.button.toolTip = @"Nooked · Mac apps";
         _button.button.target = self;
         _button.button.action = @selector(showPicker:);
     }
@@ -207,7 +207,7 @@ static BOOL placeWindow(AXUIElementRef window, NSInteger placement, CGRect area)
             }
         }
         if (!item.token) item.token = NSUUID.UUID.UUIDString;
-        NSString *name = [item.app isEqual:_chrome] ? @"Chrome · Nooken" : item.app.localizedName ?: @"Mac app";
+        NSString *name = [item.app isEqual:_chrome] ? @"Chrome · Nooked" : item.app.localizedName ?: @"Mac app";
         [rows addObject:@{@"token":item.token,@"title":item.title.length ? item.title : name,
             @"exe":name,@"appName":item.app.bundleURL.lastPathComponent.stringByDeletingPathExtension ?: name,
             @"bundle":item.app.bundleIdentifier ?: @"",@"pid":@(item.app.processIdentifier),
@@ -291,10 +291,10 @@ static BOOL placeWindow(AXUIElementRef window, NSInteger placement, CGRect area)
     if (chrome) {
         if (!page && _chrome && !_chrome.terminated)
             return [self activate:_chrome window:nil placement:placement];
-        // Keep the player's existing Nooken profile, without any
+        // Keep the player's existing Nooked profile, without any
         // automation connection or a second copy of the browser in Godot.
         NSURL *directory = [PBChrome profileDirectory];
-        if (!directory) return @{@"error":@"The Nooken Chrome profile is unavailable."};
+        if (!directory) return @{@"error":@"The Nooked Chrome profile is unavailable."};
         config.createsNewApplicationInstance = YES;
         NSMutableArray *args = [@[[@"--user-data-dir=" stringByAppendingString:directory.path],
                                    @"--no-first-run",@"--no-default-browser-check"] mutableCopy];

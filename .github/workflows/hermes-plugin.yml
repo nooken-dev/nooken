@@ -27,7 +27,7 @@ jobs:
       - run: cargo test --locked --manifest-path sdk/rust/Cargo.toml
       - run: python3 -m unittest tests.plugins.test_hermes_observer
       - run: python3 plugins/hermes/build.py
-      - run: (cd plugins/hermes/observer && zip -q "$GITHUB_WORKSPACE/target/plugins/hermes-observer.zip" serve.py puffin-bay/plugin.yaml puffin-bay/__init__.py)
+      - run: (cd plugins/hermes/observer && zip -q "$GITHUB_WORKSPACE/target/plugins/hermes-observer.zip" serve.py nooked/plugin.yaml nooked/__init__.py)
       - run: python3 scripts/ui_guide.py --standalone target/plugins/hermes-ui-guide.html
       - uses: actions/upload-artifact@v4
         with:
@@ -64,4 +64,4 @@ jobs:
           fi
           gh release create "$tag" release/hermes.zip release/hermes-observer.zip release/hermes-ui-guide.html \
             --target "$GITHUB_SHA" --latest=false --title "Hermes Agent $version" \
-            --notes "Install hermes.zip in Nooken 1.7.1 or later. Download [the UI guide]($guide) and open it offline. See the [setup guide](https://github.com/$GITHUB_REPOSITORY/tree/$tag/plugins/hermes) for installing the local observer."
+            --notes "Install hermes.zip in Nooked 1.7.1 or later. Download [the UI guide]($guide) and open it offline. See the [setup guide](https://github.com/$GITHUB_REPOSITORY/tree/$tag/plugins/hermes) for installing the local observer."

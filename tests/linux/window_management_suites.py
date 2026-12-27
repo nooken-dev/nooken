@@ -64,7 +64,7 @@ APPLICATIONS = {
 TYPING_BROWSERS = {"typing-chrome": "chrome", "typing-firefox": "firefox", "desktop-load": "chrome"}
 
 
-BROWSER = ("bin/puffin-firefox", "opt/puffin-firefox")
+BROWSER = ("bin/nooked-firefox", "opt/nooked-firefox")
 
 
 def link_packages(home, packages):
@@ -81,12 +81,12 @@ def link_packages(home, packages):
 def application_suite(suite, options, env, log):
     """Use the player launcher with a new session bus and no signed-in agents."""
     home = Path(env["HOME"])
-    link_packages(home, (*BROWSER, "opt/puffin/foot"))
+    link_packages(home, (*BROWSER, "opt/nooked/foot"))
     if suite in ("workspace", "profiles"):
-        link_packages(home, ("bin/puffin-t3",))
-    driver = Path.home() / ".cache/puffin/dzn"
+        link_packages(home, ("bin/nooked-t3",))
+    driver = Path.home() / ".cache/nooked/dzn"
     if env.get("NOOKEN_DOZEN") == "1" and driver.is_dir():
-        cache = Path(env["XDG_CACHE_HOME"]) / "puffin"
+        cache = Path(env["XDG_CACHE_HOME"]) / "nooked"
         cache.mkdir(exist_ok=True)
         (cache / "dzn").symlink_to(driver, target_is_directory=True)
     env.update(
@@ -118,7 +118,7 @@ def browser_fixture(workspace):
         from test_browser import FOCUSED_SCROLL_PAGE, PAGE, PREFS
     finally:
         sys.path.pop(0)
-    launcher = Path.home() / ".local/bin/puffin-firefox"
+    launcher = Path.home() / ".local/bin/nooked-firefox"
     if not launcher.is_file() or not os.access(launcher, os.X_OK):
         raise RuntimeError("Install the player Firefox launcher with platform/linux/install-browser.sh")
     link_packages(workspace / "home", BROWSER)

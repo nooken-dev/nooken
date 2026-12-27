@@ -2,7 +2,7 @@ extends "res://qa/fixtures/worker_fixture.gd"
 ## Feed the Linux crew registry structured events in a different order each time.
 ## The stage, job bindings, label placement and assignment gestures are live.
 
-const CAST := {"codex":"fox", "opencode":"red_panda", "t3":"rabbit", "claude":"puffin"}
+const CAST := {"codex":"fox", "opencode":"red_panda", "t3":"rabbit", "claude":"auk"}
 const Rules := preload("res://world/character_rules.gd")
 
 class Preview:
@@ -133,7 +133,7 @@ func wardrobe() -> void:
         var look := [actor.kind,actor.agent_palette,actor.agent_accessory]
         check(not look in looks.values(),"Every member of the mixed crew has a distinct appearance")
         looks[record.id] = look
-    check(looks["1"][0]=="fox" and looks["4"][0]=="puffin" and looks["6"][0]=="rabbit",
+    check(looks["1"][0]=="fox" and looks["4"][0]=="auk" and looks["6"][0]=="rabbit",
         "Model families and the unknown-model T3 default have recognizable silhouettes")
     check(looks["2"][0]=="owl" and looks["3"][0]=="axolotl" and looks["2"][2]>0 and looks["3"][2]>0,
         "Astra siblings appear as a compass owl and a radio axolotl with distinct accessories")
@@ -192,7 +192,7 @@ func configured_cast() -> void:
         {"app":"t3","model":mimo,"runtime":"opencode","characters":["rabbit"]},
         {"app":"t3","model":mimo,"characters":["otter"]},
         {"app":"t3","runtime":"opencode","characters":["red_panda"]},
-        {"app":"t3","characters":["puffin"]},
+        {"app":"t3","characters":["auk"]},
         {"app":"opencode","model":mimo,"characters":["axolotl"]},
     ]
     var records := [
@@ -216,7 +216,7 @@ func configured_cast() -> void:
     for i in range(1,8): cast.append(crew.workers["app:cast-t3:%d" % i].model)
     check(cast[0] in ["fox","owl"] and cast[1] in ["fox","owl"] and cast[0]!=cast[1] and cast[2] in ["fox","owl"],
         "New arrivals pick within the rule, prefer available animals and can reuse a full pool")
-    check(cast.slice(3) == ["rabbit","otter","red_panda","puffin"] and crew.workers["app:cast-opencode:1"].model == "axolotl",
+    check(cast.slice(3) == ["rabbit","otter","red_panda","auk"] and crew.workers["app:cast-opencode:1"].model == "axolotl",
         "Specific model and runtime rules take priority, with separate assignments for each host app")
     var first = crew.workers["app:cast-t3:1"]
     var actor = stage.visitors[first.name].actor

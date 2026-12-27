@@ -1,4 +1,4 @@
-# Nooken object library
+# Nooked object library
 
 The checked-in GLBs are ready for normal Godot import. Edit the [Blender object masters](../../assets/objects/README.md) and use their exporter to update the corresponding game meshes. The [printer master](../../assets/studio/printer.blend) is separate.
 

@@ -1,5 +1,5 @@
 extends RefCounted
-## The package supplies gameplay data. All saved records and actions are owned by Nooken.
+## The package supplies gameplay data. All saved records and actions are owned by Nooked.
 const ENVIRONMENTS := ["room", "waterfront"]
 const KINDS_WITH_LABELS := ["computer", "door"]
 const COMPUTER_PARTS := ["keyboard", "chair", "desk_chair", "office_chair"]

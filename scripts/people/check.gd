@@ -19,7 +19,7 @@ func require(ok: bool, message: String):
 func check():
 	var actor = Actor.new()
 	root.add_child(actor)
-	for kind in ["player", "otter", "puffin"]:
+	for kind in ["player", "otter", "auk"]:
 		actor.setup(kind)
 		actor._age = 5.
 		actor._blink = 6.

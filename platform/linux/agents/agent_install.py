@@ -72,7 +72,7 @@ class HTTPSOnly(HTTPRedirectHandler):
 
 def location(home, key):
     package = PACKAGES[key]
-    return home / ".local/opt/puffin" / package.folder / package.executable
+    return home / ".local/opt/nooked" / package.folder / package.executable
 
 
 def find_agent(home, key):
@@ -85,7 +85,7 @@ def find_agent(home, key):
 
 
 def download(package, path):
-    request = Request(package.url, headers={"User-Agent": "Nooken"})
+    request = Request(package.url, headers={"User-Agent": "Nooked"})
     digest = hashlib.sha256()
     deadline = time.monotonic() + 240
     with build_opener(HTTPSOnly).open(request, timeout=20) as response, path.open("xb") as out:
@@ -101,12 +101,12 @@ def download(package, path):
 def publish_package(home, key, work, report):
     package = PACKAGES[key]
     binary = location(home, key)
-    target = home / ".local/opt/puffin" / package.folder
+    target = home / ".local/opt/nooked" / package.folder
     stamp = target / ".sha"
     if stamp.is_file() and stamp.read_text().strip() == package.sha256 and os.access(binary, os.X_OK):
         return binary
     if target.exists() or target.is_symlink():
-        raise InstallError("There is an incomplete agent installation in your local Puffin folder.")
+        raise InstallError("There is an incomplete agent installation in your local Nooked folder.")
     if key == "gemini":
         node = publish_package(home, "node", work, report)
     stage = work / package.folder
@@ -147,7 +147,7 @@ def publish_package(home, key, work, report):
 def install_agents(keys, home, report):
     if sys.platform != "linux" or platform.machine() != "x86_64" or os.geteuid() == 0:
         raise InstallError("Installation requires a regular user on 64-bit x86 Linux.")
-    root = home / ".local/opt/puffin"
+    root = home / ".local/opt/nooked"
     local_bin = home / ".local/bin"
     root.mkdir(parents=True, exist_ok=True)
     local_bin.mkdir(parents=True, exist_ok=True)

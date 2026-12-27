@@ -65,7 +65,7 @@ async function execute(name, file, args, {cap=120000, childEnv=env}={}) {
     const probe=errors.indexOf('WARNING: Console QA warning message')
     if (probe!==-1) errors.splice(probe,1)
   } else if (name==='game_config_test') {
-    const prefix='WARNING: Nooken config kept its previous settings. '+childEnv.NOOKEN_QA_PROFILES+'/appdata/GameOS/Puffin Bay/'
+    const prefix='WARNING: Nooked config kept its previous settings. '+childEnv.NOOKEN_QA_PROFILES+'/appdata/GameOS/Nooked/'
     for (const file of [/^game-config-qa-\d+\/config\.d\/10-overrides\.toml$/, /^game-config-qa-\d+\/game\.local\.toml$/]) {
       const probe=errors.findIndex(line=>line.startsWith(prefix) && file.test(line.slice(prefix.length)))
       if (probe!==-1) errors.splice(probe,1)

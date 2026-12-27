@@ -1,4 +1,4 @@
-# Nooken weather
+# Nooked weather
 
 The Stage owns one weather node. Add it after Stage construction, call setup(stage), and call relight() after the normal light pass on time changes. set_weather() accepts Clear, Rain, or Snow. The selected weather survives entering rooms. Clear and rooms stop audio, stop processing, remove fog and colour changes, and hide both instanced fields.
 

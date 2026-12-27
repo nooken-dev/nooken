@@ -133,7 +133,7 @@ impl Api {
         let path = std::env::var_os("NOOKEN_COMPOSITOR_LIBRARY")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
-            .ok_or("Use the Nooken Linux launcher to enable Wayland apps.")?;
+            .ok_or("Use the Nooked Linux launcher to enable Wayland apps.")?;
 
         // SAFETY: local library built with this application. Symbols match
         // platform/linux/compositor. The library outlives all displays via Rc<Api>.
@@ -290,10 +290,10 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
     Ok(match kind {
         "nautilus" => ("Files", &["--new-window"], 1060, 710),
         "default_app" => ("Default app", &["-I", "-B", "-c", catalog::SCRIPT], 960, 660),
-        // Electron picks no keyring for an unknown desktop such as PuffinBay.
+        // Electron picks no keyring for an unknown desktop such as Nooked.
         // T3 saves its sign-in only in the system keyring.
-        "t3" => ("puffin-t3", &["--password-store=gnome-libsecret"], 1240, 810),
-        "firefox" => ("puffin-firefox", &[], 1220, 790),
+        "t3" => ("nooked-t3", &["--password-store=gnome-libsecret"], 1240, 810),
+        "firefox" => ("nooked-firefox", &[], 1220, 790),
         "chrome" => (
             "google-chrome-stable",
             &[
@@ -602,13 +602,6 @@ impl Client {
 
         command.env("NOOKEN_APP_GPU", if gpu { "1" } else { "0" });
 
-        let previous_prefix = "puffin".to_ascii_uppercase();
-
-        if kind == "t3" {
-            // Older installed T3 wrappers still use the previous GPU flag.
-            command.env(format!("{previous_prefix}_APP_GPU"), if gpu { "1" } else { "0" });
-        }
-
         command.env("NOOKEN_APP_XWAYLAND", if has_x11 { "1" } else { "0" });
         command.env("NOOKEN_APP_TERMINAL", if client.launch.uses_terminal() { "1" } else { "0" });
         command.env("NOOKEN_APP_DOCUMENT", if kind == "default_app" { "1" } else { "0" });
@@ -638,7 +631,6 @@ impl Client {
             .env_remove("NOOKEN_DOZEN")
             .env_remove("NOOKEN_DIRECT_WAYLAND")
             .env_remove("NOOKEN_DZN_FAST_PRESENT")
-            .env_remove(format!("{previous_prefix}_DZN_FAST_PRESENT"))
             .env_remove("NOOKEN_PACING_FEEDBACK")
             .env_remove("NOOKEN_PACING_SAMPLE")
             .env_remove("NOOKEN_COMPOSITOR_LIBRARY")
@@ -897,7 +889,7 @@ impl Client {
 
             if !self.mapped && !gone {
                 self.error = Some(if self.launch.kind == "default_app" {
-                    "Couldn’t open this item. Choose a Linux default app that can run inside Nooken.".into()
+                    "Couldn’t open this item. Choose a Linux default app that can run inside Nooked.".into()
                 } else {
                     format!("{} did not open a managed window.", self.exe)
                 });
@@ -2213,10 +2205,10 @@ mod tests {
     #[test]
     fn launch_allowlist() {
         assert_eq!(application("calculator").unwrap().0, "galculator");
-        assert_eq!(application("t3").unwrap().0, "puffin-t3");
+        assert_eq!(application("t3").unwrap().0, "nooked-t3");
         // T3 keeps its sign-in only when Electron uses the system keyring.
         assert_eq!(application("t3").unwrap().1, ["--password-store=gnome-libsecret"]);
-        assert_eq!(application("firefox").unwrap().0, "puffin-firefox");
+        assert_eq!(application("firefox").unwrap().0, "nooked-firefox");
 
         assert!(Launch::parse("terminal").unwrap().uses_terminal());
         assert!(Launch::parse("opencode").unwrap().terminal_command());

@@ -1,10 +1,10 @@
-# Office for Nooken
+# Office for Nooked
 
 Visit a waterfront workplace with two furnished floors. Use the workstations, take the elevator to the studio, and rearrange the rooms in Builder.
 
 ## Install and visit
 
-Office requires **Nooken 1.8.0** or later. Run this command in a Linux or WSL terminal.
+Office requires **Nooked 1.8.0** or later. Run this command in a Linux or WSL terminal.
 
 ```sh
 nooken plugin install office
@@ -30,7 +30,7 @@ The **Office** directory in Travel lets you jump to either lobby and set that fl
 
 ## Build the package
 
-Office uses the Nooken Rust SDK's location types. The Rust crate declares floors, spawn points, and elevator destinations and reads each floor's editable furnishing layout. Nooken loads the same ZIP through its standard plugin installer and runs the gameplay in the host.
+Office uses the Nooked Rust SDK's location types. The Rust crate declares floors, spawn points, and elevator destinations and reads each floor's editable furnishing layout. Nooked loads the same ZIP through its standard plugin installer and runs the gameplay in the host.
 
 From this directory, use Python 3 and Rust 1.94 or later.
 
@@ -42,4 +42,4 @@ python3 build.py /tmp/office.zip
 - [Reception furnishings](src/reception.json)
 - [Studio furnishings](src/studio.json)
 - [Package manifest](plugin.json)
-- [Nooken Rust SDK](https://github.com/nooken-dev/plugin-sdk)
+- [Nooked Rust SDK](https://github.com/nooken-dev/plugin-sdk)

@@ -27,7 +27,7 @@ class Relaunch(unittest.TestCase):
         runtime.chmod(0o700)
         self.plan = root / "plan"
         self.runs = root / "runs"
-        game = self.home / ".local/bin/puffin-bay"
+        game = self.home / ".local/bin/nooked"
         # Each line of the plan is "<seconds to stay up> <exit status>".
         game.write_text(textwrap.dedent(f"""\
             #!/bin/bash

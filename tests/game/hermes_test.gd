@@ -18,7 +18,7 @@ func exercise() -> void:
         printerr("Set NOOKEN_QA_HERMES_PACKAGE and NOOKEN_QA_HERMES_HOME and run the companion with that home.")
         quit(1)
         return
-    _directory = home.path_join("plugin-data/puffin-bay/events")
+    _directory = home.path_join("plugin-data/nooked/events")
     DirAccess.make_dir_recursive_absolute(_directory)
     await boot(profile_root().path_join("hermes-%d" % Time.get_ticks_usec()), func(app): app.force_input = true)
     _validate_manifest()

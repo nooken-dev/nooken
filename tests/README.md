@@ -1,4 +1,4 @@
-# Nooken tests
+# Nooked tests
 
 - [Art gym](art-gym/README.md) is a standalone Three.js debugger for characters, animation and objects. Run `npm ci --prefix tests/art-gym` and `npm run build --prefix tests/art-gym`, then open `target/art-gym/index.html` offline.
 - [Art](assets/README.md) checks mesh geometry and [Blender exports](../assets/README.md#verify-a-change).
@@ -8,14 +8,14 @@
 - [UI](ui/) contains tests for the offline reference preview and its capture tools.
 - [Plugin fixtures](plugins/fixtures/) contain sample code for exercising the installed ZIP format.
 
-To verify the [Linux dictation shortcuts](linux/shortcuts_portal.py), use a disposable user with a Nooken Sway login, `wtype` and a running desktop portal. Stop any dictation tools in that test account so their shortcuts are free. Register a temporary application ID for the portal, then test binding, press, release and cleanup.
+To verify the [Linux dictation shortcuts](linux/shortcuts_portal.py), use a disposable user with a Nooked Sway login, `wtype` and a running desktop portal. Stop any dictation tools in that test account so their shortcuts are free. Register a temporary application ID for the portal, then test binding, press, release and cleanup.
 
 ```sh
 (
   set -euC
   file="${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.nooken.ShortcutsQA.desktop"
   mkdir -p "$(dirname "$file")"
-  printf '[Desktop Entry]\nName=Nooken QA\nType=Application\nExec=/bin/true\n' > "$file"
+  printf '[Desktop Entry]\nName=Nooked QA\nType=Application\nExec=/bin/true\n' > "$file"
   trap 'rm -f -- "$file"' EXIT
   NOOKEN_SHORTCUTS_QA=1 python3 tests/linux/shortcuts_portal.py
 )
@@ -76,7 +76,7 @@ python3 -m tests.ui.smoke_preview
 
 ## Game localization
 
-Run `python3 -m scripts.localization` to check shipping game and plugin messages against all three gettext catalogs. Run `node tests/run-windows.mjs localization plugins` or the staged Godot suites to check locale selection, reload, rendered buttons and placeholders, and translations supplied by installed ZIP plugins. Run the staged `res://qa/localization_test.gd` suite on Linux or PuffinBay WSL to exercise Window layout and the nested desktop controls. It also runs headless with a disposable profile. [Game localization guide](../game/localization/README.md)
+Run `python3 -m scripts.localization` to check shipping game and plugin messages against all three gettext catalogs. Run `node tests/run-windows.mjs localization plugins` or the staged Godot suites to check locale selection, reload, rendered buttons and placeholders, and translations supplied by installed ZIP plugins. Run the staged `res://qa/localization_test.gd` suite on Linux or Nooked WSL to exercise Window layout and the nested desktop controls. It also runs headless with a disposable profile. [Game localization guide](../game/localization/README.md)
 
 ## Outdoor rendering benchmark
 

@@ -853,7 +853,7 @@ mod iwd_agent {
     /// # Errors
     /// Reports unsupported credentials, agent registration and transport failures, and timeout or rejection by iwd.
     pub(super) fn connect(network: &str, password: Option<&str>) -> Result<(), String> {
-        const AGENT: &CStr = c"/puffinbay/wifi";
+        const AGENT: &CStr = c"/nooked/wifi";
         const UNAVAILABLE: &str = "Wi-Fi authentication needs systemd's D-Bus library.";
 
         if password.is_some_and(|passphrase| !passphrase.is_ascii() || passphrase.len() > 63) {

@@ -5,7 +5,7 @@ import { checkResident } from './residents.mjs'
 // Tiny decoded meshes for the resident checks. The GLB reader has its own fixtures.
 function fixture(kind = 'otter') {
   const names = ['Head', 'EyeL', 'LashL', 'BrowL', 'EyeR', 'LashR', 'BrowR',
-    ...(kind === 'puffin' ? ['Beak'] : ['Smile', 'Joy'])]
+    ...(kind === 'auk' ? ['Beak'] : ['Smile', 'Joy'])]
   const nodes = names.map((name, mesh) => ({ name, mesh, translation: [0, 0, mesh * 0.01] }))
   nodes[0].children = nodes.slice(1).map(n => n.mesh)
   const eyes = {}
@@ -28,7 +28,7 @@ function fixture(kind = 'otter') {
 }
 
 test('checks both facial rigs and rejects a detached feature or lost shader channel', () => {
-  fixture('puffin').check()
+  fixture('auk').check()
   const rig = fixture()
   rig.check()
   rig.nodes[0].children.pop()

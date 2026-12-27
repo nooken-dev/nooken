@@ -24,7 +24,7 @@ fn tree(output: &str) -> Value {
             "type":"output","name":output,"nodes":[{
                 "type":"workspace","name":"1",
                 "nodes":[
-                    {"type":"con","id":10,"pid":1,"name":"Nooken workspace · DP-1","app_id":"GameOS","rect":frame,"fullscreen_mode":1},
+                    {"type":"con","id":10,"pid":1,"name":"Nooked workspace · DP-1","app_id":"GameOS","rect":frame,"fullscreen_mode":1},
                     {"type":"con","id":11,"pid":0,"app_id":"GameOS","rect":frame},
                     {"type":"con","id":12,"pid":3,"app_id":"","window_properties":{"class":"Other"},"rect":frame,"fullscreen_mode":1}
                 ],
@@ -84,7 +84,7 @@ fn output_power_takes_precedence_over_legacy_dpms_and_public_names_sort_independ
     assert_eq!(seat.outputs[0].name(), "main");
     assert_eq!(
         seat.outputs[1].assignment(),
-        r#"for_window [app_id="^GameOS$" title="^(Nooken workspace · |Landside workspace · |Puffin Bay workspace · )DP-1\\.2( |$)"] move container to output DP-1.2"#
+        r#"for_window [app_id="^GameOS$" title="^Nooked workspace · DP-1\\.2( |$)"] move container to output DP-1.2"#
     );
     let data = snapshot(&seat, false);
     assert_eq!(data["game"], Value::Null);
@@ -100,9 +100,8 @@ fn output_power_takes_precedence_over_legacy_dpms_and_public_names_sort_independ
 #[test]
 fn companion_titles_only_exempt_game_windows_from_fullscreen_coverage() {
     for title in [
-        "Nooken workspace · main",
-        "Landside workspace · main",
-        "Puffin Bay workspace · main (DEBUG)",
+        "Nooked workspace · main",
+        "Nooked workspace · main (DEBUG)",
     ] {
         let mut sample = tree("main");
         let clients = &mut sample["nodes"][0]["nodes"][0]["nodes"];

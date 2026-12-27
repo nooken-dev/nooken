@@ -23,7 +23,7 @@ func import_model(filename: String, contents: String) -> Dictionary:
 func exercise():
     await boot()
     prepare_pockets()
-    check(game.plugins.set_enabled("puffin.snapmaker", true).is_empty(), "Enable Snapmaker")
+    check(game.plugins.set_enabled("nooken.snapmaker", true).is_empty(), "Enable Snapmaker")
     var model := await import_model("Harbor tetrahedron.obj", OBJ)
     var toolpath := await import_model("Harbor rings.gcode", GCODE)
     if model.is_empty() or toolpath.is_empty():
@@ -49,7 +49,7 @@ func exercise():
         "An OBJ builds a bounded mesh for its island prop")
     if sculpture:
         var glaze: ShaderMaterial = sculpture.material_override
-        check(glaze.get_shader_parameter("pigment") == U.color(&"plugins.puffin.snapmaker.glaze_papaya"),
+        check(glaze.get_shader_parameter("pigment") == U.color(&"plugins.nooken.snapmaker.glaze_papaya"),
             "The prop uses the saved glaze")
     var preview: String = db.root.path_join("Preview/Models").path_join(model.asset)
     check(FileAccess.file_exists(preview + ".mini") and not FileAccess.file_exists(preview + ".positions"),

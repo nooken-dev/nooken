@@ -16,7 +16,7 @@ func compare_windows(image: Image):
         return
     # Both scenes share these world materials. Keep the roof, blossoms,
     # canopy, rock, TV, desk, ground and player's jacket in the comparison.
-    # Avoid the dock, visor, app content and the path of the roaming puffin.
+    # Avoid the dock, visor, app content and the path of the roaming auk.
     var error := Vector3.ZERO
     var count := 0
     for area in [Rect2i(190,694,445,114), Rect2i(150,98,435,53), Rect2i(1040,104,165,45),

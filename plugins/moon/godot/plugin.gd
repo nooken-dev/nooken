@@ -1,6 +1,6 @@
 extends Node
 ## Each expedition has a separate landing site, rover and cabin.
-const ID := "puffin.moon"
+const ID := "nooken.moon"
 const SPAWN := Vector2(0., 2.5)
 const U := preload("res://ui/paint.gd")
 const Items := preload("res://plugins/host/items.gd")

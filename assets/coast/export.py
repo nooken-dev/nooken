@@ -1,4 +1,4 @@
-"""Export the editable shoreline, tide and waterfall for Nooken."""
+"""Export the editable shoreline, tide and waterfall for Nooked."""
 
 import argparse
 from pathlib import Path

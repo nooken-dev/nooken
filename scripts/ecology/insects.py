@@ -1,4 +1,4 @@
-"""Nooken miniatures. Millimetres, Y up, facing +Z.
+"""Nooked miniatures. Millimetres, Y up, facing +Z.
 
 The same two UV labels as the shorebird select paint and moving parts in
 insects.gdshader. The pale undercoat takes the individual's shell colour.

@@ -43,7 +43,7 @@ impl Launch {
             return Err(io::Error::other("Choose an existing project folder for Claude Code."));
         }
 
-        let dir = PathBuf::from(format!("/tmp/puffin-terminal-{}", uuid::Uuid::new_v4().simple()));
+        let dir = PathBuf::from(format!("/tmp/nooked-terminal-{}", uuid::Uuid::new_v4().simple()));
 
         fs::DirBuilder::new().mode(0o700).create(&dir)?;
 

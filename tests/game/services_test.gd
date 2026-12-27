@@ -169,7 +169,7 @@ func deliveries():
 
 func locations():
     check(db.location("fixed_gift")=="USB drive in pockets","A directly carried drive stays concise")
-    check(not db.transfer("pocket_usb","trunk") and db.location("fixed_gift")=="USB drive · Travel chest · Nooken",
+    check(not db.transfer("pocket_usb","trunk") and db.location("fixed_gift")=="USB drive · Travel chest · Nooked",
         "A nested file names both the drive and the case to visit")
     check(not db.transfer("trunk","bag") and db.location("fixed_gift")=="USB drive · Travel chest in pockets",
         "Moving the case carries the full location with it")

@@ -52,7 +52,7 @@ func _init() -> void:
     _add("fullscreen",L10n.text("Full screen · island"),KEY_F11,"game")
     _add("desktop_screens",L10n.text("Apps and screen layout · desktop"),WIN | KEY_F8)
     _add("desktop_stats",L10n.text("Show desktop statistics · desktop"),WIN | KEY_F9)
-    _add("desktop_fullscreen",L10n.text("Full screen · Nooken"),WIN | KEY_F11)
+    _add("desktop_fullscreen",L10n.text("Full screen · Nooked"),WIN | KEY_F11)
     _add("back",L10n.text("Leave the focused window"),WIN | SHIFT | KEY_ESCAPE)
     _add("escape",L10n.text("Send plain Escape to the app"),0)
     _group = "Apps"

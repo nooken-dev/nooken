@@ -15,7 +15,7 @@ use std::{
 
 // Keep this aligned with platform/linux/install-agents.sh. Other CLI releases may
 // interpret the plugin protocol or --standalone differently.
-const MANAGED: &str = ".local/opt/puffin/opencode-2.5.1/opencode";
+const MANAGED: &str = ".local/opt/nooked/opencode-2.5.1/opencode";
 
 pub(super) fn chat_title(title: &str) -> String {
     title
@@ -183,7 +183,7 @@ impl Activity {
             return Err(io::ErrorKind::InvalidInput.into());
         }
 
-        let path = runtime.join(format!("puffin-client-{}", uuid::Uuid::new_v4().simple()));
+        let path = runtime.join(format!("nooked-client-{}", uuid::Uuid::new_v4().simple()));
 
         fs::DirBuilder::new().mode(0o700).create(&path)?;
 

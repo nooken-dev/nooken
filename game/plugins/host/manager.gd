@@ -17,16 +17,16 @@ const Visitors := preload("res://plugins/host/visitors.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const Release := preload("res://runtime/release_version.gd")
 const Platform := preload("res://desktop/platform.gd")
-const CHRISTMAS := "puffin.christmas"
-const WATCH := "puffin.watch"
-const VISOR := "puffin.visor"
-const SNAPMAKER := "puffin.snapmaker"
-const TAILSCALE := "puffin.tailscale"
+const CHRISTMAS := "nooken.christmas"
+const WATCH := "nooken.watch"
+const VISOR := "nooken.visor"
+const SNAPMAKER := "nooken.snapmaker"
+const TAILSCALE := "nooken.tailscale"
 const BUNDLED_RELEASES := {
     "watch": {"version": "1.0.1", "min_game_version": "1.1.0"},
     "visor": {"version": "1.0.1", "min_game_version": "1.1.0"},
 }
-const RETIRED_PACKAGES := ["example.breakwater", "puffin.home_assistant", "puffin.star_chime"]
+const RETIRED_PACKAGES := ["example.breakwater", "nooken.home_assistant", "nooken.star_chime"]
 const FILE_PREFIX := "plugin-"
 const MAX_QUEUED := 48
 const MAX_IN_FLIGHT := 4
@@ -60,7 +60,7 @@ var _status_labels: Dictionary[String, Label] = {}
 
 static func bundled_definitions() -> Dictionary[String, Dictionary]:
     var records: Dictionary[String, Dictionary] = {}
-    records[WATCH] = {"manifest": BUNDLED_RELEASES.watch.merged({"id": WATCH, "name": "Nooken Watch",
+    records[WATCH] = {"manifest": BUNDLED_RELEASES.watch.merged({"id": WATCH, "name": "Nooked Watch",
         "description": L10n.text("Wear a watch that shows your CPU, memory, and free disk space."),
         "permissions": ["system_metrics"]}), "bundled": true,
         "script": preload("res://plugins/bundled/watch/watch.gd"), "badge": "watch",
@@ -129,9 +129,9 @@ func list_plugins() -> Array[Dictionary]:
     for id: String in _records:
         var record := _records[id]
         var manifest: Dictionary = record.manifest
-        var first_party: bool = record.bundled and not id.begins_with(Optional.LOCAL_PREFIX)
-        var name := L10n.text(manifest.name) if first_party else Package.localized(manifest, manifest.name, 60)
-        var description := L10n.text(manifest.description) if first_party else Package.localized(manifest, manifest.description)
+        var native_extension: bool = record.bundled and not record.has("package_path") and not id.begins_with(Optional.LOCAL_PREFIX)
+        var name := L10n.text(manifest.name) if native_extension else Package.localized(manifest, manifest.name, 60)
+        var description := L10n.text(manifest.description) if native_extension else Package.localized(manifest, manifest.description)
         var has_interface: bool = not manifest.get("host_theme", {}).get("interface", {}).is_empty()
         var permissions: Array[String] = []
         if record.bundled: permissions.assign(manifest.get("access", []))
@@ -212,7 +212,7 @@ func catalog_plugin(item: Dictionary) -> Dictionary:
             continue
         if item.type == "zip" and _records[entry.id].has("package_path") and entry.id == item.manifest_id:
             return entry
-        if item.type == "source" and entry.id == "puffin." + item.slug and entry.id == item.manifest_id \
+        if item.type == "source" and entry.id == "nooken." + item.slug and entry.id == item.manifest_id \
                 and item.source_url == "https://github.com/nooken-dev/nooken/tree/main/plugins/" + item.slug:
             return entry
         var listing: Dictionary = _records[entry.id].manifest.get("catalog", {})

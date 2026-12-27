@@ -107,11 +107,11 @@ impl Shell {
             .map_err(|error| io::Error::other(error.to_string()))?;
         seat.add_pointer();
         let output = Output::new(
-            "Nooken-1".into(),
+            "Nooked-1".into(),
             PhysicalProperties {
                 size: (0, 0).into(),
                 subpixel: Subpixel::Unknown,
-                make: "Nooken".into(),
+                make: "Nooked".into(),
                 model: "Private monitor".into(),
                 serial_number: String::new(),
             },
@@ -192,7 +192,7 @@ impl CompositorHandler for Shell {
         }
         // Only Guest and Smithay's Xwayland client can connect. Preserve the
         // callback's lifetime contract even if a future backend adds another type.
-        eprintln!("Nooken compositor received an unregistered client type");
+        eprintln!("Nooked compositor received an unregistered client type");
         &UNKNOWN
     }
 

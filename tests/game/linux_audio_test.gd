@@ -17,8 +17,8 @@ func fixture() -> bool:
     if not page: return false
     page.store_string("""<!doctype html>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; media-src file:">
-<title>Puffin audio ready</title>
-<h1>Puffin audio ready</h1>
+<title>Nooked audio ready</title>
+<h1>Nooked audio ready</h1>
 <audio src="tone.wav" loop controls></audio>
 <script>
 const player = document.querySelector('audio');
@@ -76,7 +76,7 @@ func _launch(id: String, key: Key) -> int:
         return -1
     var slot := await ready_slot("chrome",owner)
     if slot < 0: return -1
-    if not await title_has(slot,"Puffin audio ready"):
+    if not await title_has(slot,"Nooked audio ready"):
         check(false,"Load the local player on " + id)
         return -1
     var token: String = feeds.info(slot).token
@@ -176,7 +176,7 @@ func run_desks():
     await keyboard(KEY_T)
     if not await _expect("Chrome keeps playing behind a silent foreground tab",func():
         var source: Dictionary = space.dock.audio.sources.get(token,{})
-        return str(feeds.info(shore).title).contains("Puffin audio ready") and source.get("playing",false) \
+        return str(feeds.info(shore).title).contains("Nooked audio ready") and source.get("playing",false) \
             and source.get("title") == "Shore playing"
     ): return
     await leave_hosted_app()

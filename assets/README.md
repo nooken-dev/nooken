@@ -1,4 +1,4 @@
-# Nooken artwork
+# Nooked artwork
 
 Use Blender 5.2.3 LTS for byte comparisons. Edit the source scene, export it and review the result in Godot. Commit the source and its runtime files together. The model exporters read the saved meshes and attributes without rebuilding their shapes. Keep the Blender scenes outside the game export.
 
