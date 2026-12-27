@@ -367,6 +367,7 @@ func run():
     # The dummy display starts at 64 x 64, regardless of project overrides.
     root.size = Vector2i(1600, 960)
     await boot()
+    if "--reference" not in OS.get_cmdline_user_args(): check_companion_actions()
     check_case_logos()
     await check_launch_status()
     var initial := game.camera.global_transform
@@ -447,6 +448,8 @@ func run():
     check(not desk.handle(button(point(0), true)) and not desk.spatial.busy(), "Walk clicks pass through the hidden app")
     desk.focus_screen(0, false)
     check(desk.flat.visible and sources.active == 0, "In-place requests fall back to flat without a headset")
+    check(action_matches(desk.flat._world, "visor", L10n.text("Put on the VR headset and view this screen on the island")),
+        "Without a headset the spatial action offers to put it on")
     desk.leave()
     game.set_visor(true)
     check(desk.screens[0].visible and not desk.screens[1].visible, "Putting on the headset reveals live screens only")
@@ -704,6 +707,54 @@ func check_window_motion() -> void:
     flat.assign(initial)
     U.reduced_motion = reduced
 
+func action_matches(control: Button, symbol: String, hint: String) -> bool:
+    return control.icon == U.Ink.line(symbol, Color.WHITE) \
+        and control.tooltip_text == hint and control.accessibility_name == hint
+
+func check_companion_actions() -> void:
+    # Use a fixed output area without attaching a second display.
+    var output := preload("res://desktop/companion_windows.gd").new()
+    var keys := preload("res://desktop/desktop_keys.gd").new()
+    var bindings := preload("res://desktop/keybindings.gd").new()
+    bindings.bindings.maximize = KEY_F7
+    keys.bindings = bindings
+    output.keys = keys
+    output._windows.attach(0)
+    var view := Monitors.FlatWindow.new()
+    view.window_space = output
+    desk.controls.add_child(view)
+    view.setup(desk)
+    view.show_feed(0)
+    var area := Rect2(0, 0, 640, 480)
+    view._fit_frame(area)
+    check(not view._maximize.visible and action_matches(view._maximize, "window_maximize", L10n.text("Maximize window") + "    F7"),
+        "Hidden edge actions start with the companion shortcut")
+    output._windows.zoom(0, 0, false)
+    view._fit_frame(area)
+    check(action_matches(view._maximize, "window_restore", L10n.text("Restore window") + "    F7"),
+        "Zoom updates Restore before the corner controls appear")
+    var changes := []
+    var changed := func(): changes.append(true)
+    view._maximize.theme_changed.connect(changed)
+    view._world.theme_changed.connect(changed)
+    bindings.bindings.maximize = KEY_F6
+    view.refresh_keys()
+    check(action_matches(view._maximize, "window_restore", L10n.text("Restore window") + "    F6"),
+        "Rebinding Restore changes its tooltip and accessible name without a zoom change")
+    view._fit_frame(area)
+    view.refresh_spatial_button()
+    check(changes.is_empty(), "Refitting and changing shortcuts preserve unchanged title button themes")
+    var stock := view._maximize.icon
+    U.set_plugin_appearance("qa.window", {}, {}, {
+        "interface":{"icons":{"window_restore":U.Ink.STROKES.plus}},
+        "colors":{"shared":{"desktop.window_icon":"#68bdb8"}}})
+    check(view._maximize.icon != stock and view._maximize.icon == U.Ink.line("window_restore", Color.WHITE)
+        and view._maximize.get_theme_color("icon_hover_color") == Color("68bdb8"),
+        "A live theme still replaces the bound Restore symbol and hover ink")
+    U.set_plugin_appearance("qa.window", {}, {})
+    view.free()
+    output.free()
+
 func flat_checks():
     var flat := desk.flat
     sources.entries.append({"token":"calc", "title":"Calculator", "exe":"ApplicationFrameHost.exe",
@@ -756,15 +807,21 @@ func flat_checks():
     check(sources.resized == [[1, Vector2i(455, 613)]] and flat.display_rect.size == Vector2(449, 578), "Releasing the grip resizes Windows once including the caption")
     check(sources.active == 1 and sources.events.size() == before, "Window controls preserve keyboard focus and send no client click")
     check(desk.ray_at(desk.point_for(1, Vector2(332, 229))).pixel == Vector2i(332, 229), "Pixel round trip after resizing")
+    check(action_matches(flat._world, "cube", L10n.text("View this screen on the island")),
+        "Reopening with the headset updates the spatial icon and accessible hint")
     var saved := flat.bounds
     var configures := sources.resized.size()
     await tap(flat._maximize)
     await settled()
     check(flat.bounds.size.x > saved.size.x and flat.bounds.size.y > saved.size.y, "Maximize uses a larger source")
+    check(action_matches(flat._maximize, "window_restore", L10n.text("Restore window")),
+        "The maximized window offers Restore by icon, tooltip and accessible name")
     check(sources.resized.size() == configures + 1, "Animating a maximize sends a single client configure")
     await tap(flat._maximize)
     await settled()
     check(flat.bounds == saved, "Restore reinstates size and position")
+    check(action_matches(flat._maximize, "window_maximize", L10n.text("Maximize window")),
+        "Restoring the window reinstates the Maximize icon and accessible hint")
     check(sources.resized.size() == configures + 2, "Restore configures the saved client size once")
     await tap(flat._world)
     check(not desk.is_focused() and screen.visible, "3D button returns the app to its world surface")
