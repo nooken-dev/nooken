@@ -15,6 +15,7 @@ const PORTRAITS := {
     "rabbit":preload("res://world/people/portraits/rabbit.webp"),
     "otter":preload("res://world/people/portraits/otter.webp"),
     "puffin":preload("res://world/people/portraits/puffin.webp"),
+    "bramble":preload("res://world/people/portraits/bramble.webp"),
 }
 
 var _game

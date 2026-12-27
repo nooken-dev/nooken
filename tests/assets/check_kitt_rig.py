@@ -87,19 +87,28 @@ def check_bind(scene):
                 assert np.isfinite(delta).all()
                 if abs(delta).max() > 0:
                     shapes.add(key.name)
-        if obj["landside_node"] in ("KittCap", "KittStrap", "KittCurls"):
+        if obj["landside_node"] in ("KittCap", "KittStrap", "KittCurls", "KittEyeL", "KittEyeR"):
             assert all(len(vertex.groups) == 1 and
                        obj.vertex_groups[vertex.groups[0].group].name == "mixamorig:Head"
                        for vertex in mesh.vertices), obj.name
+        if obj["landside_node"].startswith("KittShoe"):
+            foot = "RightFoot" if obj["landside_node"].endswith("L") else "LeftFoot"
+            assert all(len(v.groups) == 1 and
+                       obj.vertex_groups[v.groups[0].group].name == "mixamorig:" + foot
+                       for v in mesh.vertices), obj.name
+        if obj["landside_node"].startswith("KittEye"):
+            side = obj["landside_node"][-1]
+            assert list(mesh.shape_keys.key_blocks.keys()) == ["Basis", "Blink" + side, "SmileLid" + side]
+            assert obj.active_material != scene.objects["Head"].active_material
         if obj.name == "Head":
             assert "Portrait" in mesh.uv_layers
-    assert len(parts) == len({o["landside_node"] for o in parts}) == 16
+    assert len(parts) == len({o["landside_node"] for o in parts}) == 18
     assert all("mixamorig:" + name in used for name in (
         "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftLeg", "RightLeg",
         "LeftForeArm", "RightForeArm", "LeftHandIndex1", "RightHandIndex1"))
     assert len(shapes) == 19 and all(k in scene.objects["Kitt"] for k in shapes)
     assert len(scene.timeline_markers) >= 22
-    assert len(scene["tripo_textures"]) == 3
+    assert set(scene["tripo_textures"]) == {"albedo", "normal", "expression", "eyes"}
     for name in scene["tripo_textures"].values():
         assert bpy.data.images[name].packed_file
     print(f"Checked {sum(len(o.data.polygons) for o in parts)} quads, {len(parts)} closed layers, "
@@ -119,8 +128,8 @@ def sleeve_lining(rig, obj, side):
 
 
 def check_outfit(parts, graph, frame, lining, stride):
-    # A closed leg overlaps the inside of the cuff. An extra intersection
-    # higher up the denim means a patch of skin has broken through the front.
+    # Test the actual triangles of the turned-in lining. Checking height
+    # alone can miss a calf or thigh cutting through the outside of a fold.
     trees = {}
     for name, obj in parts.items():
         if not stride and not name.startswith(("Courier", "KittSleeve", "KittArm")):
@@ -142,11 +151,14 @@ def check_outfit(parts, graph, frame, lining, stride):
         hits = shorts.overlap(leg)
         assert hits, (frame, side, "gap under shorts")
         for i, j in hits:
-            assert parts["KittShorts"].data.loop_triangles[i].center.z < .351, (frame, side, "denim")
-            assert parts["KittLeg" + side].data.loop_triangles[j].center.z > .25, (frame, side, "calf")
+            assert i in lining["shorts"], (frame, side, "skin through outer denim")
+            assert parts["KittLeg" + side].data.loop_triangles[j].center.z > .315, (frame, side, "calf")
         for item in ("KittArm", "KittShoe", "KittSock"):
             assert not shorts.overlap(trees[item + side]), (frame, side, item)
         assert not arm.overlap(leg), (frame, side, "hand and knee")
+        shoe = trees["KittShoe" + side]
+        assert shoe.overlap(trees["KittSock" + side]), (frame, side, "detached shoe")
+        assert not shoe.overlap(leg), (frame, side, "shoe through calf")
         cuff = trees["KittSock" + side].overlap(leg)
         assert cuff, (frame, side, "gap above sock")
         for i, _ in cuff:
@@ -163,6 +175,13 @@ def check_motion(scene, parts):
     outfit = {o["landside_node"]: o for o in parts if o["landside_node"].startswith(
         ("KittShorts", "KittSock", "KittShoe", "KittArm", "KittLeg", "KittSleeve", "Courier"))}
     lining = {s: sleeve_lining(rig, outfit["KittSleeve" + s], s) for s in "LR"}
+    shorts = outfit["KittShorts"].data
+    inner = shorts.attributes["Cuff lining"].data
+    lining["shorts"] = {t.index for t in shorts.loop_triangles if all(inner[i].value for i in t.vertices)}
+    for sign in (-1, 1):
+        wall = [t for t in shorts.loop_triangles if t.index in lining["shorts"]
+                and sign * t.center.x > .01 and abs(t.normal.z) < .5]
+        assert wall and max(t.center.z for t in wall) - min(t.center.z for t in wall) > .022
     markers = sorted(scene.timeline_markers, key=lambda marker: marker.frame)
     strides = {f for a, b in zip(markers, markers[1:]) if a.name in ("Walk", "Run")
                for f in range(a.frame, b.frame - 4)}

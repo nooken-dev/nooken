@@ -15,7 +15,7 @@ import numpy as np
 SOURCES = Path(__file__).resolve().parent
 PROJECT = SOURCES.parents[1]
 MASTERS = (
-    "Kitt", "Gaze", "axolotl", "fox", "otter", "owl", "puffin", "rabbit", "red_panda",
+    "Kitt", "Gaze", "Bramble", "axolotl", "fox", "otter", "owl", "puffin", "rabbit", "red_panda",
     "ant", "cricket", "fritillary", "hoverfly", "ladybird", "sanderling", "harbor-robot", "messenger",
 )
 
@@ -350,6 +350,16 @@ def paint():
 
 def export(path):
     bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False, use_scripts=False)
+    if path.stem == "Bramble":
+        # Preserve the three Tripo takes alongside the fitted skin and both UV sets.
+        with tempfile.TemporaryDirectory() as tmp:
+            model = Path(tmp) / "bramble.glb"
+            bpy.ops.export_scene.gltf(filepath=str(model), export_format="GLB",
+                                      export_animation_mode="ACTIONS", export_frame_range=False,
+                                      export_morph=False, export_cameras=False, export_lights=False,
+                                      export_image_format="AUTO", export_influence_nb=4)
+            yield "game/world/people/bramble.glb", model.read_bytes()
+        return
     if path.stem == "Gaze":
         yield from paint()
         return
