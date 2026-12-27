@@ -7,27 +7,29 @@ render_mode world_vertex_coords, cull_disabled, vertex_lighting, diffuse_lambert
 uniform sampler2D clearance : repeat_disable, filter_linear;
 uniform sampler2D weather_cover : hint_default_black, repeat_disable, filter_linear;
 uniform float span;
+uniform int field_count;
 uniform vec2 feet = vec2(-50.);
 uniform vec2 precipitation = vec2(0.);
 uniform float evening = 0.;
 varying vec3 pigment;
 
 void vertex() {
-	// Wrap each plot as a unit, after it has faded. UV holds each blade's
-	// root so that all three vertices sample exactly the same masks.
-	vec2 eye = CAMERA_POSITION_WORLD.xz - INV_VIEW_MATRIX[2].xz * 7.;
-	vec2 plot = MODEL_MATRIX[3].xz;
-	vec2 shift = span * round((eye-plot)/span);
-	vec2 base = (MODEL_MATRIX*vec4(UV.x,0.,UV.y,1.)).xz + shift;
-	vec2 p = VERTEX.xz + shift;
+	// Only the extra tufts wrap. Moving the camera never moves a blade.
+	// All three vertices use the same root for coverage and weather.
+	bool detail = INSTANCE_ID >= field_count;
+	vec2 base = (MODEL_MATRIX*vec4(UV.x,0.,UV.y,1.)).xz;
+	vec2 offset = (VERTEX.xz-base) * (detail ? 1. : .72);
+	if (detail) {
+		base += span * round((feet-MODEL_MATRIX[3].xz)/span);
+	}
 	float level = textureLod(clearance,base/vec2(48.,40.)+.5,0.).r;
 	vec3 field = meadow_field(base);
 	float height = smoothstep(.22,.74,field.x+.31*(field.y-.5));
 	height = .35 + .65*height;
 	height *= 1.-smoothstep(.025,.25,field.z);
 	height *= smoothstep(.27,.87,level);
-	height *= 1.-smoothstep(5.6,span*.5-1.2,distance(base,eye));
-	height *= 1.-smoothstep(13.,23.,CAMERA_POSITION_WORLD.y);
+	// The fade ends before the outermost root of a detail plot can wrap.
+	if (detail) height *= 1.-smoothstep(4.,span*.5-1.2,distance(base,feet));
 	vec2 step_dir = base-feet;
 	float pressure = 1.-smoothstep(.19,.74,length(step_dir));
 	float phase = TIME*1.74 + dot(base,vec2(.73,.54));
@@ -35,7 +37,7 @@ void vertex() {
 	vec2 lean = vec2(.203,.089)*wind + step_dir*pressure*1.56;
 	float blade = VERTEX.y * height;
 	float y = blade*(1.-pressure*.78) - .016 - (1.-level)/7.;
-	vec2 pos = base + (p-base)*min(1.,height*3.) + lean*blade;
+	vec2 pos = base + offset*min(1.,height*3.) + lean*blade;
 	VERTEX = vec3(pos.x,y,pos.y);
 	vec3 lawn = meadow_wash(field);
 	float tip = smoothstep(.0,.17,VERTEX.y);

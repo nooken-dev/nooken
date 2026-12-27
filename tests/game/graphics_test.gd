@@ -61,6 +61,7 @@ func exercise():
     await walk.measure()
     check(walk.problems.is_empty(), "Movement and camera input cover the standard walking route")
     await _shoreline_visibility()
+    await _foliage_visibility()
     await RenderingServer.frame_post_draw
     var before := root.get_texture().get_image().get_size()
     game.work_focus.enter()
@@ -119,6 +120,64 @@ func exercise():
     # Let the final MSAA and shadow atlas changes present before teardown.
     for frame in 18: await process_frame
     await done()
+
+
+func _foliage_visibility() -> void:
+    # Render only the plants so the ground wash cannot hide missing grass and
+    # the normal player cutaway cannot affect the canopy measurements.
+    var view := SubViewport.new()
+    view.size = Vector2i(960,540)
+    view.own_world_3d = true
+    view.transparent_bg = true
+    view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    root.add_child(view)
+    var camera := Camera3D.new()
+    camera.fov = 39.8
+    camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+    view.add_child(camera)
+    var focus := Vector3(0.,1.6,0.)
+    view.mesh_lod_threshold = 2.
+    for kind in ["pear_tree", "pear_tree_near", "fir", "bush", "verge", "cherry_tree"]:
+        var plant := MeshInstance3D.new()
+        if kind == "cherry_tree":
+            plant.mesh = preload("res://features/garden/garden.gd")._mesh(kind)
+        else:
+            plant.mesh = preload("res://world/scenery/pieces.gd").mesh_for(kind)
+        view.add_child(plant)
+        var full: int = plant.mesh.surface_get_array_index_len(0) / 3
+        var smallest := full
+        for step in 12:
+            var arm := Vector3(0.,.4,1.).normalized().rotated(Vector3.UP, step*TAU/12.)
+            camera.look_at_from_position(focus + arm*(5.+step*1.5), focus)
+            await process_frame
+            await RenderingServer.frame_post_draw
+            smallest = mini(smallest,view.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,
+                Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
+        check(smallest == full, "%s keeps its leaf geometry throughout a zoomed orbit" % kind)
+        plant.free()
+
+    # The village has buildings and paved tiles at the origin. Use the real
+    # terrain with no placed items so a cleared lot cannot skew the sample.
+    var grass := preload("res://world/scenery/grass.gd").new()
+    view.add_child(grass)
+    grass.setup(game.stage.bay)
+    grass.paint.set_shader_parameter("strokes", preload("res://world/scenery/strokes.res"))
+    grass.step_at(Vector2.ZERO)
+    var blades: int = grass.multimesh.mesh.surface_get_array_len(0) / 3
+    check(blades * grass.multimesh.instance_count <= 34100, "Keep the grass within its triangle budget")
+    for pitch in [12.,31.,63.]:
+        var arm := Vector3.BACK.rotated(Vector3.LEFT,deg_to_rad(pitch))
+        camera.look_at_from_position(Vector3.UP*1.21 + arm*21., Vector3.UP*1.21)
+        await process_frame
+        await RenderingServer.frame_post_draw
+        var image := view.get_texture().get_image()
+        var covered := 0
+        var center := Vector2i(camera.unproject_position(Vector3.ZERO))
+        for y in range(-40,40):
+            for x in range(-64,64):
+                if image.get_pixelv(center + Vector2i(x,y)).a > .5: covered += 1
+        check(covered > 512, "Grass remains around the camera target at full zoom and %d degrees" % pitch)
+    view.queue_free()
 
 
 func _shoreline_visibility() -> void:

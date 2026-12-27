@@ -1,10 +1,11 @@
 extends MultiMeshInstance3D
-## A single opaque draw of two-metre plots. The vertex shader wraps them in
-## world space beyond the visible blades. Walking never rebuilds the mesh.
+## One opaque batch covers the island. Four-metre plots stay planted across
+## the whole field. Two-metre plots add density around the player.
 
 const FIELD := Vector2i(48, 40)
 const PPM := 4
-const PATCHES := 10
+const FIELD_PLOTS := FIELD / 4
+const DETAIL_SIDE := 8
 var paint := ShaderMaterial.new()
 var _coast: Image
 var _clearance: ImageTexture
@@ -14,7 +15,9 @@ var _feet := Vector2.INF
 func setup(land: Node3D) -> void:
 	name = "Grass"
 	paint.shader = preload("res://world/scenery/grass.gdshader")
-	paint.set_shader_parameter("span", 2. * PATCHES)
+	paint.set_shader_parameter("span", 2. * DETAIL_SIDE)
+	var field_count := FIELD_PLOTS.x * FIELD_PLOTS.y
+	paint.set_shader_parameter("field_count", field_count)
 	material_override = paint
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -23,10 +26,18 @@ func setup(land: Node3D) -> void:
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = _plot(rng)
-	multimesh.instance_count = PATCHES * PATCHES
+	multimesh.instance_count = field_count + DETAIL_SIDE * DETAIL_SIDE
 	for i in multimesh.instance_count:
-		var at := Vector3(i % PATCHES, 0., floorf(float(i) / PATCHES)) * 2.
 		var turn := Basis(Vector3.UP, rng.randi_range(0, 3) * PI * .5)
+		var at: Vector3
+		if i < field_count:
+			var cell := Vector2(i % FIELD_PLOTS.x, floori(float(i) / FIELD_PLOTS.x))
+			var center := (cell + Vector2(.5,.5)) * 4. - Vector2(FIELD) * .5
+			at = Vector3(center.x, 0., center.y)
+			turn = turn.scaled(Vector3(2.,1.,2.))
+		else:
+			var index := i - field_count
+			at = Vector3(index % DETAIL_SIDE, 0., floori(float(index) / DETAIL_SIDE)) * 2.
 		multimesh.set_instance_transform(i, Transform3D(turn, at))
 	multimesh.custom_aabb = AABB(Vector3(-24., -.3, -20.), Vector3(48., 1., 40.))
 	# Only the beach slopes. Encode the small drop to the lip in the same
@@ -47,7 +58,8 @@ func setup(land: Node3D) -> void:
 func _plot(rng: RandomNumberGenerator) -> ArrayMesh:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 68:
+	# 184 plots of 37 tufts keep the whole meadow near 34k blade triangles.
+	for i in 37:
 		var center := Vector2(rng.randf_range(-1.,1.), rng.randf_range(-1.,1.))
 		var height := rng.randf_range(.19,.397)
 		var lean := rng.randf_range(-.22,.33)
