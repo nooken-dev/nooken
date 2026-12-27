@@ -229,10 +229,13 @@ func courier() -> void:
 		check(face.find_blend_shape_by_name(features[i]) == i, "facial control " + features[i])
 	check(skin.hands[0].find_blend_shape_by_name("GripL") == 0 and skin.hands[1].find_blend_shape_by_name("GripR") == 0,
 		"independent palm grips")
+	for side in 2:
+		check(valid_weights(skin.eyes[side], "mixamorig_Head"), "independent eye follows the Mixamo head")
+		check(skin.eyes[side].material_override != face.material_override, "eyes use separate paint")
 	check(suit.is_visible_in_tree() and actor._part.Body.layers == 0 and actor._part.HandL.layers == 0,
 		"draw the layered skin without the contact hulls")
 	var layers := rig.get_children().filter(func(c): return c is MeshInstance3D)
-	check(layers.size() == 16, "cap, strap, curls, face, shirt, shorts and paired sleeves, limbs, socks and shoes")
+	check(layers.size() == 18, "independent eyes and separate layers for the outfit")
 	for side in ["L", "R"]:
 		check(rig.get_node_or_null("KittSleeve" + side) is MeshInstance3D, "independent sleeve " + side)
 	for layer in layers:
@@ -246,6 +249,7 @@ func courier() -> void:
 				and String(rig.get_bone_name(parent)).begins_with(Actor.Courier.SourceRig.PREFIX),
 				"preserve Mixamo parent for " + rig.get_bone_name(i))
 	check(source == 65, "all source joints include the fingers, clavicles and toe chains")
+	watch_fit(rig)
 	check(face.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2] != null, "portrait UVs survive import")
 	settle("")
 	skin.expression(actor, .0, .0, .72, -.66)
@@ -260,6 +264,8 @@ func courier() -> void:
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.BLINK_R), .25)
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.SMILE_LID_R), .75),
 		"the upper lid rounds the globe before the lashes meet on the chosen cheek arc")
+	check(is_equal_approx(skin.eyes[1].get_blend_shape_value(1), .75)
+		and skin.eyes[0].get_blend_shape_value(1) < .38, "one lid closes over its own eye")
 	check(is_equal_approx(face.get_blend_shape_value(Actor.Courier.RIGHT), .4)
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.LIFT_L), .14)
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.LIFT_R), .62),
@@ -296,6 +302,27 @@ func courier() -> void:
 	check(skin.hands[1].get_blend_shape_value(0) > .4 and skin.hands[0].get_blend_shape_value(0) < .15,
 		"only the holding palm tightens around the phone")
 	actor.position = Vector3.ZERO
+	settle("")
+
+
+func watch_fit(rig: Skeleton3D) -> void:
+	var device := preload("res://plugins/bundled/watch/wristwatch.gd").new()
+	const ID := &"puffin.watch"
+	check(actor.attach_accessory(ID, &"ForearmL", device), "equip the watch")
+	var forearm := rig.find_bone("mixamorig_RightForeArm")
+	var hand := rig.find_bone("mixamorig_RightHand")
+	for action in ["", "inspect_wrist"]:
+		settle(action)
+		rig.force_update_all_bone_transforms()
+		var wrist := rig.get_bone_global_pose(hand).origin
+		var elbow := rig.get_bone_global_pose(forearm).origin
+		var cuff := rig.to_local(device.global_position)
+		var axis := wrist.direction_to(elbow)
+		var distance := (cuff - wrist).dot(axis)
+		var offset := (cuff - wrist).slide(axis).length()
+		check(absf(distance - .038) < .002 and offset < .007,
+			"watch cuff fits above the wrist in '%s' (%.4f m along, %.4f m off-center)" % [action, distance, offset])
+	actor.detach_accessory(ID)
 	settle("")
 
 
