@@ -59,9 +59,26 @@ game="${managed:-$cache}/island"
 compositor=${NOOKEN_COMPOSITOR_BUILD:-${managed:-$cache}/compositor}
 source scripts/launch/wayland-engine.sh
 cached_engine="$cache/wayland-engine/godot-4.8"
-if (( host )); then cached_engine=""; fi
-godot=$(nooken_choose_engine "$cached_engine" "${managed:+$managed/engine/godot}")
-nooken_export_engine_features "$godot"
+engine_role=editor
+if (( host )); then
+  cached_engine=""
+elif [[ -n $managed && $prepared == 1 ]]; then
+  # This is still an unpacked project. Keep the stock fragments and
+  # game.local.toml under res:// even when Godot is a release template.
+  export NOOKEN_GAME_CONFIG_SOURCE="${NOOKEN_GAME_CONFIG_SOURCE:-res://game.toml}"
+  # Update smoke must boot the same engine as play. The dedicated QA
+  # modes use editor facilities, including the debug-only picker sandbox.
+  engine_role=player
+  for arg in "$@"; do
+    case $arg in
+      --) break ;;
+      --prepare|--test-*|--walk|--verify-island|--editor|-e|--project-manager|-p|--import|--export-*)
+        engine_role=editor
+        break ;;
+    esac
+  done
+fi
+godot=$(nooken_choose_engine "$cached_engine" "${managed:+$managed/engine/godot}" "$engine_role")
 profile="${NOOKEN_PROFILE:-release}"
 case "$profile" in
   debug) build_flags=() ;;
@@ -180,13 +197,7 @@ elif [[ -e /dev/dxg && -d /mnt/wslg ]]; then
     renderer=gl
   fi
 fi
-if [[ ${NOOKEN_WAYLAND_DISPLAYS:-} == 1 && ! -f "$godot.nooken-env" ]]; then
-  # Cached patched Godot builds can keep running across a game update.
-  if [[ -v NOOKEN_WSLG ]]; then export "${previous_prefix}WSLG=$NOOKEN_WSLG"; fi
-  if [[ -v NOOKEN_WAYLAND_NATIVE_FIFO ]]; then
-    export "${previous_prefix}WAYLAND_NATIVE_FIFO=$NOOKEN_WAYLAND_NATIVE_FIFO"
-  fi
-fi
+nooken_export_engine_features "$godot" "$previous_prefix"
 case "$renderer" in
   auto|forward|system) opts+=(--rendering-method forward_plus --rendering-driver vulkan) ;;
   gl)

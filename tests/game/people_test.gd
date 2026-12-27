@@ -77,8 +77,144 @@ func run() -> void:
 			visor()
 		else:
 			check(not actor.get_accessory(&"puffin.visor"), "visitors do not inherit player equipment")
+	bramble()
 	print("People • ", checks, " checks, ", failed, " failures")
 	quit(1 if failed else 0)
+
+
+# Evaluate the visible paws with every influence, including the finger joints.
+# The shared attachment rig has different wrist and ankle pivots.
+func paw_points(coat: MeshInstance3D, rig: Skeleton3D) -> Array:
+	var samples := []
+	var arrays := coat.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in vertices.size():
+		var v := vertices[i]
+		var hind := v.y < .14
+		if not hind and (v.y > .60 or absf(v.x) < .39): continue
+		var slot := (0 if v.x > .0 else 2) + (0 if hind else 1)
+		var weights := []
+		for j in 4:
+			var at := i * 4 + j
+			var weight: float = arrays[Mesh.ARRAY_WEIGHTS][at]
+			if weight <= .0: continue
+			var bind: int = arrays[Mesh.ARRAY_BONES][at]
+			var bone := rig.find_bone(coat.skin.get_bind_name(bind))
+			weights.append([bone, coat.skin.get_bind_pose(bind) * v, weight])
+		samples.append([slot, weights])
+	return samples
+
+
+func paw_heights(samples: Array, rig: Skeleton3D) -> Vector4:
+	var heights := Vector4.ONE
+	var pose: Array[Transform3D] = []
+	for bone in rig.get_bone_count():
+		pose.append(rig.get_bone_global_pose(bone))
+	for sample in samples:
+		var point := Vector3.ZERO
+		for influence in sample[1]:
+			point += (pose[influence[0]] * influence[1]) * influence[2]
+		heights[sample[0]] = minf(heights[sample[0]], point.y)
+	return heights
+
+
+# The inside of the curl passes near the rump. Nearest-bone weighting
+# across that gap pins the tip to the opposite side as the tail opens.
+func tail_weights(coat: MeshInstance3D) -> bool:
+	var arrays := coat.mesh.surface_get_arrays(0)
+	var joints := PackedStringArray()
+	for bind in coat.skin.get_bind_count():
+		joints.append(coat.skin.get_bind_name(bind))
+	var used := {}
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for vertex in vertices.size():
+		var first := 9
+		var last := 0
+		var tail := .0
+		var leg := .0
+		for j in 4:
+			var at: int = 4 * vertex + j
+			var weight: float = arrays[Mesh.ARRAY_WEIGHTS][at]
+			if weight <= .0: continue
+			var name := joints[arrays[Mesh.ARRAY_BONES][at]]
+			if name.begins_with("Tail"):
+				var joint := name.right(2).to_int()
+				first = mini(first, joint)
+				last = maxi(last, joint)
+				tail += weight
+				if weight > .1: used[joint] = true
+			elif name.ends_with("Thigh") or name.ends_with("Calf"):
+				leg += weight
+		if last - first > 3 or minf(leg, tail) > .07: return false
+	return used.size() == 8
+
+
+func bramble() -> void:
+	actor.transform = Transform3D.IDENTITY
+	actor.floor_height = Callable()
+	actor.setup("bramble")
+	actor._age = .0
+	var rig := actor._bramble.skeleton
+	for layer in rig.get_children():
+		if layer is MeshInstance3D:
+			check(valid_weights(layer, "", ""), "%s has normalized Bramble weights" % layer.name)
+	var tip := rig.find_bone("Tail08")
+	var tuft := rig.find_bone("Tuft04")
+	var head := rig.find_bone("Head")
+	var shoulder := rig.find_bone("L_Upperarm")
+	var rump := rig.find_bone("Hip")
+	var paws := paw_points(rig.get_node("Coat"), rig)
+	check(tail_weights(rig.get_node("Coat")), "the eight tail joints follow the curl without pulling the legs")
+	actor.pose(.0, "", DT)
+	var rest := rig.get_bone_global_pose(tip).origin
+	var lock := rig.get_bone_global_pose(head).affine_inverse() * rig.get_bone_global_pose(tuft).origin
+	settle("")
+	check(rest.distance_to(rig.get_bone_global_pose(tip).origin) > .01, "the tail follows through at rest")
+	var moved := rig.get_bone_global_pose(head).affine_inverse() * rig.get_bone_global_pose(tuft).origin
+	check(lock.distance_to(moved) > .002, "the tuft bends independently of the head")
+	for speed in [1.46, 5.36]:
+		if speed > 2.: actor.set_assignment("search")
+		var low := Vector4.ONE
+		var high := Vector4.ZERO
+		var extension := .0
+		for frame in 90:
+			actor.position.z += speed * DT
+			actor.pose(speed, "", DT)
+			if frame < 30: continue
+			var contact := paw_heights(paws, rig)
+			low = low.min(contact)
+			high = high.max(contact)
+			extension = maxf(extension, rig.get_bone_global_pose(rump).origin.z - rig.get_bone_global_pose(tip).origin.z)
+		var spine := rig.get_bone_global_pose(shoulder).origin - rig.get_bone_global_pose(rump).origin
+		check(absf(low.x) < .012 and absf(low.z) < .012 and minf(high.x, high.z) > .025, "both hind paws step")
+		if speed < 2.:
+			check(extension < .62, "the tip keeps its curl while walking")
+			check(spine.y > .3 and minf(low.y, low.w) > .23, "walk upright with both arms free")
+		else:
+			check(extension > .67, "the tail opens out behind the gallop")
+			check(spine.z > .31 and absf(low.y) < .012 and absf(low.w) < .012 and minf(high.y, high.w) > .09,
+				"both forepaws plant and recover in the gallop")
+			check(not actor.hand_socket.visible, "stow the lens while running")
+	settle("")
+	check(actor.hand_socket.visible, "resume the assignment after stopping")
+	actor.set_assignment("")
+	settle("sit", true)
+	var soles := paw_heights(paws, rig) - Vector4.ONE * Actor.Bramble.SEAT
+	check(soles.abs()[soles.abs().max_axis_index()] < .012, "all four paws rest on the seat")
+	# The tip curls back toward the body. Measure the outer loop instead.
+	var curl := rig.get_bone_global_pose(rig.find_bone("Tail05")).origin
+	check(rig.get_bone_global_pose(rump).origin.y < .44 and curl.x < -.30,
+		"fold the haunches and sweep the tail aside on a seat")
+	var seated_tip := rig.get_bone_global_pose(tip).origin
+	check(seated_tip.x < -.45 and seated_tip.y < .54, "the tail rests beside the paws and below the face")
+	var props = preload("res://world/worker_props.gd").new()
+	props._unpack(actor, 0, true)
+	var cushion: AABB = props.chair.get_aabb()
+	check(absf(cushion.end.y * .812 - Actor.Bramble.SEAT * actor._model.scale.y) < .005,
+		"Bramble's portable seat supports the paws and leaves the tail free")
+	props._put_away()
+	actor.setup("fox")
+	check(not actor._bramble and actor._part.Head.layers != 0, "a replacement visitor uses its own mesh")
 
 
 func courier() -> void:
@@ -96,7 +232,9 @@ func courier() -> void:
 	check(suit.is_visible_in_tree() and actor._part.Body.layers == 0 and actor._part.HandL.layers == 0,
 		"draw the layered skin without the contact hulls")
 	var layers := rig.get_children().filter(func(c): return c is MeshInstance3D)
-	check(layers.size() == 14, "cap, strap, curls, face, shirt, shorts and paired limbs, socks and shoes")
+	check(layers.size() == 16, "cap, strap, curls, face, shirt, shorts and paired sleeves, limbs, socks and shoes")
+	for side in ["L", "R"]:
+		check(rig.get_node_or_null("KittSleeve" + side) is MeshInstance3D, "independent sleeve " + side)
 	for layer in layers:
 		check(valid_weights(layer), "%s has normalized weights on the imported armature" % layer.name)
 	var source := 0
@@ -161,7 +299,8 @@ func courier() -> void:
 	settle("")
 
 
-func valid_weights(suit: MeshInstance3D) -> bool:
+func valid_weights(suit: MeshInstance3D, rigid_bone := "",
+		prefix := Actor.Courier.SourceRig.PREFIX) -> bool:
 	var arrays := suit.mesh.surface_get_arrays(0)
 	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
@@ -176,7 +315,10 @@ func valid_weights(suit: MeshInstance3D) -> bool:
 				continue
 			if weights[at] < .0 or bones[at] < 0 or bones[at] >= suit.skin.get_bind_count():
 				return false
-			if not String(suit.skin.get_bind_name(bones[at])).begins_with(Actor.Courier.SourceRig.PREFIX):
+			var joint := String(suit.skin.get_bind_name(bones[at]))
+			if not joint.begins_with(prefix):
+				return false
+			if not rigid_bone.is_empty() and joint != rigid_bone:
 				return false
 			total += weights[at]
 		# Godot stores four quantized weights per imported vertex.
@@ -305,6 +447,7 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 			limb[key] = rig.find_bone("mixamorig_" + side + key)
 		limbs.append(limb)
 		var layer: MeshInstance3D = rig.get_node("KittShoe" + ("L" if i == 0 else "R"))
+		check(valid_weights(layer, "mixamorig_" + side + "Foot"), "rigid sneaker on " + side + " foot")
 		var points: PackedVector3Array = layer.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		soles.append(rig.get_bone_global_rest(limb.Foot).affine_inverse() * points)
 	var contact := .0
@@ -315,7 +458,10 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 	var previous := [NAN, NAN]
 	var knee_rate := .0
 	var flex := INF
+	var peak_flex := .0
+	var ankle := .0
 	var swing := .0
+	var grin := .0
 	var wrist_height := -INF
 	var stride := .0
 	const HZ := 144
@@ -324,6 +470,7 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 		actor.position.y = altitude(Vector2(.0, actor.position.z))
 		actor.pose(speed, "", 1. / HZ)
 		if frame < HZ: continue
+		grin = maxf(grin, actor._courier.face.get_blend_shape_value(Actor.Courier.LAUGH))
 		var bottom := INF
 		for i in 2:
 			var limb := limbs[i]
@@ -345,6 +492,12 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 			var knee := rig.get_bone_global_pose(limb.Leg).origin
 			var angle := rad_to_deg((knee - hip).angle_to(pose.origin - knee))
 			flex = minf(flex, angle)
+			peak_flex = maxf(peak_flex, angle)
+			# The source foot points down toward the toes in rest pose.
+			# Compare deltas so bone roll and that tilt do not count as flexion.
+			var shin := rig.get_bone_global_pose(limb.Leg).basis * rig.get_bone_global_rest(limb.Leg).basis.inverse()
+			var sole := pose.basis * rig.get_bone_global_rest(limb.Foot).basis.inverse()
+			ankle = maxf(ankle, rad_to_deg(shin.z.angle_to(sole.z)))
 			if is_finite(previous[i]):
 				knee_rate = maxf(knee_rate, absf(angle - previous[i]) * HZ)
 			previous[i] = angle
@@ -357,11 +510,14 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 		lowest = minf(lowest, bottom)
 	var label := "visible %.2f m/s slope %s " % [speed, slope]
 	var running := speed > 3.
+	check(grin < .001, label + "no automatic smile during locomotion")
 	check(contact < .0002 and lowest > -.0002, label + "sole contact %.5f, lowest %.5f" % [contact, lowest])
 	check(drift < .00025, label + "support drift %.5f" % drift)
 	check(swing > .0 and stride > (.14 if running else .09) and wrist_height < -.05,
 		label + "opposing arms below shoulders %.3f, %.3f, %.3f" % [swing, stride, wrist_height])
 	if slope == Vector2.ZERO:
+		check(ankle < 29., label + "peak shoe rotation relative to shin %.2f degrees" % ankle)
+		check(peak_flex < (96. if running else 86.), label + "peak knee bend %.2f degrees" % peak_flex)
 		check(flex > 10. and knee_rate < (1500. if running else 1100.),
 			label + "minimum knee flex %.2f, peak rate %.2f degrees/s" % [flex, knee_rate])
 		check(air > .009 and air < .04 if running else air < .002,

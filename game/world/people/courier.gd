@@ -130,14 +130,15 @@ func expression(actor, blink: float, smile: float, x: float, y: float, other_eye
 		raised = raised.lerp(Vector2(WAVE.blend_shape_track_interpolate(ClipTrack.LIFT_R, _wave_at),
 			WAVE.blend_shape_track_interpolate(ClipTrack.LIFT_L, _wave_at)), _wave)
 	if _run > .001:
-		laugh = lerpf(laugh, RUN.blend_shape_track_interpolate(ClipTrack.LAUGH, _run_at), _run)
-		raised = raised.lerp(Vector2(RUN.blend_shape_track_interpolate(ClipTrack.LIFT_L, _run_at),
-			RUN.blend_shape_track_interpolate(ClipTrack.LIFT_R, _run_at)), _run)
+		# Keep a small brow movement with the stride. Only a reaction
+		# should raise the corners of the mouth or open the jaw.
+		raised += .22 * _run * Vector2(RUN.blend_shape_track_interpolate(ClipTrack.LIFT_L, _run_at),
+			RUN.blend_shape_track_interpolate(ClipTrack.LIFT_R, _run_at))
 	# Keep the pupil on its target while the upper lid passes over it.
 	closed.y = maxf(closed.y, .155 * actor._thinking)
 	look(closed, smoothstep(.26, .84, smile), Vector2(x, y), raised)
 	var purse: float = .51 * actor._thinking
-	var focus: float = .23 * actor._work * (1. - minf(closed.x, closed.y))
+	var focus: float = .12 * _run + .23 * actor._work * (1. - minf(closed.x, closed.y))
 	# The lip corners lead the opening. Let the jaw settle after the smile.
 	var goal: float = smoothstep(.16, .97, laugh) * (.46 + .54 * actor._joy)
 	goal = maxf(goal, .17 * actor._thinking)

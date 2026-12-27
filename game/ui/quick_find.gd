@@ -6,6 +6,16 @@ const Index=preload("res://runtime/find_index.gd")
 const FROM=["","editor","t3","search","computer","board","drawer","bag","islands"]
 const CHUNK:=18
 const ROWS:=7
+
+class ResultRow:
+    var contents: HBoxContainer
+    var icon: TextureRect
+    var title: Label
+    var detail: Label
+    var badge: PanelContainer
+    var badge_paint: StringName
+    var shortcut: Callable
+
 var app
 var ui
 var db
@@ -209,9 +219,13 @@ func _find(value:String):
     app.args.query=value
     app.args.filter=filter
     results=index.find(value,filter,usage.scores())
-    U.clear(list)
-    buttons.clear()
+    # Reset before removing rows so the scrollbar picks up the shorter list.
     scroll.scroll_vertical=0
+    # Keep only the overlap with the first page.
+    var keep := mini(buttons.size(),mini(results.size(),CHUNK))
+    while list.get_child_count() > keep: _discard(list.get_child(-1))
+    buttons.resize(keep)
+    if selected >= keep: selected = -1
     if filter=="Windows" and results:
         var running:=0
         for hit:Dictionary in results:
@@ -219,7 +233,6 @@ func _find(value:String):
         count.text=L10n.text("%d running  ·  %d recent")%[running,results.size()-running]
     else:
         count.text=L10n.plural("%d match", "%d matches", results.size()) % results.size()
-    selected=-1
     if not results:
         U.txt(list,L10n.text("No matches. Try a shorter name or another filter."),U.SMALL,U.SOFT,U.REGULAR)
         visit.visible=false
@@ -240,46 +253,85 @@ func _symbol(r:Dictionary)->Texture2D:
     if r.has("kind"): return app.monitors.controls._icon(symbol)
     return U.Art.icon(symbol) if symbol in U.Art.IDS else ui.badge(symbol)
 
+func _discard(control: Node) -> void:
+    control.get_parent().remove_child(control)
+    control.queue_free()
+
+func _make_row(n: int) -> Button:
+    # Size the hit area from the padded contents, including larger theme fonts.
+    var hit := U.pad(list,0,0)
+    if n < buttons.size(): list.move_child(hit,n)
+    var btn := U.button(hit,"",_open.bind(n),U.CLEAR,U.INK,"",U.ROW_SM,0,U.R_CONTROL)
+    U.stretch(btn,true)
+    btn.name = "Hit"+str(n)
+    var row := ResultRow.new()
+    row.contents = U.row(U.pad(hit,U.MD,U.SM),U.MD)
+    row.contents.name = "Contents"
+    var labels := U.col(row.contents,U.XXS)
+    U.stretch(labels)
+    labels.size_flags_vertical = U.MID
+    row.title = U.trim(U.txt(labels,"",U.SMALL,U.INK,U.HEAVY))
+    row.detail = U.trim(U.txt(labels,"",U.CAPTION,U.SOFT,U.REGULAR))
+    btn.set_meta(&"result_row",row)
+    return btn
+
+func _show_result(n: int, keys: Dictionary) -> void:
+    var r: Dictionary = results[n]
+    var btn := buttons[n]
+    var row: ResultRow = btn.get_meta(&"result_row")
+    var contents := row.contents
+    # Keycaps, rename and travel are specific to this result. Everything
+    # after the category badge belongs to the previous assignment.
+    if row.badge:
+        for extra in contents.get_children().slice(row.badge.get_index()+1): _discard(extra)
+    if row.shortcut.is_valid():
+        btn.gui_input.disconnect(row.shortcut)
+        row.shortcut = Callable()
+        btn.remove_meta("app_id")
+        btn.accessibility_description = ""
+    btn.tooltip_text = r.title+"\n"+r.detail
+    btn.accessibility_name = r.action+" "+r.title+" · "+r.detail+" · "+r.tag
+    row.title.text = r.title
+    row.detail.text = r.detail
+    # Ink glyphs and artwork have different sampling and appearance bindings.
+    if row.icon: _discard(row.icon)
+    if r.type in ["command","setting"]:
+        row.icon = U.glyph(contents,r.symbol,U.ICON_LG,U.PINE)
+    else:
+        row.icon = U.texture(contents,_symbol(r),U.ICON_LG)
+    contents.move_child(row.icon,0)
+    var paint := &"desktop.launcher_tag"
+    if r.tag in ["Open","Working","Starting"]: paint = U.MINT
+    if r.tag in ["Detached","Minimized","Needs input"]: paint = U.SUN
+    if r.type=="file" and db.objects.get(r.id,{}).get("kind")=="code_pin": paint = &"quick_find.append_paint"
+    if row.badge_paint != paint:
+        if row.badge: _discard(row.badge)
+        row.badge = U.badge(contents,r.tag.left(25),paint,U.INK,U.CAPTION)
+        row.badge_paint = paint
+    else:
+        row.badge.get_child(0).text = r.tag.left(25)
+    if _shortcut_app(r):
+        row.shortcut = app.monitors.workspace.app_keys.bind_button(contents,btn,r.kind,keys.get(r.kind,""))
+    if r.type=="window":
+        U.round_btn(contents,"edit",L10n.text("Name ")+r.title,_name_result.bind(n),U.COMPACT,U.FOG,U.PINE).name="NameHit"+str(n)
+    var travel_label: String = app.modules.travel.label(r.get("visit",""))
+    if travel_label:
+        U.round_btn(contents,"location",travel_label+" · "+r.title,_go.bind(n),U.COMPACT,U.MINT,U.PINE)
+
 func _append(more:Button=null):
-    if more and is_instance_valid(more):
-        list.remove_child(more)
-        more.queue_free()
-    var until:=mini(results.size(),buttons.size()+CHUNK)
-    var space = app.monitors.workspace if app.feeds.nested else null
-    var keys: Dictionary = space.app_keys.assignments() if space else {}
-    for n in range(buttons.size(),until):
-        var r:Dictionary=results[n]
-        # Size the hit area from the padded contents, including larger theme fonts.
-        var hit := U.pad(list,0,0)
-        var btn:=U.button(hit,"",_open.bind(n),U.CLEAR,U.INK,"",U.ROW_SM,0,U.R_CONTROL)
-        U.stretch(btn,true)
-        btn.name="Hit"+str(n)
-        btn.tooltip_text=r.title+"\n"+r.detail
-        var row:=U.row(U.pad(hit,U.MD,U.SM),U.MD)
-        row.name="Contents"
-        if r.type in ["command","setting"]:
-            U.glyph(row,r.symbol,U.ICON_LG,U.PINE)
-        else:
-            U.texture(row,_symbol(r),U.ICON_LG)
-        var labels:=U.col(row,U.XXS)
-        U.stretch(labels)
-        labels.size_flags_vertical=U.MID
-        U.trim(U.txt(labels,r.title,U.SMALL,U.INK,U.HEAVY))
-        U.trim(U.txt(labels,r.detail,U.CAPTION,U.SOFT,U.REGULAR))
-        var badge := &"desktop.launcher_tag"
-        if r.tag in ["Open","Working","Starting"]:badge=U.MINT
-        if r.tag in ["Detached","Minimized","Needs input"]:badge=U.SUN
-        btn.accessibility_name=r.action+" "+r.title+" · "+r.detail+" · "+r.tag
-        if r.type=="file" and db.objects.get(r.id,{}).get("kind")=="code_pin":badge=&"quick_find.append_paint"
-        U.badge(row,r.tag.left(25),badge,U.INK,U.CAPTION)
-        if _shortcut_app(r):
-            space.app_keys.bind_button(row,btn,r.kind,keys.get(r.kind,""))
-        if r.type=="window":
-            U.round_btn(row,"edit",L10n.text("Name ")+r.title,_name_result.bind(n),U.COMPACT,U.FOG,U.PINE).name="NameHit"+str(n)
-        var travel_label: String = app.modules.travel.label(r.get("visit",""))
-        if travel_label:
-            U.round_btn(row,"location",travel_label+" · "+r.title,_go.bind(n),U.COMPACT,U.MINT,U.PINE)
-        buttons.append(btn)
+    var start := buttons.size() if more else 0
+    if more: _discard(more)
+    var until := mini(results.size(),start+CHUNK)
+    var keys: Dictionary = app.monitors.workspace.app_keys.assignments() if app.feeds.nested else {}
+    for n in range(start,until):
+        if n == buttons.size():
+            buttons.append(_make_row(n))
+        elif buttons[n].is_hovered() or buttons[n].button_pressed or buttons[n].has_focus():
+            # Never transfer a tooltip, pending click or keyboard focus to another hit.
+            _discard(buttons[n].get_parent())
+            buttons[n] = _make_row(n)
+            if selected == n: selected = -1
+        _show_result(n,keys)
     if until<results.size():
         var next:=U.button(list,L10n.text("More results"),Callable(),U.FOG,U.INK,"down", U.TOOL)
         next.name="More"

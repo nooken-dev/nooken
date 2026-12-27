@@ -3,7 +3,7 @@ const {characters,portraits,apps:agentApps,runtimes:agentRuntimes}=gameData.agen
 const runtimeNames={codex:'Codex',claude:'Claude Code',opencode:'OpenCode'}
 const agentPortrait=id=>`<img src="${portraits[id]}" alt="" draggable="false">`
 const characterPool=()=>currentValue(charField)
-let ruleDraft={index:-1,app:'t3',runtime:'',model:'',characters:[]}
+let ruleDraft={index:-1,app:'t3',runtime:'',model:null,characters:[]}
 const ruleLine=r=>[agentApps[r.app],runtimeNames[r.runtime]||'Any runtime'].join(' · ')
 function rulesList(){
   const rules=characterPool()
@@ -22,13 +22,14 @@ function characterRules(){
     card('Character rules',rulesList())+hint('Rules with a matching model take priority over runtime-only rules. Edits stay in this preview.')
 }
 commands.editCharacter=index=>{
-  const rule=characterPool()[+index]||{app:'t3',model:'',runtime:'',characters:[]}
+  const rule=characterPool()[+index]||{app:'t3',model:null,runtime:'',characters:[]}
   ruleDraft={...rule,index:+index,characters:rule.characters.slice()}
   go('character_rule')
 }
 function castChoice(key,label,data){
   const val=key==='model'&&ruleDraft.manual?'*':ruleDraft[key]
-  return sub(label,'',`<button class="field" aria-haspopup="listbox" aria-expanded="false" aria-label="${label}, ${esc(data[val])}" data-cast-pick="${key}">${esc(data[val])}${icon('down')}</button>`)
+  const selected=val===null?'Choose a model':data[val]
+  return sub(label,'',`<button class="field" aria-haspopup="listbox" aria-expanded="false" aria-label="${label}, ${esc(selected)}" data-cast-pick="${key}">${esc(selected)}${icon('down')}</button>`)
 }
 function castChoices(key){
   if(key==='app')return agentApps
@@ -56,7 +57,8 @@ function refreshCharacterActions(){
   const sample=$('#cast-sample')
   if(!sample)return
   sample.textContent=ruleDraft.characters.length?ruleDraft.characters.length+' selected':'Select a character'
-  for(const action of ['saveCharacter','previewCharacter'])content.querySelector('[data-act="'+action+'"]').disabled=!ruleDraft.characters.length
+  content.querySelector('[data-act="previewCharacter"]').disabled=!ruleDraft.characters.length
+  content.querySelector('[data-act="saveCharacter"]').disabled=!ruleDraft.characters.length||ruleDraft.model===null||(ruleDraft.manual&&!ruleDraft.model.trim())
   content.querySelector('.cast-error').hidden=true
 }
 document.addEventListener('input',e=>{
@@ -73,7 +75,7 @@ document.addEventListener('click',e=>{
     const key=select.dataset.castPick,items=castChoices(key),ids=Object.keys(items)
     const active=key==='model'&&ruleDraft.manual?'*':ruleDraft[key]
     openOptions(select,select.getAttribute('aria-label').split(',')[0],Object.values(items),ids.indexOf(active),i=>{
-      if(key==='app'&&ids[i]!==ruleDraft.app)Object.assign(ruleDraft,{model:'',runtime:'',manual:false})
+      if(key==='app'&&ids[i]!==ruleDraft.app)Object.assign(ruleDraft,{model:null,runtime:'',manual:false})
       if(key==='model')ruleDraft.manual=ids[i]==='*'
       ruleDraft[key]=ids[i]==='*'?'':ids[i]
       redraw()
@@ -91,6 +93,7 @@ commands.deleteCharacter=()=>{
   rules.splice(ruleDraft.index,1);noteDraft(charField,rules);back();toast('Rule removed')
 }
 commands.saveCharacter=()=>{
+  if(ruleDraft.model===null)return
   const {app,runtime,index,manual,characters}=ruleDraft,model=ruleDraft.model.trim()
   const rules=characterPool().slice()
   const err=msg=>{const el=content.querySelector('.cast-error');el.textContent=msg;el.hidden=false}

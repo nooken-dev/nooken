@@ -54,6 +54,8 @@ On Linux, run `NOOKEN_TEST_PROJECT="$qa/build/island" GODOT=/path/to/godot pytho
 
 Run `python3 -m unittest tests.linux.test_desktop_install` on Linux to check dedicated boot setup and restoration with disposable system paths.
 
+Run `python3 -B -m unittest tests.linux.test_wayland_engine tests.linux.test_player_update` for Linux engine selection, asset import, update preflight and rollback. These tests use temporary executables and profiles. The [Linux release job](../.github/workflows/dev-player.yml) also runs `--update-smoke` with an empty engine cache and `NOOKEN_QA_REQUIRE_RELEASE=1` to check that the packaged template boots the island and keeps stock TOML settings separate from the smoke patch.
+
 Use `scripts/launch/linux.sh --test-<suite>` for [interactive Linux tests](../docs/Linux.md#verify). On Windows, build with `scripts\launch\windows\Setup.cmd --dev` and run `node tests/run-windows.mjs`. Pass a suite name to run it alone.
 
 For the Settings and inventory journeys on Windows, run `node tests/run-windows.mjs settings settings_search hud_shortcuts hud_widgets storage ui_reference ui_palette plugins`. Repeat with `--compact`. The runner creates the disposable workspace for HUD edits and relaunches the game to verify that an intentionally empty shortcut layout survives a restart. The `gust` character test gets its own fresh workspace.
