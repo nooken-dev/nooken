@@ -302,6 +302,8 @@ application/export_angle=2
 application/export_d3d12=2
 codesign/enable=false
 ''')
+        # The Linux exporter's ad hoc signer can truncate the universal binary.
+        # The website signs the bundle on macOS before making the release DMG.
         presets += export_preset(godot, 2, "Mac Trial", "macOS", templates["Mac Trial"], '''
 export/distribution_type=0
 binary_format/architecture="universal"
@@ -311,7 +313,7 @@ application/app_category="public.app-category.games"
 application/min_macos_version_arm64="13.0"
 application/min_macos_version_x86_64="12.0"
 application/high_res=true
-codesign/codesign=1
+codesign/codesign=0
 notarization/notarization=0
 texture_format/s3tc_bptc=true
 texture_format/etc2_astc=true
@@ -333,8 +335,8 @@ texture_format/etc2_astc=true
                       "--export-release", name, destination)
         with zipfile.ZipFile(out / TRIAL_DOWNLOADS["Mac Trial"]) as bundle:
             launchers = [file for file in bundle.infolist() if "/Contents/MacOS/" in file.filename and not file.is_dir()]
-            if len(launchers) != 1 or not (launchers[0].external_attr >> 16) & 0o111:
-                raise RuntimeError("The Mac ZIP must contain one executable in its app bundle.")
+            if len(launchers) != 1 or not launchers[0].file_size or not (launchers[0].external_attr >> 16) & 0o111:
+                raise RuntimeError("The Mac ZIP must contain one nonempty executable in its app bundle.")
     return web
 
 
