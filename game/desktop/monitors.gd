@@ -346,7 +346,9 @@ func _process(dt: float) -> void:
         # available for the picker and spatial placement after its app exits.
         if workspace and info.get("state") == "closed" and not screen.preview and (screen.id != selected or not is_focused()):
             if screen.visible: screen.hide()
-            if screen.state != "closed": screen.present(info, null)
+            if screen.state != "closed":
+                screen.present(info, null)
+                workspace.update_view(screen.id, screen, info)
             continue
         screen.visible = _in_world(screen, info)
         if screen.visible and camera: screen.project_view(camera, mode == Mode.EDIT or mode == Mode.PICK)

@@ -76,6 +76,15 @@ func exercise() -> void:
     check(feeds.active == 0 and _presented(0) and not images[1].get_ref(),
         "Closing only the dialog releases its frame and restores the parent")
 
+    # A frame read can discover a close after the pump, before the next workspace poll.
+    ended[feeds.info(2).token] = true
+    space._next_check = Time.get_ticks_msec() + 125
+    feeds.refresh()
+    desk._process(0.)
+    check(space.views[2].visible and not space.views[2]._texture and not images[2].get_ref(),
+        "A closed background window drops its last frame before the next workspace poll")
+    space._next_check = 0
+
     feeds.toggle_stats()
     feeds.stats.hide()
     await _acknowledge(ids)
