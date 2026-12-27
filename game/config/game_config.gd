@@ -11,6 +11,7 @@ const POLL_SECONDS := .35
 const PaletteNames := preload("res://config/palette_names.gd")
 const Platform := preload("res://desktop/platform.gd")
 static var _active: GameConfig
+static var revision := 0
 static var _sections: Dictionary = {}
 static var _local_sections: Dictionary = {}
 static var _bundled: Dictionary = {}
@@ -32,8 +33,7 @@ static func active() -> GameConfig:
 
 func _ready() -> void:
     _active = self
-    _sections = {}
-    _local_sections = {}
+    _replace_sections({}, {})
     if not ClassDB.class_exists("GameConfigParser"): return
     _parser = ClassDB.instantiate("GameConfigParser")
     if paths.is_empty(): _configure_paths()
@@ -47,8 +47,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
     if _active == self:
         _active = null
-        _sections = {}
-        _local_sections = {}
+        _replace_sections({}, {})
 
 
 ## A launch can reuse this service across test saves. Never carry the last
@@ -142,9 +141,16 @@ func _set_sections(sections: Dictionary, local_sections: Dictionary) -> void:
         if key not in modified and (_sections.get(key) != sections.get(key)
                 or _local_sections.get(key) != local_sections.get(key)):
             modified.append(key)
+    _replace_sections(sections, local_sections)
+    if not modified.is_empty(): changed.emit(modified)
+
+
+# Publish both layers before listeners run. Starting and removing a service
+# can also replace the snapshot without emitting changed.
+static func _replace_sections(sections: Dictionary, local_sections: Dictionary) -> void:
     _sections = sections
     _local_sections = local_sections
-    if not modified.is_empty(): changed.emit(modified)
+    revision += 1
 
 
 static func _read_sources(files: PackedStringArray) -> Array:
