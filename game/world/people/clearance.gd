@@ -120,6 +120,9 @@ class Room:
 # Store only the points on the outer surface of the larger rigid parts.
 # For small features an oriented box is already within a few millimetres.
 class Part:
+	static var _native_support := ClassDB.class_exists(&"IslandBridge") \
+		and ClassDB.class_has_method(&"IslandBridge", &"clearance_support")
+
 	var node: MeshInstance3D
 	var group := 0
 	var bounds: AABB
@@ -151,6 +154,8 @@ class Part:
 		if points.is_empty():
 			return edge
 		var far := best - centre
+		if _native_support:
+			return centre + ClassDB.class_call_static(&"IslandBridge", &"clearance_support", points, axis, far)
 		for vertex: Vector3 in points:
 			far = maxf(far, vertex.dot(axis))
 		return centre + far

@@ -131,6 +131,22 @@ impl IslandBridge {
     }
 
     #[func]
+    fn clearance_support(points: PackedVector3Array, axis: Vector3, initial: f64) -> f64 {
+        let mut far = initial;
+
+        for vertex in points.as_slice() {
+
+            // Use the engine's Vector3.dot rounding and maxf's right operand on ties or NaN.
+            let projection = godot::builtin::inner::InnerVector3::from_outer(vertex).dot(axis);
+
+            far = if far > projection { far } else { projection };
+
+        }
+
+        far
+    }
+
+    #[func]
     fn walk(&self, area: GString, from: Vector2, delta: Vector2, radius: f32) -> Vector2 {
         let p = self.land.walk(
             &area.to_string(),
