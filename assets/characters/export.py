@@ -15,7 +15,7 @@ import numpy as np
 SOURCES = Path(__file__).resolve().parent
 PROJECT = SOURCES.parents[1]
 MASTERS = (
-    "Kitt", "Gaze", "Bramble", "axolotl", "fox", "otter", "owl", "puffin", "rabbit", "red_panda",
+    "Kitt", "Gaze", "Bramble", "axolotl", "fox", "otter", "owl", "auk", "rabbit", "red_panda",
     "ant", "cricket", "fritillary", "hoverfly", "ladybird", "sanderling", "harbor-robot", "messenger",
 )
 
@@ -31,7 +31,7 @@ def mesh_channels(obj):
     mesh = obj.data
     indices = np.empty(len(mesh.loops), np.int32)
     mesh.loops.foreach_get("vertex_index", indices)
-    if f"{zlib.crc32(indices.tobytes()):08x}" != obj["landside_indices"]:
+    if f"{zlib.crc32(indices.tobytes()):08x}" != obj["export_indices"]:
         raise ValueError(f"{obj.name} needs a new binding after a topology change")
     _, first = np.unique(indices, return_index=True)
     vertices = mesh.shape_keys.reference_key.data if mesh.shape_keys else mesh.vertices
@@ -292,9 +292,6 @@ def _reserved_views(doc):
 def build(scene, relative, doc, bindings):
     # Shape edits can resize sparse views. Keep the source layout reusable.
     doc = deepcopy(doc)
-    for model_scene in doc.get("scenes", ()):
-        if model_scene.get("name") == "Kitt • Puffin Bay":
-            model_scene["name"] = "Kitt • Nooken"
     used = _reserved_views(doc)
     buffers = {int(k): zlib.decompress(base64.b64decode(v)) for k, v in bindings.items()}
     if "tripo_textures" in scene:
@@ -302,8 +299,8 @@ def build(scene, relative, doc, bindings):
         encode_parts = runpy.run_path(str(SOURCES / "islander.py"))["encode_parts"]
         encode_parts(scene, relative, doc, buffers, _write_morph)
         return pack(doc, buffers)
-    meshes = [o for o in scene.objects if o.get("landside_file") == relative]
-    parts = {o["landside_node"]: o for o in meshes}
+    meshes = [o for o in scene.objects if o.get("export_file") == relative]
+    parts = {o["export_node"]: o for o in meshes}
     if len(parts) != len(meshes) or parts.keys() != {n["name"] for n in doc["nodes"] if "mesh" in n}:
         raise ValueError(f"Missing or duplicate parts for {relative}")
     for node in doc["nodes"]:
@@ -367,7 +364,7 @@ def export(path):
     for role, image in scene.get("tripo_textures", {}).items():
         packed = bpy.data.images[image]
         yield f"game/world/people/kitt_{role}{Path(packed.filepath).suffix}", packed.packed_file.data
-    for relative, (doc, bindings) in json.loads(zlib.decompress(scene["landside_bindings"])).items():
+    for relative, (doc, bindings) in json.loads(zlib.decompress(scene["export_bindings"])).items():
         destination = "tests/game/fixtures/messenger_art/messenger.glb" if path.stem == "messenger" else relative
         yield destination, build(scene, relative, doc, bindings)
 

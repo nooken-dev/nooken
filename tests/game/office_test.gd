@@ -221,7 +221,7 @@ func exercise() -> void:
         return
     var places: Array = game.locations.options()
     var expected := ["island", OfficeFixture.kind()]
-    if game.plugins.plugin("puffin.moon"): expected.append("moon")
+    if game.plugins.plugin("nooken.moon"): expected.append("moon")
     var kinds: Array = places.map(func(p): return p.id)
     check(kinds.front() == "island" and kinds.size() == expected.size()
         and expected.all(func(id): return id in kinds) and db.area == "bay", "Island is first and selected")

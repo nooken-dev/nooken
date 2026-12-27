@@ -274,8 +274,8 @@ def prepare_trial(project: Path) -> None:
     path = project / "project.godot"
     text = path.read_text(encoding="utf-8")
     text = text.replace('config/name="Nooken"', 'config/name="Nooken Trial"\nconfig/nooken_trial=true')
-    text = text.replace('config/custom_user_dir_name="GameOS/Puffin Bay"',
-                        'config/custom_user_dir_name="GameOS/Puffin Bay Trial"')
+    text = text.replace('config/custom_user_dir_name="GameOS/Nooken"',
+                        'config/custom_user_dir_name="GameOS/Nooken Trial"')
     path.write_text(text, encoding="utf-8")
 
 
@@ -308,7 +308,7 @@ codesign/enable=false
 export/distribution_type=0
 binary_format/architecture="universal"
 application/icon="res://assets/art/nooken-mark.png"
-application/bundle_identifier="local.puffinbay.trial"
+application/bundle_identifier="local.nooken.trial"
 application/app_category="public.app-category.games"
 application/min_macos_version_arm64="13.0"
 application/min_macos_version_x86_64="12.0"

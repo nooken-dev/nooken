@@ -2,7 +2,7 @@ extends SceneTree
 ## Exercise normal game controls with a disposable Linux CLI. --live-status reads only the real client.
 const App := preload("res://runtime/island.gd")
 const U := preload("res://ui/paint.gd")
-const ID := &"puffin.tailscale"
+const ID := &"nooken.tailscale"
 const CLI := """#!/bin/sh
 set -eu
 fixture="$NOOKEN_TAILSCALE_FIXTURE"
@@ -298,7 +298,7 @@ func _widget_languages() -> void:
 
 
 func _widget_stack() -> void:
-    var watch = _app.plugins.plugin("puffin.watch")
+    var watch = _app.plugins.plugin("nooken.watch")
     watch.equip(true)
     await create_timer(.55).timeout
     var clock: Button = _node("WatchWidget")

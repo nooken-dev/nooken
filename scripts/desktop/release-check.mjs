@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import { base,directory,save } from './session.mjs'
 import { buildMotion,buildProbe,guard,native,windowOf } from './apps.mjs'
 const path=await directory('shipping')
-const label='Puffin-'+basename(path)
+const label='Nooken-'+basename(path)
 const staged=process.argv.includes('--staged')
 const calculator=process.argv.includes('--calculator')
 if(!staged)await guard('Nooken')

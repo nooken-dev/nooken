@@ -59,7 +59,7 @@ func exercise():
             "T3 redraws after Ctrl and comma")
     await leave_hosted_app()
     game.open("browser")
-    var firefox := await title_has(1,"Puffin ready",20.)
+    var firefox := await title_has(1,"Nooken ready",20.)
     check(firefox and feeds.texture(1) and desk.flat.id == 1, "Firefox loaded a local page inside the game")
     if firefox:
         # Firefox sets its title before its first interactive page commit.
@@ -67,20 +67,20 @@ func exercise():
         var focused := false
         for attempt in 4:
             await hit(desk.point_for(1, Vector2(desk.screens[1].pixels) * .5))
-            focused = await title_has(1,"Puffin focused",.55)
+            focused = await title_has(1,"Nooken focused",.55)
             if focused: break
         check(focused,"The Firefox page accepts input")
         await keyboard(KEY_P)
         await keyboard(KEY_B)
-        check(await title_has(1, "Puffin input pb", 2.), "Typing reaches the real web page")
+        check(await title_has(1, "Nooken input pb", 2.), "Typing reaches the real web page")
         await keyboard(KEY_ENTER)
-        check(await title_has(1, "Puffin second", 3.), "Firefox navigates")
+        check(await title_has(1, "Nooken second", 3.), "Firefox navigates")
         # Exercise a full-size, changing client next to the real IDE and
         # terminal. No browser profile, page content or input from the user.
         await hit(desk.point_for(1,Vector2(desk.screens[1].pixels)*.5),MOUSE_BUTTON_WHEEL_DOWN)
-        check(await title_has(1,"Puffin scrolled",3.),"Wheel scrolls the real Firefox page")
+        check(await title_has(1,"Nooken scrolled",3.),"Wheel scrolls the real Firefox page")
         await keyboard(KEY_S)
-        var moving := await title_has(1,"Puffin moving",2.)
+        var moving := await title_has(1,"Nooken moving",2.)
         check(moving,"Keyboard starts the scrolling test page")
         if moving:
             feeds.toggle_stats()
@@ -92,7 +92,7 @@ func exercise():
             check(frames>10,"New Firefox textures reach the focused window")
             feeds.toggle_stats()
             await keyboard(KEY_S)
-            check(await title_has(1,"Puffin stopped",2.),"Keyboard stops the scroll")
+            check(await title_has(1,"Nooken stopped",2.),"Keyboard stops the scroll")
     await leave_hosted_app()
     game.open("t3")
     await pause(.6)
@@ -212,7 +212,7 @@ func _worker_tools(bridge, token: String, work) -> void:
     desk.focus_screen(1)
     await pause(.25)
     await keyboard(KEY_S)
-    check(await title_has(1,"Puffin moving",2.),"Start real page updates")
+    check(await title_has(1,"Nooken moving",2.),"Start real page updates")
     await leave_hosted_app()
     var frames := int(feeds.info(1).frames)
     await pause(.75)

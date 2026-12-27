@@ -75,7 +75,7 @@ func _capture():
         var joints := PackedInt32Array()
         if actor._courier:
             wristwatch = Watch.new()
-            assert(actor.attach_accessory(&"puffin.watch", &"ForearmL", wristwatch))
+            assert(actor.attach_accessory(&"nooken.watch", &"ForearmL", wristwatch))
             watch_pose = Node3D.new()
             actor._model.add_child(watch_pose)
             nodes.NookenWatch = watch_pose

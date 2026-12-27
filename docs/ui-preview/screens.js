@@ -661,7 +661,7 @@ function sampleCompass(){
   return id
 }
 commands.previewCompass=()=>commands.item(sampleCompass())
-const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'media',board:'board',code:'editor',otter:'worker_menu',puffin:'help',archive:'archive',cabinet:'archive',tv:'cinema',book_divider:'storage',display_rack:'display'}
+const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'media',board:'board',code:'editor',otter:'worker_menu',auk:'help',archive:'archive',cabinet:'archive',tv:'cinema',book_divider:'storage',display_rack:'display'}
 const itemGrid=(ids,op='item')=>`<div class="item-grid">${ids.map(id=>`<button class="choice" data-act="${op}:${id}" data-search="${id}">${artTile(id)}<span>${esc(itemTitle(id))}</span></button>`).join('')}</div>`
 commands.item=id=>{
   const old=selectedItem,depth=history.length

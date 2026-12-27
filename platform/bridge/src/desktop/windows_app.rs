@@ -107,15 +107,8 @@ fn blocked_executable(name: &str) -> bool {
         "nooken.exe"
             | "nooken-trial.exe"
             | "nookenbackup.exe"
-            | "landside.exe"
-            | "landside-trial.exe"
-            | "landsidebackup.exe"
             | "gameos.exe"
-            | "puffinbay.exe"
-            | "puffinbay-win64-shipping.exe"
-            | "puffin_desk.exe"
             | "nooken_desk.exe"
-            | "puffinbaybackup.exe"
             | "shellexperiencehost.exe"
             | "shellhost.exe"
             | "startmenuexperiencehost.exe"
@@ -706,7 +699,7 @@ mod tests {
     #[test]
     fn helper_binaries_are_not_choices() {
         assert!(blocked_executable("Nooken.exe"));
-        assert!(blocked_executable("Puffin_Desk.exe"));
+        assert!(blocked_executable("Nooken_Desk.exe"));
         assert!(blocked_executable("ShellExperienceHost.exe"));
         assert!(!blocked_executable("explorer.exe"));
         assert!(!blocked_executable("CalculatorApp.exe"));

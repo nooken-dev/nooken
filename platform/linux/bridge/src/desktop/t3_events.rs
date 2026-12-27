@@ -1176,7 +1176,7 @@ mod tests {
     fn scoped_window_ignores_personal_and_peer_activity() {
         let tmp = tempfile::tempdir().unwrap();
         let state = tmp.path().join("desk/state");
-        let mut command = Command::new("puffin-t3");
+        let mut command = Command::new("nooken-t3");
 
         command.env("T3CODE_HOME", &state);
 

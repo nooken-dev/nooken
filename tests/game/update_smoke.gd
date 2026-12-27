@@ -39,7 +39,7 @@ func _verify() -> void:
             if OS.get_environment("NOOKEN_QA_REQUIRE_SNAPMAKER") == "1":
                 app.open("plugins")
                 await process_frame
-                var plugin_id := "puffin.snapmaker"
+                var plugin_id := "nooken.snapmaker"
                 var row := app.ui.overlay.find_child("Plugin_" + plugin_id.validate_node_name(), true, false) as Button
                 if row == null or not row.is_visible_in_tree() or not app.plugins.plugin(plugin_id):
                     push_error("Snapmaker U1 did not load and appear in the Plugins list.")
@@ -64,7 +64,7 @@ func _verify() -> void:
                     return
                 print("Office and return to Island verified.")
             if OS.get_environment("NOOKEN_QA_REQUIRE_MOON") == "1":
-                if not app.plugins.plugin("puffin.moon") or app.db.build_kind_enabled("moon_habitat"):
+                if not app.plugins.plugin("nooken.moon") or app.db.build_kind_enabled("moon_habitat"):
                     push_error("Moon is missing or its habitat leaked into Island.")
                     quit(1)
                     return

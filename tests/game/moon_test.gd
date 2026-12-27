@@ -3,7 +3,7 @@ extends "res://qa/ui_test.gd"
 const OfficeFixture := preload("res://qa/fixtures/office_location.gd")
 ## Exercise the installed extension through Travel and real Builder transactions.
 const U := preload("res://ui/paint.gd")
-const ID := "puffin.moon"
+const ID := "nooken.moon"
 var _render := false
 var _quick := false
 var _film := false

@@ -9,7 +9,7 @@ bin="$chrome/Contents/MacOS/Google Chrome"
 [[ -x $bin ]] || { echo "Google Chrome is not installed."; exit 1; }
 codesign --verify --strict --deep "$app"
 if pgrep -x 'Nooken Preview' >/dev/null; then echo "Close the preview before testing."; exit 1; fi
-stage=$(mktemp -d "${TMPDIR:-/tmp}/puffin-chrome.XXXXXXXX")
+stage=$(mktemp -d "${TMPDIR:-/tmp}/nooken-chrome.XXXXXXXX")
 stage=$(cd "$stage" && pwd -P)
 identity=$(stat -f '%d:%i' "$stage")
 profile="$stage/profile"

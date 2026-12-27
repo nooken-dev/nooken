@@ -1580,7 +1580,7 @@ msgid "Appears when this computer has no open apps."
 msgstr "Aparece quando este computador não tem aplicativos abertos."
 
 msgid "Appears while wearing the Nooken Watch."
-msgstr "Aparece enquanto usa o relógio Puffin."
+msgstr "Aparece enquanto usa o relógio Nooken."
 
 msgid "Application"
 msgstr "Aplicativo"
@@ -2626,8 +2626,8 @@ msgstr "Regras de personagens"
 msgid "Character rules are managed in the game configuration."
 msgstr "As regras do personagem são gerenciadas na configuração do jogo."
 
-msgid "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex or claude) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter, puffin or bramble). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running."
-msgstr "Regras de aparência para os agentes que chegam à ilha. Com a lista vazia, a aparência é automática. Cada tabela precisa de um aplicativo em app (t3, opencode, codex ou claude) e de um ou mais personagens em characters (fox, owl, axolotl, red_panda, rabbit, otter, puffin ou bramble). Os campos opcionais model e runtime usam os IDs informados. Omita o campo ou use \"\" para aceitar qualquer valor. Exemplo de regra — agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] As regras salvas têm prioridade, exceto quando profile.override_saved_preferences é true. As alterações valem a partir da chegada do próximo agente, mesmo que sejam feitas durante o jogo."
+msgid "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex or claude) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter, auk or bramble). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running."
+msgstr "Regras de aparência para os agentes que chegam à ilha. Com a lista vazia, a aparência é automática. Cada tabela precisa de um aplicativo em app (t3, opencode, codex ou claude) e de um ou mais personagens em characters (fox, owl, axolotl, red_panda, rabbit, otter, auk ou bramble). Os campos opcionais model e runtime usam os IDs informados. Omita o campo ou use \"\" para aceitar qualquer valor. Exemplo de regra — agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] As regras salvas têm prioridade, exceto quando profile.override_saved_preferences é true. As alterações valem a partir da chegada do próximo agente, mesmo que sejam feitas durante o jogo."
 
 msgid "Characters"
 msgstr "Personagens"
@@ -12914,8 +12914,8 @@ msgstr "Use um NAS para salvar um novo ZIP em uma pasta escolhida."
 msgid "Use a Paint component ID and a recipe object."
 msgstr "Use uma identificação de componente Paint e um objeto de receita."
 
-msgid "Use a plugin ID such as author.plugin-name. The puffin namespace is reserved."
-msgstr "Use um ID de plugin como autor.plugin-name. O namespace do puffin é reservado."
+msgid "Use a plugin ID such as author.plugin-name. The nooken namespace is reserved."
+msgstr "Use um ID de plugin como autor.plugin-name. O namespace do nooken é reservado."
 
 msgid "Use a private IPv4 address and optional port."
 msgstr "Use um endereço IPv4 privado e uma porta opcional."

@@ -22,11 +22,11 @@ const VIEWS := [
     {"page":"window_settings", "args":{}, "desk_layout":"floating"},
     {"page":"stock_settings", "args":{"sections":["desktop.windows", "desktop.layout"]}},
     {"page":"plugins", "args":{}},
-    {"page":"plugin_details", "args":{"plugin":"puffin.watch"}},
-    {"page":"plugin_details", "args":{"plugin":"puffin.visor"}},
-    {"page":"plugin_details", "args":{"plugin":"puffin.tailscale"}},
+    {"page":"plugin_details", "args":{"plugin":"nooken.watch"}},
+    {"page":"plugin_details", "args":{"plugin":"nooken.visor"}},
+    {"page":"plugin_details", "args":{"plugin":"nooken.tailscale"}},
     {"page":"plugin_details", "args":{"plugin":"nooken.office"}},
-    {"page":"plugin_details", "args":{"plugin":"puffin.moon"}},
+    {"page":"plugin_details", "args":{"plugin":"nooken.moon"}},
 ]
 var _profile: String
 var _record := "--record" in OS.get_cmdline_user_args()

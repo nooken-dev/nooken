@@ -63,11 +63,11 @@ def check_bind(scene):
     shapes = set()
     used = set()
     for obj in scene.objects:
-        if "landside_node" not in obj:
+        if "export_node" not in obj:
             continue
         parts.append(obj)
         mesh = obj.data
-        check_cage(mesh, obj["landside_node"].startswith("KittLaces"))
+        check_cage(mesh, obj["export_node"].startswith("KittLaces"))
         assert obj.parent == rig and obj.find_armature() == rig
         uv = read(mesh.uv_layers["Surface"].data, "uv", 2)
         assert np.isfinite(uv).all() and uv.min() >= 0 and uv.max() <= 1
@@ -87,28 +87,28 @@ def check_bind(scene):
                 assert np.isfinite(delta).all()
                 if abs(delta).max() > 0:
                     shapes.add(key.name)
-        if obj["landside_node"] in ("KittCap", "KittStrap", "KittVisor", "KittCurls", "KittScalp", "KittEyeL", "KittEyeR"):
+        if obj["export_node"] in ("KittCap", "KittStrap", "KittVisor", "KittCurls", "KittScalp", "KittEyeL", "KittEyeR"):
             assert all(len(vertex.groups) == 1 and
                        obj.vertex_groups[vertex.groups[0].group].name == "mixamorig:Head"
                        for vertex in mesh.vertices), obj.name
-        if obj["landside_node"].startswith(("KittShoe", "KittSole", "KittLaces")):
-            foot = "RightFoot" if obj["landside_node"].endswith("L") else "LeftFoot"
+        if obj["export_node"].startswith(("KittShoe", "KittSole", "KittLaces")):
+            foot = "RightFoot" if obj["export_node"].endswith("L") else "LeftFoot"
             assert all(len(v.groups) == 1 and
                        obj.vertex_groups[v.groups[0].group].name == "mixamorig:" + foot
                        for v in mesh.vertices), obj.name
-        if obj["landside_node"].startswith("KittEye"):
-            side = obj["landside_node"][-1]
+        if obj["export_node"].startswith("KittEye"):
+            side = obj["export_node"][-1]
             assert list(mesh.shape_keys.key_blocks.keys()) == ["Basis", "Blink" + side, "SmileLid" + side]
             assert obj.active_material != scene.objects["Head"].active_material
             size = np.ptp(read(mesh.vertices, "co"), axis=0)
             assert size[0] > .09 and .91 < size[2] / size[0] < 1.1, (obj.name, "rounded eye opening")
         if obj.name == "Head":
             assert "Portrait" in mesh.uv_layers
-    assert len(parts) == len({o["landside_node"] for o in parts}) == 24
+    assert len(parts) == len({o["export_node"] for o in parts}) == 24
     assert all("mixamorig:" + name in used for name in (
         "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftLeg", "RightLeg",
         "LeftForeArm", "RightForeArm", "LeftHandIndex1", "RightHandIndex1"))
-    check_headgear({obj["landside_node"]: obj.data for obj in parts})
+    check_headgear({obj["export_node"]: obj.data for obj in parts})
     assert len(shapes) == 19 and all(k in scene.objects["Kitt"] for k in shapes)
     assert len(scene.timeline_markers) >= 22
     assert set(scene["tripo_textures"]) == {"albedo", "normal", "expression", "eyes"}
@@ -196,7 +196,7 @@ def check_motion(scene, parts):
     graph = bpy.context.evaluated_depsgraph_get()
     limits = {key: 0. for key in rig.keys() if key.startswith(("Blink", "Grip", "Jaw"))}
     peak = {}
-    outfit = {o["landside_node"]: o for o in parts if o["landside_node"].startswith(
+    outfit = {o["export_node"]: o for o in parts if o["export_node"].startswith(
         ("KittShorts", "KittSock", "KittShoe", "KittSole", "KittLaces", "KittArm", "KittLeg", "KittSleeve", "Courier"))}
     lining = {s: sleeve_lining(rig, outfit["KittSleeve" + s], s) for s in "LR"}
     shorts = outfit["KittShorts"].data

@@ -41,7 +41,7 @@ def copilot_status(binary):
 
 def gemini_status(binary):
     # ACP checks account setup when it creates a session. It sends no prompt.
-    with tempfile.TemporaryDirectory(prefix="puffin-gemini-check-") as work:
+    with tempfile.TemporaryDirectory(prefix="nooken-gemini-check-") as work:
         proc = subprocess.Popen([binary, "--acp"], cwd=work, stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         deadline = time.monotonic() + 18
@@ -162,7 +162,7 @@ def report(state, message=""):
 
 
 def t3_setup(action, home):
-    launcher = home / ".local/bin/puffin-t3"
+    launcher = home / ".local/bin/nooken-t3"
     if action == "install" and not os.access(launcher, os.X_OK):
         report("installing")
         script = Path(__file__).resolve().parents[1] / "install-t3.sh"
@@ -206,7 +206,7 @@ def main():
         return
     # The first chat only needs the island. Keep it away from project files
     # and bring in the game connector for this one launch.
-    with tempfile.TemporaryDirectory(prefix="puffin-lesson-") as folder:
+    with tempfile.TemporaryDirectory(prefix="nooken-lesson-") as folder:
         work = Path(folder)
         if options.action == "signin":
             print("Follow your provider’s sign-in instructions, then return to Nooken.", flush=True)

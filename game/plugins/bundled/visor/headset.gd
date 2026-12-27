@@ -3,8 +3,8 @@ extends Node
 const U := preload("res://ui/paint.gd")
 const Config := U.Config
 const Visor := preload("res://plugins/bundled/visor/visor.gd")
-const ID := "puffin.visor"
-const ACCESSORY := &"puffin.visor"
+const ID := "nooken.visor"
+const ACCESSORY := &"nooken.visor"
 
 var _app
 var _active := false

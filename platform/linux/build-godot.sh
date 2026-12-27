@@ -6,7 +6,7 @@ set -euo pipefail
   echo "This build recipe targets Linux x86-64." >&2; exit 2
 }
 patch_file="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/godot-4.8-wayland-exit.patch"
-root="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wayland-engine"
+root="${XDG_CACHE_HOME:-$HOME/.cache}/nooken/wayland-engine"
 mkdir -p "$root"
 cd "$root"
 exec 8>build.lock
@@ -47,15 +47,6 @@ if git diff --quiet HEAD -- "$display"; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-intel.patch"
 fi
 display_hash=$(sha256sum "$display" | cut -d' ' -f1)
-case "$display_hash" in
-  e20ee2a6c1fe242e8d87b967fc4b20b78abb39ac20df33bf53ffc9af71888759|0e140ed3d29586c76a382c55676d5da862df1e7b47769f608595cb5525f2bf9c|8cc932d908d01acef8ba52b98cbedf26a2c4ddd65677428badbbff31a13b9869)
-    # Reuse the exact previous patch set in an existing source cache.
-    previous_brand=puffin
-    sed -i -e "s/${previous_brand^^}_WSLG/NOOKEN_WSLG/g" \
-      -e "s/${previous_brand^^}_WAYLAND_NATIVE_FIFO/NOOKEN_WAYLAND_NATIVE_FIFO/g" "$display"
-    display_hash=$(sha256sum "$display" | cut -d' ' -f1)
-    ;;
-esac
 if [[ $display_hash == 01d5312aea06649db4ffdba4d88ec7f2bcbeb56df6b40bf25325d8b3bef2439d ]]; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-high-refresh.patch"
 fi
@@ -68,34 +59,22 @@ fi
 if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 715aa32543900ba0c135eaf946561c6e0127560228feb1d3faaafab57b6ecdc7 ]]; then
   git apply "${patch_file%/*}/godot-4.8-wayland-companions.patch"
 fi
-if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 3f205580ffed8cf79a2ae6532041c5e8be0e62326919d7f40ce72340c88b8acd ]]; then
+if [[ $(sha256sum "$thread" | cut -d' ' -f1) == cab49e3a155de1caf706435a159e6750f408772dac7a1b75a15878d33a680e65 ]]; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-focus.patch"
 fi
-if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 2c69f850cbe4f8902d578e89f55d888126d77cfa0a716cf16cd27299353e53ff ]]; then
+if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 50bf381984c57b931a1d0da33cca280d695c2031117ac93ed3a541ee235ffaef ]]; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-retarget.patch"
 fi
-if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 286fb45371a91ad8486097a2f8c5f5c39ee309a3b92d0328599bf1d437e7ab25 ]]; then
+if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 27a736afc336c7fd99494e2d6f843d09c482807a4355c408979dea7c027e1290 ]]; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-wakeup.patch"
 fi
 if [[ $(sha256sum "$worker_pool" | cut -d' ' -f1) == d2a694a99c4f1b9f162404ef5acdc7ea0c9e17017de426d062fd15cd744a8ae6 ]]; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-worker-drain.patch"
 fi
 
-# Migrate a cached companion patch after all incremental patches have run.
-# Leave unknown edits untouched so the final source checks still reject them.
-upgrade_layer_names() {
-  local file=$1 previous=$2
-  if [[ $(sha256sum "$file" | cut -d' ' -f1) == "$previous" ]]; then
-    sed -i 's/puffin_layer_/nooken_layer_/g' "$file"
-  fi
-}
-upgrade_layer_names "$thread_header" e415a3ab2f6df0fcf5df24df0fc991ebd372ff7422969ab172f68d20fed85029
-upgrade_layer_names "$display" 90669a6ca42549b98fbd1c18c01c5026179c9a6e0397412347b7ac2fc41b9846
-upgrade_layer_names "$wayland_build" 94192b5b6bb053f1ac7c2952a30f893e3ac97ca8c6902e4aabdb6c7c500a52d4
-
 sha256sum -c - <<CHECKS
 e67c0ad2bbca96af47b42dea417b945bda6a92a723365890194c651413a5f2d8  $worker_pool
-88e0eeb365b07942607fbfacda6aa0868f2226286e535af52801b410fbb6870d  $thread
+e438e91cfbb5a50e824240966f920a3938be954bdf22eceb22ff1a32fdc645a1  $thread
 bcef68a30598a71c21408f6a4fd746f7e0e4a5ce2a1c72ee8ad1062fe6e077cd  $thread_header
 b3a657aefbb1b56402725f3b2227e9e76e9165e14327721d686196d49d4cdef8  $display
 2cedc074e4fe6cde06ce15eb8ab225f463914c9f061b7f66374c0a8b049e28ca  $wayland_build

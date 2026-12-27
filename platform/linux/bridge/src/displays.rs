@@ -315,10 +315,7 @@ fn remember(path: &Path, layout: &Layout) -> std::io::Result<()> {
 /// Run one display request on the native job worker.
 pub(super) fn run(arguments: &Value) -> Result<Value, String> {
     let dedicated = std::env::var("NOOKEN_DEDICATED_DESKTOP").as_deref() == Ok("1")
-        || matches!(
-            std::env::var("XDG_CURRENT_DESKTOP").as_deref(),
-            Ok("NookenPortable" | "PuffinBayPortable")
-        );
+        || matches!(std::env::var("XDG_CURRENT_DESKTOP").as_deref(), Ok("NookenPortable"));
 
     if !dedicated {
         return Err(UNAVAILABLE.into());
@@ -329,7 +326,7 @@ pub(super) fn run(arguments: &Value) -> Result<Value, String> {
         title: arguments["title"].as_str().ok_or(UNAVAILABLE)?.to_owned(),
     };
 
-    let path = dirs::config_dir().ok_or(UNAVAILABLE)?.join("puffin-bay/displays.json");
+    let path = dirs::config_dir().ok_or(UNAVAILABLE)?.join("nooken/displays.json");
     let _guard = EDIT.lock().map_err(|_| UNAVAILABLE)?;
     let mut layout: Layout = std::fs::read(&path)
         .ok()

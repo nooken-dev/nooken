@@ -11,5 +11,3 @@ if ! cmp -s -- "$1" "$dest" || [[ ! -x $dest ]]; then
     install -m 755 -- "$1" "$temporary"
     mv -fT -- "$temporary" "$dest"
 fi
-previous="$(dirname -- "$dest")/puffin-lock"
-if [[ ! -e $previous && ! -L $previous ]]; then ln -s -- nooken-lock "$previous"; fi

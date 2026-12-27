@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Nooken (Portable)
+Comment=Start Nooken in its own Wayland session
+Exec=/usr/local/libexec/nooken-portable/session
+TryExec=/usr/local/libexec/nooken-portable/session
+Type=Application

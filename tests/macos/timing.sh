@@ -3,7 +3,7 @@
 # measures CPU-side handoff. The in-game checks measure drawn frames.
 set -euo pipefail
 cd "$(dirname "$0")"
-stage=$(mktemp -d "${TMPDIR:-/tmp}/puffin-timing.XXXXXXXX")
+stage=$(mktemp -d "${TMPDIR:-/tmp}/nooken-timing.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 xcrun clang -O3 -Wall -fobjc-arc -fblocks -mmacosx-version-min=14.4 \
     -framework Cocoa -framework ScreenCaptureKit -framework ApplicationServices \

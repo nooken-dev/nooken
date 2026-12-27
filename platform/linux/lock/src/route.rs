@@ -25,7 +25,7 @@ const RENDER_PREPARE_LIMIT: Duration = Duration::from_millis(350);
 enum Provider {
     #[default]
     System,
-    PuffinBay,
+    Nooken,
     Omarchy,
     Swaylock,
     Custom,
@@ -43,7 +43,7 @@ fn config_dir() -> Result<PathBuf, Box<dyn Error>> {
     // Desktop hooks and the game can run with different XDG profile directories.
     let user =
         uzers::get_user_by_uid(uzers::get_current_uid()).ok_or("No desktop login account.")?;
-    Ok(user.home_dir().join(".config/puffin-bay"))
+    Ok(user.home_dir().join(".config/nooken"))
 }
 
 fn config_path() -> Result<PathBuf, Box<dyn Error>> {
@@ -66,9 +66,9 @@ fn custom_command() -> Option<PathBuf> {
 fn default_provider() -> Provider {
     let dedicated = env::var("NOOKEN_DEDICATED_DESKTOP")
         .map(|setting| setting == "1")
-        .unwrap_or_else(|_| matches!(env::var("XDG_CURRENT_DESKTOP").as_deref(), Ok("Nooken" | "PuffinBay")));
+        .unwrap_or_else(|_| matches!(env::var("XDG_CURRENT_DESKTOP").as_deref(), Ok("Nooken")));
     if dedicated {
-        Provider::PuffinBay
+        Provider::Nooken
     } else {
         Provider::System
     }
@@ -103,7 +103,7 @@ pub fn status() -> Result<Status, Box<dyn Error>> {
     let mut providers = vec![Provider::System];
     let supports_session_lock = session::supported();
     if supports_session_lock && auth::policy().is_some() && auth::user().is_some() {
-        providers.push(Provider::PuffinBay);
+        providers.push(Provider::Nooken);
     }
     if omarchy_available() {
         providers.push(Provider::Omarchy);
@@ -184,7 +184,7 @@ pub fn lock(from_game: bool, boot: bool) -> Result<(), Box<dyn Error>> {
         return Err("The lock screen requires an unprivileged desktop account.".into());
     }
     let chosen = if boot {
-        Provider::PuffinBay
+        Provider::Nooken
     } else {
         configured()?
     };
@@ -245,7 +245,7 @@ pub fn lock(from_game: bool, boot: bool) -> Result<(), Box<dyn Error>> {
             .ok_or_else(|| "The custom locker did not confirm a secured session.".into());
     }
     let child_mode = match provider {
-        Provider::PuffinBay => "--native",
+        Provider::Nooken => "--native",
         Provider::Swaylock => "--sway",
         _ => return Err("No session locker is available.".into()),
     };

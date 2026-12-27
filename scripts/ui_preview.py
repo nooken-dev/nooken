@@ -58,14 +58,14 @@ ROLES = {
     "hud-shortcut-hover": "hud.shortcut_hover", "hud-shortcut-pressed": "hud.shortcut_pressed",
     "hud-keycap-outline": "hud.keycap_border", "hud-pocket-outline": "hud.quickbar_empty_border",
     "hud-pocket-hover": "hud.quickbar_hover_background", "hud-pocket-hover-outline": "hud.quickbar_hover_border",
-    "printer-camera-matte": "plugin_defaults.puffin.snapmaker.widget_chamber",
-    **{f"printer-{role.replace('_', '-')}": f"plugin_defaults.puffin.snapmaker.{role}" for role in (
+    "printer-camera-matte": "plugin_defaults.nooken.snapmaker.widget_chamber",
+    **{f"printer-{role.replace('_', '-')}": f"plugin_defaults.nooken.snapmaker.{role}" for role in (
         "widget_surface", "widget_edge", "widget_ink", "widget_muted", "widget_track",
         "widget_progress", "widget_chamber", "widget_trim",
     )},
-    "printer-spool-flange": "plugin_defaults.puffin.snapmaker.widget_spool_flange",
-    "printer-spool-rim": "plugin_defaults.puffin.snapmaker.widget_spool_rim",
-    **{f"printer-tool-{i}": f"plugin_defaults.puffin.snapmaker.reel_{i}" for i in range(1, 5)},
+    "printer-spool-flange": "plugin_defaults.nooken.snapmaker.widget_spool_flange",
+    "printer-spool-rim": "plugin_defaults.nooken.snapmaker.widget_spool_rim",
+    **{f"printer-tool-{i}": f"plugin_defaults.nooken.snapmaker.reel_{i}" for i in range(1, 5)},
     **{f"tailnet-{role.replace('_', '-')}": f"tailscale.{role}" for role in (
         "surface", "sidebar", "field", "rule", "hover", "selected", "selected_hover", "control",
         "control_hover", "control_edge", "focus", "online", "widget_online", "offline", "idle",

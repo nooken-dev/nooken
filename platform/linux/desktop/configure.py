@@ -13,18 +13,18 @@ import tempfile
 
 ETC = Path("/etc")
 SYSTEMD = ETC / "systemd/system"
-CONFIG = ETC / "puffin-bay/desktop"
+CONFIG = ETC / "nooken/desktop"
 PAM = ETC / "pam.d"
 SOURCE = Path(__file__).resolve().parent
-TARGET = "puffin-bay-desktop.target"
-SERVICE = "puffin-bay-greeter.service"
+TARGET = "nooken-desktop.target"
+SERVICE = "nooken-greeter.service"
 STATE = CONFIG / "previous-boot.json"
 ENTRY = Path("/usr/share/wayland-sessions/nooken.desktop")
 SESSION_ENTRY = """[Desktop Entry]
 Name=Nooken
 Comment=Start Nooken in its own Wayland session
-Exec=/etc/puffin-bay/desktop/session
-TryExec=/etc/puffin-bay/desktop/session
+Exec=/etc/nooken/desktop/session
+TryExec=/etc/nooken/desktop/session
 Type=Application
 DesktopNames=Nooken
 """
@@ -70,7 +70,7 @@ def lock_policy_ok(path):
 
 
 def install_session(distro, unsupported_gpu):
-    lock_policy = PAM / "puffin-bay-lock"
+    lock_policy = PAM / "nooken-lock"
     if not lock_policy.exists() and not lock_policy.is_symlink():
         write(lock_policy, "#%PAM-1.0\n" + (
             "@include common-auth\n@include common-account\n" if distro == "ubuntu"
@@ -147,7 +147,7 @@ def configure(user, distro, unsupported_gpu):
         write(STATE, json.dumps({"target": previous, "user": user}) + "\n", 0o600)
 
     # Authenticate through the distribution's existing account and session stack.
-    write(PAM / "puffin-bay-desktop", f"""#%PAM-1.0
+    write(PAM / "nooken-desktop", f"""#%PAM-1.0
 auth include greetd
 account include greetd
 session required pam_env.so conffile={CONFIG}/session.env readenv=0
@@ -162,9 +162,9 @@ vt = {vt}
 text_mode = true
 
 [general]
-service = "puffin-bay-desktop"
+service = "nooken-desktop"
 source_profile = false
-runfile = "/run/puffin-bay-greetd.run"
+runfile = "/run/nooken-greetd.run"
 
 [default_session]
 command = "{agreety} --cmd {session}"
@@ -227,7 +227,7 @@ def main():
     if os.geteuid() != 0:
         parser.exit(1, "Nooken boot setup requires sudo.\n")
     try:
-        with open("/run/lock/puffin-bay-desktop.lock", "w") as lock:
+        with open("/run/lock/nooken-desktop.lock", "w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             if args.action == "restore":
                 restore()

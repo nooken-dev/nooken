@@ -2,7 +2,7 @@
 let probe = 0;
 addEventListener("keydown", event => {
   if (event.code !== "KeyG" || event.repeat) return;
-  document.title = 'Puffin probe ' + (++probe) + ' acknowledged';
+  document.title = 'Nooken probe ' + (++probe) + ' acknowledged';
   document.body.style.filter = probe % 2 ? 'invert(.5)' : 'none';
 });
 </script>

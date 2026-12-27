@@ -64,7 +64,7 @@ async function prepare(root, zip) {
   }
   await writeFile(
     path.join(app, 'package.json'),
-    JSON.stringify({ name: 'puffin-qa-window', version: '1.0.0', main: 'main.cjs' })
+    JSON.stringify({ name: 'nooken-qa-window', version: '1.0.0', main: 'main.cjs' })
   )
   return path.join(runtime, 'electron.exe')
 }

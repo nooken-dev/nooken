@@ -22,7 +22,7 @@ const fixture=await buildMotion()
 
 async function measure(n){
   const path=await directory('motion'+n)
-  const label='Puffin-'+basename(path)
+  const label='Nooken-'+basename(path)
   const child=spawn(fixture,[label,n,width,height,process.pid].map(String),{stdio:['ignore','pipe','pipe'],windowsHide:true})
   const done=once(child,'exit')
   let last

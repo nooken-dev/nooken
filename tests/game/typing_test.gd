@@ -186,7 +186,7 @@ func run_desks() -> void:
     var owner: String = space.computer
     check(space.launch(_browser,owner),"Launch isolated "+_browser)
     var slot := await ready_slot(_browser,owner)
-    if slot<0 or not await title_has(slot,"Puffin Browser Typing",5.):
+    if slot<0 or not await title_has(slot,"Nooken Browser Typing",5.):
         check(false,"Load the local typing fixture")
         return
     _token = feeds.info(slot).token

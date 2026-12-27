@@ -9,7 +9,7 @@ Open your configured agent from a computer or the **Launcher**. Use a computer l
 | Job | Default character | What to look for |
 | --- | --- | --- |
 | Codex CLI | Arctic fox | Pointed ears, white tail and a blue shirt with `>_` |
-| Claude Code | Puffin | Orange beak, sailor cap and field notebook |
+| Claude Code | Nooken | Orange beak, sailor cap and field notebook |
 | OpenCode | Red panda | Ringed tail, rust cheeks and a white square on a dark sweater |
 | T3 Code | Lilac rabbit | One folded ear, a cotton tail and a purple T3 sweater |
 

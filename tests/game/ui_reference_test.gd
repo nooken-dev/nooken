@@ -1038,8 +1038,8 @@ func _submenus() -> void:
         if not await _category(key): return
     if not await _press("OpenPlugins"): return
     check(game.mode == "plugins" and _find("InstallPlugin"),"Integrations opens the installed plugins")
-    if not await _press("Plugin_" + "puffin.watch".validate_node_name()): return
-    check(game.mode == "plugin_details" and game.args.get("plugin") == "puffin.watch" and _find("TogglePlugin"),
+    if not await _press("Plugin_" + "nooken.watch".validate_node_name()): return
+    check(game.mode == "plugin_details" and game.args.get("plugin") == "nooken.watch" and _find("TogglePlugin"),
         "The Plugins list opens the selected plugin's controls")
     if not await _press("MenuBack"): return
     check(game.mode == "plugins","Back returns to Plugins")

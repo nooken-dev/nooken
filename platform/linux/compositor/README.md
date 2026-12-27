@@ -33,7 +33,7 @@ The default output is `platform/linux/compositor/build/libnooken_wayland.so`. Us
 Make calls the script before Cargo. Run `make -C platform/linux/compositor prepare`
 before invoking Cargo directly in a fresh checkout. The first build needs
 network access for the source archives and locked Cargo dependencies.
-The source cache lives under `$XDG_CACHE_HOME/puffin/smithay` and is keyed
+The source cache lives under `$XDG_CACHE_HOME/nooken/smithay` and is keyed
 by revision and the three local patches. They let the host manage Xwayland's
 socket and child, observe seat selection changes, track the background color
 of direct copies and drain completed shared memory releases at display shutdown.
@@ -317,7 +317,7 @@ platform/linux/install-browser.sh
 ```
 
 This installs the current Mozilla Firefox en-US Linux x86-64 release under
-`~/.local/opt/puffin-firefox/`. The installer checks the signed SHA-512 manifest
+`~/.local/opt/nooken-firefox/`. The installer checks the signed SHA-512 manifest
 against [Mozilla's release key](https://support.mozilla.org/en-US/kb/install-firefox-linux)
 and verifies the archive before extraction. It needs curl, Python 3, GnuPG,
 gpgv, tar and xz. On Ubuntu 24.04 the runtime needs GTK 3, libdbus-glib-1-2,
@@ -326,16 +326,16 @@ to the desktop default browser. To reproduce the tested build, supply
 `162.0.1` as the first argument. Rerun without a version to install a newer
 stable release.
 
-The launcher at `~/.local/bin/puffin-firefox` requires an island socket.
+The launcher at `~/.local/bin/nooken-firefox` requires an island socket.
 The first Personal Firefox profile lives under
-`${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/firefox/default`. Its first
+`${XDG_DATA_HOME:-$HOME/.local/share}/nooken/firefox/default`. Its first
 launch can show Firefox's welcome and terms screen. Existing browser profiles
 are separate. The [launch service](../bridge/src/session.rs) sets
 `NOOKEN_FIREFOX_PROFILE` for each computer and extra instance. The profile
 root for physical computers is
-`${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/sessions/<id-hash>/<kind>-<instance>`.
+`${XDG_DATA_HOME:-$HOME/.local/share}/nooken/sessions/<id-hash>/<kind>-<instance>`.
 Portable and Personal use the original shared Firefox profile. Shared Chrome uses
-`${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/shared/chrome` and can reuse an existing
+`${XDG_DATA_HOME:-$HOME/.local/share}/nooken/shared/chrome` and can reuse an existing
 profile directory in place. Hosted HTTP links open in the running browser for their
 desktop, using its private display and profile.
 

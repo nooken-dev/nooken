@@ -36,7 +36,7 @@ var _installer := OS.get_environment("NOOKEN_INSTALLER")
 
 
 static func mode_file() -> String:
-    return OS.get_environment("HOME").path_join(".config/puffin-bay/install-mode")
+    return OS.get_environment("HOME").path_join(".config/nooken/install-mode")
 
 
 static func should_offer(profile: String) -> bool:
@@ -51,7 +51,7 @@ static func should_offer(profile: String) -> bool:
 
 
 static func _desktop_configured() -> bool:
-    return OS.get_environment("XDG_CURRENT_DESKTOP") in ["Nooken", "PuffinBay"] or FileAccess.file_exists(mode_file())
+    return OS.get_environment("XDG_CURRENT_DESKTOP") == "Nooken" or FileAccess.file_exists(mode_file())
 
 
 static func _supported_distro() -> bool:

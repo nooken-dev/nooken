@@ -1,5 +1,5 @@
 //! A game-composited view of one explicitly chosen Windows client. The source
-//! is a child of an independently recoverable, borderless Puffin viewport.
+//! is a child of an independently recoverable, borderless Nooken viewport.
 //! Frame transfers stay in memory and end with the desk session.
 mod apps;
 mod child;
@@ -475,7 +475,7 @@ impl Session {
         let hwnd = self.app.hwnd;
 
         // SAFETY: peer.stage rechecks both owners and the actual parent
-        // relation. Changes here apply to Puffin's own viewport, never to
+        // relation. Changes here apply to Nooken's own viewport, never to
         // desktop windows of an unrelated app.
         unsafe {
 

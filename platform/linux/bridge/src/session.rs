@@ -92,7 +92,7 @@ pub(crate) fn app_link(link: &str) -> bool {
 
 // A hosted sign-in handoff has to reach Firefox without its credential in argv.
 fn owner_browser_page(page: &Path, runtime: &Path) -> bool {
-    let folder = runtime.join("puffin-browser");
+    let folder = runtime.join("nooken-browser");
 
     if !runtime.is_absolute()
         || page.parent() != Some(folder.as_path())
@@ -116,7 +116,7 @@ fn owner_browser_page(page: &Path, runtime: &Path) -> bool {
 fn firefox_profile(command: &mut Command, folder: &Path) {
     command.env("NOOKEN_FIREFOX_PROFILE", folder);
     // An installed browser wrapper can outlive the game release that created it.
-    command.env(format!("{}_FIREFOX_PROFILE", "puffin".to_ascii_uppercase()), folder);
+    command.env(format!("{}_FIREFOX_PROFILE", "nooken".to_ascii_uppercase()), folder);
 }
 
 impl Launch {
@@ -398,7 +398,7 @@ impl Launch {
         // Chrome must never hand Personal launches to the desktop browser.
         // Installed apps get their own XDG directories even on Personal.
         if self.shared && self.kind == "chrome" {
-            return Some(data.join("puffin-bay/shared/chrome"));
+            return Some(data.join("nooken/shared/chrome"));
         }
 
         let (owner, instance) = if self.shared {
@@ -829,7 +829,7 @@ mod tests {
 
         assert_eq!(root, scoped("firefox", computer, 0).profile(base).unwrap());
 
-        assert!(root.starts_with(base.join("puffin-bay/sessions")));
+        assert!(root.starts_with(base.join("nooken/sessions")));
         assert!(!root.to_str().unwrap().contains(".."));
         assert!(!root.to_str().unwrap().contains("work"));
 
@@ -1049,7 +1049,7 @@ mod tests {
 
         fs::set_permissions(runtime.path(), fs::Permissions::from_mode(0o700)).unwrap();
 
-        let folder = runtime.path().join("puffin-browser");
+        let folder = runtime.path().join("nooken-browser");
 
         fs::DirBuilder::new().mode(0o700).create(&folder).unwrap();
 
@@ -1087,7 +1087,7 @@ mod tests {
         assert_eq!(launch.select(live.into_iter()), Some("existing"));
         assert_eq!(launch.instance, 0);
 
-        let mut cmd = Command::new("puffin-firefox");
+        let mut cmd = Command::new("nooken-firefox");
 
         launch.configure(&mut cmd, &[], base.path(), None, base.path()).unwrap();
 
@@ -1144,7 +1144,7 @@ mod tests {
         let second = "https://example.org/b?q=$HOME";
         let request = json!({"kind":"firefox", "url":link, "extra_tabs":[second]});
         let launch = Launch::parse(&request.to_string()).unwrap();
-        let mut cmd = Command::new("puffin-firefox");
+        let mut cmd = Command::new("nooken-firefox");
 
         launch.configure(&mut cmd, &[], base.path(), None, base.path()).unwrap();
 

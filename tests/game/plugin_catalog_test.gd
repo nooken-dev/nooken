@@ -4,7 +4,7 @@ const Game := preload("res://runtime/island.gd")
 const Catalog := preload("res://plugins/host/catalog.gd")
 const Requests := preload("res://plugins/host/install_requests.gd")
 const Sample := preload("res://qa/fixtures/plugin_catalog.gd")
-const SNAP := "puffin.snapmaker"
+const SNAP := "nooken.snapmaker"
 const NOTES := "example.harbor-notes"
 var app
 var failures := 0

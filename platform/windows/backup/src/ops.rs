@@ -44,7 +44,7 @@ impl Offline {
             fs::create_dir(home)?;
         }
         parents.push(win::container(home)?);
-        let gate = win::lock(&home.join(".puffinbay-transfer.lock"))?;
+        let gate = win::lock(&home.join(".nooken-transfer.lock"))?;
         let mut state = Self {
             _parents: parents,
             _gate: gate,
@@ -102,7 +102,7 @@ pub fn backup(root: &Path, path: &Path) -> Result<Verified> {
     let tree = Inventory::scan(root, false)?;
     let needed = archive::storage_needed(tree.entries.iter())?;
     win::check_space(destination, needed)?;
-    let partial = destination.join(format!(".puffinbay-{}.partial", Uuid::new_v4()));
+    let partial = destination.join(format!(".nooken-{}.partial", Uuid::new_v4()));
     let mut file = win::output(&partial)?;
     let result = (|| -> Result<Verified> {
         let tag = archive::profile_tag(root);

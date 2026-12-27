@@ -30,22 +30,22 @@ with open(sys.argv[1], 'a') as log:
 window.show_all()
 Gtk.main()
 """)
-    _write(data.path_join("puffin-test-markdown.desktop"),
+    _write(data.path_join("nooken-test-markdown.desktop"),
         "[Desktop Entry]\nType=Application\nName=QA Markdown reader\nMimeType=text/markdown;\n" +
         "DBusActivatable=true\nExec=/usr/bin/python3 \"%s\" \"%s\" %%f\n" % [record,_opened])
     _write(directory.path_join("mimeapps.list"),
-        "[Default Applications]\ntext/markdown=puffin-test-markdown.desktop;\napplication/json=puffin-test-host.desktop;\n" +
-        "x-scheme-handler/puffin-link=puffin-test-links.desktop;\n")
+        "[Default Applications]\ntext/markdown=nooken-test-markdown.desktop;\napplication/json=nooken-test-host.desktop;\n" +
+        "x-scheme-handler/nooken-link=nooken-test-links.desktop;\n")
     _links = directory.path_join("links.jsonl")
     var linked := "/usr/bin/python3 \"%s\" \"%s\"" % [ProjectSettings.globalize_path("res://qa/fixtures/link_app.py"),_links]
-    _write(data.path_join("puffin-test-links.desktop"),
-        "[Desktop Entry]\nType=Application\nName=QA links\nMimeType=x-scheme-handler/puffin-link;\nExec=%s \"--name=QA links\" %%u\n" % linked)
-    _write(data.path_join("puffin-test-sender.desktop"),
+    _write(data.path_join("nooken-test-links.desktop"),
+        "[Desktop Entry]\nType=Application\nName=QA links\nMimeType=x-scheme-handler/nooken-link;\nExec=%s \"--name=QA links\" %%u\n" % linked)
+    _write(data.path_join("nooken-test-sender.desktop"),
         "[Desktop Entry]\nType=Application\nName=QA sender\nExec=%s \"--name=QA sender\"\n" % linked)
     var host_opener := directory.path_join("wslview")
     _write(host_opener,"#!/bin/sh\ntouch '%s'\n" % directory.path_join("host-launched"))
     OS.execute("/bin/chmod",["700",host_opener])
-    _write(data.path_join("puffin-test-host.desktop"),
+    _write(data.path_join("nooken-test-host.desktop"),
         "[Desktop Entry]\nType=Application\nName=QA host opener\nMimeType=application/json;\nExec=\"%s\" %%f\n" % host_opener)
 
 
@@ -204,7 +204,7 @@ func _app_links() -> void:
 
 
 func _send_link(folder: String, sender: int, count: int, message: String) -> void:
-    var link := "puffin-link://sign-in/%d" % count
+    var link := "nooken-link://sign-in/%d" % count
     game.monitors.workspace.attach(game.feeds.info(sender).token)
     await process_frame
     _write(folder.path_join("open"),link)

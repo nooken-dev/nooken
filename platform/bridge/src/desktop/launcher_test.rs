@@ -27,7 +27,7 @@ unsafe extern "system" fn procedure(hwnd: HWND, message: u32, w: WPARAM, l: LPAR
     unsafe {
 
         if message == WM_LBUTTONUP {
-            let _ = SetWindowTextW(hwnd, w!("Puffin fixture clicked"));
+            let _ = SetWindowTextW(hwnd, w!("Nooken fixture clicked"));
         }
 
         DefWindowProcW(hwnd, message, w, l)
@@ -54,7 +54,7 @@ fn create(host: bool) -> OwnedWindow {
         let hwnd = CreateWindowExW(
             if host { WS_EX_NOACTIVATE } else { WINDOW_EX_STYLE(0) },
             class.lpszClassName,
-            w!("Puffin fixture"),
+            w!("Nooken fixture"),
             WS_OVERLAPPEDWINDOW,
             32,
             32,
@@ -247,11 +247,11 @@ fn two_window_launch() {
         assert!(desk.pointer(slot, -1, 68, 52, 0));
 
         wait_for("the clicked client's acknowledgement", || {
-            source.window.info()["title"] == "Puffin fixture clicked"
+            source.window.info()["title"] == "Nooken fixture clicked"
         });
 
         if i == 0 {
-            assert_eq!(sources[1].window.info()["title"], "Puffin fixture");
+            assert_eq!(sources[1].window.info()["title"], "Nooken fixture");
         }
 
     }

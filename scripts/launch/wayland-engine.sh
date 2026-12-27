@@ -75,7 +75,7 @@ nooken_choose_engine() {
 
 nooken_export_engine_features() {
   unset NOOKEN_CURSOR_FD_FIXED NOOKEN_WAYLAND_DISPLAYS NOOKEN_WAYLAND_RETARGET
-  local executable previous_prefix=${2:-}
+  local executable
   executable=$(command -v -- "$1") || return 0
   executable=$(realpath -e -- "$executable") || return 0
   # Stock Godot 4.8 retains an fd per Wayland cursor image. Without
@@ -87,13 +87,6 @@ nooken_export_engine_features() {
     export NOOKEN_WAYLAND_DISPLAYS=1
     if nooken_engine_has "$executable" wayland-retarget; then
       export NOOKEN_WAYLAND_RETARGET=1
-    fi
-    # Cached patched Godot builds can keep running across a game update.
-    if [[ -n $previous_prefix ]] && ! nooken_engine_has "$executable" nooken-env; then
-      if [[ -v NOOKEN_WSLG ]]; then export "${previous_prefix}WSLG=$NOOKEN_WSLG"; fi
-      if [[ -v NOOKEN_WAYLAND_NATIVE_FIFO ]]; then
-        export "${previous_prefix}WAYLAND_NATIVE_FIFO=$NOOKEN_WAYLAND_NATIVE_FIFO"
-      fi
     fi
   fi
 }

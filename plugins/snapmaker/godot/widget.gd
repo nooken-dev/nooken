@@ -4,14 +4,14 @@ const U := preload("res://ui/paint.gd")
 const Reading := preload("res://plugins/external/snapmaker/reading.gd")
 const Status := preload("res://plugins/external/snapmaker/status.gd")
 const Diagram := preload("res://plugins/external/snapmaker/printer_diagram.gd")
-const SURFACE := &"plugins.puffin.snapmaker.widget_surface"
-const EDGE := &"plugins.puffin.snapmaker.widget_edge"
-const INK := &"plugins.puffin.snapmaker.widget_ink"
-const MUTED := &"plugins.puffin.snapmaker.widget_muted"
-const PRINTING := &"plugins.puffin.snapmaker.widget_progress"
-const PAUSED := &"plugins.puffin.snapmaker.widget_paused"
-const TROUBLE := &"plugins.puffin.snapmaker.widget_error"
-const TRACK := &"plugins.puffin.snapmaker.widget_track"
+const SURFACE := &"plugins.nooken.snapmaker.widget_surface"
+const EDGE := &"plugins.nooken.snapmaker.widget_edge"
+const INK := &"plugins.nooken.snapmaker.widget_ink"
+const MUTED := &"plugins.nooken.snapmaker.widget_muted"
+const PRINTING := &"plugins.nooken.snapmaker.widget_progress"
+const PAUSED := &"plugins.nooken.snapmaker.widget_paused"
+const TROUBLE := &"plugins.nooken.snapmaker.widget_error"
+const TRACK := &"plugins.nooken.snapmaker.widget_track"
 const ILLUSTRATION_WIDTH := .36
 
 var _app

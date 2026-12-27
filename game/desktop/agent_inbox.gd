@@ -15,7 +15,7 @@ func open_inbox() -> bool:
         push_warning("Nooken MCP requires a private XDG runtime directory.")
         return false
     var nonce := Crypto.new().generate_random_bytes(16).hex_encode()
-    var folder := runtime.path_join("puffin-mcp-%d-%s" % [OS.get_process_id(),nonce])
+    var folder := runtime.path_join("nooken-mcp-%d-%s" % [OS.get_process_id(),nonce])
     if DirAccess.make_dir_absolute(folder) != OK or FileAccess.set_unix_permissions(folder, PRIVATE) != OK:
         push_warning("Cannot open a private Nooken MCP session.")
         return false

@@ -1,4 +1,4 @@
-"""Otter courier and puffin harbour keeper. Independent patterns, shared joints."""
+"""Otter courier and auk harbour keeper. Independent patterns, shared joints."""
 
 from math import exp, sin, cos
 from mesh import clamp, part, orb, circle, loft, strand, stitches, line, reset
@@ -457,7 +457,7 @@ def otter():
     field_book()
 
 
-def puffin_head():
+def auk_head():
     part("Head", (0, 0.859, 0.01), "Body")
     # Deep blue feather cap, round heart-shaped ivory face, and long cream cheeks.
     orb((0, 1.225, -0.056), (0.431, 0.359, 0.373), "navy", 40, 26, e=0.952, light=0.232)
@@ -686,7 +686,7 @@ def wings():
             )
 
 
-def puffin():
+def auk():
     reset()
     part("Root")
     part("Body", (0, 0.437, 0), "Root")
@@ -794,5 +794,5 @@ def puffin():
         )
     wings()
     paw_legs(True)
-    puffin_head()
+    auk_head()
     phone()

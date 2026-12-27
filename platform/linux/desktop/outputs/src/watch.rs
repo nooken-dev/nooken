@@ -87,7 +87,7 @@ impl Watcher {
             Some(folder) => PathBuf::from(folder),
             None => PathBuf::from(required("HOME")?).join(".config"),
         }
-        .join("puffin-bay/displays.json");
+        .join("nooken/displays.json");
         let dedicated = env::var_os("NOOKEN_DEDICATED_DESKTOP").is_some_and(|value| value == "1");
         let mut backdrop: Option<Backdrop> = None;
         let mut previous: Option<Snapshot> = None;

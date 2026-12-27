@@ -129,7 +129,7 @@ func _appoint(work: Runner) -> void:
         if w.model==work.model: free.erase(w.outfit)
     if free and not work.outfit in free: work.outfit = free.front()
     var helper: Dictionary = world.add_visitor(work.name,work.model,db.player,work.outfit)
-    if work.model=="puffin": helper.actor.equip_notebook()
+    if work.model=="auk": helper.actor.equip_notebook()
     helper.actor.visible = false
     _bind_visitor(work)
     _dress(work,world.visitors[work.name].actor)

@@ -28,7 +28,7 @@ The bundled **Nooken Watch** and **VR Headset** are enabled by default. You can 
 
 ## Install from the terminal
 
-After opening the managed Linux or PuffinBay WSL player once, run the command shown on a plugin’s page in the Linux terminal. For example, to review [Snapmaker U1](https://plugins.nooken.dev/plugin/?slug=milewski-nooken-snapmaker-u1-plugin), run
+After opening the managed Linux or Nooken WSL player once, run the command shown on a plugin’s page in the Linux terminal. For example, to review [Snapmaker U1](https://plugins.nooken.dev/plugin/?slug=milewski-nooken-snapmaker-u1-plugin), run
 
 ```sh
 nooken plugin install milewski-nooken-snapmaker-u1-plugin
@@ -61,7 +61,7 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 }
 ```
 
-- Give your package a unique, stable, dotted ID such as `yourname.seaside`. Use lowercase letters, digits, hyphens, and underscores, and begin each segment with a letter or digit. Nooken reserves the `puffin.` namespace for first-party plugins.
+- Give your package a unique, stable, dotted ID such as `yourname.seaside`. Use lowercase letters, digits, hyphens, and underscores, and begin each segment with a letter or digit. Nooken reserves the `nooken.` namespace for first-party plugins.
 - `name`, `version`, `api`, and `min_game_version` are required. Give each plugin release its own version and set `api` to `1`. `description` and a package-level `icon` are optional.
 - Set `min_game_version` to the earliest Nooken release that includes every base feature the plugin uses. Use three numbers such as `1.6.1`. Nooken compares them numerically and accepts that release and later releases that support the package API. Find the running version under **Settings → System → Game updates**.
 - The game checks the requirement before installing or replacing a ZIP, including installs through the terminal. After a game rollback, an incompatible ZIP stays in the profile with its approval and cannot activate. Updating to a compatible game restores the approval for the same ZIP.
@@ -177,7 +177,7 @@ To recolor another plugin in a ZIP, declare `color_overrides` keyed by its full 
   "api": 1,
   "min_game_version": "1.6.3",
   "color_overrides": {
-    "puffin.snapmaker": {
+    "nooken.snapmaker": {
       "dark": {"widget_chamber": "#172a32", "widget_progress": "#ffe4a8"}
     }
   }
@@ -190,7 +190,7 @@ The game’s palette overrides take precedence over enabled theme packages. If m
 [ui.colors]
 my_print_progress = "#f3ad6e"
 
-[ui.palette.dark.plugins.puffin.snapmaker]
+[ui.palette.dark.plugins.nooken.snapmaker]
 widget_progress = "$my_print_progress"
 fog_hover = "#466171"
 ```

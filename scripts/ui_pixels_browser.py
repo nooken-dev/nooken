@@ -134,7 +134,7 @@ class DevTools:
 def chromium(executable, viewport, response_timeout=30, env=None, browser_args=(), loopback_http=False):
     resolver = "MAP * ~NOTFOUND, EXCLUDE 127.0.0.1" if loopback_http else "MAP * ~NOTFOUND"
     bypass = "127.0.0.1" if loopback_http else "<-loopback>"
-    with tempfile.TemporaryDirectory(prefix="puffin-ui-pixels-") as directory:
+    with tempfile.TemporaryDirectory(prefix="nooken-ui-pixels-") as directory:
         profile = Path(directory) / "profile"
         port_file = profile / "DevToolsActivePort"
         with tempfile.TemporaryFile() as log:

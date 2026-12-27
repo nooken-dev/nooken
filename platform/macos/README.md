@@ -44,7 +44,7 @@ bash platform/macos/build.sh "$HOME/Applications/Nooken Preview.app"
 open "$HOME/Applications/Nooken Preview.app"
 ```
 
-Use an unused destination. Saves use the existing `~/Library/Application Support/Puffin Bay Preview` profile directory. The game can use a compatible optional libmpv at `/opt/homebrew/lib/libmpv.2.dylib` for film playback. Some system services are unavailable.
+Use an unused destination. Saves use the existing `~/Library/Application Support/Nooken Preview` profile directory. The game can use a compatible optional libmpv at `/opt/homebrew/lib/libmpv.2.dylib` for film playback. Some system services are unavailable.
 
 ## Rust checks
 

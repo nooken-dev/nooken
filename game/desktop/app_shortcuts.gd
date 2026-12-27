@@ -15,11 +15,11 @@ func setup(controller) -> void:
     app.pages.app_shortcuts = present
 
 func _folder() -> String:
-    return OS.get_data_dir().path_join("puffin-bay/shortcuts")
+    return OS.get_data_dir().path_join("nooken/shortcuts")
 
 func _local_folder() -> bool:
     var data := DirAccess.open(OS.get_data_dir())
-    if not data or data.is_link("puffin-bay"): return false
+    if not data or data.is_link("nooken"): return false
     var parent := DirAccess.open(_folder().get_base_dir())
     return not parent or not parent.is_link("shortcuts")
 

@@ -56,7 +56,7 @@ var _hip := Vector3.ZERO
 
 
 func setup(parts: Dictionary, species: String) -> void:
-	_bird = species == "puffin"
+	_bird = species == "auk"
 	_courier = species == "player"
 	if _courier:
 		# Keep the courier's hair and heels clear of the chair.

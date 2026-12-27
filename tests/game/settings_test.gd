@@ -447,7 +447,7 @@ func _character_rules() -> void:
     model = _control("CharacterModel") as OptionButton
     model.select(2)
     model.item_selected.emit(2)
-    await _press("Character_puffin")
+    await _press("Character_auk")
     await _press("SaveCharacterRule")
     check(_control("SaveCharacterRule") != null and Rules.active(db.settings).size() == 1,
         "A duplicate target leaves the saved rule intact")

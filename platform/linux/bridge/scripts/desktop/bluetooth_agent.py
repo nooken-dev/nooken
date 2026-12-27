@@ -12,7 +12,7 @@ import sys
 from gi.repository import Gio, GLib
 
 BLUEZ = "org.bluez"
-AGENT = "/org/puffinbay/bluetooth/agent"
+AGENT = "/org/nooken/bluetooth/agent"
 XML = """<node><interface name="org.bluez.Agent1">
   <method name="Release"/>
   <method name="RequestPinCode"><arg type="o" direction="in"/><arg type="s" direction="out"/></method>

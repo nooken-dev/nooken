@@ -42,11 +42,11 @@ for tool in "${tools[@]}"; do
 done
 
 desktop_runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
-game_lock="$desktop_runtime/puffin-bay-portable.lock"
-setup_lock="$desktop_runtime/puffin-bay-portable-setup.lock"
+game_lock="$desktop_runtime/nooken-portable.lock"
+setup_lock="$desktop_runtime/nooken-portable-setup.lock"
 host_data=$(realpath -m -- "${XDG_DATA_HOME:-$HOME/.local/share}")
-installed="$host_data/puffin-bay-portable/Puffin-Bay.run"
-login_installed="$host_data/puffin-bay-portable-login/Puffin-Bay.run"
+installed="$host_data/nooken-portable/Nooken.run"
+login_installed="$host_data/nooken-portable-login/Nooken.run"
 wayland=${WAYLAND_DISPLAY:-wayland-0}
 if [[ $wayland != /* ]]; then
     wayland="$desktop_runtime/$wayland"
@@ -104,7 +104,7 @@ if (($# == 0)); then
     set -- --fullscreen
 fi
 
-session=$(mktemp -d /var/tmp/puffin-bay.XXXXXXXX)
+session=$(mktemp -d /var/tmp/nooken.XXXXXXXX)
 choice_file="$session/launch-choice"
 ready_file="$session/player-ready"
 profile=${profile:-$session}
@@ -177,7 +177,7 @@ if [[ $backend != wayland && ! -x $session/runtime/usr/bin/weston ]]; then
 fi
 unset NOOKEN_PORTABLE_FIREFOX_MISSING
 if [[ $distro == fedora ]]; then
-    install -Dm755 -- "$session/runtime/puffin-firefox" "$profile/home/.local/bin/puffin-firefox"
+    install -Dm755 -- "$session/runtime/nooken-firefox" "$profile/home/.local/bin/nooken-firefox"
     schemas="$session/runtime/usr/share/glib-2.0/schemas"
     cp -a --update=none -- /usr/share/glib-2.0/schemas/. "$schemas/"
     glib-compile-schemas "$schemas"
@@ -187,7 +187,7 @@ else
     browser=$(type -P firefox || type -P cachy-browser || :)
     if [[ -n $browser ]]; then
         mkdir -p -- "$profile/home/.local/bin"
-        shim="$profile/home/.local/bin/puffin-firefox"
+        shim="$profile/home/.local/bin/nooken-firefox"
         {
             printf '#!/usr/bin/env bash\nbrowser=%q\n' "$browser"
             cat <<'FIREFOX'
@@ -195,7 +195,7 @@ set -euo pipefail
 unset DISPLAY WAYLAND_SOCKET
 export MOZ_ENABLE_WAYLAND=1 GDK_BACKEND=wayland
 # The Personal desktop uses the default profile when no separate one was requested.
-profile=${NOOKEN_FIREFOX_PROFILE:-${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/firefox/default}
+profile=${NOOKEN_FIREFOX_PROFILE:-${XDG_DATA_HOME:-$HOME/.local/share}/nooken/firefox/default}
 if [[ ! -d $profile ]]; then
     mkdir -p -- "$profile"
     cat > "$profile/prefs.js" <<'PREFS'
@@ -299,7 +299,7 @@ fi
 if $normal_launch && $try_player && [[ -f $choice_file && $(<"$choice_file") == install ]]; then
     # Run setup from a verified extraction that was never writable by the game.
     cleanup
-    session=$(mktemp -d /var/tmp/puffin-bay.XXXXXXXX)
+    session=$(mktemp -d /var/tmp/nooken.XXXXXXXX)
     extract_player "${login_files[@]}"
     bash "$session/player/platform/linux/portable_install.sh" "$0" "$host_data" login
     # Package downloads can outlast the desktop session. Only the running game

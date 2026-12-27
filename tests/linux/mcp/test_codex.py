@@ -18,12 +18,12 @@ SERVER = HERE.parents[2] / "platform/linux/mcp/launch.sh"
 class TestCodex(unittest.TestCase):
     def test_weather(self):
         """Both programs run with disposable homes, no account and no network."""
-        runtime = Path(os.environ.get("NOOKEN_TEST_PROJECT", Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "puffin/island"))
+        runtime = Path(os.environ.get("NOOKEN_TEST_PROJECT", Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "nooken/island"))
         godot = shutil.which(os.environ.get("GODOT", "godot"))
         codex = shutil.which("codex")
         self.assertTrue(godot and codex and (runtime / "project.godot").is_file(),
                         "Install Codex and Godot, then run bash scripts/launch/linux.sh --prepare.")
-        with tempfile.TemporaryDirectory(prefix="puffin-codex-") as temp:
+        with tempfile.TemporaryDirectory(prefix="nooken-codex-") as temp:
             root = Path(temp).resolve()
             for directory in ("home", "codex", "runtime", "tmp", "work"):
                 (root / directory).mkdir(mode=0o700)
@@ -51,7 +51,7 @@ def exercise():
         config.write(f"""check_for_update_on_startup = false
 [analytics]
 enabled = false
-[mcp_servers.puffin]
+[mcp_servers.nooken]
 command = {json.dumps(str(SERVER))}
 env_vars = ["XDG_RUNTIME_DIR", "NOOKEN_CLIENT_TOKEN", "NOOKEN_MCP_BINARY"]
 """)
@@ -81,14 +81,14 @@ env_vars = ["XDG_RUNTIME_DIR", "NOOKEN_CLIENT_TOKEN", "NOOKEN_MCP_BINARY"]
         send({"method": "initialized"})
         session = request("thread/start", cwd=os.getcwd(), ephemeral=True, sandbox="read-only")
         thread = session["thread"]["id"]
-        servers = request("mcpServerStatus/list", threadId=thread, serverName="puffin",
+        servers = request("mcpServerStatus/list", threadId=thread, serverName="nooken",
                           detail="toolsAndAuthOnly")["data"]
         assert len(servers) == 1 and servers[0]["runtimeStatus"] == "connected", servers
         tools = servers[0]["tools"]
         assert {"nooken_set_weather", "nooken_settings"} <= tools.keys(), tools.keys()
 
         def check_sky(tool, expected, **arguments):
-            result = request("mcpServer/tool/call", threadId=thread, server="puffin",
+            result = request("mcpServer/tool/call", threadId=thread, server="nooken",
                              tool=tool, arguments=arguments)
             assert not result.get("isError"), result
             data = json.loads(result["content"][0]["text"])
@@ -115,7 +115,7 @@ def isolated():
                            "--script", str(HERE / "fixture.gd")], env=env) as game:
         try:
             deadline = time.monotonic() + 10
-            while not any(runtime.glob("puffin-mcp-*")):
+            while not any(runtime.glob("nooken-mcp-*")):
                 assert game.poll() is None and time.monotonic() < deadline, "Game fixture startup failed"
                 time.sleep(.05)
             count = exercise()
@@ -123,7 +123,7 @@ def isolated():
             (runtime / "end").touch()
             game.wait(timeout=4)
         assert game.returncode == 0, "The fixture did not apply and save Rain and Day."
-        assert not any(runtime.glob("puffin-mcp-*"))
+        assert not any(runtime.glob("nooken-mcp-*"))
         print(f"Codex discovered {count} tools. Verified Rain and Day on the island and in saved settings.")
 
 

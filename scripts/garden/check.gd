@@ -16,7 +16,7 @@ func _initialize(): exercise.call_deferred()
 
 func place(id:String, x:float,z:float,style:int=0,yaw:float=0.) -> Node3D:
     var actor:Node3D
-    if id in ["player","otter","puffin"]:
+    if id in ["player","otter","auk"]:
         actor=Actor.new()
         actor.setup(id,style)
         actor.pose(.0,"wave",.09)
@@ -68,7 +68,7 @@ func gallery():
     var hero=place("player",1.57,-1.55,0,-11.)
     hero.position.y=.161
     for i in 10:hero.pose(.0,"sit",.1)
-    place("puffin",-1.804,2.211,0,21.)
+    place("auk",-1.804,2.211,0,21.)
     place("otter",-.53,.266,0,-17.)
     place("house",6.891,-6.427,0,-19.)
     place("fir",-7.19,-5.046,0,-2.)

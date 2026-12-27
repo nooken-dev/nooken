@@ -26,7 +26,7 @@ nooken_session_start() {
 [portal]
 DBusName=org.freedesktop.impl.portal.desktop.nooken
 Interfaces=org.freedesktop.impl.portal.GlobalShortcuts;
-UseIn=Nooken;NookenPortable;PuffinBay;PuffinBayPortable;
+UseIn=Nooken;NookenPortable;
 EOF
     cat >"$nooken_portals/portals.conf" <<'EOF'
 [preferred]

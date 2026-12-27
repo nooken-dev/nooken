@@ -140,7 +140,6 @@ func _confirm(args: Dictionary) -> Dictionary:
 func _call_tool(tool, args) -> Dictionary:
     if not tool is String or not args is Dictionary or not game.initialized:
         return {"error":"Island unavailable."}
-    if tool.begins_with("puffin_"): tool = "nooken_" + tool.trim_prefix("puffin_")
     if tool in Diagnostics.TOOLS: return Diagnostics.call_tool(game, tool, args)
     if game.busy:
         return {"error":"Island unavailable."}

@@ -24,13 +24,11 @@ from zipfile import BadZipFile, ZipFile
 
 
 REPO = "https://api.github.com/repos/nooken-dev/nooken"
-ASSETS = {"client": "puffin-bay-source.zip", "github": "puffin-bay-linux-x86_64.zip"}
+ASSETS = {"client": "nooken-source.zip", "github": "nooken-linux-x86_64.zip"}
 HOME = Path.home()
-_PREVIOUS_PREFIX = "puffin".upper() + "_"
-ROOT = Path(os.environ.get("NOOKEN_PLAYER_HOME",
-                          os.environ.get(_PREVIOUS_PREFIX + "PLAYER_HOME", HOME / ".local/opt/puffin-bay/player"))).resolve()
+ROOT = Path(os.environ.get("NOOKEN_PLAYER_HOME", HOME / ".local/opt/nooken/player")).resolve()
 SOURCE = Path(__file__).resolve().parents[2]
-LAUNCH_SOURCE = Path(os.environ.get("NOOKEN_LAUNCH_SOURCE", os.environ.get(_PREVIOUS_PREFIX + "LAUNCH_SOURCE", SOURCE)))
+LAUNCH_SOURCE = Path(os.environ.get("NOOKEN_LAUNCH_SOURCE", SOURCE))
 RESTART = 75
 
 
@@ -49,7 +47,7 @@ def report(state, **fields):
 
 
 def github_token():
-    token_file = HOME / ".config/puffin-bay/github-token"
+    token_file = HOME / ".config/nooken/github-token"
     if token_file.exists():
         if token_file.stat().st_mode & 0o077:
             raise UpdateError("Limit access to the Nooken GitHub token file to your account.")
@@ -196,21 +194,13 @@ def release_launcher(release):
     return current if current.is_file() else release / "linux/run.sh"
 
 
-def launcher_env(launcher, env):
-    # A rollback can boot a release whose launcher still expects the old prefix.
-    if "NOOKEN_PLAYER_BUILD" in launcher.read_text(encoding="utf-8"):
-        return env
-    return {**env, **{_PREVIOUS_PREFIX + key.removeprefix("NOOKEN_"): value
-                     for key, value in env.items() if key.startswith("NOOKEN_")}}
-
-
 def run_logged(release, mode, env, log, seconds):
     launcher = release_launcher(release)
     with log.open("ab") as output:
         # Own the whole subprocess group so a failed import or build cannot
         # keep writing into a release after its staging folder is discarded.
         process = subprocess.Popen(["/bin/bash", launcher, mode],
-                                   env=launcher_env(launcher, env), stdout=output, stderr=subprocess.STDOUT,
+                                   env=env, stdout=output, stderr=subprocess.STDOUT,
                                    start_new_session=True)
         try:
             result = process.wait(timeout=seconds)
@@ -380,7 +370,7 @@ def install_plugin_handler(release):
         if shutil.which("update-desktop-database"):
             subprocess.run(["update-desktop-database", apps], check=False)
     distro = os.environ.get("WSL_DISTRO_NAME")
-    if distro and ROOT == Path.home() / ".local/opt/puffin-bay/player" and HOME == Path.home():
+    if distro and ROOT == Path.home() / ".local/opt/nooken/player" and HOME == Path.home():
         register_windows_link(program, distro, pwd.getpwuid(os.getuid()).pw_name)
 
 
@@ -393,7 +383,7 @@ def request_plugin(arguments):
         raise UpdateError("Use nooken plugin install <catalog-slug>.")
     if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,199}", slug):
         raise UpdateError("Invalid plugin identifier.")
-    folder = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "GameOS/Puffin Bay"
+    folder = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "GameOS/Nooken"
     folder.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=folder) as work:
         request = Path(work) / "plugin-install.request"
@@ -416,9 +406,7 @@ def install_agent_links(release):
     mcp = Path("platform/linux/mcp")
     if not (release / mcp).is_dir():
         mcp = previous_mcp
-    previous_skill = Path("skills/puffin-bay")
-    nooken_skill = Path("skills/nooken")
-    skill = nooken_skill if (release / mcp / nooken_skill).is_dir() else previous_skill
+    skill = Path("skills/nooken")
     config = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
     roots = {HOME / ".agents/skills", HOME / ".codex/skills", HOME / ".claude/skills",
              HOME / ".config/opencode/skills", config / "opencode/skills"}
@@ -426,15 +414,7 @@ def install_agent_links(release):
         if os.environ.get(name):
             roots.add(Path(os.environ[name]) / "skills")
     links = [(folder / "nooken", skill) for folder in sorted(roots)]
-    for folder in sorted(roots):
-        legacy_link = folder / previous_skill.name
-        if legacy_link.is_symlink() and Path(os.readlink(legacy_link)) in {
-            ROOT / "current" / mcp / previous_skill, ROOT / "current" / previous_mcp / previous_skill,
-            ROOT / "current" / mcp / nooken_skill,
-        }:
-            links.append((legacy_link, skill))
-    links.extend((HOME / ".local/bin" / command, Path("launch.sh"))
-                 for command in ("nooken-mcp", "landside-mcp", "puffin-bay-mcp"))
+    links.append((HOME / ".local/bin/nooken-mcp", Path("launch.sh")))
     for dest, relative in links:
         if not (release / mcp / relative).exists():
             raise UpdateError(f"The release is missing {mcp / relative}.")
@@ -448,9 +428,6 @@ def install_agent_links(release):
             if existing == target:
                 continue
             known = {ROOT / "current" / previous_mcp / relative}
-            if relative in (previous_skill, nooken_skill):
-                known.update(ROOT / "current" / directory / candidate
-                             for directory in (mcp, previous_mcp) for candidate in (previous_skill, nooken_skill))
             if existing in known:
                 with tempfile.TemporaryDirectory(dir=dest.parent) as work:
                     replacement = Path(work) / dest.name
@@ -487,7 +464,7 @@ def launch_one(release, arguments, activate, recovered=False):
             env["NOOKEN_PLAYER_READY"] = str(ready)
         launcher = release_launcher(release)
         process = subprocess.Popen(["/bin/bash", launcher, *arguments],
-                                   env=launcher_env(launcher, env), start_new_session=True)
+                                   env=env, start_new_session=True)
         try:
             if activate:
                 deadline = time.monotonic() + 120

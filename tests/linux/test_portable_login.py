@@ -21,18 +21,18 @@ class PortableLogin(unittest.TestCase):
     def setUp(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.home = root / "tester"
-        self.session_dir = root / "usr/local/libexec/puffin-bay-portable"
-        self.entry = root / "usr/share/wayland-sessions/puffin-bay-portable.desktop"
-        self.x11_entry = root / "usr/share/xsessions/puffin-bay-portable-x11.desktop"
+        self.session_dir = root / "usr/local/libexec/nooken-portable"
+        self.entry = root / "usr/share/wayland-sessions/nooken-portable.desktop"
+        self.x11_entry = root / "usr/share/xsessions/nooken-portable-x11.desktop"
         self.entry.parent.mkdir(parents=True)
         self.gnome = self.entry.with_name("gnome.desktop")
         self.gnome.write_text("[Desktop Entry]\nName=GNOME\nExec=/usr/bin/gnome-session\n")
-        self.original = self.entry.with_name("puffin-bay.desktop")
-        self.original.write_text("[Desktop Entry]\nName=Nooken\nExec=/usr/local/bin/puffin-bay\n")
-        self.player = self.home / ".custom share/puffin-bay-portable-login/Puffin-Bay.run"
+        self.original = self.entry.with_name("nooken.desktop")
+        self.original.write_text("[Desktop Entry]\nName=Nooken\nExec=/usr/local/bin/nooken\n")
+        self.player = self.home / ".custom share/nooken-portable-login/Nooken.run"
         self.player.parent.mkdir(parents=True)
         self.player.touch(mode=0o755)
-        self.pointer = self.home / ".local/share/puffin-bay-portable-login/login-player"
+        self.pointer = self.home / ".local/share/nooken-portable-login/login-player"
         self.calls = []
         self.enterContext(patch.multiple(login, SESSION_DIR=self.session_dir, ENTRY=self.entry, X11_ENTRY=self.x11_entry))
         self.distribution = self.enterContext(patch.object(login, "distribution", return_value="fedora"))
@@ -52,7 +52,7 @@ class PortableLogin(unittest.TestCase):
         entry = configparser.ConfigParser(interpolation=None)
         entry.read(self.entry)
         self.assertEqual(entry["Desktop Entry"]["Name"], "Nooken (Portable)")
-        self.assertEqual(entry["Desktop Entry"]["Exec"], "/usr/local/libexec/puffin-bay-portable/session")
+        self.assertEqual(entry["Desktop Entry"]["Exec"], "/usr/local/libexec/nooken-portable/session")
         self.assertEqual(self.pointer.resolve(strict=True), self.player)
         self.assertTrue(os.access(self.session_dir / "session", os.X_OK))
         for name in ("graphical-session", "shortcuts.py"):
@@ -117,7 +117,7 @@ class PortableLogin(unittest.TestCase):
             login.register(self.home, self.player, graphical=True)
         self.assertTrue(self.entry.is_file())
         self.assertIn("Name=Nooken (Portable, X11)\n", self.x11_entry.read_text())
-        self.assertIn("Exec=/usr/local/libexec/puffin-bay-portable/x11-session\n", self.x11_entry.read_text())
+        self.assertIn("Exec=/usr/local/libexec/nooken-portable/x11-session\n", self.x11_entry.read_text())
         self.assertTrue(os.access(self.session_dir / "x11-session", os.X_OK))
         with patch.dict(os.environ, XDG_SESSION_TYPE="wayland"):
             login.remove()

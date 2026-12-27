@@ -128,7 +128,7 @@ func place(who: String, where: Vector2) -> void:
 func parcel() -> void:
 	stage.arrive(area, Vector2(-2., -3.), PI * .5)
 	place("otter", Vector2(0., -3.))
-	place("puffin", Vector2(9., 4.))
+	place("auk", Vector2(9., 4.))
 	db.hand = "travel"
 	stage._hold()
 	for i in 32:
@@ -199,7 +199,7 @@ func passage(dt: float, sealed: bool) -> void:
 	# A 0.84 m lane can only accommodate one person across.
 	stage.arrive(area, Vector2(-5., .5), PI * .5)
 	place("otter", Vector2(.0, .5))
-	place("puffin", Vector2(1.16, .5))
+	place("auk", Vector2(1.16, .5))
 	for i in 35:
 		stage.walk(1. / 120., Vector2.ZERO, false)
 	var goal := Vector2(3.42 if sealed else 6., .5)

@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-root=${NOOKEN_PLAYER_HOME:-$HOME/.local/opt/puffin-bay/player}
+root=${NOOKEN_PLAYER_HOME:-$HOME/.local/opt/nooken/player}
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 export NOOKEN_LAUNCH_SOURCE="$HOME"
 if [[ -z ${GODOT:-} && -x "$root/engine/godot" ]]; then

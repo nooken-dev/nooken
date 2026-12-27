@@ -11,7 +11,7 @@ func _ready():
 
 func run():
     var dir:=OS.get_environment("NOOKEN_EXPORT_CHECK").replace("\\","/")
-    label="Puffin-"+dir.get_file()
+    label="Nooken-"+dir.get_file()
     owner_pid=int(OS.get_environment("NOOKEN_MOTION_PID"))
     if not dir.is_absolute_path() or not dir.get_file().begins_with("shipping-") or owner_pid<=0 or OS.is_debug_build():
         get_tree().quit(2)

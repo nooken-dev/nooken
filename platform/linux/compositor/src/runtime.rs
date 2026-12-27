@@ -55,7 +55,7 @@ impl Runtime {
             .filter(|path| path.is_absolute())
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "XDG_RUNTIME_DIR must be absolute"))?;
         let directory = tempfile::Builder::new()
-            .prefix("puffin-")
+            .prefix("nooken-")
             .rand_bytes(6)
             .permissions(Permissions::from_mode(0o700))
             .tempdir_in(runtime)?;

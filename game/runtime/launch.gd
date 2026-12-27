@@ -12,7 +12,7 @@ const RESOURCES := [
     # Queue the slowest actor imports first so they can overlap the rest of the batch.
     "res://world/people/bramble.glb","res://world/people/kitt_albedo.jpg","res://world/people/kitt_normal.jpg",
     "res://world/people/player.glb","res://world/people/kitt_portal.glb","res://world/people/otter.glb",
-    "res://world/people/puffin.glb","res://world/scenery/house.glb","res://world/scenery/shop.glb",
+    "res://world/people/auk.glb","res://world/scenery/house.glb","res://world/scenery/shop.glb",
     "res://world/scenery/headland.glb","res://audio/meadow.ogg","res://audio/shore.ogg",
     "res://assets/art/miniatures0.png"
 ]

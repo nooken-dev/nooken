@@ -14,9 +14,9 @@ const BED_CEILING := .655 * MODEL_SCALE
 const SHEET_HEIGHT := .007 * MODEL_SCALE
 const FILAMENT_BANDS := [&"printer_filament_band_1", &"printer_filament_band_2",
     &"printer_filament_band_3", &"printer_filament_band_4"]
-const MINT=&"plugins.puffin.snapmaker.display_ready"
-const AMBER=&"plugins.puffin.snapmaker.display_paused"
-const CORAL=&"plugins.puffin.snapmaker.display_error"
+const MINT=&"plugins.nooken.snapmaker.display_ready"
+const AMBER=&"plugins.nooken.snapmaker.display_paused"
+const CORAL=&"plugins.nooken.snapmaker.display_error"
 
 static func reset(node: Node3D) -> void:
     if not node.has_meta("printer_rest"): return

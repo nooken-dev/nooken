@@ -5,7 +5,7 @@ The game uses metres, with +Y up and +Z forward. Part names, joint pivots and th
 Use the [character workshop](../../assets/characters/README.md) to edit and export the current game meshes. Verify them from the repository root with
 
 ```sh
-blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/characters/export.py -- --check Kitt Gaze otter puffin fox red_panda rabbit owl axolotl
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/characters/export.py -- --check Kitt Gaze otter auk fox red_panda rabbit owl axolotl
 ```
 
 ## Kitt
@@ -27,7 +27,7 @@ Use the workshop command above with `-- otter` for Pip or `-- owl axolotl` for t
 
 ## Runtime
 
-Instantiate `preload("res://world/people/actor.gd").new()`, attach it to a Node3D, and call `setup("player", 0)`. Other supported residents are `otter`, `puffin`, `fox`, `red_panda`, `rabbit`, `owl` and `axolotl`. Every character gets an independent palette, blink clock, step cycle and hand targets.
+Instantiate `preload("res://world/people/actor.gd").new()`, attach it to a Node3D, and call `setup("player", 0)`. Other supported residents are `otter`, `auk`, `fox`, `red_panda`, `rabbit`, `owl` and `axolotl`. Every character gets an independent palette, blink clock, step cycle and hand targets.
 
 The controller owns heading, position, collisions and whether the character has taken a seat. Set the world transform before posing. Call `pose(speed, action, delta, seated)` once per frame with actual travel speed in metres per second. The final argument defaults to false.
 

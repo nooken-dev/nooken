@@ -18,7 +18,7 @@ const ARCHIVES := {
     NEUTRAL_UI: {"path": "res://assets/art/samples/addons/neutral-theme.zip", "title": "Neutral UI", "button": "InstallNeutralUiZip",
         "digest": "2941220a0dba42f3639e4affe6df6ec9339056a729b278943f055f55d6acbb67"},
     ROBOT: {"path": "res://assets/art/samples/addons/harbor-robot.zip", "title": "Harbor Robot", "button": "InstallHarborRobotZip",
-        "digest": "d52f42b87701861c1c4d53682a65f923e49b218487650492e8135cf6fa22f57b"},
+        "digest": "146a5e61fc3c2b72dddc4926343ef0cd5a50905f3e1ec6ef6bc21f4ec4529d90"},
 }
 const VIEWER := "sample-letter"
 const PICKER := "addon_demo_packages"
@@ -49,7 +49,7 @@ class SampleArchive extends RefCounted:
 # Use the same optional widget rows and ordering for both pixel capture hosts.
 # Normal launches, including interactive Web previews, keep the user's choices.
 static func enable_capture_widgets(manager: Node) -> String:
-    for id in ["puffin.snapmaker", "puffin.tailscale"]:
+    for id in ["nooken.snapmaker", "nooken.tailscale"]:
         if manager.list_plugins().any(func(entry): return entry.id == id and not entry.enabled):
             var problem: String = manager.set_enabled(id,true)
             if problem: return problem

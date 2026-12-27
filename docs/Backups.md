@@ -33,7 +33,7 @@ Keep enough free space beside the current save for a full second copy. The tool 
 
 ## What travels with the island
 
-The normal Windows save is `%APPDATA%\GameOS\Puffin Bay`. The tool reads only the following owned data.
+The normal Windows save is `%APPDATA%\GameOS\Nooken`. To carry forward an earlier pre-release island, close the game and copy the old profile into the new folder before launching Nooken. Keep the original copy until you have opened the island and checked its contents. The tool reads only the following owned data.
 
 | Data | Included files |
 | --- | --- |
@@ -55,12 +55,12 @@ The following stay outside the archive.
 
 Do not open Nooken until you know which folder contains the current island. Look in `%APPDATA%\GameOS`.
 
-- `Puffin Bay` is the live save folder in both the original and renamed game. When the second rename fails, the helper tries to put the previous island back in this location.
+- `Nooken` is the live save folder. When the second rename fails, the helper tries to put the previous island back in this location.
 - `Nooken.rollback <date> <unique ID>` is the complete previous folder, including its runtime data. Each restore uses a different name.
 - `Nooken.stage <date> <unique ID>` is a separate extraction. It may be incomplete. Restore again from the verified archive.
-- A `.puffinbay-….partial` beside a selected backup destination is an unfinished write.
+- A `.nooken-….partial` beside a selected backup destination is an unfinished write.
 
-If another process creates a fresh save folder while the game is closing, the helper preserves that folder, the rollback and the stage separately. Close all processes and check the paths printed by the tool. To return to a known good prior island, rename any current `Puffin Bay` to a unique unused name, then rename the chosen complete rollback folder to `Puffin Bay`. Keep every other folder until you verify the result.
+If another process creates a fresh save folder while the game is closing, the helper preserves that folder, the rollback and the stage separately. Close all processes and check the paths printed by the tool. To return to a known good prior island, rename any current `Nooken` to a unique unused name, then rename the chosen complete rollback folder to `Nooken`. Keep every other folder until you verify the result.
 
 ## Command line
 

@@ -112,7 +112,7 @@ impl Controls<'_> {
 
             LockProvider { value } => {
 
-                if !matches!(value, "system" | "puffin-bay" | "omarchy" | "swaylock" | "custom") {
+                if !matches!(value, "system" | "nooken" | "omarchy" | "swaylock" | "custom") {
                     return Err(INVALID.into());
                 }
 

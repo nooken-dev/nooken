@@ -28,7 +28,7 @@ const CASES := {
     "outdoor_idle_ultra": [3, false, 0, "Clear"],
 }
 const KINDS := ["chair", "lamp", "bush", "rock", "flowers", "fence", "pear_tree", "basket"]
-const ANIMALS := ["otter", "puffin", "rabbit", "fox", "red_panda", "axolotl"]
+const ANIMALS := ["otter", "auk", "rabbit", "fox", "red_panda", "axolotl"]
 const LANE := Vector2(.16, 10.7)
 var stage
 var times := PackedInt64Array()

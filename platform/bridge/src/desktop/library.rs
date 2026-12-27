@@ -330,7 +330,7 @@ impl Library {
             let (tx, rx) = channel();
 
             thread::Builder::new()
-                .name("Puffin Start Menu".into())
+                .name("Nooken Start Menu".into())
                 .spawn(move || {
 
                     // SAFETY: a dedicated worker balances successful COM setup

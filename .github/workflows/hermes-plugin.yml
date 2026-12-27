@@ -27,7 +27,7 @@ jobs:
       - run: cargo test --locked --manifest-path sdk/rust/Cargo.toml
       - run: python3 -m unittest tests.plugins.test_hermes_observer
       - run: python3 plugins/hermes/build.py
-      - run: (cd plugins/hermes/observer && zip -q "$GITHUB_WORKSPACE/target/plugins/hermes-observer.zip" serve.py puffin-bay/plugin.yaml puffin-bay/__init__.py)
+      - run: (cd plugins/hermes/observer && zip -q "$GITHUB_WORKSPACE/target/plugins/hermes-observer.zip" serve.py nooken/plugin.yaml nooken/__init__.py)
       - run: python3 scripts/ui_guide.py --standalone target/plugins/hermes-ui-guide.html
       - uses: actions/upload-artifact@v4
         with:

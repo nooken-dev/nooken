@@ -3,7 +3,7 @@
 use std::io;
 use std::path::Path;
 
-use nooken_outputs::{COMPANION_PREFIXES, Request, connector, exchange, is_companion_title};
+use nooken_outputs::{COMPANION_PREFIX, Request, connector, exchange, is_companion_title};
 use serde::{Deserialize, Serialize};
 
 /// Absolute position and dimensions reported by Sway, including negative monitor origins.
@@ -103,10 +103,9 @@ impl Output {
     /// Route companion surfaces to the right display before their first Vulkan submission.
     /// A decimal point in the connector is a literal character in the Sway title regex.
     pub(crate) fn assignment(&self) -> String {
-        let prefixes = COMPANION_PREFIXES.join("|");
         let escaped = self.name.replace('.', r"\\.");
         format!(
-            r#"for_window [app_id="^GameOS$" title="^({prefixes}){escaped}( |$)"] move container to output {}"#,
+            r#"for_window [app_id="^GameOS$" title="^{COMPANION_PREFIX}{escaped}( |$)"] move container to output {}"#,
             self.name
         )
     }

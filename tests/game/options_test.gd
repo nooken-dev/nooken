@@ -288,7 +288,7 @@ func player_appearance() -> void:
     check(not game.pages.has("style"), "The outfit route is gone")
     await keyboard(KEY_ESCAPE)
     await keyboard(KEY_V)
-    check(game.monitors.wearing_visor() and game.stage.player.get_accessory(&"puffin.visor") != null,
+    check(game.monitors.wearing_visor() and game.stage.player.get_accessory(&"nooken.visor") != null,
         "The island shortcut equips the headset independently")
 
 
@@ -364,7 +364,7 @@ func restored() -> void:
     check(opts.glove.enabled, "Relaunch restores the glove before opening Settings")
     check(actor.style == 0 and actor._part.HatPost.visible and not actor._part.HatSprout.visible,
         "Relaunch uses Kitt’s standard look")
-    check(actor.get_accessory(&"puffin.visor") != null and game.ui.shortcuts.button_for("visor").tooltip_text.begins_with("Take off"), "Restore headset and HUD together")
+    check(actor.get_accessory(&"nooken.visor") != null and game.ui.shortcuts.button_for("visor").tooltip_text.begins_with("Take off"), "Restore headset and HUD together")
     check(not game.sound.placement.enabled,"Remember the stereo preference")
     check(opts._fps.visible and not db.settings.vsync and not db.settings.focus and game.sound._effects > .1, "Relaunch restores audio and graphics choices")
     if game.stage.light.cinematic_supported:

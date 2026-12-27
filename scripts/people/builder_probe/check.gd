@@ -253,7 +253,7 @@ func contacts() -> void:
 	var poses := ["", "phone", "wave", "joy", "sleepy", "thinking", "chest", "tiny"]
 	var before := db.objects.duplicate(true)
 	var revision := db.revision
-	for actor in [stage.player, stage.visitors.otter.actor, stage.visitors.puffin.actor]:
+	for actor in [stage.player, stage.visitors.otter.actor, stage.visitors.nooken.actor]:
 		check(actor._walls and actor._walls.room == stage.player._walls.room, "Shared room index")
 		actor.visible = true
 		var role_poses := poses.duplicate()

@@ -1,4 +1,4 @@
-name: puffin-bay
+name: nooken
 version: 1.2.0
 description: Share local Hermes activity, questions, and delegation with the Nooken visitor.
 provides_hooks:

@@ -2890,7 +2890,7 @@ def main():
     args = parser.parse_args()
     if not args.browser:
         parser.error("Install Chrome or Chromium, or specify its path with --browser")
-    with tempfile.TemporaryDirectory(prefix="puffin-ui-") as folder:
+    with tempfile.TemporaryDirectory(prefix="nooken-ui-") as folder:
         page = Path(folder) / "smoke.html"
         source = script_json(args.preview.read_text(encoding="utf8"))
         preview_url = script_json(args.preview.resolve().as_uri())

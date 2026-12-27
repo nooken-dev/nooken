@@ -159,7 +159,7 @@ Hold an item and click a compatible container. **X** places it in the world. **C
 
 Choose **Paste** in **Pockets** to keep what you copied. Press **Ctrl + V** to place a copy under the pointer or in open storage. On macOS you can also use **⌘V**. A focused text field receives its own paste.
 
-- An image becomes a PNG photograph. On PuffinBay WSL you can paste a Windows screenshot.
+- An image becomes a PNG photograph. On Nooken WSL you can paste a Windows screenshot.
 - Text becomes a `Clipboard.txt` file. Press **Ctrl + O** to import a longer document or bring in a file saved in an editor.
 - An HTTP or HTTPS address becomes a web compass. The site’s favicon is printed around the globe when its artwork is available. Use the compass to open the saved address in your web browser.
 - Copied files become managed island copies when the clipboard supplies their paths.

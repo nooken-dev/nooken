@@ -84,7 +84,7 @@ export async function loadActor(item, style, io) {
     const [animal, equipment, hermes, donor] = await Promise.all([
       model(io, id === 'hermes' ? 'otter' : id), model(io, 'field_kit'),
       id === 'hermes' && io.model('tests/game/fixtures/messenger_art/messenger.glb'),
-      id === 'puffin' && model(io, 'otter')
+      id === 'auk' && model(io, 'otter')
     ])
     base = animal.scene
     if (donor) {

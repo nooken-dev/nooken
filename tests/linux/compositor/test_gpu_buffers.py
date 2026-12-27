@@ -22,7 +22,7 @@ DEFAULT_LIBRARY = Path(__file__).resolve().parents[3] / "platform/linux/composit
 CHROME = "/usr/bin/google-chrome-stable"
 BASE = (50, 120, 148)
 PATCH = (162, 75, 25)
-PAGE = """<!doctype html><title>Puffin GPU</title>
+PAGE = """<!doctype html><title>Nooken GPU</title>
 <style>html,body{margin:0;height:100%;background:rgb(50,120,148)}
 #p{position:fixed;left:0;top:0;width:25%;height:25%;background:rgb(162,75,25);display:none}</style>
 <div id=p></div>

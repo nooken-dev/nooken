@@ -9,28 +9,28 @@ mode=${3:-desktop}
 [[ $executable == /* && -f $executable && $data_home == /* && $data_home != *$'\n'* ]]
 case "$mode" in
     desktop)
-        directory="$data_home/puffin-bay-portable"
-        desktop_id=io.puffinbay.Portable
+        directory="$data_home/nooken-portable"
+        desktop_id=io.nooken.Portable
         name='Nooken (Portable)'
         ;;
     login)
-        directory="$data_home/puffin-bay-portable-login"
-        desktop_id=io.puffinbay.Portable.SignIn
+        directory="$data_home/nooken-portable-login"
+        desktop_id=io.nooken.Portable.SignIn
         name='Nooken (Portable Sign-in)'
         ;;
     *) exit 2 ;;
 esac
-destination="$directory/Puffin-Bay.run"
+destination="$directory/Nooken.run"
 mkdir -p -- "$directory"
 
-staged_app=$(mktemp "$directory/.Puffin-Bay.XXXXXXXX")
+staged_app=$(mktemp "$directory/.Nooken.XXXXXXXX")
 staged_entry=
 trap 'rm -f -- "$staged_app" "${staged_entry:-}"' EXIT
 install -m 755 -- "$executable" "$staged_app"
 applications="$data_home/applications"
 desktop="$applications/$desktop_id.desktop"
 mkdir -p -- "$applications"
-staged_entry=$(mktemp "$applications/.Puffin-Bay.XXXXXXXX")
+staged_entry=$(mktemp "$applications/.Nooken.XXXXXXXX")
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 mark="$root/build/island/assets/art/nooken-mark.png"
 if [[ ! -f "$mark" ]]; then mark="$root/game/assets/art/nooken-mark.png"; fi

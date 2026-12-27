@@ -131,9 +131,9 @@ class Session:
         socket = wait_for("private Sway socket", lambda: next(root.glob("sway-ipc.*.sock"), None))
         display = wait_for("private Wayland socket", lambda: next((path for path in root.glob("wayland-*") if path.is_socket()), None))
         self.environment.update(SWAYSOCK=str(socket), WAYLAND_DISPLAY=display.name)
-        self.folder = root / f"puffin-bay-{socket.stem}"
+        self.folder = root / f"nooken-{socket.stem}"
         self.state = self.folder / "outputs.json"
-        self.preferences = root / "config/puffin-bay/displays.json"
+        self.preferences = root / "config/nooken/displays.json"
         self.preferences.parent.mkdir(parents=True)
         self.outputs = [entry["name"] for entry in self.query("get_outputs")]
         assert len(self.outputs) == 2 and set(self.outputs) == {LEFT, RIGHT}
@@ -218,7 +218,7 @@ def exercise(session):
     external = session.surface("External", "A pre-existing outer app")
     wait_for("scratchpad parking", lambda: placement(session.query("get_tree"), external) == "__i3")
     assert session.state.stat().st_mtime_ns == timestamp, "An unchanged topology should not be republished"
-    for name, origin, target in [("Nooken", RIGHT, LEFT), ("Puffin Bay", LEFT, RIGHT), ("Landside", RIGHT, LEFT)]:
+    for name, origin, target in [("Nooken", RIGHT, LEFT), ("Nooken", LEFT, RIGHT)]:
         session.command(f"focus output {origin}")
         panel = session.surface("GameOS", f"{name} workspace · {target}")
         wait_for(f"{name} companion on {target}", lambda: placement(session.query("get_tree"), panel) == target)

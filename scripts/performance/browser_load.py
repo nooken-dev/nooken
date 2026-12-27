@@ -241,7 +241,7 @@ def run(args, stop):
         browser = browser_executable(args.chrome)
         version = subprocess.check_output([browser, "--version"], text=True).strip()
     args.output.mkdir(parents=True, exist_ok=False)
-    with tempfile.TemporaryDirectory(prefix="puffin-browser-") as folder:
+    with tempfile.TemporaryDirectory(prefix="nooken-browser-") as folder:
         temporary = Path(folder)
         clip = args.clip.resolve() if args.clip else make_clip(temporary)
         if not clip.is_file() or clip.stat().st_size == 0:
@@ -265,7 +265,7 @@ def run(args, stop):
             display = "--headless=new" if args.headless else "--ozone-platform=wayland"
             command = [browser, display, "--new-window", "--remote-debugging-port=0",
                        f"--user-data-dir={profile}", f"--window-size={args.width},{args.height}",
-                       "--class=puffin-browser-load", "--enable-gpu", "--autoplay-policy=no-user-gesture-required",
+                       "--class=nooken-browser-load", "--enable-gpu", "--autoplay-policy=no-user-gesture-required",
                        "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-extensions",
                        "--disable-background-networking", "--disable-component-update", "--password-store=basic"]
             if args.background_load:

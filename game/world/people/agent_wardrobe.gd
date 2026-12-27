@@ -19,7 +19,7 @@ const PALETTES := [
 ]
 const ACCENTS := [Color("146c65"), Color("2e56a0"), Color("9b422c"), Color("6a4194"),
 	Color("855a14"), Color("93416a"), Color("3b6537"), Color("435c70")]
-const _DEFAULT_DYES := {"otter": 0, "fox": 1, "puffin": 4, "red_panda": 2, "rabbit": 3, "owl": 0, "axolotl": 1, "bramble": 3}
+const _DEFAULT_DYES := {"otter": 0, "fox": 1, "auk": 4, "red_panda": 2, "rabbit": 3, "owl": 0, "axolotl": 1, "bramble": 3}
 
 const _WORKSHOP := preload("res://world/people/worker_meshes.gd")
 const _OUTFITS := preload("res://world/people/agent_wardrobe.glb")
@@ -36,7 +36,7 @@ static func tint(row: Array, kind: String, palette: int) -> void:
 	var dye: Array = PALETTES[palette]
 	row[44] = dye[0] # Sweater and sleeves
 	row[47] = dye[1]
-	row[45] = dye[2] if kind in ["otter", "puffin"] else dye[1]
+	row[45] = dye[2] if kind in ["otter", "auk"] else dye[1]
 	row[46] = dye[2] # Finishing stitches
 	row[2] = dye[2] # Cuffs and hem piping
 	row[3] = dye[3]
@@ -45,7 +45,7 @@ static func tint(row: Array, kind: String, palette: int) -> void:
 		row[57] = dye[1]
 		row[63] = dye[0]
 		row[40] = dye[3]
-	elif kind == "puffin":
+	elif kind == "auk":
 		row[38] = dye[0] # Sailor jacket
 		row[39] = dye[1]
 		row[40] = dye[2]
@@ -89,31 +89,31 @@ static func make(kind: String, accessory: int, palette: int) -> Node3D:
 	piece.material_override = _material(palette if palette >= 0 else _DEFAULT_DYES[kind])
 	piece.lod_bias = 3.
 	# Fit to the existing head and body sockets, including the owl's deep
-	# eye sockets and the puffin's bill, without copying or editing the mesh.
+	# eye sockets and the auk's bill, without copying or editing the mesh.
 	match accessory:
 		SCARF:
 			piece.position.y = .007
-			if kind == "puffin": piece.scale.z = 1.081
+			if kind == "auk": piece.scale.z = 1.081
 		SPECTACLES:
 			piece.position.z = .008
 			match kind:
 				"owl":
 					piece.position = Vector3(0., -.018, .043)
 					piece.scale.y = 1.05
-				"puffin": piece.position.z = .041
+				"auk": piece.position.z = .041
 				"axolotl":
 					piece.position = Vector3(0., -.010, -.020)
 					piece.scale.x = 1.13
 				"red_panda": piece.position.y = -.010
 		BERET:
 			match kind:
-				"puffin", "owl": piece.position.y = .039
+				"auk", "owl": piece.position.y = .039
 				"fox": piece.position.y = .042
 				"otter": piece.position.y = .022
 				"red_panda": piece.position.y = .023
 				"rabbit": piece.position.y = .013
 		HEADSET:
-			if kind in ["puffin", "red_panda", "axolotl"]: piece.scale.x = 1.062
+			if kind in ["auk", "red_panda", "axolotl"]: piece.scale.x = 1.062
 			if kind == "rabbit": piece.scale.x = .928
 			if kind in ["rabbit", "owl"]: piece.scale.y = .94
 			if kind == "axolotl":

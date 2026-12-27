@@ -35,7 +35,7 @@ impl Keys {
         let address = control.hwnd.0 as usize;
         let (sender, ready) = mpsc::sync_channel(0);
 
-        let worker = thread::Builder::new().name("Puffin shortcut".into()).spawn(move || {
+        let worker = thread::Builder::new().name("Nooken shortcut".into()).spawn(move || {
 
             let mut state = [0u8; 256];
 

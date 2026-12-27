@@ -271,7 +271,7 @@ func _temperature(parent:Control,label:String,reading:Dictionary,active:bool,ree
         U.min_width(swatch, U.ICON_XS)
         U.min_height(swatch, U.ICON_XS)
         swatch.size_flags_vertical=U.MID
-        swatch.add_theme_stylebox_override("panel",U.plate(reel,U.R_CHIP,0,0,0,&"plugins.puffin.snapmaker.temperature_panel",U.RULE,false))
+        swatch.add_theme_stylebox_override("panel",U.plate(reel,U.R_CHIP,0,0,0,&"plugins.nooken.snapmaker.temperature_panel",U.RULE,false))
     U.txt(top,label,U.SMALL,Colors.PINE if active else Colors.SOFT,U.HEAVY)
     var now:=Reading.number(reading.get("temperature"),INF)
     var target:=Reading.number(reading.get("target"),INF)

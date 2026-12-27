@@ -214,7 +214,7 @@ if __name__ == "__main__":
     subprocess.run(["codesign", "--verify", "--strict", "--deep", str(app)], check=True)
     if subprocess.run(["pgrep", "-x", "Nooken Preview"], stdout=subprocess.DEVNULL).returncode != 1:
         raise SystemExit("Quit the preview before testing.")
-    with tempfile.TemporaryDirectory(prefix="puffin-youtube-") as directory:
+    with tempfile.TemporaryDirectory(prefix="nooken-youtube-") as directory:
         stage = Path(directory).resolve()
         browser = Browser(stage)
         try:

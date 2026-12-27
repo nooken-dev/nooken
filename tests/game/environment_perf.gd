@@ -12,7 +12,7 @@ func exercise() -> void:
     db.settings.merge({"quality":2, "focus":true, "cinematic":true, "reduced_motion":false}, true)
     game.stage.apply_graphics()
     game.close_all()
-    for id in ["nooken.office", "puffin.moon"]:
+    for id in ["nooken.office", "nooken.moon"]:
         var location = game.plugins.plugin(id)
         if not location or location.prepare():
             check(false, "Prepare " + id)
