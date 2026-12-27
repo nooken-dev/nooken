@@ -17,7 +17,7 @@ var _plugin := ""
 var _detail_snapshot: Array = []
 var _editor: Book
 var _prompt: VBoxContainer
-var _remove_action: Button
+var _prompt_return: Button
 var _editor_scroll := 0
 var sample_package_picker := Callable()
 var sample_catalog := Callable()
@@ -87,7 +87,7 @@ func leave() -> void:
     _detail_snapshot.clear()
     _editor = null
     _prompt = null
-    _remove_action = null
+    _prompt_return = null
 
 
 func cancel_prompt() -> bool:
@@ -96,7 +96,7 @@ func cancel_prompt() -> bool:
     _list.show()
     _editor.local_parent()
     _editor.turn_page()
-    _remove_action.grab_focus()
+    if is_instance_valid(_prompt_return): _prompt_return.grab_focus()
     _scroll.set_deferred(&"scroll_vertical", _editor_scroll)
     return true
 
@@ -177,6 +177,11 @@ func _draw_details(entry: Dictionary) -> void:
     if not entry.permissions.is_empty():
         U.wrap(U.txt(intro, L10n.text("Access · ") + ", ".join(entry.permissions), U.SMALL, U.SOFT))
     if not entry.error.is_empty(): U.wrap(U.txt(intro, entry.error, U.SMALL, WARNING))
+    if not entry.setup.is_empty():
+        var setup := U.secondary(Layout.flow(intro), L10n.text("Review dependency setup"), Callable(), "check")
+        setup.name = "ReviewPluginSetup"
+        setup.set_meta(&"agent_private", true)
+        setup.pressed.connect(_review_setup.bind(entry.name, entry.setup, setup))
     if entry.has_interface:
         var status := U.wrap(U.txt(_list, "", U.SMALL, U.SOFT))
         U.bind_appearance(status, ^"text", _interface_status.bind(entry.id, entry.active))
@@ -190,8 +195,9 @@ func _draw_details(entry: Dictionary) -> void:
     elif not entry.has_interface and not entry.blocked:
         U.wrap(U.txt(_list, L10n.text("Enable this plugin to use its controls. Your preferences will be kept."), U.SMALL, U.SOFT))
     if not entry.bundled:
-        _remove_action = U.danger(Layout.flow(_list), L10n.text("Remove plugin"), _ask_remove.bind(entry.name), "trash")
-        _remove_action.name = "RemovePlugin"
+        var remove := U.danger(Layout.flow(_list), L10n.text("Remove plugin"), Callable(), "trash")
+        remove.name = "RemovePlugin"
+        remove.pressed.connect(_ask_remove.bind(entry.name, remove))
 
 
 static func _interface_status(id: String, enabled: bool) -> String:
@@ -242,13 +248,67 @@ func _toggle(id: String, enabled: bool) -> void:
     _show_result(_manager.set_enabled(id, enabled))
 
 
-func _ask_remove(plugin_name: String) -> void:
-    if _prompt.visible: return
+func _begin_prompt(return_to: Button) -> bool:
+    if _prompt.visible: return false
+    _prompt_return = return_to
     _editor_scroll = _scroll.scroll_vertical
     _list.hide()
     _feedback.hide()
     _editor.local_parent(L10n.text("Plugin settings"), cancel_prompt)
     U.clear(_prompt)
+    return true
+
+
+func _review_setup(plugin_name: String, requirements: Dictionary, return_to: Button) -> void:
+    if not _begin_prompt(return_to): return
+    var card := section(_prompt, L10n.text("Dependencies for %s") % plugin_name)
+    var packages: Array = requirements.ubuntu_packages
+    var publisher: Dictionary = requirements.publisher
+    if not packages.is_empty():
+        U.wrap(U.txt(card, L10n.text("Ubuntu archive packages"), U.BODY, U.INK, U.HEAVY))
+        U.wrap(U.txt(card, ", ".join(packages), U.SMALL, U.INK)).name = "UbuntuDependencyNames"
+        U.wrap(U.txt(card, L10n.text("APT will review the packages and any additional dependencies in Terminal. Ubuntu may ask for administrator approval."), U.SMALL, U.SOFT))
+        var install := U.primary(Layout.flow(card), L10n.text("Open Ubuntu installer"), _install_dependencies.bind(packages), "terminal")
+        install.name = "InstallUbuntuDependencies"
+        install.set_meta(&"agent_private", true)
+        install.disabled = not _options.app.feeds.nested or OS.get_name() != "Linux"
+    if not publisher.is_empty():
+        U.wrap(U.txt(card, L10n.text("Publisher setup · %s") % publisher.name, U.BODY, U.INK, U.HEAVY))
+        U.wrap(U.txt(card, publisher.url, U.SMALL, U.SOFT))
+        var command: String = publisher.get("command", "")
+        if not command.is_empty():
+            U.wrap(U.txt(card, L10n.text("This command runs software from the publisher as your user. Review the source before running it."), U.SMALL, U.SOFT))
+            U.wrap(U.txt(card, command, U.SMALL, U.INK)).name = "PublisherSetupCommand"
+        var actions := Layout.flow(card)
+        var source := U.secondary(actions, L10n.text("Open setup instructions"),
+            _options.app.open.bind("browser", {"url": publisher.url}), "browser")
+        source.set_meta(&"agent_private", true)
+        if not command.is_empty():
+            var copy := U.secondary(actions, L10n.text("Copy setup command"), _copy_setup.bind(command), "copy")
+            copy.name = "CopyPublisherSetup"
+            copy.set_meta(&"agent_private", true)
+    var back := U.cancel(Layout.flow(card), L10n.text("Back"), cancel_prompt)
+    back.name = "ClosePluginSetup"
+    _show_prompt(back)
+
+
+func _copy_setup(command: String) -> void:
+    DisplayServer.clipboard_set(command)
+    _options.app.toast(L10n.text("Setup command copied."), "terminal")
+
+
+func _install_dependencies(packages: Array) -> void:
+    var app = _options.app
+    if app.service.qa or not app.feeds.nested or OS.get_name() != "Linux": return
+    var workspace = app.monitors.workspace
+    cancel_prompt()
+    app.close_all()
+    workspace.launch("terminal", workspace.computer, true, -1,
+        {"authorization": {"section": "plugin_dependencies", "args": {"packages": packages}}})
+
+
+func _ask_remove(plugin_name: String, return_to: Button) -> void:
+    if not _begin_prompt(return_to): return
     var title := L10n.text("Remove %s?") % plugin_name
     var detail := L10n.text("This deletes the installed package. To use it again, reinstall it from a ZIP file.")
     var row := Layout.confirmation(_prompt, title, detail, "PluginRemoval")
@@ -258,9 +318,13 @@ func _ask_remove(plugin_name: String) -> void:
     var remove := U.danger(row, L10n.text("Remove plugin"), _remove, "trash")
     remove.name = "ConfirmPluginRemoval"
     remove.accessibility_description = detail
+    _show_prompt(cancel)
+
+
+func _show_prompt(focus: Control) -> void:
     _prompt.show()
     _editor.turn_page()
-    cancel.grab_focus()
+    focus.grab_focus()
 
 
 func _remove() -> void:
