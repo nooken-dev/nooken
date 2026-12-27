@@ -3635,8 +3635,8 @@ msgstr "Cookie plate"
 msgid "Cool selection fills keep selection distinct from green connection status."
 msgstr "Cool selection fills keep selection distinct from green connection status."
 
-msgid "Cool tint blended into opaque buttons on hover."
-msgstr "Cool tint blended into opaque buttons on hover."
+msgid "Accent blended into opaque buttons on hover."
+msgstr "Accent blended into opaque buttons on hover."
 
 msgid "Copied "
 msgstr "Copied "
@@ -6680,8 +6680,8 @@ msgstr "Length of faster polling after a keystroke, in milliseconds from 0 to 50
 msgid "Let "
 msgstr "Let "
 
-msgid "Let approved theme ZIPs apply their colors, metrics and interface recipes. Set false in game.local.toml to restore stock Paint immediately while keeping plugin approvals."
-msgstr "Let approved theme ZIPs apply their colors, metrics and interface recipes. Set false in game.local.toml to restore stock Paint immediately while keeping plugin approvals."
+msgid "Let enabled theme ZIPs apply their colors, metrics and interface recipes. Set false in game.local.toml to restore stock Paint immediately while keeping plugin approvals."
+msgstr "Let enabled theme ZIPs apply their colors, metrics and interface recipes. Set false in game.local.toml to restore stock Paint immediately while keeping plugin approvals."
 
 msgid "Let connected local agents use the game tools over the private local MCP inbox. Set false to close the inbox and refuse agent requests. Applies within about a second while the game is running."
 msgstr "Let connected local agents use the game tools over the private local MCP inbox. Set false to close the inbox and refuse agent requests. Applies within about a second while the game is running."
@@ -10922,8 +10922,8 @@ msgstr "Shared native widget color for Tree hovered dimmed fill."
 msgid "Shared native widget color for Tree hovered fill."
 msgstr "Shared native widget color for Tree hovered fill."
 
-msgid "Shared selection color for Settings categories. The bookmark uses navigation_mark. Changes appear on save."
-msgstr "Shared selection color for Settings categories. The bookmark uses navigation_mark. Changes appear on save."
+msgid "Settings categories share the selection accent and label ink. Repaints on save."
+msgstr "Settings categories share the selection accent and label ink. Repaints on save."
 
 msgid "Sharing "
 msgstr "Sharing "
@@ -15290,8 +15290,8 @@ msgstr "Shallow surf line beside the beach on the Island map."
 msgid "Water hue on the Island map card."
 msgstr "Water hue on the Island map card."
 
-msgid "Accent for selected controls. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\". Applies immediately."
-msgstr "Accent for selected controls. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\". Applies immediately."
+msgid "Color family for menus, controls, focus and selection. Applies immediately in all appearances. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\"."
+msgstr "Color family for menus, controls, focus and selection. Applies immediately in all appearances. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\"."
 
 msgid "Coral"
 msgstr "Coral"
@@ -15308,30 +15308,6 @@ msgstr "Original Yellow swatch in Settings → Appearance. Repaints on save."
 msgid "Pink"
 msgstr "Pink"
 
-msgid "Selection shades for the Blue accent. Repaints on save."
-msgstr "Selection shades for the Blue accent. Repaints on save."
-
-msgid "Selection shades for the Coral accent. Repaints on save."
-msgstr "Selection shades for the Coral accent. Repaints on save."
-
-msgid "Selection shades for the Green accent. Repaints on save."
-msgstr "Selection shades for the Green accent. Repaints on save."
-
-msgid "Selection shades for the Orange accent. Repaints on save."
-msgstr "Selection shades for the Orange accent. Repaints on save."
-
-msgid "Selection shades for the Pink accent. Repaints on save."
-msgstr "Selection shades for the Pink accent. Repaints on save."
-
-msgid "Selection shades for the Slate accent. Repaints on save."
-msgstr "Selection shades for the Slate accent. Repaints on save."
-
-msgid "Selection shades for the Teal accent. Repaints on save."
-msgstr "Selection shades for the Teal accent. Repaints on save."
-
-msgid "Selection shades for the Violet accent. Repaints on save."
-msgstr "Selection shades for the Violet accent. Repaints on save."
-
 msgid "Slate"
 msgstr "Slate"
 
@@ -15343,3 +15319,9 @@ msgstr "Teal"
 
 msgid "Violet"
 msgstr "Violet"
+
+msgid "Translucent selection behind text in fields. Repaints on save."
+msgstr "Translucent selection behind text in fields. Repaints on save."
+
+msgid "Menu, control and selection shades. Repaints on save."
+msgstr "Menu, control and selection shades. Repaints on save."
