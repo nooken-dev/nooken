@@ -15,10 +15,9 @@ Nooken is a third-person workspace for Linux and Windows. A computer opens a wor
 | [platform/](platform/) | Native bridge and Linux, Windows, and macOS integrations |
 | [scripts/](scripts/) | Launchers, builds, releases, and asset generation |
 | [tests/](tests/) | Game and platform suites, UI checks, and plugin fixtures |
-| [website/](website/) | Localized Astro site, documentation, marketplace preview, and trial links |
 | [docs/](docs/) and [assets/](assets/README.md) | Guides, offline preview, and editable source artwork |
 
-Build the site and its Mac, Windows and Web trials with the [website guide](docs/Website.md).
+The localized site, player guides and plugin marketplace live in the [Nooken website repository](https://github.com/nooken-dev/nooken-website).
 
 ## Play on Linux
 
