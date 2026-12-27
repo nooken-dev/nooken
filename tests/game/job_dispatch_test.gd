@@ -32,6 +32,8 @@ var failures := 0
 func _initialize() -> void:
     job_dispatch()
     quiet_worker()
+    regular_deadline()
+    saturated_worker()
     delivery_queue()
     print("QA checks ", checks, " issues ", failures)
     quit(1 if failures else 0)
@@ -95,6 +97,36 @@ func quiet_worker() -> void:
     var before := worker.polls
     quiet_period(jobs)
     check(worker.polls == before, "Retired jobs leave no background polling")
+    jobs.free()
+
+
+func regular_deadline() -> void:
+    var jobs := Jobs.new()
+    var worker := Worker.new()
+    jobs.db = {"native":worker}
+    var replies := []
+    var id := jobs.request("slow", {}, func(_result): replies.append("ready"))
+    # Empty early checks at 0, 16.7 and 33.3 ms must not move the 50 ms check.
+    for i in 3: jobs._process(1. / 60.)
+    worker.events.append({"id":id, "phase":"complete", "data":{}})
+    jobs._process(1. / 60.)
+    check(replies == ["ready"], "Extra empty polls preserve the regular worker deadline")
+    jobs.free()
+
+
+func saturated_worker() -> void:
+    var jobs := Jobs.new()
+    var worker := Worker.new()
+    jobs.db = {"native":worker}
+    for i in 16: jobs.request("slow", {}, Callable())
+    jobs.new_note("Waiting.txt")
+    jobs._process(STEP)
+    check(worker.next_id == 16 and jobs.deliveries.size() == 1 and not jobs.delivering,
+        "Leave the import queued while all worker slots are occupied")
+    worker.events.append({"id":1, "phase":"complete", "data":{}})
+    jobs._process(STEP)
+    check(worker.next_id == 17 and jobs.delivering and jobs.active_transfer == "Waiting.txt",
+        "A worker completion admits the waiting import once")
     jobs.free()
 
 

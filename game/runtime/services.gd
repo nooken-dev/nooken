@@ -17,8 +17,10 @@ var first_install:=false
 var _welcome_started:=false
 const WELCOME_IDS=["gift_picture","gift_tape","gift_record","gift_snap","gift_letter","gift_table","gift_code"]
 const QUIET_POLL_SECONDS := .042
+# Match the admission limit in Jobs::submit. Leave excess imports queued.
+const WORKER_SLOTS := 16
 var _quiet_seconds := 0.
-var _poll_wait := 0.
+var _regular_wait := 0.
 var auto_query:=true
 var qa:=false
 
@@ -62,13 +64,15 @@ func cancel(id:int):
 
 func _wake_jobs() -> void:
     _quiet_seconds = 0.
-    _poll_wait = 0.
 
 func _process(delta:float):
-    if not callbacks.is_empty():
-        _poll_wait -= delta
-        if _poll_wait <= 0.: _poll_jobs(delta)
-    if not delivering and deliveries:_next()
+    # Extra polls must never postpone a regular check for a slower worker.
+    _regular_wait -= delta
+    var due := _regular_wait <= 0.
+    if due: _regular_wait = QUIET_POLL_SECONDS
+    if not callbacks.is_empty() and (due or _quiet_seconds < QUIET_POLL_SECONDS):
+        _poll_jobs(delta)
+    if not delivering and deliveries and callbacks.size() < WORKER_SLOTS: _next()
 
 func _poll_jobs(delta: float) -> void:
     # One bounded batch per frame, including when callbacks submit more work.
@@ -76,7 +80,6 @@ func _poll_jobs(delta: float) -> void:
     var batch: String = db.native.poll()
     if batch == "[]":
         _quiet_seconds += delta
-        if _quiet_seconds >= QUIET_POLL_SECONDS: _poll_wait = QUIET_POLL_SECONDS
         return
     _wake_jobs()
     var events: Array = JSON.parse_string(batch)
