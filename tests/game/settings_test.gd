@@ -435,7 +435,7 @@ func _character_rules() -> void:
     await _press("Character_bramble")
     check(_control("Character_fox").accessibility_name == "Fox, selected"
         and _control("Character_owl").accessibility_name == "Owl, selected"
-        and _control("Character_bramble").accessibility_name == "Bramble, selected","Select multiple named character tiles")
+        and _control("Character_bramble").accessibility_name == "Nooked, selected","Select multiple named character tiles")
     await _press("PreviewCharacterPick")
     _layout("Character editor")
     await _shot("character-editor")
@@ -469,7 +469,7 @@ func _character_rules() -> void:
 
 func _managed_preferences() -> void:
     var file := FileAccess.open(_patch, FileAccess.WRITE)
-    file.store_string("[profile]\noverride_saved_preferences = true\n[preferences.sound]\nmaster = 0.3\nfootsteps = 0.4\n[preferences.display]\nframe_limit = 45\nrender_percent = 80\naccent_color = \"yellow\"\n[preferences.hud]\nsharing_position = \"top\"\n[preferences.agents]\nagent_characters = [{ app = \"opencode\", characters = [\"rabbit\"] }]\n")
+    file.store_string("[profile]\noverride_saved_preferences = true\n[preferences.sound]\nmaster = 0.3\nfootsteps = 0.4\n[preferences.display]\nframe_limit = 45\nrender_percent = 80\naccent_color = \"yellow\"\n[preferences.hud]\nsharing_position = \"top\"\n[preferences.agents]\nagent_characters = [{ app = \"opencode\", characters = [\"nooked\", \"rabbit\", \"bramble\"] }]\n")
     file.close()
     for i in 120:
         if not _control("master").editable: break
@@ -500,6 +500,8 @@ func _managed_preferences() -> void:
     var rules := Rules.active(db.settings)
     check(_control("AddCharacterRule").disabled and _control("EditCharacterRule0").disabled
         and rules.size() == 1 and rules[0].app == "opencode","Configuration can manage the character rules")
+    check(rules.size() == 1 and rules[0].characters == ["bramble","rabbit"],
+        "New and existing Nooked IDs select the same character once")
     DirAccess.remove_absolute(_patch)
     for i in 120:
         if not _control("AddCharacterRule").disabled: break

@@ -1786,9 +1786,9 @@
       "web": {"route": "character_rule", "expect": {"view": "character_rule", "visible": ["[data-cast-pick='app']"]}}
     },
     {
-      "id": "settings-bramble",
+      "id": "settings-nooked",
       "category": "Settings",
-      "title": "Select Bramble for a new agent rule",
+      "title": "Select Nooked for a new agent rule",
       "native": {
         "page": "settings",
         "args": {"category": "agents"},
@@ -1796,7 +1796,7 @@
           {"action": "click", "target": "AddCharacterRule"},
           {"action": "click", "target": "Character_bramble"}
         ],
-        "assertions": [{"target": "Character_bramble", "expect": {"visible": true, "accessible_name": "Bramble, selected"}}]
+        "assertions": [{"target": "Character_bramble", "expect": {"visible": true, "accessible_name": "Nooked, selected"}}]
       },
       "web": {
         "route": "character_rule",

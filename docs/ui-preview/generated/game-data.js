@@ -944,7 +944,7 @@ const gameData = {
       "rabbit": "Rabbit",
       "otter": "Otter",
       "auk": "Auk",
-      "bramble": "Bramble"
+      "bramble": "Nooked"
     },
     "apps": {
       "t3": "T3 Code",
@@ -3201,7 +3201,7 @@ const gameData = {
       "preferences.agents",
       "agent_characters",
       "[]",
-      "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex or claude) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter, auk or bramble). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running.",
+      "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex or claude) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter, auk or nooked). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running.",
       "game.toml"
     ],
     [

@@ -15,7 +15,7 @@ Open your configured agent from a computer or the **Launcher**. Use a computer l
 
 T3 Code and OpenCode can give a conversation a different animal when they report its model. Look for the barn owl with a compass and field pockets, or the axolotl with a waterproof radio and a hydrophone. Hover over a worker’s label to see its full model and harness when available. Click a root agent to open its conversation. A subagent’s bubble opens its parent conversation when the app can confirm the destination.
 
-**Bramble** is a plum bearcat who walks upright and runs on four paws. The tail unfurls during a run and wraps around the front paws as Bramble sits. T3 Code conversations reporting `gpt-6.3-astra` use Bramble for the lead worker unless a character rule takes priority.
+**Nooked** is a plum bearcat who walks upright and runs on four paws. His tail unfurls during a run and wraps around his front paws when he sits. T3 Code conversations reporting `gpt-6.3-astra` use Nooked for the lead worker unless a character rule takes priority. Use `nooked` in TOML character rules. Existing rules using `bramble` still select him.
 
 Open **Settings → Agents** to choose which animals represent your agents. Pick an app and a detected model or enter the full model ID. **Any model** sets a default for the app. Use **Runtime** to distinguish agents using different runtimes inside the same app. Right-click a worker and choose **Assign character…** to start with that worker’s details.
 

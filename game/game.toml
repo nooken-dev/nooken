@@ -160,7 +160,7 @@ watch_band = 0
 [preferences.agents]
 # Character rules for incoming workers. The empty list uses automatic appearances.
 # Each table needs an app (t3, opencode, codex or claude) and one or more characters
-# (fox, owl, axolotl, red_panda, rabbit, otter, auk or bramble). Optional model and runtime
+# (fox, owl, axolotl, red_panda, rabbit, otter, auk or nooked). Optional model and runtime
 # fields use the reported IDs. Omit either field or use "" to match any value.
 # Example: agent_characters = [{ app = "t3", model = "gpt-6.3-astra", characters = ["fox", "owl"] }]
 # Saved rules take precedence unless profile.override_saved_preferences is true.

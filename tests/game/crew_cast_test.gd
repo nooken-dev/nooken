@@ -137,7 +137,7 @@ func wardrobe() -> void:
         "Model families and the unknown-model T3 default have recognizable silhouettes")
     check(looks["2"][0]=="owl" and looks["3"][0]=="axolotl" and looks["2"][2]>0 and looks["3"][2]>0,
         "Astra siblings appear as a compass owl and a radio axolotl with distinct accessories")
-    check(looks["7"] == ["bramble",-1,0],"The T3 Astra lead arrives as Bramble in the original coat")
+    check(looks["7"] == ["bramble",-1,0],"The T3 Astra lead arrives as Nooked in the original coat")
     check(looks["1"][1]!=looks["5"][1] and looks["1"][2]!=looks["5"][2],
         "Two harnesses using the same model have different clothes and accessories")
     var late = crew.workers["app:wardrobe:6"]

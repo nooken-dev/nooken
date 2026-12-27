@@ -2621,8 +2621,8 @@ msgstr "角色规则"
 msgid "Character rules are managed in the game configuration."
 msgstr "角色规则由游戏配置管理。"
 
-msgid "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex or claude) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter, auk or bramble). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running."
-msgstr "输入工人的字符规则。 空列表使用自动外观。 每个表格都需要一个应用程序( t3、 opencode、 codex 或 clude) 和一个或多个字符( fox、owl、axolotl、red_panda、rabbit、otter、auk 或 bramble )。 可选模型和运行时间字段使用已报告的 ID。 使用字段或“ ” 来匹配任何值。 例如: agent_ characters = [{ app = t3, model = gpt- 6. astra] 字符、 字符 = [fox, “ owl”}] 保存的规则优先, 除非配置为真。 override_ saved_ preferences is truement. change for the next workers arrive, 包括游戏运行期间所作的编辑。"
+msgid "Character rules for incoming workers. The empty list uses automatic appearances. Each table needs an app (t3, opencode, codex or claude) and one or more characters (fox, owl, axolotl, red_panda, rabbit, otter, auk or nooked). Optional model and runtime fields use the reported IDs. Omit either field or use \"\" to match any value. Example: agent_characters = [{ app = \"t3\", model = \"gpt-6.3-astra\", characters = [\"fox\", \"owl\"] }] Saved rules take precedence unless profile.override_saved_preferences is true. Changes apply to the next worker arrival, including edits made while the game is running."
+msgstr "输入工人的字符规则。 空列表使用自动外观。 每个表格都需要一个应用程序( t3、 opencode、 codex 或 clude) 和一个或多个字符( fox、owl、axolotl、red_panda、rabbit、otter、auk 或 nooked )。 可选模型和运行时间字段使用已报告的 ID。 使用字段或“ ” 来匹配任何值。 例如: agent_ characters = [{ app = t3, model = gpt- 6. astra] 字符、 字符 = [fox, “ owl”}] 保存的规则优先, 除非配置为真。 override_ saved_ preferences is truement. change for the next workers arrive, 包括游戏运行期间所作的编辑。"
 
 msgid "Characters"
 msgstr "角色"
