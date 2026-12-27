@@ -58,6 +58,7 @@ fn office(area: &str) -> bool {
     // '@' is not valid in saved object IDs. Existing houses named "office"
     // still resolve to their own interiors.
     let template = area_template(area);
+
     matches!(template, "@office" | "@office_annex") || template.starts_with("@waterfront_")
 }
 
@@ -749,7 +750,11 @@ impl Land {
         }
 
         if let Some((instance, _)) = self.location_area(area) {
-            return if area_template(area).starts_with("@room_") { "island" } else { &instance.kind };
+            return if area_template(area).starts_with("@room_") {
+                "island"
+            } else {
+                &instance.kind
+            };
         }
 
         SURFACES.get(area).map_or("island", |surface| &surface.location)
