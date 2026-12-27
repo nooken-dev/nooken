@@ -1173,7 +1173,7 @@ const plugins=[
   {id:'printer_settings',key:'printerPlugin',label:'Snapmaker U1',startup:'snapmaker',ico:'snapmaker_u1',device:'printer_camera',
     pages:['device_detail','device_preview','printer_camera'],
     summary:'See live print status in the HUD and on linked printer props.',reading:'Pair a printer',
-    access:'Read print status from paired Moonraker addresses, Show a status line on the island HUD',options:()=>printerPluginOptions()},
+    access:'Connect to saved local IP addresses and ports, Show a status line on the island HUD',options:()=>printerPluginOptions()},
   {id:'tailscale_settings',key:'tailscalePlugin',label:'Tailscale',startup:'tailscale',ico:'link',art:'tailscale',device:'tailscale',
     summary:'Wear a pendant that shows your tailnet and controls your computer’s Tailscale client.',reading:'Connected',
     access:'Read and control the local Tailscale client, use Taildrop, and open SSH sessions',
