@@ -114,19 +114,21 @@ fi
 CHECKS
 )
 
-nice -n 7 "${SCONS:-scons}" platform=linuxbsd target=editor dev_build=no optimize=speed \
-  debug_symbols=no lto=none use_sowrap=yes wayland=yes -j"${JOBS:-4}"
-engine=bin/godot.linuxbsd.editor.x86_64
-version="$("$engine" --version)"
-[[ $version == 4.8.stable.*.6b1d9928d ]] || { echo "Unexpected version $version" >&2; exit 1; }
-# A newer build only takes effect at the next launch.
-install -m 755 "$engine" "$root/godot-4.8.new"
-mv -fT -- "$root/godot-4.8.new" "$root/godot-4.8"
-touch "$root/godot-4.8.cursor-fd-fixed"
-touch "$root/godot-4.8.wayland-displays"
-touch "$root/godot-4.8.wayland-companions"
-touch "$root/godot-4.8.nooken-env"
-touch "$root/godot-4.8.wayland-focus"
-touch "$root/godot-4.8.wayland-retarget"
-touch "$root/godot-4.8.wayland-wakeup"
-echo "Ready for the next Nooken launch at $root/godot-4.8"
+build_engine() {
+  local target=$1 destination=$2 engine="bin/godot.linuxbsd.$1.x86_64" version
+  shift 2
+  nice -n 7 "${SCONS:-scons}" platform=linuxbsd target="$target" dev_build=no optimize=speed \
+    debug_symbols=no lto=none use_sowrap=yes wayland=yes "$@" -j"${JOBS:-4}"
+  version="$("$engine" --version)"
+  [[ $version == 4.8.stable.*.6b1d9928d ]] || { echo "Unexpected version $version" >&2; exit 1; }
+  # Replace only this executable and stamp its own capabilities after installation.
+  install -m 755 "$engine" "$destination.new"
+  mv -fT -- "$destination.new" "$destination"
+  touch "$destination".{cursor-fd-fixed,wayland-displays,wayland-companions,nooken-env,wayland-focus,wayland-retarget,wayland-wakeup}
+  echo "Ready for the next Nooken launch at $destination"
+}
+
+# The editor imports assets. The release template needs --path for the same
+# installed project and --script for the managed player's update smoke test.
+build_engine editor "$root/godot-4.8"
+build_engine template_release "$root/godot-4.8-run" disable_path_overrides=no
