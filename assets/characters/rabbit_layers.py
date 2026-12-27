@@ -300,7 +300,7 @@ def motion_tracks(root, output, joints):
         return Vector(crew_point(rig.matrix_world @ point))
 
     for title, action, timeline, duration in (
-            ("wave", "wave_goodbye_01", (56, 112), 1.4),
+            ("wave", "wave_goodbye_01", (68, 99), .92),
             ("walk", "walk", (5, 31), 1.0)):
         driver.action = bpy.data.actions[action]
         tracks = []
