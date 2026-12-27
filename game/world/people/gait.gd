@@ -32,6 +32,7 @@ class Foot:
 var feet: Array[Foot] = []
 var landed := false
 var speed := 0.0
+var cadence := .8
 var move := 0.0
 var jog := 0.0
 var run := 0.0
@@ -40,6 +41,7 @@ var sway := 0.0
 var bounce := 0.0
 var turn := 0.0
 var _cycle := 0.0
+var support := .0
 var _period := .0
 var _initialized := false
 var _previous_origin := Vector3.ZERO
@@ -115,7 +117,7 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 	move = smoothstep(.02, .86, action_speed) * (1. - seat)
 	jog = smoothstep(1.08, 2.48, action_speed) * move
 	run = smoothstep(2.53, 5.46, action_speed) * move
-	var cadence := .80 + .515 * sqrt(speed) + .088 * speed + .12 * jog * (1. - run)
+	cadence = .80 + .515 * sqrt(speed) + .088 * speed + .12 * jog * (1. - run)
 	cadence *= Config.number("world.animation", "footstep_cadence", 1., .8, 1.6)
 	var rate := smoothstep(.02, .18, speed)
 	var stride := speed * rate / cadence
@@ -137,7 +139,7 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 		sway *= .65
 		swing *= lerpf(.75, 1., run)
 	bounce = cos(2. * phase) * move
-	var support := .5 * duty
+	support = .5 * duty
 	# Walk tall over the support foot. Shift the peak into flight as the
 	# stride opens into a run without losing the bounce between speeds.
 	var height := -.026 * move - .008 * jog - .009 * run + dip
@@ -171,7 +173,8 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 func _roll(u: float, duty: float, heel: float, toe: float) -> float:
 	# Roll into and out of support. Start lowering the toe before impact
 	# and let the heel continue to rise past toe-off.
-	return heel * (1. - smoothstep(-.04, .32 * duty, u)) + toe * smoothstep(.64 * duty, duty + .035, u)
+	var push := .51 if _courier else .64
+	return heel * (1. - smoothstep(-.04, .32 * duty, u)) + toe * smoothstep(push * duty, duty + .035, u)
 
 
 func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
@@ -183,7 +186,7 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 	var heel := (-.27 - .10 * jog - .095 * run) * move
 	if _courier:
 		behind = (.28 + .11 * jog + .017 * run) * move
-		heel = (-.24 - .068 * jog - .095 * run) * move
+		heel = (-.24 - .046 * jog - .055 * run) * move
 	foot.flight = .0
 	var pitch := _roll(u, duty, heel, behind)
 	var z: float
@@ -201,7 +204,8 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 		effort = 1. - smoothstep(.0, .28, t) + smoothstep(.66, .986, t)
 		z = span * (smoothstep(0., 1., t) - .5)
 		# Match the ground's backward velocity at both ends of the swing.
-		z -= stride * (1. - duty) * (t * pow(1. - t, 8.) - (1. - t) * pow(t, 11.))
+		var arrival := 18. if _courier else 11.
+		z -= stride * (1. - duty) * (t * pow(1. - t, 8.) - (1. - t) * pow(t, arrival))
 		lift = (.030 + .014 * jog + .032 * run) * move
 		lift *= pow(sin(PI * t), 1.7) * (1.25 - .5 * t)
 		pitch += (.05 + .09 * run) * move * smoothstep(.0, .21, t)

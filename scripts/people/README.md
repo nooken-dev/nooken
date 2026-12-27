@@ -10,11 +10,11 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/c
 
 ## Kitt
 
-The [Blender workshop](../../assets/characters/README.md#edit-kitt) holds the playable boy, his projected textures, 14 editable layers and 65-bone Mixamo armature. Reimport workshop output under `game/world/people` in Godot.
+The [Blender workshop](../../assets/characters/README.md#edit-kitt) holds the playable boy, his projected textures, 18 editable layers and 65-bone Mixamo armature. Reimport workshop output under `game/world/people` in Godot.
 
 * `kitt_portal.glb` provides the dressed character and the `GoThere` action. Its skinned meshes use only the imported joints. The two grips and 17 facial keys share the same pose controls in Blender and the Gym.
 * `player.glb` provides the island motion targets, contact surfaces, phone and equipment sockets. The controller hides the old body artwork and shadows. Installed characters keep their own scale and animation inputs.
-* `gait.gd` sets the phase and terrain contact. `kitt_rig.gd` fits the actual sole profiles and solves the knees at their imported lengths. Free arms swing opposite the legs. Prop, work and gesture targets take over when active. `courier_run.tres` and `courier_wave.tres` still drive the island targets and expression timing.
+* `gait.gd` sets the phase and terrain contact. `kitt_rig.gd` fits the actual sole profiles and solves the knees at their imported lengths. During a run, the body and swinging limbs follow the retargeted Mixamo cycle. Prop, work and gesture targets take over when active. `courier_run.tres` and `courier_wave.tres` still drive the island targets and expression timing.
 * `courier.gdshader` samples the packed color, normal and face projections. The earlier paintings in `Gaze.blend` belong to the original character.
 
 [Courier.blend](../../assets/people/Courier.blend) and [the original island rig](../../assets/people/Kitt.blend) remain references for the controller and portal. The legacy `scripts/people/export_kitt.py -- export` command overwrites workshop output with the old models.

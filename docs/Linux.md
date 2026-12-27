@@ -28,8 +28,10 @@ To transfer a profile, use **Save and close apps** on each computer that has ope
 
 Start the x86-64 Linux player with `bash scripts/launch/play.sh`. Open **Settings → System → Game updates** to see the running `hash/dev` version and check GitHub `main`.
 
-- **Download GitHub build** installs the compiled Linux player from GitHub Actions. The ZIP includes Godot and both native libraries. An explicit `GODOT` still takes priority. The launcher keeps a patched private build unless the package adds direct fullscreen moves or the Wayland shutdown fix.
-- **Build on this device** downloads the source ZIP from the same commit and uses the [local build tools](#build-on-linux). Actions publishes this ZIP before the Linux build finishes.
+- **Download GitHub build** installs the compiled Linux player from GitHub Actions. The ZIP includes both native libraries and two patched Godot executables in `build/engine`. The editor (`godot`) imports assets, and the release template (`godot-run`) runs the prepared island.
+- **Build on this device** downloads the source ZIP from the same commit and uses the [local build tools](#build-on-linux). It reuses the installed engine directory when available. Actions publishes this ZIP before the Linux build finishes.
+
+An explicit `GODOT` always takes priority. Preflight and normal play look for a [private release template](#optional-godot-48-wayland-fixes) first, then the packaged one. Each needs its own current Wayland capability markers. Older installations can keep using an editor. The launcher prefers the private editor unless the package adds direct fullscreen moves or the Wayland shutdown fix. Both engines use the prepared project's `game.toml`, `config.d` and local patch. A `game.toml` beside the executable does not replace the project's settings.
 
 Both choices verify the published SHA-256 and start the candidate with a temporary island. Once it is ready, **Restart to update** saves the current island, closes the game and starts the candidate. If startup fails, the launcher reopens the previous revision. The launcher's `update.log` records build and preflight results.
 
@@ -341,7 +343,9 @@ sudo apt install git scons python3-zstandard
 JOBS=4 bash platform/linux/build-godot.sh
 ```
 
-The build uses a pinned Godot 4.8 source checkout in `${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wayland-engine` on Linux x86-64. Allow several gigabytes for the build. The Linux launcher automatically selects the finished private binary on its next launch. Use `GODOT=godot bash scripts/launch/linux.sh` to use your normal installation, or remove just the cached `wayland-engine/godot-4.8` executable to stop selecting it. The system Godot installation and any open game stay unchanged.
+The build uses a pinned Godot 4.8 source checkout in `${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wayland-engine` on Linux x86-64. Allow several gigabytes for both targets. The first build compiles an editor (`godot-4.8`) and a release template (`godot-4.8-run`) from the same patched source. The second executable adds build time, cache space and Linux ZIP size. The system Godot installation and any open game stay unchanged.
+
+The next managed launch uses the release template. Source launches, asset imports, `--prepare`, the high-refresh presenter's pack export and the launcher's dedicated QA modes use the editor. Set `GODOT` to choose a specific executable, for example `GODOT=godot bash scripts/launch/play.sh` for the editor on your path. Remove both cached executables to stop using private builds.
 
 ## Verification
 

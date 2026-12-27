@@ -121,8 +121,8 @@ prepare_rust() {
 }
 
 prepare_godot() {
-  local engine="${GODOT:-godot}"
-  if [[ -x "$root/engine/godot" && -z ${GODOT:-} ]]; then engine="$root/engine/godot"; fi
+  local engine="${1:-godot}"
+  if [[ -x "$root/engine/godot" && -z ${1:-} ]]; then engine="$root/engine/godot"; fi
   if command -v "$engine" >/dev/null && [[ $("$engine" --version) == 4.8.* ]]; then
     engine=$(realpath -- "$(command -v "$engine")")
     install -d -- "$root/engine"
@@ -138,7 +138,13 @@ prepare_godot() {
     if [[ -L "$root/engine/godot" ]]; then unlink "$root/engine/godot"; fi
     install -Dm755 -- "$scratch/$asset" "$root/engine/godot"
   fi
-  export GODOT="$root/engine/godot"
+  # Match desktop/start-player. An installer fallback must not pin the
+  # initial update smoke test to the editor when play will use a template.
+  if [[ -n ${GODOT:-} ]]; then
+    export GODOT="$root/engine/godot"
+  else
+    export PATH="$root/engine:$PATH"
+  fi
 }
 
 install -d -- "$root"
@@ -151,6 +157,7 @@ if [[ ! -x "$root/current/build/island/bin/nooken-lock" ]]; then
   scratch=$(mktemp -d)
   trap 'rm -rf -- "$scratch"' EXIT
   prepare_rust
+  setup_engine=${GODOT:-}
   if [[ $mode == dedicated && -z ${GODOT:-} ]]; then
     engine_cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wayland-engine/godot-4.8"
     if [[ ! -x $engine_cache ||
@@ -161,9 +168,9 @@ if [[ ! -x "$root/current/build/island/bin/nooken-lock" ]]; then
       fi
       bash "$here/build-godot.sh"
     fi
-    export GODOT="$engine_cache"
+    setup_engine="$engine_cache"
   fi
-  prepare_godot
+  prepare_godot "$setup_engine"
   bash "$source_tree/scripts/launch/play.sh" --prepare
 fi
 
