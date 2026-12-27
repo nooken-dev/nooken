@@ -122,9 +122,9 @@ impl Layout {
 }
 
 /// Only output clipping is allowed. The source must start at the buffer origin.
-fn unscaled(geometry: Damage, src: Rectangle<f64, Buffer>, transform: Transform, alpha: f32) -> bool {
+fn unscaled(geometry: Damage, source_bounds: Rectangle<f64, Buffer>, transform: Transform, alpha: f32) -> bool {
     let size = geometry.size.to_f64();
-    src == Rectangle::from_size((size.w, size.h).into()) && transform == Transform::Normal && alpha.to_bits() == 1.0_f32.to_bits()
+    source_bounds == Rectangle::from_size((size.w, size.h).into()) && transform == Transform::Normal && alpha.to_bits() == 1.0_f32.to_bits()
 }
 
 /// Clipped surfaces previously went through render_output over black. Keep
@@ -225,16 +225,16 @@ mod tests {
     #[test]
     fn only_a_full_one_to_one_source_can_be_clipped() {
         let geometry = Damage::new((-10, -10).into(), (1240, 810).into());
-        let src = Rectangle::from_size((1240.0, 810.0).into());
-        assert!(unscaled(geometry, src, Transform::Normal, 1.0));
+        let source_bounds = Rectangle::from_size((1240.0, 810.0).into());
+        assert!(unscaled(geometry, source_bounds, Transform::Normal, 1.0));
         for transform in [Transform::_90, Transform::_180, Transform::Flipped, Transform::Flipped270] {
-            assert!(!unscaled(geometry, src, transform, 1.0));
+            assert!(!unscaled(geometry, source_bounds, transform, 1.0));
         }
         for alpha in [0.5, f32::NAN] {
-            assert!(!unscaled(geometry, src, Transform::Normal, alpha));
+            assert!(!unscaled(geometry, source_bounds, Transform::Normal, alpha));
         }
         for viewport in [
-            Rectangle::new((0.5, 0.0).into(), src.size),
+            Rectangle::new((0.5, 0.0).into(), source_bounds.size),
             Rectangle::from_size((1220.0, 790.0).into()),
             Rectangle::from_size((1240.0, 810.25).into()),
         ] {
@@ -306,20 +306,20 @@ mod tests {
                     (64, Damage::new((2, 1).into(), (9, 1).into())),
                     (96, Damage::new((14, 2).into(), (8, 4).into())),
                 ] {
-                    for y in 0..7 {
-                        for x in 0..23 {
-                            let start = (offset + y * stride + x * 4) as usize;
-                            pool[start..start + 4].copy_from_slice(&[x as u8, y as u8, red, 128]);
+                    for row in 0..7 {
+                        for column in 0..23 {
+                            let start = (offset + row * stride + column * 4) as usize;
+                            pool[start..start + 4].copy_from_slice(&[column as u8, row as u8, red, 128]);
                         }
                     }
                     let damage = region.intersection(bounds).unwrap();
                     // SAFETY: The live array covers the checked layout and damage is clipped.
                     unsafe { layout.paint(pool.as_ptr(), &mut target, order, damage) };
-                    for y in 0..output.height {
-                        for x in 0..output.width {
-                            if damage.contains((x, y)) {
-                                let start = ((y * output.width + x) * 4) as usize;
-                                let mut pixel = [(x + left) as u8, (y + top) as u8, red, 255];
+                    for row in 0..output.height {
+                        for column in 0..output.width {
+                            if damage.contains((column, row)) {
+                                let start = ((row * output.width + column) * 4) as usize;
+                                let mut pixel = [(column + left) as u8, (row + top) as u8, red, 255];
                                 if order == PixelOrder::Rgba {
                                     pixel.swap(0, 2);
                                 }
