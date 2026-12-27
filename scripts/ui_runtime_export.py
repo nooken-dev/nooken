@@ -411,7 +411,7 @@ def main() -> None:
     parser.add_argument("--web-window-manager", type=Path, help="Prebuilt Rust preview .wasm for the selected commit")
     parser.add_argument("--source", default="HEAD", help="Git commit or ref to export (default HEAD)")
     parser.add_argument("--out", required=True, type=Path, help="New isolated output directory")
-    parser.add_argument("--trial-site", type=Path, help="New website/public/trial directory for all three trial builds")
+    parser.add_argument("--trial-site", type=Path, help="New site staging directory for all three trial builds")
     args = parser.parse_args()
     if args.out.exists():
         parser.error("--out must be a new folder")
