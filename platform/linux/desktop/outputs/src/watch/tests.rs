@@ -99,10 +99,7 @@ fn output_power_takes_precedence_over_legacy_dpms_and_public_names_sort_independ
 
 #[test]
 fn companion_titles_only_exempt_game_windows_from_fullscreen_coverage() {
-    for title in [
-        "Nooken workspace · main",
-        "Nooken workspace · main (DEBUG)",
-    ] {
+    for title in ["Nooken workspace · main", "Nooken workspace · main (DEBUG)"] {
         let mut sample = tree("main");
         let clients = &mut sample["nodes"][0]["nodes"][0]["nodes"];
         clients[0]["name"] = title.into();
