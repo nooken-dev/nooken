@@ -49,6 +49,8 @@ Leave the 28 connected `Tail` joints straight in the bind pose. Blend the root i
 
 The seven resident masters and Hermes contain a hidden **Reference · Tripo multiview** collection with the textured Tripo HD 3.5 meshes from GPT Image front, left, right and rear sheets. Reveal the collection to inspect the generated surface. The crew rig supplies joint motion and prop positions. The binder follows the surface from the hand to the shoulder when weighting the sleeves. It stores eye patch coordinates in the second UV channel, eyelid pigment in the vertex RGB channels, and garment dye in vertex alpha. The lid morphs flatten the relief beneath each closed eye. The game and Gym share the same painted lid and use the same independent blink weights.
 
+The generated arm pivots sit inside the fitted scan. The shoulder, elbow and wrist each have a halfway-rotated joint to support the blended skin around the cuffs. After editing the arm fit, review a wave from the side and a tool pose from the front in the Gym and refresh the recorded takes.
+
 ```sh
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/characters/bind_agents.py -- --check
 ```

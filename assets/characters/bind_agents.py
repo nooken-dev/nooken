@@ -15,7 +15,10 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 JOINTS = ("Body", "Head", "Tail", "EarL", "EarR", "Beak",
           "ArmL", "ForearmL", "HandL", "ArmR", "ForearmR", "HandR",
-          "ThighL", "CalfL", "FootL", "ThighR", "CalfR", "FootR")
+          "ThighL", "CalfL", "FootL", "ThighR", "CalfR", "FootR",
+          "ShoulderBlendL", "ElbowBlendL", "WristBlendL",
+          "ShoulderBlendR", "ElbowBlendR", "WristBlendR")
+ARM_JOINTS = tuple((0, arm, arm + 1, arm + 2) for arm in (6, 9))
 # Normalized scan heights for the neck and waist, then fitted top height,
 # maximum head half-width, and normalized mouth center.
 FITS = {
@@ -28,17 +31,17 @@ FITS = {
     "otter": (.55, .26, 1.64, .44, .704),
     "hermes": (.52, .27, 1.485, .51, .636),
 }
-# Hand seed, shoulder reach and cuff reach in the fitted scan. Distances are
-# measured along the surface so a nearby sweater hem cannot follow the wrist.
+# Hand seed, shoulder reach along the surface, and the elbow and wrist
+# centers measured in the fitted scan. Reflect the points for the left arm.
 ARMS = {
-    "rabbit": ((.388, .504, .015), .300, .068),
-    "puffin": ((.395, .548, .074), .264, .064),
-    "fox": ((.382, .504, .029), .307, .072),
-    "owl": ((.425, .519, .024), .313, .086),
-    "axolotl": ((.388, .540, .027), .290, .082),
-    "red_panda": ((.390, .528, .035), .292, .077),
-    "otter": ((.392, .572, .033), .270, .074),
-    "hermes": ((.351, .517, .098), .235, .065),
+    "rabbit": ((.388, .504, .015), .300, (.282, .553, -.011), (.329, .489, .001)),
+    "puffin": ((.395, .548, .074), .264, (.264, .605, .028), (.322, .526, .031)),
+    "fox": ((.382, .504, .029), .307, (.263, .565, .023), (.306, .504, .019)),
+    "owl": ((.425, .519, .024), .313, (.286, .580, .019), (.355, .513, .025)),
+    "axolotl": ((.388, .540, .027), .290, (.278, .600, .030), (.324, .543, .027)),
+    "red_panda": ((.390, .528, .035), .292, (.265, .593, .034), (.320, .514, .036)),
+    "otter": ((.392, .572, .033), .270, (.290, .628, .022), (.333, .564, .029)),
+    "hermes": ((.351, .517, .098), .235, (.247, .558, .087), (.278, .509, .095)),
 }
 # Eye bounds in the 512px front orthographic fit (250 px per model unit).
 # Each eye has its own center, radii and tilt. The swatches match the face
@@ -177,22 +180,43 @@ def arm_distances(pts, triangles, seed):
         yield distances[remap]
 
 
+def shoulder_center(kind):
+    fitted = {
+        "hermes": (.215, .602, .093),
+        "otter": (.248, .750, .014),
+    }
+    return np.array(fitted.get(kind, (.215, .710, .0)))
+
+
 def vertex_bindings(kind, pts, triangles):
     x, y, z = pts.T
     az = np.abs(x)
     left = x < 0.
     hermes = kind == "hermes"
     neck_height = .68 if hermes else .86
-    seed, shoulder, cuff = ARMS[kind]
+    seed, reach, elbow_center, wrist_center = ARMS[kind]
+    shoulder = shoulder_center(kind)
+    elbow_center = np.array(elbow_center)
+    wrist_center = np.array(wrist_center)
+    upper_axis = elbow_center - shoulder
+    upper_axis /= np.linalg.norm(upper_axis)
+    lower_axis = wrist_center - elbow_center
+    lower_axis /= np.linalg.norm(lower_axis)
+    hinge_axis = upper_axis + lower_axis
+    hinge_axis /= np.linalg.norm(hinge_axis)
+    arm_points = np.column_stack((az, y, z))
+    root = (arm_points - shoulder) @ upper_axis
+    elbow = smooth(-.050, .050, (arm_points - elbow_center) @ hinge_axis)
+    palm = smooth(-.042, .048, (arm_points - wrist_center) @ lower_axis)
     arms = []
     sleeves = np.zeros_like(x)
     hands = np.zeros_like(x)
     for side, distance in zip((left, ~left), arm_distances(pts, triangles, seed)):
-        influence = (1. - smooth(shoulder - .101, shoulder + .005, distance)) * side
-        influence *= smooth(.134, .216, az)
+        # Surface distance separates the arm from the waist. The band across
+        # each hinge follows the limb axis and stays level around the cuff.
+        influence = (1. - smooth(reach - .121, reach + .023, distance)) * side
+        influence *= smooth(-.073, .102, root) * smooth(.130, .216, az)
         influence *= 1. - smooth(neck_height - .097, neck_height - .015, y)
-        elbow = 1. - smooth(shoulder - .154, shoulder - .064, distance)
-        palm = 1. - smooth(cuff - .032, cuff + .044, distance)
         sleeves += influence
         hands += influence * palm
         arms.extend((influence * (1. - elbow), influence * elbow * (1. - palm),
@@ -221,12 +245,45 @@ def vertex_bindings(kind, pts, triangles):
         weights.extend((below * leg * side * (1. - knee),
                         below * leg * side * knee * (1. - ankle), below * leg * side * knee * ankle))
     full = np.column_stack(weights)
+    midpoints = []
+    for chain in ARM_JOINTS:
+        for a, b in zip(chain, chain[1:]):
+            # Place the shared portion on a halfway-rotated joint. This
+            # keeps the sleeve round under flexion with standard GLTF skinning.
+            shared = np.minimum(full[:, a], full[:, b])
+            full[:, a] -= shared
+            full[:, b] -= shared
+            midpoints.append(shared * 2.)
+    full = np.column_stack((full, *midpoints))
     joints = np.argsort(-full, axis=1)[:, :4]
     weights = np.take_along_axis(full, joints, axis=1)
     weights /= weights.sum(axis=1, keepdims=True)
     coat = smooth(.382, .481, y) * (1. - smooth(neck_height - .021, neck_height + .035, y))
     coat *= (1. - hands) * (1. - tail)
     return joints.astype("<u2"), weights.astype("<f4"), coat
+
+
+def skin_joints(file, kind):
+    _, _, elbow, wrist = ARMS[kind]
+    shoulder = shoulder_center(kind)
+    pivots = {}
+    for side, sign in (("L", -1.), ("R", 1.)):
+        pivots["Arm" + side] = (shoulder[0] * sign, *shoulder[1:])
+        pivots["Forearm" + side] = (elbow[0] * sign, *elbow[1:])
+        pivots["Hand" + side] = (wrist[0] * sign, *wrist[1:])
+        pivots["ShoulderBlend" + side] = pivots["Arm" + side]
+        pivots["ElbowBlend" + side] = pivots["Forearm" + side]
+        pivots["WristBlend" + side] = pivots["Hand" + side]
+    inverse = np.repeat(np.eye(4, dtype="<f4").reshape(1, 16), len(JOINTS), axis=0)
+    nodes = []
+    for i, name in enumerate(JOINTS):
+        node = {"name": name}
+        if name in pivots:
+            pivot = pivots[name]
+            node["translation"] = list(pivot)
+            inverse[i, 12:15] = -np.array(pivot)
+        nodes.append(node)
+    return nodes, file.add(inverse, "MAT4")
 
 
 def linear_color(hex_color):
@@ -338,11 +395,13 @@ def build(name, source, out):
     mesh["weights"] = [0., 0., 0., 0.]
     mesh["extras"] = {"targetNames": ["BlinkL", "BlinkR", "Smile", "Jaw"]}
     mesh["name"] = "Tripo companion"
+    nodes, inverse = skin_joints(file, name)
     doc["nodes"] = ([{"name": "Regenerated", "mesh": 0, "skin": 0},
                      {"name": "Bind", "children": list(range(2, 2 + len(JOINTS)))}]
-                    + [{"name": name} for name in JOINTS])
+                    + nodes)
     doc["scenes"] = [{"nodes": [0, 1]}]
-    doc["skins"] = [{"name": "Crew", "skeleton": 1, "joints": doc["nodes"][1]["children"]}]
+    doc["skins"] = [{"name": "Crew", "skeleton": 1, "joints": doc["nodes"][1]["children"],
+                     "inverseBindMatrices": inverse}]
     file.write(out)
 
 

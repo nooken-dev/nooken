@@ -415,7 +415,11 @@ func attach(actor, torso: Transform3D) -> void:
 	if draw <= .012: return
 	# Draw from the actual paw even as the elbow folds on the first beat.
 	var i := 1 if gear == "lens" else 0
-	var grip: Vector3 = torso.affine_inverse() * actor._palms[i]
+	var palm: Vector3 = actor._palms[i]
+	if actor._agent_surface:
+		var fitted: Vector3 = actor._agent_surface.palm(i)
+		if fitted.is_finite(): palm = actor._model.to_local(fitted)
+	var grip := torso.affine_inverse() * palm
 	var at := _mount
 	at.origin = grip + (_mount.origin - palms[i]) * draw
 	actor.hand_socket.transform = actor._model.transform * torso * at.scaled_local(Vector3.ONE * draw)

@@ -105,6 +105,16 @@ func agent_surface() -> void:
 		"the generated mesh responds to coat dye and retains the accessory socket")
 	actor.set_agent_outfit(-1, 0)
 	check(mesh.get_instance_shader_parameter(&"coat_enabled") == 0., "default clothes restore the scan palette")
+	actor.equip_notebook()
+	actor.set_assignment("tool")
+	for frame in 96:
+		actor.pose(.0, "", DT)
+	var field := actor._field
+	var grip: Vector3 = surface.palm(0)
+	var offset: Vector3 = actor._part.Body.global_basis * (field._mount.origin - field.palms[0])
+	check(field.kit.terminal.is_visible_in_tree() and (grip + offset).distance_to(actor.hand_socket.global_position) < .016,
+		"the laptop rests against the visible supporting paw")
+	actor.set_assignment("")
 
 
 # Evaluate the visible paws with every influence, including the finger joints.

@@ -1,4 +1,4 @@
-import { Color, Euler, MathUtils, Matrix4, Vector2, Vector3 } from 'three'
+import { Color, Euler, MathUtils, Matrix4, Quaternion, Vector2, Vector3 } from 'three'
 import wardrobe from '../../game/world/people/agent_wardrobe.gd'
 import lidShader from '../../game/world/people/agent_lid.gdshaderinc'
 
@@ -9,6 +9,9 @@ const children = {
   Body: ['Head', 'Tail', 'ArmL', 'ArmR'], Head: ['EarL', 'EarR', 'Beak'],
   ArmL: ['ForearmL'], ForearmL: ['HandL'], ArmR: ['ForearmR'], ForearmR: ['HandR'],
   ThighL: ['CalfL'], CalfL: ['FootL'], ThighR: ['CalfR'], CalfR: ['FootR']
+}
+const blends = {
+  ShoulderBlend: ['Body', 'Arm'], ElbowBlend: ['Arm', 'Forearm'], WristBlend: ['Forearm', 'Hand']
 }
 
 function chain(name) {
@@ -84,22 +87,32 @@ export function agentSurface(root, style) {
     return key === 'eyes' ? point(eyes[0]).lerp(point(eyes[1]), .5) : point(mouth)
   }
 
-  function rotate(name, degrees, joint) {
+  function joint(name) {
+    return /^(Arm|Forearm|Hand)[LR]$/.test(name) ? mesh.skeleton.getBoneByName(name) : null
+  }
+
+  function rotate(name, degrees, marker) {
     const parent = mesh.skeleton.getBoneByName(name).parent
-    const pivot = parent.worldToLocal(joint.getWorldPosition(new Vector3()))
-    const rotation = new Matrix4().makeRotationFromEuler(new Euler(...degrees.map(MathUtils.degToRad)))
-    const transform = new Matrix4().makeTranslation(pivot).multiply(rotation).multiply(
-      new Matrix4().makeTranslation(pivot.clone().negate()))
+    const pivot = parent.worldToLocal((joint(name) ?? marker).getWorldPosition(new Vector3()))
+    const rotation = new Quaternion().setFromEuler(new Euler(...degrees.map(MathUtils.degToRad)))
+    const around = turn => new Matrix4().makeTranslation(pivot)
+      .multiply(new Matrix4().makeRotationFromQuaternion(turn))
+      .multiply(new Matrix4().makeTranslation(pivot.clone().negate()))
+    const transform = around(rotation)
+    const halfway = around(new Quaternion().slerp(rotation, .5))
     const affected = new Set(chain(name))
-    for (const id of affected) {
-      const bone = mesh.skeleton.getBoneByName(id)
-      if (!bone) continue
+    for (const bone of mesh.skeleton.bones) {
+      const pair = blends[bone.name.slice(0, -1)]
+      const amount = pair
+        ? pair.filter(base => affected.has(base === 'Body' ? base : base + bone.name.at(-1))).length
+        : Number(affected.has(bone.name)) * 2
+      if (!amount) continue
       bone.updateMatrix()
-      bone.matrix.premultiply(transform).decompose(bone.position, bone.quaternion, bone.scale)
+      bone.matrix.premultiply(amount === 2 ? transform : halfway).decompose(bone.position, bone.quaternion, bone.scale)
     }
     const world = parent.matrixWorld.clone().multiply(transform).multiply(parent.matrixWorld.clone().invert())
     return { affected, world }
   }
 
-  return { root, mesh, apply, focus, rotate, texture: material.map }
+  return { root, mesh, apply, focus, joint, rotate, texture: material.map }
 }

@@ -10,6 +10,7 @@ const asset = id => new URL(
     : '../../../game/world/people/agents/' + id + '.glb',
   import.meta.url
 )
+const armJoint = /^(Arm|Forearm|Hand|ShoulderBlend|ElbowBlend|WristBlend)[LR]$/
 
 function readModel(id) {
   const glb = readFileSync(asset(id))
@@ -39,7 +40,9 @@ for (const { id } of cast.filter(actor => actor.id !== 'player')) {
       if (Math.abs(x) >= .25 || y <= .35 || y >= .435 || z <= .09) continue
       waist++
       for (let j = i * 4; j < i * 4 + 4; j++) {
-        if (/^(Arm|Forearm|Hand)/.test(names[joints[j]])) assert.equal(weights[j], 0, 'waist follows an arm')
+        if (armJoint.test(names[joints[j]])) {
+          assert.equal(weights[j], 0, 'waist follows an arm')
+        }
       }
     }
     assert.ok(waist > 50, 'sampled the front of the waist')
@@ -59,7 +62,7 @@ for (const { id } of cast.filter(actor => actor.id !== 'player')) {
   })
 }
 
-test('every regenerated actor plants both shoes during the wave and lands on the visible scan', () => {
+function readMotion() {
   const raw = gunzipSync(readFileSync(new URL('../tracks/actors.bin', import.meta.url)))
   const start = raw.readUInt32LE(0) + 4
   const tracks = JSON.parse(raw.toString('utf8', 4, start))
@@ -69,26 +72,92 @@ test('every regenerated actor plants both shoes during the wave and lands on the
     for (let i = 1; i < size; i++) channels[offset + i] += channels[offset + i - 1]
     offset += size
   }
+  return { tracks, channels }
+}
 
+function skinMatrices({ tracks, channels }, id, names, inverse, clip, frame) {
+  const { nodes, rows } = tracks[id]
+  function transform(name) {
+    const start = 31 + 11 * nodes.indexOf(name)
+    const values = rows[clip].slice(start, start + 10).map(offset =>
+      channels[offset + 1 + (channels[offset] === 1 ? 0 : frame)] / 16384)
+    return new Matrix4().compose(new Vector3().fromArray(values),
+      new Quaternion().fromArray(values, 3).normalize(), new Vector3().fromArray(values, 7))
+  }
+  const world = transform('Model')
+  return names.map((name, i) => world.clone().multiply(transform('Agent/' + name))
+    .multiply(new Matrix4().fromArray(inverse, 16 * i)))
+}
+
+test('the waving elbows retain their surface orientation at close range', () => {
+  const motion = readMotion()
+  for (const { id } of cast.filter(actor => actor.id !== 'player')) {
+    const { model, read } = readModel(id)
+    const { attributes, indices } = model.meshes[0].primitives[0]
+    const skin = model.skins[0]
+    const names = skin.joints.map(j => model.nodes[j].name)
+    const inverse = skin.inverseBindMatrices === undefined
+      ? names.flatMap(() => new Matrix4().toArray())
+      : read(skin.inverseBindMatrices, Float32Array, 16)
+    const points = read(attributes.POSITION, Float32Array, 3)
+    const normals = read(attributes.NORMAL, Float32Array, 3)
+    const joints = read(attributes.JOINTS_0, Uint16Array, 4)
+    const weights = read(attributes.WEIGHTS_0, Float32Array, 4)
+    const faces = read(indices, model.accessors[indices].componentType === 5125 ? Uint32Array : Uint16Array, 1)
+    const vertex = (values, i) => new Vector3().fromArray(values, i * 3)
+    const arm = Array.from({ length: points.length / 3 }, (_, i) => {
+      let amount = 0
+      for (let j = i * 4; j < i * 4 + 4; j++) {
+        if (armJoint.test(names[joints[j]])) amount += weights[j]
+      }
+      return amount
+    })
+    const cross = ([a, b, c]) => b.clone().sub(a).cross(c.clone().sub(a))
+    const mean = ([a, b, c]) => a.clone().add(b).add(c).divideScalar(3)
+    const sleeve = []
+    for (let i = 0; i < faces.length; i += 3) {
+      const face = faces.subarray(i, i + 3)
+      if (face.some(j => points[j * 3] < .16) || face.reduce((sum, j) => sum + arm[j], 0) < .75) continue
+      const area = cross(Array.from(face, j => vertex(points, j)))
+      if (area.length() > .000018 && area.dot(mean(Array.from(face, j => vertex(normals, j)))) > .60 * area.length()) {
+        sleeve.push(face)
+      }
+    }
+    assert.ok(sleeve.length > 500, id + ' has enough sleeve triangles to measure')
+    for (const frame of [26, 44, 56, 71, 82]) {
+      const pose = skinMatrices(motion, id, names, inverse, 'wave', frame)
+      function deform(i, values, direction) {
+        const result = new Vector3()
+        for (let j = i * 4; j < i * 4 + 4; j++) {
+          if (!weights[j]) continue
+          const point = vertex(values, i)
+          if (direction) point.transformDirection(pose[joints[j]])
+          else point.applyMatrix4(pose[joints[j]])
+          result.addScaledVector(point, weights[j])
+        }
+        return result
+      }
+      const folded = sleeve.filter(face => cross(Array.from(face, i => deform(i, points, false)))
+        .dot(mean(Array.from(face, i => deform(i, normals, true)))) < 0).length
+      assert.ok(folded / sleeve.length < .02, `${id} frame ${frame}: ${folded} sleeve triangles fold inward`)
+    }
+  }
+})
+
+test('every regenerated actor plants both shoes during the wave and lands on the visible scan', () => {
+  const motion = readMotion()
   for (const { id } of cast.filter(actor => actor.id !== 'player')) {
     const { model, read } = readModel(id)
     const { attributes } = model.meshes[0].primitives[0]
     const points = read(attributes.POSITION, Float32Array, 3)
     const joints = read(attributes.JOINTS_0, Uint16Array, 4)
     const weights = read(attributes.WEIGHTS_0, Float32Array, 4)
-    const { nodes, rows } = tracks[id]
-    const bind = model.skins[0].joints.map(j => 'Agent/' + model.nodes[j].name)
+    const skin = model.skins[0]
+    const names = skin.joints.map(j => model.nodes[j].name)
+    const inverse = read(skin.inverseBindMatrices, Float32Array, 16)
 
     function contact(clip, frame) {
-      function transform(name) {
-        const start = 31 + 11 * nodes.indexOf(name)
-        const values = rows[clip].slice(start, start + 10).map(offset =>
-          channels[offset + 1 + (channels[offset] === 1 ? 0 : frame)] / 16384)
-        return new Matrix4().compose(new Vector3().fromArray(values),
-          new Quaternion().fromArray(values, 3).normalize(), new Vector3().fromArray(values, 7))
-      }
-      const world = transform('Model')
-      const matrices = bind.map(name => world.clone().multiply(transform(name)))
+      const matrices = skinMatrices(motion, id, names, inverse, clip, frame)
       const lowest = [Infinity, Infinity]
       for (let i = 0; i < points.length / 3; i++) {
         const [x, y, z] = points.subarray(i * 3, i * 3 + 3)

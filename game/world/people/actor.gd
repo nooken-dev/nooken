@@ -809,14 +809,21 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		_arm(i, breath)
 	if update_props: _attachments(action)
 	_attention_lift()
-	if on_assignment: _field.attach(self, torso.transform)
+	var fitted_grip := on_assignment and _agent_surface != null and _field.gear in _TASK.PROPS
+	if on_assignment and not fitted_grip: _field.attach(self, torso.transform)
 	if _walls:
 		_walls.finish(self, dt)
 	if _courier:
 		_courier.pose(self)
 		if _playable: _animate_character(action, pose_dt)
 	if _agent_surface:
-		_agent_surface.pose(_resident_lids, maxf(_daily.expression.x, _wave + _joy), _resident_jaw.x)
+		var held := maxf(maxf(_work, _remote), maxf(_phone, _carry))
+		var contact := Vector2(held, held)
+		if _field and not _field.gear.is_empty():
+			contact = contact.max(Vector2(_field.amount[0], _field.amount[1]))
+		_agent_surface.pose(_resident_lids, maxf(_daily.expression.x, _wave + _joy),
+			_resident_jaw.x, contact * (1. - _knockout))
+		if fitted_grip: _field.attach(self, torso.transform)
 	if _bramble:
 		_bramble.pose(self)
 	if _knockout > .0:
@@ -1094,9 +1101,9 @@ func _arm(i: int, breath: float) -> void:
 		var shake := _age * 9.81 + sin(2.37 * _age)
 		if _agent_surface:
 			var wing := kind == "puffin" or kind == "owl"
-			sleeve = sleeve.lerp(Vector3(.10, -.21 * s, s * (1.40 + .052 * sin(shake))), hello)
-			cuff = cuff.lerp(Vector3(-.22, .0, s * ((.55 if wing else .67) + .18 * sin(shake + .53))), hello)
-			wrist_roll = .10 * hello * sin(shake + .053)
+			sleeve = sleeve.lerp(Vector3(.10, -.21 * s, s * (1.36 + .065 * sin(shake))), hello)
+			cuff = cuff.lerp(Vector3(-.18, .0, s * ((.35 if wing else .42) + .12 * sin(shake + .53))), hello)
+			wrist_roll = (.08 if wing else .145) * hello * sin(shake + .053)
 		else:
 			var flap := .23 if kind == "puffin" or kind == "owl" else .0
 			var wave_angle := 1.579 if kind == "player" else 1.772

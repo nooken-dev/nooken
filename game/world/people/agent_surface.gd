@@ -3,6 +3,12 @@ extends RefCounted
 
 const FABRIC := preload("res://world/people/agent_surface.gdshader")
 const RETAINED := [&"Notebook", &"Pencil", &"Phone"]
+const ARM_DRIVERS := {"Arm": "Body", "Forearm": "Arm", "Hand": "Forearm"}
+const ARM_BLENDS := {
+	"ShoulderBlend": ["Body", "Arm"],
+	"ElbowBlend": ["Arm", "Forearm"],
+	"WristBlend": ["Forearm", "Hand"],
+}
 const SCENES := {
 	"axolotl": "res://world/people/agents/axolotl.glb",
 	"fox": "res://world/people/agents/fox.glb",
@@ -20,6 +26,12 @@ var _skeleton: Skeleton3D
 var _mesh: MeshInstance3D
 var _joints: Array[Node3D] = []
 var _inverse: Array[Transform3D] = []
+var _arm_parent := PackedInt32Array()
+var _arm_offset := PackedVector3Array()
+var _correction := PackedVector3Array()
+var _skin_delta: Array[Transform3D] = []
+var _arm_blends: Dictionary[int, Vector2i] = {}
+var _hands := Vector2i(-1, -1)
 var _face := Vector4.INF
 
 
@@ -44,12 +56,32 @@ func mount(parent: Node3D, source: PackedScene, parts: Dictionary) -> void:
 		_materials[texture] = paint
 	_mesh.material_override = _materials[texture]
 	var local := _skeleton.global_transform.affine_inverse()
+	_arm_parent.resize(_skeleton.get_bone_count())
+	_arm_parent.fill(-1)
+	_arm_offset.resize(_skeleton.get_bone_count())
+	_correction.resize(_skeleton.get_bone_count())
+	_skin_delta.resize(_skeleton.get_bone_count())
 	for i in _skeleton.get_bone_count():
 		var id := _skeleton.get_bone_name(i)
 		var fallback: Node3D = parts.Body if id == &"Tail" else parts.Head
 		var joint: Node3D = parts.get(id, fallback)
 		_joints.append(joint)
-		_inverse.append((local * joint.global_transform).affine_inverse())
+		var bind := local * joint.global_transform
+		_inverse.append(bind.affine_inverse())
+		var name := String(id)
+		var side := name.right(1)
+		var part_name := name.left(-1)
+		var pair: Array = ARM_BLENDS.get(part_name, [])
+		if not pair.is_empty():
+			var first := String(pair[0])
+			_arm_blends[i] = Vector2i(_skeleton.find_bone(first if first == "Body" else first + side),
+				_skeleton.find_bone(pair[1] + side))
+		var pivot := _skeleton.get_bone_rest(i).origin
+		var upper: String = ARM_DRIVERS.get(part_name, "")
+		if pivot != Vector3.ZERO and not upper.is_empty():
+			_arm_parent[i] = _skeleton.find_bone(upper if upper == "Body" else upper + side)
+			_arm_offset[i] = pivot - bind.origin
+			if part_name == "Hand": _hands[int(side == "R")] = i
 	for part: Node3D in parts.values():
 		if part is MeshInstance3D and not part.name in RETAINED:
 			part.layers = 0
@@ -61,14 +93,92 @@ func dress(color: Color) -> void:
 	_mesh.set_instance_shader_parameter(&"coat_color", color)
 
 
-func pose(lids: Vector3, smile: float, jaw: float) -> void:
+func pose(lids: Vector3, smile: float, jaw: float, contact := Vector2.ZERO) -> void:
 	var local := _skeleton.global_transform.affine_inverse()
 	for i in _joints.size():
+		if _arm_blends.has(i): continue
 		var delta := local * _joints[i].global_transform * _inverse[i]
-		_skeleton.set_bone_pose_position(i, delta.origin)
+		var pivot := _skeleton.get_bone_rest(i).origin
+		var parent := _arm_parent[i]
+		if parent >= 0:
+			var upper := local * _joints[parent].global_transform * _inverse[parent]
+			var offset := _arm_offset[i]
+			# Carry each fitted hinge with the preceding segment. Preserve
+			# the contact rig's rotations and any deliberate reach extension.
+			_correction[i] = _correction[parent] + upper.basis * offset - delta.basis * offset
+		delta.origin += _correction[i]
+		_skin_delta[i] = delta
+	for side in 2:
+		if _hands[side] >= 0 and contact[side] > .001:
+			_place_grip(_hands[side], local, contact[side])
+	for i in _joints.size():
+		if _arm_blends.has(i): continue
+		var delta := _skin_delta[i]
+		_skeleton.set_bone_pose_position(i, delta * _skeleton.get_bone_rest(i).origin)
 		_skeleton.set_bone_pose_rotation(i, delta.basis.get_rotation_quaternion())
 		_skeleton.set_bone_pose_scale(i, delta.basis.get_scale())
+	for i in _arm_blends:
+		var joint := _arm_blends[i]
+		var a := _skin_delta[joint.x]
+		var b := _skin_delta[joint.y]
+		var pivot := _skeleton.get_bone_rest(i).origin
+		_skeleton.set_bone_pose_position(i, (a * pivot).lerp(b * pivot, .5))
+		_skeleton.set_bone_pose_rotation(i, a.basis.get_rotation_quaternion().slerp(
+			b.basis.get_rotation_quaternion(), .5))
+		_skeleton.set_bone_pose_scale(i, a.basis.get_scale().lerp(b.basis.get_scale(), .5))
 	expression(lids, smile, jaw)
+
+
+func _place_grip(hand: int, local: Transform3D, weight: float) -> void:
+	var forearm := _arm_parent[hand]
+	var upper := _arm_parent[forearm]
+	var shoulder := _skeleton.get_bone_rest(upper).origin
+	var elbow := _skeleton.get_bone_rest(forearm).origin
+	var wrist := _skeleton.get_bone_rest(hand).origin
+	var upper_span := elbow - shoulder
+	var lower_span := wrist - elbow
+	var paw := lower_span.normalized() * .042
+	var start := _skin_delta[upper] * shoulder
+	var bend := _skin_delta[forearm] * elbow
+	var end := _skin_delta[hand] * wrist
+	var original := local * _joints[hand].global_transform
+	var grip := original * Vector3(.0, -.042, .006)
+	var hand_basis := _skin_delta[hand].basis.orthonormalized()
+	var grip_basis := original.basis.orthonormalized() * Basis(Quaternion(paw.normalized(), Vector3.DOWN))
+	var direction := grip - grip_basis * paw - start
+	if direction.length_squared() < .000001: return
+	var axis := direction.normalized()
+	var a := upper_span.length()
+	var b := lower_span.length()
+	var reach := clampf(direction.length(), absf(a - b) + .003, (a + b) * 1.28)
+	var stretch := maxf(1., reach / (a + b - .002))
+	a *= stretch
+	b *= stretch
+	var along := (a * a - b * b + reach * reach) / (2. * reach)
+	var pole := (bend - start).slide(axis)
+	if pole.length_squared() < .000001:
+		pole = (Vector3.BACK if absf(axis.z) < .9 else Vector3.RIGHT).slide(axis)
+	var height := sqrt(maxf(.0, a * a - along * along))
+	var next_bend := bend.lerp(start + axis * along + pole.normalized() * height, weight)
+	var next_end := end.lerp(start + axis * reach, weight)
+	_align_segment(upper, shoulder, start, upper_span, next_bend - start)
+	_align_segment(forearm, elbow, next_bend, lower_span, next_end - next_bend)
+	var basis := hand_basis.slerp(grip_basis, weight)
+	_skin_delta[hand] = Transform3D(basis, next_end - basis * wrist)
+
+
+func _align_segment(id: int, rest: Vector3, posed: Vector3, span: Vector3, aim: Vector3) -> void:
+	var basis := _skin_delta[id].basis.orthonormalized()
+	basis = Basis(Quaternion((basis * span).normalized(), aim.normalized())) * basis
+	_skin_delta[id] = Transform3D(basis, posed - basis * rest)
+
+
+func palm(side: int) -> Vector3:
+	var hand := _hands[side]
+	if hand < 0: return Vector3.INF
+	var lower := _skeleton.get_bone_rest(_arm_parent[hand]).origin
+	var wrist := _skeleton.get_bone_rest(hand).origin
+	return _skeleton.to_global(_skeleton.get_bone_global_pose(hand) * (lower.direction_to(wrist) * .042))
 
 
 func fall_bounds(frame: Transform3D) -> AABB:

@@ -141,7 +141,8 @@ export async function loadActor(item, style, io) {
 
   function joints() {
     const move = (name, point) => posed?.affected.has(name) ? point.applyMatrix4(posed.world) : point
-    const world = name => move(name, part(name).getWorldPosition(new THREE.Vector3()))
+    const world = name => agent?.joint(name)?.getWorldPosition(new THREE.Vector3())
+      ?? move(name, part(name).getWorldPosition(new THREE.Vector3()))
     if (rig) {
       const bones = rig.bones.filter(b => b.name.startsWith('mixamorig_'))
       const points = Object.fromEntries(bones.map(b => [b.name, b.getWorldPosition(new THREE.Vector3())]))
@@ -183,7 +184,10 @@ export async function loadActor(item, style, io) {
     if (key === 'hands') return focus('hand_l').lerp(focus('hand_r'), .5)
     if (key === 'feet') return focus('foot_l').lerp(focus('foot_r'), .5)
     if (key === 'foot_l' || key === 'foot_r') return part(key === 'foot_l' ? 'FootL' : 'FootR').getWorldPosition(point)
-    if (key === 'hand_l' || key === 'hand_r') return part(key === 'hand_l' ? 'HandL' : 'HandR').localToWorld(point.set(0,-.042,.006))
+    if (key === 'hand_l' || key === 'hand_r') {
+      const hand = key === 'hand_l' ? 'HandL' : 'HandR'
+      return agent?.joint(hand)?.getWorldPosition(point) ?? part(hand).localToWorld(point.set(0, -.042, .006))
+    }
     return base.localToWorld(point.set(0, rig ? .705 : id === 'hermes' ? .765 : id === 'rabbit' ? .985 : .86, 0))
   }
 
