@@ -87,7 +87,7 @@ def check_bind(scene):
                 assert np.isfinite(delta).all()
                 if abs(delta).max() > 0:
                     shapes.add(key.name)
-        if obj["landside_node"] in ("KittCap", "KittStrap", "KittCurls"):
+        if obj["landside_node"] in ("KittCap", "KittStrap", "KittCurls", "KittEyeL", "KittEyeR"):
             assert all(len(vertex.groups) == 1 and
                        obj.vertex_groups[vertex.groups[0].group].name == "mixamorig:Head"
                        for vertex in mesh.vertices), obj.name
@@ -96,15 +96,19 @@ def check_bind(scene):
             assert all(len(v.groups) == 1 and
                        obj.vertex_groups[v.groups[0].group].name == "mixamorig:" + foot
                        for v in mesh.vertices), obj.name
+        if obj["landside_node"].startswith("KittEye"):
+            side = obj["landside_node"][-1]
+            assert list(mesh.shape_keys.key_blocks.keys()) == ["Basis", "Blink" + side, "SmileLid" + side]
+            assert obj.active_material != scene.objects["Head"].active_material
         if obj.name == "Head":
             assert "Portrait" in mesh.uv_layers
-    assert len(parts) == len({o["landside_node"] for o in parts}) == 16
+    assert len(parts) == len({o["landside_node"] for o in parts}) == 18
     assert all("mixamorig:" + name in used for name in (
         "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftLeg", "RightLeg",
         "LeftForeArm", "RightForeArm", "LeftHandIndex1", "RightHandIndex1"))
     assert len(shapes) == 19 and all(k in scene.objects["Kitt"] for k in shapes)
     assert len(scene.timeline_markers) >= 22
-    assert len(scene["tripo_textures"]) == 3
+    assert set(scene["tripo_textures"]) == {"albedo", "normal", "expression", "eyes"}
     for name in scene["tripo_textures"].values():
         assert bpy.data.images[name].packed_file
     print(f"Checked {sum(len(o.data.polygons) for o in parts)} quads, {len(parts)} closed layers, "

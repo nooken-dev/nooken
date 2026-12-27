@@ -13,7 +13,7 @@ This compares each export with its game or plugin file byte for byte. Drop `--ch
 | Blender file | Output and controls |
 | --- | --- |
 | [`sources/Kitt.blend`](sources/Kitt.blend) | The 52 textured parts from Tripo HD 3.5. Keep this high-resolution reference out of runtime exports. |
-| `Kitt.blend` | The fitted boy, the original Mixamo skeleton, the projected maps and the `GoThere` take. Exports `kitt_portal.glb`, `kitt_albedo.jpg`, `kitt_normal.jpg` and `kitt_expression.png`. |
+| `Kitt.blend` | The fitted boy, the original Mixamo skeleton, the projected maps and the `GoThere` take. Exports `kitt_portal.glb`, `kitt_albedo.jpg`, `kitt_normal.jpg`, `kitt_expression.png` and `kitt_eyes.png`. |
 | `Gaze.blend` | The `Portrait` scene bakes the eyelid patch into `courier_face.png`. Keep the original portrait, active bake node and scene name intact. `Iris left` and `Iris right` retain the packed paintings for reference. |
 | [`Bramble.blend`](Bramble.blend) | Bramble’s fitted Tripo rig, continuous coat, packed 4K maps and three animation takes. Exports `game/world/people/bramble.glb`. |
 | `axolotl`, `fox`, `otter`, `owl`, `puffin`, `rabbit`, `red_panda` | Resident meshes under `game/world/people`. Preserve the independent eyes, eyelids and hand props. Check the head with alternate hats. |
@@ -25,7 +25,7 @@ This compares each export with its game or plugin file byte for byte. Drop `--ch
 
 The first frame is the turnaround. Use the timeline markers for the 21 motion studies. Collection 10 holds the imported FBX and original textures for comparison. Unhide the Kitt armature and enable Bones in Overlays for Pose Mode. The 65 joints retain the FBX hierarchy, pivots and roll. The runtime converts the namespace separator from `:` to `_`.
 
-The four-view source has open boundaries at the cuts between objects. Use it for fitting and texture projection. The playable model uses 16 closed quad cages. Keep the cap, strap, curls, face, shirt, sleeves, shorts, arms, legs, socks and shoes separate. Edit the cages in rest position.
+The four-view source has open boundaries at the cuts between objects. Use it for fitting and texture projection. The playable model uses 18 closed quad cages. The cap, back strap and curls can be inspected separately. Both eyes have individual cages and a packed iris and sclera map. Keep the eye shapes relative to Basis, and check both the soft blink and raised cheeks so the closed lids cover the eyes. Edit the cages in rest position.
 
 Each sleeve has a rolled edge and an inner lining. The shirt stays on the torso as the sleeves turn with the upper arms. Check the space inside the cuff from below during Wave (frame 466) and Thinking (frame 612). The arms should meet the lining without coming through the outside. `tests/assets/check_kitt_rig.py` checks these contacts throughout the timeline.
 
@@ -35,7 +35,7 @@ The thighs continue up inside both rolled shorts legs. Keep the `Cuff lining` po
 
 Use one to four normalized weights per vertex. Preserve the `Surface` UVs when moving vertices. If you change the unwrap, reproject the packed color and normal maps before export. The head also uses `Portrait` for the projected eyelid and lip animation. Repack edited images in Blender.
 
-The game and the portal draw these same layers. `player.glb` remains the island contact and equipment rig. Its targets drive the imported skeleton through [kitt_rig.gd](../../game/world/people/kitt_rig.gd). Changes to the bone hierarchy or portal animation need updated bindings. The Blender timeline is a study of the runtime poses. After changing locomotion, refresh the [Gym recordings](../../tests/art-gym/README.md).
+The game and the portal draw these same layers. `player.glb` remains the island contact and equipment rig. Its targets drive the imported skeleton through [kitt_rig.gd](../../game/world/people/kitt_rig.gd). Changes to the bone hierarchy or portal animation need updated bindings. Kitt’s run uses the [Mixamo Run clip from the Three.js animation example](https://threejs.org/examples/webgl_animation_skinning_blending.html). The runtime samples its arm drive, chest turn, pelvis motion and swing arc against the island’s foot contacts. The Blender timeline records those fitted poses. After changing locomotion, refresh the [Gym recordings](../../tests/art-gym/README.md).
 
 ## Edit Bramble
 

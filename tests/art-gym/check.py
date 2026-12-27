@@ -114,6 +114,10 @@ def main():
         activate(page, "Inspect", "#tabs")
         activate(page, "Cage edges")
         capture("cage")
+        for mesh in ("KittEyeL", "KittEyeR", "KittCap", "KittCurls"):
+            pick(page, '[aria-label="Isolate mesh"]', mesh)
+            require(page, "document.querySelector('dl dd').textContent === '1'")
+        pick(page, '[aria-label="Isolate mesh"]', '')
         activate(page, "Skin weights")
         joints = page.evaluate("""[...document.querySelector('[aria-label="Bone influence"]').options].map(o => o.value)""")
         assert len(joints) >= 12
@@ -139,6 +143,11 @@ def main():
         capture("hermes")
         pick(page, "#subject", "player")
         settle(page)
+        pick(page, "#clip", "inspect_wrist")
+        activate(page, "Inspect", "#tabs")
+        pick(page, '[aria-label="Isolate mesh"]', "NookenWatch")
+        capture("watch")
+        pick(page, '[aria-label="Isolate mesh"]', '')
         capture("animation", """document.querySelector('[data-view="animation"]').click()""")
         activate(page, "Next key")
         require(page, "clip.value === 'walk' && scrub.value === '22'")
