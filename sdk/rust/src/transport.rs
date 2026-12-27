@@ -31,6 +31,8 @@ enum EventKind {
     ItemUsed,
     /// The host's periodic tick.
     Interval,
+    /// The host completed a loopback status request.
+    LocalResponse,
     /// A completed walking drag.
     WalkingPathDrawn,
 }
@@ -67,6 +69,9 @@ struct EventData<'event> {
     /// The interacted-with item's kind.
     #[serde(borrow)]
     kind: Option<Text<'event>>,
+    /// Body of a loopback JSON response, when available.
+    #[serde(borrow)]
+    body: Option<Text<'event>>,
     /// Marker substituted when the actual points were decoded separately.
     points: bool,
 }
@@ -112,6 +117,9 @@ impl<'event> Envelope<'event> {
             EventKind::AreaEntered => Event::AreaEntered(if data.indoors? { Area::Indoor } else { Area::Outdoor }),
             EventKind::ItemUsed => Event::ItemUsed { kind: data.kind?.0 },
             EventKind::Interval => Event::Interval,
+            EventKind::LocalResponse => Event::LocalResponse {
+                body: data.body.map(|body| body.0),
+            },
             EventKind::WalkingPathDrawn if data.points => Event::WalkingPathDrawn(path?),
             EventKind::WalkingPathDrawn => return None,
         };

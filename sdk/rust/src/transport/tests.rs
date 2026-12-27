@@ -35,6 +35,7 @@ impl Plugin for Example {
             Event::AreaEntered(Area::Indoor) => reply.notice("indoor"),
             Event::AreaEntered(Area::Outdoor) => reply.notice("outdoor"),
             Event::ItemUsed { kind } => reply.notice(kind.into_owned()),
+            Event::LocalResponse { body } => reply.notice(body.as_deref().unwrap_or("unavailable")),
             Event::Interval => {
                 let locale = input.locale.as_deref().unwrap_or("none");
                 let cpu = input.metrics?.cpu_percent?;

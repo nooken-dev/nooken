@@ -4,7 +4,7 @@ extends RefCounted
 
 const Actor := preload("res://world/people/actor.gd")
 const RESIDENTS := preload("res://world/character_rules.gd").CHARACTERS
-const HERMES := "res://plugins/external/hermes/character/hermes.gd"
+const HERMES := "res://qa/fixtures/messenger_art/hermes.gd"
 const DT := 1. / 60.
 const WARMUP := 36
 const REACH := {
