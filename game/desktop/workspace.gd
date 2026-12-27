@@ -1080,13 +1080,24 @@ func check_focus() -> void:
         set_focus(false)
 
 
+func _can_cover_behind_panel(app) -> bool:
+    if app._choosing_file() or is_instance_valid(app.share_picker) or (app._screenshots and app._screenshots.busy()):
+        return false
+    # Only these built-in panels draw without app textures. A plugin can
+    # register a page before the built-in handlers are merged at startup.
+    match app.mode:
+        "settings": return app.pages.get("settings") == app.modules.options.settings
+        "quick_find": return app.pages.get("quick_find") == app.modules.quick_find.present
+        "bag": return app.pages.get("bag") == app.modules.pockets.bag
+        "build": return app.stage.editing
+    return false
+
+
 func covered_slots() -> Array[int]:
     var app = desk.app
-    # Without the visor there are no world monitors. Reuse the desktop's
-    # first-frame and visibility checks once panels (including live previews)
-    # have finished closing and no TV is projecting a window.
+    # A closing panel can still draw a live preview after its mode clears.
     var island_only: bool = feeds.nested and not showing and not app.work_focus.active \
-        and not desk.is_focused() and not desk.wearing_visor() and not app.mode \
+        and not desk.is_focused() and not desk.wearing_visor() and (not app.mode or _can_cover_behind_panel(app)) \
         and not is_instance_valid(app.ui._leaving) and not app.modules.conference_tv.projecting()
     var companions: Dictionary = app.companions.app_visibility()
     var covered: Array[int] = ClassDB.class_call_static(&"NookenDesktop", &"covered_slots", showing or island_only,
