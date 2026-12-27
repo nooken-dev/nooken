@@ -80,12 +80,25 @@ fi
 if [[ $(sha256sum "$worker_pool" | cut -d' ' -f1) == d2a694a99c4f1b9f162404ef5acdc7ea0c9e17017de426d062fd15cd744a8ae6 ]]; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-worker-drain.patch"
 fi
+
+# Migrate a cached companion patch after all incremental patches have run.
+# Leave unknown edits untouched so the final source checks still reject them.
+upgrade_layer_names() {
+  local file=$1 previous=$2
+  if [[ $(sha256sum "$file" | cut -d' ' -f1) == "$previous" ]]; then
+    sed -i 's/puffin_layer_/nooken_layer_/g' "$file"
+  fi
+}
+upgrade_layer_names "$thread_header" e415a3ab2f6df0fcf5df24df0fc991ebd372ff7422969ab172f68d20fed85029
+upgrade_layer_names "$display" 90669a6ca42549b98fbd1c18c01c5026179c9a6e0397412347b7ac2fc41b9846
+upgrade_layer_names "$wayland_build" 94192b5b6bb053f1ac7c2952a30f893e3ac97ca8c6902e4aabdb6c7c500a52d4
+
 sha256sum -c - <<CHECKS
 e67c0ad2bbca96af47b42dea417b945bda6a92a723365890194c651413a5f2d8  $worker_pool
 88e0eeb365b07942607fbfacda6aa0868f2226286e535af52801b410fbb6870d  $thread
-e415a3ab2f6df0fcf5df24df0fc991ebd372ff7422969ab172f68d20fed85029  $thread_header
-3b99a0c146bfde0cf8a4f8dc6a00e41f2e7421a71cb9a4f4aa53d88658b26e47  $display
-94192b5b6bb053f1ac7c2952a30f893e3ac97ca8c6902e4aabdb6c7c500a52d4  $wayland_build
+bcef68a30598a71c21408f6a4fd746f7e0e4a5ce2a1c72ee8ad1062fe6e077cd  $thread_header
+b3a657aefbb1b56402725f3b2227e9e76e9165e14327721d686196d49d4cdef8  $display
+2cedc074e4fe6cde06ce15eb8ab225f463914c9f061b7f66374c0a8b049e28ca  $wayland_build
 ff55841751f18319b4352d6bd783a1fefc246ea01bd33ce798f0b88799fc37e5  $layer_protocol
 26fecc84a93a3257aedea9ebb2bd2e0ea563eb9e30c58ed608cd3484eb22403a  $bokeh
 65da579af7a8e1314c2f63f4c2abd85effa948e62f38ba1be17e4c491c5b07bb  $render_server

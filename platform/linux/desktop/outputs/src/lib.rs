@@ -15,6 +15,17 @@ const MAX_REPLY: usize = 8 * 1024 * 1024;
 /// Hotkey processes must return even if the session stalls during shutdown.
 const TIMEOUT: Duration = Duration::from_secs(2);
 
+/// Titles used by current and earlier players, shared by Sway routing and window detection.
+/// The previous player used a different title on a dedicated desktop.
+/// Keep these literal prefixes free of regular expression metacharacters.
+pub const COMPANION_PREFIXES: [&str; 3] = ["Nooken workspace · ", "Landside workspace · ", "Puffin Bay workspace · "];
+
+/// Check the title of a `GameOS` surface for a companion workspace prefix.
+#[must_use]
+pub fn is_companion_title(title: &str) -> bool {
+    COMPANION_PREFIXES.iter().any(|prefix| title.starts_with(prefix))
+}
+
 /// Read-only requests cannot carry a command string.
 ///
 /// ```compile_fail

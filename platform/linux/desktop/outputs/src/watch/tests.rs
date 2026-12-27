@@ -84,7 +84,7 @@ fn output_power_takes_precedence_over_legacy_dpms_and_public_names_sort_independ
     assert_eq!(seat.outputs[0].name(), "main");
     assert_eq!(
         seat.outputs[1].assignment(),
-        r#"for_window [app_id="GameOS" title="^Nooken workspace · DP-1\\.2( |$)"] move container to output DP-1.2"#
+        r#"for_window [app_id="^GameOS$" title="^(Nooken workspace · |Landside workspace · |Puffin Bay workspace · )DP-1\\.2( |$)"] move container to output DP-1.2"#
     );
     let data = snapshot(&seat, false);
     assert_eq!(data["game"], Value::Null);
@@ -95,6 +95,24 @@ fn output_power_takes_precedence_over_legacy_dpms_and_public_names_sort_independ
     assert_eq!(data["panels"]["DP-1.2"]["scale"], 1.25);
     assert_eq!(data["panels"]["main"]["visible"], true);
     assert_eq!(data["backgrounds"]["main"], json!({"mode":"camera","color":"#000000"}));
+}
+
+#[test]
+fn companion_titles_only_exempt_game_windows_from_fullscreen_coverage() {
+    for title in [
+        "Nooken workspace · main",
+        "Landside workspace · main",
+        "Puffin Bay workspace · main (DEBUG)",
+    ] {
+        let mut sample = tree("main");
+        let clients = &mut sample["nodes"][0]["nodes"][0]["nodes"];
+        clients[0]["name"] = title.into();
+        clients[2]["name"] = title.into();
+        let seat = Seat::sample(json!([monitor("main", 0, 0)]), sample);
+        let windows = seat.windows();
+        assert!(windows[0].owner == Owner::Companion && !windows[0].covers);
+        assert!(windows[1].owner == Owner::External && windows[1].covers);
+    }
 }
 
 #[test]

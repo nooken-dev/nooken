@@ -992,8 +992,10 @@ frame.onload = async () => {
         const demoInventory = win.eval('JSON.stringify([pockets, unnumberedItems, held])')
         bay.go('install_choice', true)
         const install = get('.install-panel')
+        const mark = get('.setup-mark')
+        await mark.decode()
         const bootBounds=install.getBoundingClientRect()
-        const perch=get('.setup-mark').getBoundingClientRect()
+        const perch=mark.getBoundingClientRect()
         check(perch.top >= 0 && perch.top<bootBounds.top && perch.bottom>bootBounds.top && perch.left>bootBounds.left,
               'The Nooken mark sits on the top rim of the setup frame')
         check(doc.activeElement === get('[data-install-mode=alongside]') && bootBounds.left >= 0 &&
@@ -2188,6 +2190,8 @@ frame.onload = async () => {
     check(get('#heading').textContent.includes('Alpine'), 'Open island map from search')
     bay.go('islands',true)
     press('selectRegion:0')
+    const existingIsland = get('#heading > span').textContent.trim()
+    check(existingIsland, 'The first island has a name')
     check(doc.activeElement===get('.region-ground'), 'The map opens ready for keyboard movement')
     press('landmark:0')
     check(get('.region-footer strong').textContent === 'Seaside Studio' &&
@@ -2206,9 +2210,10 @@ frame.onload = async () => {
           'The island action stays at the trailing edge outside the form scroll area')
     press('clearTravelName')
     check(doc.activeElement === regionName && !regionName.value, 'Clear island name returns focus to the empty input')
-    input(field,'  Nooken  ')
+    input(field,'  '+existingIsland+'  ')
     press('saveRegion')
-    check(get(field).getAttribute('aria-invalid') === 'true' && !get('#travel-error').hidden, 'Reject duplicate island names inline')
+    check(get(field).getAttribute('aria-invalid') === 'true' && !get('#travel-error').hidden &&
+          get('#travel-error').textContent === 'That island name is already on your map.', 'Reject duplicate island names inline')
     input(field,'Driftwood & Moss')
     check(get('#travel-error').hidden && !get('#travel-error').textContent, 'Editing the island name clears the error')
     for (const choice of ['landscape:autumn','islandStarter:0']) {
