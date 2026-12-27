@@ -356,7 +356,7 @@ def export(path):
             model = Path(tmp) / "bramble.glb"
             bpy.ops.export_scene.gltf(filepath=str(model), export_format="GLB",
                                       export_animation_mode="ACTIONS", export_frame_range=False,
-                                      export_morph=False, export_cameras=False, export_lights=False,
+                                      export_morph=True, export_cameras=False, export_lights=False,
                                       export_image_format="AUTO", export_influence_nb=4)
             yield "game/world/people/bramble.glb", model.read_bytes()
         return

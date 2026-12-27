@@ -7,19 +7,16 @@ const Gait := preload("res://world/people/gait.gd")
 const Lids := preload("res://world/people/bramble_eyes.gdshader")
 const SEAT := .255
 const PAD_HEIGHT := .202
-# Angles in the bind frame from sacrum to tip. Roll the curl onto its side
-# in stages, leaving the base pointing out of the haunches.
-const SEATED_TAIL := [
-	Vector3(.38, .63, .23),
-	Vector3(.22, .92, .49),
-	Vector3(.06, 1.08, .81),
-	Vector3(-.04, 1.03, 1.14),
-	Vector3(-.10, .72, 1.34),
-	Vector3(.06, .34, 1.39),
-	Vector3(.18, .24, 1.32),
-	Vector3(.35, .15, 1.22),
+# Tangent angles at equal distances along the tail, in radians. A straight
+# bind pose lets the same skin form a spiral, an open wave or a flat sweep.
+const CURL := [-.20, -.11, -.025, .24, .83, 1.48, 2.16, 2.84, 3.55, 4.32, 5.11]
+const UNROLL := [
+	[-.09, -.17, -.17, -.09, .15, .57, 1.21, 2.05, 2.99, 3.90, 4.82],
+	[.04, -.03, -.09, -.15, -.17, -.09, .21, .95, 2.07, 3.20, 4.29],
+	[.17, .18, .13, .0, -.19, -.36, -.38, -.09, .80, 1.97, 3.10],
 ]
-const RUN_PITCH := [.15, .02, -.19, -.46, -.76, -.95, -1.04, -1.06]
+const TRAIL := [.28, .45, .50, .34, .09, -.24, -.54, -.61, -.38, .29, 1.24]
+const WRAP := [.405, 1.03, 1.84, 2.49, 2.99, 3.36, 3.68, 4.02, 4.35, 4.61, 5.22]
 
 var skeleton: Skeleton3D
 var head := Node3D.new()
@@ -29,6 +26,8 @@ var _rest: Array[Transform3D] = []
 var _rotation: Array[Basis] = []
 var _origin: PackedVector3Array
 var _tail: Array[int] = []
+var _bends: Array[Array] = []
+var _resting := PackedFloat32Array()
 var coat: MeshInstance3D
 var _takes := {}
 var _tracks := {}
@@ -36,6 +35,13 @@ var _greeting := .0
 var _tuft: Array[int] = []
 var _sides: Array[Dictionary] = []
 var gallop := .0
+var _extension := .0
+var _wrap := .0
+var _stride_phase := .0
+var _tail_move := .0
+var _swing := .0
+var _swing_speed := .0
+var _paws := .0
 
 
 func _init(rig: Node3D, parts: Dictionary) -> void:
@@ -54,8 +60,15 @@ func _init(rig: Node3D, parts: Dictionary) -> void:
 		_rest.append(rest)
 		_origin.append(rest.origin)
 		_rotation.append(Basis.IDENTITY)
-	for i in 8:
+	for i in 28:
 		_tail.append(_bones["Tail%02d" % (i + 1)])
+		var t := (i + .5) / 28.
+		var profile := [_curve(CURL, t)]
+		for shape in UNROLL:
+			profile.append(_curve(shape, t))
+		profile.append(_curve(TRAIL, t))
+		_bends.append(profile)
+		_resting.append(_curve(WRAP, t) - .60)
 	for i in 4:
 		_tuft.append(_bones["Tuft%02d" % (i + 1)])
 	# The imported armature names the character's own left side L (+X).
@@ -173,13 +186,16 @@ func _hind(actor, i: int, s: float, sit: float) -> void:
 		target = target.lerp(contact + Vector3.UP * .11, gallop)
 		pad = pad.slerp(Basis(Vector3.RIGHT, 2.6 * contact.y), gallop)
 	if sit > .0:
-		target = target.lerp(Vector3(.269 * s, SEAT + .11, .14), sit)
-		pad = pad.slerp(Basis(Vector3.UP, s * .31), sit)
+		var fold := smoothstep(.04, .84, sit)
+		var haunch := Vector3(.285 * s, SEAT + .11, .057)
+		target = target.lerp(haunch, fold)
+		target.y += .061 * sin(PI * fold)
+		pad = pad.slerp(Basis(Vector3.UP, s * .16), sit)
 	if actor._field and actor._field.dangle > .0:
 		var shoe: Node3D = actor._part.FootL if i == 0 else actor._part.FootR
 		var hanging: Vector3 = actor._rig.to_local(shoe.global_position)
 		target = target.lerp(hanging, actor._field.dangle)
-	var knee := Vector3(s * (.17 + .56 * sit), sit, 1.)
+	var knee := Vector3(.17 * s, .0, 1.).lerp(Vector3(.81 * s, .83, .32), sit)
 	_bend(chain.Thigh, chain.Calf, chain.Foot, target, knee, pad)
 
 
@@ -219,9 +235,15 @@ func _front(actor, i: int, s: float, sit: float, body: Basis) -> void:
 	reach = maxf(reach, maxf(actor._thinking, actor._sleepy))
 	reach = maxf(reach, actor._joy)
 	if actor._field: reach = maxf(reach, actor._field.amount[i])
+	_paws = minf(_paws, 1. - reach)
 	if sit > .0:
-		target = target.lerp(Vector3(.126 * s, SEAT + PAD_HEIGHT, .31), sit)
-		pad = pad.slerp(Basis.from_euler(Vector3(-.23, .0, -.50 * s)), sit)
+		var reach_forward := smoothstep(.02, .79, sit)
+		var plant := smoothstep(.15, .93, sit)
+		var wrist := Vector3(.142 * s, SEAT + PAD_HEIGHT - .003, .306)
+		target.x = lerpf(target.x, wrist.x, plant)
+		target.y = lerpf(target.y, wrist.y, plant) + .048 * sin(PI * plant)
+		target.z = lerpf(target.z, wrist.z, reach_forward)
+		pad = pad.slerp(Basis.from_euler(Vector3(-.12, .0, -.58 * s)), plant)
 	if reach > .0:
 		var side = actor._rig_sides[i]
 		var wrist: Basis = actor._part.Body.basis * side.upper.basis * side.lower.basis * side.hand.basis
@@ -232,32 +254,49 @@ func _front(actor, i: int, s: float, sit: float, body: Basis) -> void:
 		var contact := _stride(actor, s, true)
 		target = target.lerp(contact + Vector3.UP * PAD_HEIGHT, gallop)
 		pad = pad.slerp(Basis.from_euler(Vector3(-.13 + 2.8 * contact.y, .0, -.48 * s)), gallop)
-	var pole := Vector3(s * (.48 - .29 * gallop), .0, -1.)
+	var pole := Vector3(s * (.48 - .29 * gallop - .36 * sit), .0, -1.)
 	_bend(chain.Upperarm, chain.Forearm, chain.Hand, target, pole, pad, maxf(reach, maxf(sit, gallop)), upper, lower)
 
 
 # A worker walks at up to 2.39 m/s and chases at 2.85 m/s or faster.
 # Blend the whole body before reaching for props again on arrival.
-func advance(speed: float, dt: float, waving: bool) -> void:
+func advance(speed: float, dt: float, waving: bool, sit: float, turn: float) -> void:
 	_greeting = _greeting + dt if waving else .0
 	gallop = move_toward(gallop, smoothstep(2.48, 2.83, speed), dt * 5.5)
+	# The legs can change gait in one step. The tip takes several steps
+	# to pay out the curl and a little longer to gather it on stopping.
+	var trail := smoothstep(2.42, 3.21, speed)
+	_extension = move_toward(_extension, trail, dt / (1.04 if trail > _extension else 1.36))
+	_wrap = move_toward(_wrap, sit, dt / 1.37)
+	_tail_move = lerpf(_tail_move, smoothstep(.12, 1.68, speed), 1. - exp(-4.1 * dt))
+	_stride_phase += dt * (3.8 + 1.16 * minf(speed, 5.5))
+	# Analytic damped spring. Preserve lateral momentum through a turn.
+	var target := -.46 * turn
+	var offset := _swing - target
+	var wave := 6. * dt
+	var drag := exp(-4.2 * dt)
+	var v := (_swing_speed + 4.2 * offset) / 6.
+	_swing = target + drag * (offset * cos(wave) + v * sin(wave))
+	_swing_speed = drag * 6. * (v * cos(wave) - offset * sin(wave)) - 4.2 * (_swing - target)
 
 
 func pose(actor) -> void:
 	var gait: Gait = actor._gait
 	var sit: float = actor._sit
+	_paws = smoothstep(.28, .94, sit)
 	var phase := TAU * gait._cycle
 	var torso: Transform3D = actor._part.Body.transform
-	var body := torso.basis.slerp(Basis(Vector3.RIGHT, .53), sit)
+	var body := torso.basis.slerp(Basis(Vector3.RIGHT, .505 + .34 * sin(PI * sit)), sit)
 	var hip := torso.origin + Vector3.UP * .084
-	hip = hip.lerp(Vector3(.0, SEAT + .102, .015), sit)
+	hip = hip.lerp(Vector3(.0, SEAT + .165, .014), sit)
+	hip.z += .046 * sin(PI * sit)
 	hip = hip.lerp(Vector3(.014 * gait.turn, .429 - .057 * cos(phase), -.194), gallop)
 	var pitch := 1.52 - .26 * cos(phase)
 	body = body.slerp(Basis.from_euler(Vector3(pitch, -.085 * gait.turn, .054 * sin(phase))), gallop)
 	_turn(_bones.Hip, body)
 	_origin[_bones.Hip] = hip
 	skeleton.set_bone_pose_position(_bones.Hip, _rest[_bones.BoneRoot].basis.transposed() * hip)
-	_turn(_bones.Pelvis, Basis(Vector3.UP, .36 * sit) * Basis(Vector3.RIGHT, .31 * gallop + .42 * sit))
+	_turn(_bones.Pelvis, Basis(Vector3.UP, .405 * sit) * Basis(Vector3.RIGHT, .31 * gallop + .26 * sit))
 	for joint in [_bones.Waist, _bones.Spine01, _bones.Spine02]:
 		_turn(joint, body)
 	var look: Basis = torso.basis * actor._part.Head.basis
@@ -293,23 +332,43 @@ func pose(actor) -> void:
 		if actor.agent_accessory == Wardrobe.BERET:
 			motion = Basis(Vector3.RIGHT, -1.04 - .36 * j)
 		_turn(_tuft[j], look * motion)
-	_tail_pose(gait, actor._age, phase, sit)
+	coat.set_blend_shape_value(0, _paws)
+	_tail_pose(gait, actor._age)
 
 
-func _tail_pose(gait: Gait, age: float, phase: float, sit: float) -> void:
+static func _curve(angles: Array, t: float) -> float:
+	var last := angles.size() - 1
+	var f := t * last
+	var j := mini(int(f), last - 1)
+	return cubic_interpolate(angles[j], angles[j + 1], angles[maxi(0, j - 1)], angles[mini(last, j + 2)], f - j)
+
+
+func _tail_pose(gait: Gait, age: float) -> void:
+	var fold := smoothstep(.0, 1., _wrap)
+	var plane := Basis(Vector3.UP, .60 * fold - .28 * sin(PI * fold)) * Basis(Vector3.BACK, .5 * PI * fold)
+	var frame := _rotation[_bones.Pelvis]
 	for j in _tail.size():
-		# Ease the phase lag at the tightly folded tip so the inner fur
-		# follows the last bend as a single lock.
-		var along := 1. - pow(1. - j / 7., 1.55)
-		var flex := smoothstep(.0, .73, along)
-		var drift := age * 2.16 - 1.45 * along
-		var beat := phase - 2.8 * along
-		var sway := .34 * sin(drift) + gait.move * .17 * cos(beat) - .37 * gait.turn
-		var pitch := -.07 - .23 * flex + .052 * sin(drift + .7)
-		pitch += .068 * gait.move * sin(2. * phase - 3.7 * along)
-		pitch = lerpf(pitch, RUN_PITCH[j] + (.11 + .21 * along) * cos(beat), gallop)
-		var bank := .09 * cos(drift) + .19 * gait.turn
-		var pivot := Basis.from_euler(Vector3(pitch, sway, bank))
-		var tuck: Vector3 = SEATED_TAIL[j]
-		tuck.y += (.01 + .065 * along) * sin(drift)
-		_turn(_tail[j], pivot.slerp(Basis.from_euler(tuck), sit))
+		var t := (j + .5) / _tail.size()
+		var arc := _bends[j]
+		var wave := _stride_phase - 5.4 * t
+		var drift := age * 1.56 - 2.55 * t
+		var release := smoothstep(.055 * t, .945 + .055 * t, _extension)
+		var curled := .065 * cos(drift) + .029 * _tail_move * sin(wave)
+		curled += .253 * smoothstep(.63, 1., t) * sin(age * 2.53 - 4.7 * t)
+		var open := (.043 + .078 * t) * sin(wave) + .071 * sin(drift)
+		open += .29 * smoothstep(.68, 1., t) * sin(age * 3.42 - 4.9 * t)
+		var pitch := _curve(arc, release) + lerpf(curled, open, release)
+		var bend := lerpf(pitch, _resting[j], fold)
+		var sway := .226 * sin(drift) + .049 * _tail_move * cos(wave)
+		sway += lerpf(-.135 * gait.turn, _swing, smoothstep(.0, .6, t))
+		var rise := -.081 * (1. - smoothstep(.01, .27, t)) - .085 * smoothstep(.51, .81, t)
+		rise += smoothstep(.9, 1., t) * (.16 + .075 * sin(drift))
+		var pivot := Basis(Vector3.UP, sway) * Basis(Vector3.BACK, .066 * cos(drift))
+		var base := pivot.slerp(Basis.IDENTITY, fold) * plane
+		# Open the loop away from the body before bringing it around the paws.
+		bend -= sin(fold * PI) * (.23 + .47 * smoothstep(.12, .73, t))
+		var aim := base * Basis(Vector3.RIGHT, bend) * Basis(Vector3.UP, -rise * fold)
+		# Parallel transport avoids twisting the skin as the bend changes plane.
+		var tangent := frame.z.slerp(aim.z, lerpf(.52, 1., smoothstep(.0, .12, t)))
+		frame = Basis(Quaternion(frame.z, tangent)) * frame
+		_turn(_tail[j], frame)
