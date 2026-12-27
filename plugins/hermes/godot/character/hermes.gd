@@ -3,6 +3,7 @@ extends "res://world/people/actor.gd"
 ## poses and held equipment are supplied by Actor, just like the other visitors.
 
 const Messenger := preload("res://plugins/external/hermes/character/messenger.glb")
+const Regenerated := preload("res://plugins/external/hermes/character/hermes_tripo.glb")
 const FaceShader := preload("res://plugins/external/hermes/character/expression.gdshader")
 const JOINTS := [&"ThighL", &"CalfL", &"FootL", &"ThighR", &"CalfR", &"FootR",
     &"ArmL", &"ForearmL", &"HandL", &"ArmR", &"ForearmR", &"HandR"]
@@ -22,6 +23,10 @@ var _jaw := .0
 
 func setup(_which := "", outfit := 0) -> void:
     super.setup("otter", outfit)
+
+
+func _agent_surface_scene() -> PackedScene:
+    return Regenerated
 
 
 func _prepare_appearance() -> void:
@@ -81,6 +86,9 @@ func _prepare_appearance() -> void:
     _mount_arm(body.get_node("Left"), 9, model_inverse)
     body.get_node("Slate").free()
     source.free()
+    for part in [_hermes_head, _hermes_smile, _hermes_eyes[0], _hermes_eyes[1], body]:
+        part.layers = 0
+        part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _mount_arm(mesh: MeshInstance3D, first: int, model_inverse: Transform3D) -> void:
@@ -129,6 +137,8 @@ func _mount_limb(source: MeshInstance3D, rest: Transform3D, first: int) -> void:
     limb.name = "Hermes" + source.name
     limb.mesh = _limbs[source.name]
     limb.skin = _skin
+    limb.layers = 0
+    limb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     limb.skeleton = NodePath("..")
     limb.custom_aabb = AABB(Vector3(-.86, -.42, -.65), Vector3(1.72, 2.2, 1.42))
     _skeleton.add_child(limb)
@@ -174,6 +184,7 @@ func _expression(delta: float) -> void:
     var mouth := Vector4(_jaw, smile, purse, .87 * _thinking + .24 * _wave)
     _hermes_head.set_instance_shader_parameter(&"pose", mouth)
     _hermes_smile.set_instance_shader_parameter(&"pose", mouth)
+    if _agent_surface: _agent_surface.expression(_resident_lids, smile, _jaw)
     _hermes_head.rotation.x = .12 * absf(_eyes.x - _glance.x)
 
 

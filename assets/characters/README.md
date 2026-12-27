@@ -15,9 +15,9 @@ This compares each export with its game or plugin file byte for byte. Drop `--ch
 | [`sources/Kitt.blend`](sources/Kitt.blend) | The 52 textured parts from Tripo HD 3.5. Keep this high-resolution reference out of runtime exports. |
 | `Kitt.blend` | The fitted boy, the original Mixamo skeleton, the projected maps and the `GoThere` take. Exports `kitt_portal.glb`, `kitt_albedo.jpg`, `kitt_normal.jpg` and `kitt_expression.png`. |
 | `Gaze.blend` | The `Portrait` scene bakes the eyelid patch into `courier_face.png`. Keep the original portrait, active bake node and scene name intact. `Iris left` and `Iris right` retain the packed paintings for reference. |
-| `axolotl`, `fox`, `otter`, `owl`, `puffin`, `rabbit`, `red_panda` | Resident meshes under `game/world/people`. Preserve the independent eyes, eyelids and hand props. Check the head with alternate hats. |
+| `axolotl`, `fox`, `otter`, `owl`, `puffin`, `rabbit`, `red_panda` | Crew rigs under `game/world/people` and textured agent surfaces under `game/world/people/agents`. Preserve the individual joints, expression controls and hand props. |
 | `ant`, `cricket`, `fritillary`, `hoverfly`, `ladybird`, `sanderling` | Wildlife under `game/world/ecology`. Each species uses one mesh. The shader reads paint and motion tags from UVs. `Shell preview` is for Blender shading only. |
-| `messenger.blend` | Hermes character under `plugins/hermes/godot/character`. The host poses the named parts. |
+| `messenger.blend` | Hermes character under `plugins/hermes/godot/character`. The host poses her textured surface through the crew rig. |
 | `harbor-robot.blend` | [Harbor Robot](../../plugins/harbor-robot/README.md) and its packed deck enamel. To repaint, rasterize [Breakwater.svg](Breakwater.svg) to a 768 × 768 PNG and replace the packed image named `Breakwater / deck enamel`. Run the plugin packager after export. |
 
 ## Edit Kitt
@@ -37,6 +37,14 @@ Use one to four normalized weights per vertex. Preserve the `Surface` UVs when m
 The game and the portal draw these same layers. `player.glb` remains the island contact and equipment rig. Its targets drive the imported skeleton through [kitt_rig.gd](../../game/world/people/kitt_rig.gd). Changes to the bone hierarchy or portal animation need updated bindings. The Blender timeline is a study of the runtime poses. After changing locomotion, refresh the [Gym recordings](../../tests/art-gym/README.md).
 
 ## Edit other meshes
+
+The seven resident masters and Hermes contain a hidden **Reference · Tripo multiview** collection with the textured Tripo HD 3.5 meshes from GPT Image front, left, right and rear sheets. Reveal the collection to inspect the generated surface. The crew rig supplies joint motion and prop positions. The binder fits the scan to that rig and adds garment dye weights, blinks and a smile without changing the player rig.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/characters/bind_agents.py -- --check
+```
+
+Drop `--check` to write the surfaces. Refresh the [live portraits](../../tests/game/character_portraits.gd) after changing them.
 
 Work on the basis in Edit Mode. Use `Color` for linear vertex paint. Edit `Surface` and `Fabric` in the UV editor, keeping all corners of each vertex together. The game also uses these layers for material, dye, occlusion and motion data. Preserve `Split normal` and the V attributes, which retain the original precision across Blender's normal packing and V flip.
 

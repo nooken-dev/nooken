@@ -73,12 +73,37 @@ func run() -> void:
 			field_notes()
 		high_rate()
 		if kind == "player":
+			check(actor._agent_surface == null, "player keeps its existing playable model")
 			courier()
 			visor()
 		else:
+			agent_surface()
 			check(not actor.get_accessory(&"puffin.visor"), "visitors do not inherit player equipment")
 	print("People • ", checks, " checks, ", failed, " failures")
 	quit(1 if failed else 0)
+
+
+func agent_surface() -> void:
+	var surface := actor._agent_surface
+	check(surface != null, "the textured agent surface loads")
+	if not surface: return
+	var mesh := surface._mesh
+	check(valid_weights(mesh, "", "") and mesh.is_visible_in_tree() and actor._part.Head.layers == 0,
+		"draw the weighted Tripo surface over the crew joints")
+	settle("")
+	var arm := surface._skeleton.find_bone(&"ArmR")
+	check(arm >= 0, "the visible model has the greeting arm joint")
+	if arm >= 0:
+		var resting := surface._skeleton.get_bone_pose_rotation(arm)
+		settle("wave")
+		check(resting.angle_to(surface._skeleton.get_bone_pose_rotation(arm)) > .2
+			and mesh.get_blend_shape_value(mesh.find_blend_shape_by_name(&"Smile")) > .4,
+			"the visible arm and smile participate in the greeting")
+	actor.set_agent_outfit(3, Actor.AGENT_ACCESSORIES - 1)
+	check(mesh.get_instance_shader_parameter(&"coat_enabled") == 1. and is_instance_valid(actor._wearable),
+		"the generated mesh responds to coat dye and retains the accessory socket")
+	actor.set_agent_outfit(-1, 0)
+	check(mesh.get_instance_shader_parameter(&"coat_enabled") == 0., "default clothes restore the scan palette")
 
 
 func courier() -> void:
@@ -163,7 +188,7 @@ func courier() -> void:
 	settle("")
 
 
-func valid_weights(suit: MeshInstance3D, rigid_bone := "") -> bool:
+func valid_weights(suit: MeshInstance3D, rigid_bone := "", prefix := Actor.Courier.SourceRig.PREFIX) -> bool:
 	var arrays := suit.mesh.surface_get_arrays(0)
 	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
@@ -179,7 +204,7 @@ func valid_weights(suit: MeshInstance3D, rigid_bone := "") -> bool:
 			if weights[at] < .0 or bones[at] < 0 or bones[at] >= suit.skin.get_bind_count():
 				return false
 			var joint := String(suit.skin.get_bind_name(bones[at]))
-			if not joint.begins_with(Actor.Courier.SourceRig.PREFIX):
+			if not joint.begins_with(prefix):
 				return false
 			if not rigid_bone.is_empty() and joint != rigid_bone:
 				return false

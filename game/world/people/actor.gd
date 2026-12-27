@@ -19,6 +19,7 @@ const _FABRIC_CACHE_LIMIT := 128
 const _SWATCHES := preload("res://world/people/palettes.gd").SWATCHES
 const _COATS := preload("res://world/people/palettes.gd").COATS
 const _WARDROBE := preload("res://world/people/agent_wardrobe.gd")
+const AgentSurface := preload("res://world/people/agent_surface.gd")
 const AGENT_PALETTES := _WARDROBE.PALETTE_COUNT
 const AGENT_ACCESSORIES := _WARDROBE.COUNT
 const AGENT_ACCENTS := _WARDROBE.ACCENTS
@@ -89,6 +90,8 @@ var held_size := Vector3(.222, .224, .18)
 var _gait := _GAIT.new()
 var _daily := _DAILY.new()
 var _desk := preload("res://world/people/work_seat.gd").new()
+var _agent_surface: AgentSurface
+var _relay_legacy_lids := false
 var _walls: _WALLS
 var assignment := ""
 var _field: _TASK
@@ -207,6 +210,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_wearable = null
 	_rabbit_sweater = null
 	_courier = null
+	_agent_surface = null
 	_model = _MODELS[kind].instantiate()
 	add_child(_model)
 	_rig = _model.get_node("Root")
@@ -290,6 +294,12 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	if is_instance_valid(watch):
 		watch_walls(watch)
 	_prepare_appearance()
+	_relay_legacy_lids = not _courier and _rig_sides[0].eye.layers == 0
+	var surface := _agent_surface_scene()
+	if surface:
+		_agent_surface = AgentSurface.new()
+		_agent_surface.mount(_model, surface, _part)
+		_dress_agent_surface()
 	_props_stowed = false
 	pose(.0, "", .0)
 
@@ -297,6 +307,10 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 ## Mount an alternate mesh on the standing rig before the first pose.
 func _prepare_appearance() -> void:
 	pass
+
+
+func _agent_surface_scene() -> PackedScene:
+	return AgentSurface.scene(kind)
 
 
 func set_playable_model(scene: PackedScene) -> void:
@@ -358,6 +372,7 @@ func watch_walls(stage) -> void:
 func set_style(index: int) -> void:
 	style = 0 if kind == "player" else posmod(index, _SWATCHES.size())
 	_dress()
+	_dress_agent_surface()
 
 
 ## Dress a worker without changing its rig, pose or resident's base style.
@@ -369,6 +384,7 @@ func set_agent_outfit(palette: int, accessory: int) -> void:
 	agent_palette = palette
 	agent_accessory = accessory
 	_dress()
+	_dress_agent_surface()
 	if _rabbit_sweater:
 		_part.Body.mesh = _WARDROBE.plain_sweater(_rabbit_sweater) if palette >= 0 or accessory else _rabbit_sweater
 	if is_instance_valid(_wearable):
@@ -382,6 +398,16 @@ func set_agent_outfit(palette: int, accessory: int) -> void:
 	for cap in [&"Beanie", &"Sailor"]:
 		if _part.has(cap):
 			_part[cap].visible = accessory != _WARDROBE.BERET
+
+
+func _dress_agent_surface() -> void:
+	if not _agent_surface: return
+	var color := Color.TRANSPARENT
+	if agent_palette >= 0:
+		color = Color(_WARDROBE.PALETTES[agent_palette][0])
+	elif kind == "otter" and style:
+		color = Color(_UNIFORMS[style][0])
+	_agent_surface.dress(color)
 
 
 func attach_accessory(id: StringName, socket: StringName, accessory: Node3D, include_clearance := false) -> bool:
@@ -771,6 +797,8 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		if _playable: _animate_character(action, pose_dt)
 	if _knockout > .0:
 		_lie_down()
+	if _agent_surface:
+		_agent_surface.pose(_resident_lids, maxf(_daily.expression.x, _wave + _joy), _resident_jaw.x)
 
 
 func _attention_lift() -> void:
@@ -887,7 +915,7 @@ func _head(breath: float, idle: float) -> void:
 		var shut := lids[i]
 		side.eye.position = side.eye_rest + Vector3(gaze_x, gaze_y, -.34 * sign_x * gaze_x) * (1. - shut)
 		# Hermes reads the hidden rig's eye height as its blink signal.
-		side.eye.scale.y = maxf(.052, 1. - shut) if side.eye.layers == 0 else 1.
+		side.eye.scale.y = maxf(.052, 1. - shut) if _relay_legacy_lids else 1.
 		side.lid.scale.y = 1.
 		side.lid.position = side.eye.position
 		if _resident_lids != lids:

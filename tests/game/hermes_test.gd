@@ -43,6 +43,8 @@ func exercise() -> void:
     var actor = game.stage.visitors.hermes.actor
     check(await _wait(func(): return work.selectable() and actor.is_visible_in_tree())
         and game.label_for("@hermes") == "Open Hermes dashboard", "Hermes arrives through the normal crew visitor")
+    check(actor._agent_surface != null and actor._agent_surface._mesh.find_blend_shape_by_name(&"Jaw") >= 0,
+        "Hermes loads her own textured surface with a speaking pose")
     check(not game.pages.has("hermes") and game.mode.is_empty(), "The plugin adds no chat, connection or approval screen")
     check(plugin._dashboard_address("http://127.0.0.1:9120/") and not plugin._dashboard_address("http://127.0.0.1@outside.test/"),
         "An existing dashboard can use loopback HTTP or HTTPS")
