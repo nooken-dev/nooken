@@ -54,9 +54,10 @@ func exercise() -> void:
 
 func live_window(original: Dictionary) -> void:
     game.close_all()
+    await until(func(): return not is_instance_valid(game.ui._leaving))
     var desk = game.monitors
     desk.prepare_screens()
-    if not game.feeds.nested or not desk.workspace.launch("calculator", desk.workspace.computer):
+    if not game.feeds.nested or not desk.workspace.launch("calculator", desk.workspace.computer, false, -1, {"background":true}):
         check(false, "Launch a private Wayland calculator")
         return
     var feeds = game.feeds
@@ -68,7 +69,8 @@ func live_window(original: Dictionary) -> void:
         return
     var slot: int = feeds.clients.keys().front()
     var source := "ConferenceTvSource%d" % slot
-    desk.leave()
+    check(not desk.workspace.showing and slot in desk.workspace.covered_slots(),
+        "A background window delivers its first texture before coverage")
     game.click_world(TV)
     if not press("ConferenceTvShare"): return
     var info: Dictionary = feeds.info(slot)
@@ -90,9 +92,12 @@ func live_window(original: Dictionary) -> void:
         "Stop sharing returns the TV to its original artwork")
     if not press("ConferenceTvShare") or not press(source): return
     game.close_all()
-    check(game.stage.screen_source.has(TV), "Sharing continues when the menu closes")
+    await until(func(): return not is_instance_valid(game.ui._leaving))
+    check(game.stage.screen_source.has(TV) and slot not in desk.workspace.covered_slots(),
+        "The TV keeps receiving frames when the menu closes")
     game.stage.arrive("cottage", Vector2.ZERO, 0.)
-    check(not game.stage.screen_source.has(TV), "Leaving the room ends projection")
+    check(not game.stage.screen_source.has(TV) and slot in desk.workspace.covered_slots(),
+        "Leaving the room ends projection and returns the window to covered polling")
     game.stage.arrive(original.area, Vector2.ZERO, 0.)
     game.click_world(TV)
     if not press("ConferenceTvShare") or not press(source): return

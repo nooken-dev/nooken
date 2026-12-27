@@ -104,6 +104,7 @@ func browsing():
     check(not screen.visible,"The worker sits before casting the panel")
     check(await wait_until(func():return screen.visible and visitor.actor._field.projection>.99),"Unfurl a floating panel with a hand gesture")
     check(work.props._feed==image and screen.position.z>1. and db.objects.size()==count,"Only the linked page appears and no furniture is saved")
+    check(slot not in game.monitors.workspace.covered_slots(), "The worker's projected browser receives live frames")
     var normal := screen.global_basis.z.normalized()
     var eyes: Vector3 = visitor.actor._part.EyeL.global_position.lerp(visitor.actor._part.EyeR.global_position,.5)
     check(visitor.actor.global_basis.z.dot(facing)>.999,"Keep the worker's heading when the ground ahead is clear")
@@ -125,6 +126,7 @@ func browsing():
     await process_frame
     check(not work.props._feed and not screen.visible and not work.props._paint.get_shader_parameter("page"),
         "Reusing a slot drops the old image immediately without projecting a different browser")
+    check(slot in game.monitors.workspace.covered_slots(), "An unrelated replacement browser uses covered polling")
     await advance(.72)
     check(not is_instance_valid(seat) and not is_instance_valid(screen) and not work.props.seated,"Pack both props away when the source disappears")
     game.feeds.clients.erase(slot)

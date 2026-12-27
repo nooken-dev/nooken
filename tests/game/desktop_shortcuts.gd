@@ -579,6 +579,34 @@ func _sample(label: String, web: int, seconds := 4.) -> Dictionary:
     return data
 
 
+func _island_coverage(web: int) -> void:
+    desk.leave()
+    var frame: Texture2D = feeds.texture(web)
+    var serial := int(feeds.info(web).frames)
+    await pause(.5)
+    check(web in space.covered_slots() and frame and feeds.texture(web) == frame
+        and int(feeds.info(web).frames) == serial and not space.hidden(web),
+        "An invisible scrolling browser keeps its last texture without uploads or suspension")
+    game.open("stock_settings", {"sections":["desktop.windows", "desktop.layout"]})
+    await pause(.4)
+    var preview = game.ui.overlay.find_child("WindowPreview", true, false)
+    check(preview and web in preview._feed._ids and int(feeds.info(web).frames) > serial,
+        "Window appearance previews the live browser with the desktop closed")
+    game.close_all()
+    if is_instance_valid(game.ui._leaving):
+        check(web not in space.covered_slots(), "The window preview stays live during its exit animation")
+    await pause(.3)
+    check(web in space.covered_slots(), "The browser is covered again after the preview closes")
+    serial = int(feeds.info(web).frames)
+    desk.focus_screen(web)
+    check(web not in space.covered_slots() and feeds.active == web,
+        "Reopening the browser restores full polling and keyboard focus immediately")
+    var deadline := Time.get_ticks_msec() + 1500
+    while int(feeds.info(web).frames) == serial and Time.get_ticks_msec() < deadline:
+        await process_frame
+    check(int(feeds.info(web).frames) > serial, "Scrolling resumes on the same browser")
+
+
 func _work(web: int, edit: int, calc: int) -> void:
     desk.focus_screen(web)
     var original_scale: float = root.scaling_3d_scale
@@ -611,6 +639,7 @@ func _work(web: int, edit: int, calc: int) -> void:
         await chord(KEY_P)
         var normal := await _sample("island_scroll",web)
         check(normal.app_frames>5 and normal.world_seconds>1.,"The world and browser both resume without reopening sessions")
+        await _island_coverage(web)
         await keyboard(KEY_S)
         check(await title_has(web,"Puffin stopped",3.),"Keyboard input survives switching and unfreezing")
     else:

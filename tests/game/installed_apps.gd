@@ -157,6 +157,8 @@ func check_picture(chrome: int, key: Key, document: bool, firefox := false) -> b
     await leave_hosted_app()
     await pause(.25)
     check(not space.showing and picture.visible, label + " stays visible on the island")
+    var covered: Array[int] = space.covered_slots()
+    check(slot not in covered and chrome in covered, label + " stays live while its browser is covered")
     if not document and not firefox:
         var original := Rect2i(picture.position, picture.size)
         await move_pointer(Vector2(original.position) + Vector2(18, 18))
