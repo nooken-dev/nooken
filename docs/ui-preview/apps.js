@@ -14,7 +14,7 @@ const worldPrinter=()=>localPrinters().find(d=>d.prop)
 const currentDevice=id=>connections.find(d=>d.id===id)
 const printerSubtitle='Moonraker  ·  Read only'
 const printerLocation='Island  (9.6, -1.7)'
-const printerAddressNote='Use the printer’s local IPv4 address. The default port is 7125.'
+const printerAddressNote='Nooken connects to the local IPv4 address and port you save here. The default port is 7125.'
 // Used only by the disposable preview context for the saved-printer captures.
 // Mirror the native fixture without contacting Moonraker or saving anything.
 function preparePrinterSample(){

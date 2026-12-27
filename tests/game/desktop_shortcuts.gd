@@ -587,6 +587,12 @@ func _island_coverage(web: int) -> void:
     check(web in space.covered_slots() and frame and feeds.texture(web) == frame
         and int(feeds.info(web).frames) == serial and not space.hidden(web),
         "An invisible scrolling browser keeps its last texture without uploads or suspension")
+    for page: String in ["settings", "quick_find", "bag", "build"]:
+        game.open(page)
+        await pause(.35)
+        check(game.mode == page and web in space.covered_slots() and not space.hidden(web)
+            and feeds.texture(web) == frame and int(feeds.info(web).frames) == serial,
+            "The scrolling browser stays covered without suspension in " + page)
     game.open("stock_settings", {"sections":["desktop.windows", "desktop.layout"]})
     await pause(.4)
     var preview = game.ui.overlay.find_child("WindowPreview", true, false)

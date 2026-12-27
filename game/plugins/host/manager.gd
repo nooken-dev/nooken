@@ -54,7 +54,7 @@ static func bundled_definitions() -> Dictionary[String, Dictionary]:
     var records: Dictionary[String, Dictionary] = {}
     records[WATCH] = {"manifest": BUNDLED_RELEASES.watch.merged({"id": WATCH, "name": "Nooken Watch",
         "description": L10n.text("Wear a watch that shows your CPU, memory, and free disk space."),
-        "permissions": ["system_metrics", "hud"]}), "bundled": true,
+        "permissions": ["system_metrics"]}), "bundled": true,
         "script": preload("res://plugins/bundled/watch/watch.gd"), "badge": "watch",
         "default_enabled": U.Config.flag("plugins", "watch_enabled", true)}
     records[VISOR] = {"manifest": BUNDLED_RELEASES.visor.merged({"id": VISOR, "name": "VR Headset",
@@ -125,9 +125,7 @@ func list_plugins() -> Array[Dictionary]:
         if record.bundled: permissions.assign(manifest.get("access", []))
         if id == TAILSCALE: permissions.append(L10n.text("Read and control the local Tailscale client, use Taildrop, and open SSH sessions"))
         for permission: String in manifest.permissions:
-            permissions.append(L10n.text("Read print status from paired Moonraker addresses") if permission == "printer_status"
-                else Package.PERMISSIONS[permission])
-        if has_interface: permissions.append(L10n.text("Replace the game interface layout, fonts, and icons"))
+            permissions.append(Optional.PERMISSIONS.get(permission, Package.PERMISSIONS.get(permission)))
         entries.append({"id": id, "name": name, "version": manifest.version, "badge": record.get("badge", "group"),
             "min_game_version": manifest.get("min_game_version", ""), "blocked": record.get("blocked", false),
             "description": description, "bundled": record.bundled, "enabled": _enabled(id),
@@ -702,13 +700,12 @@ func _receive(reply: String) -> void:
         var view: Variant = output.get("preview", {})
         job.receive.call(view if view is Dictionary else {"error": L10n.text("The plugin returned an invalid preview.")})
     var manifest: Dictionary = _records[id].manifest
-    var permissions: Array = manifest.permissions
-    if "notifications" in permissions and output.get("notice") is String:
+    if output.get("notice") is String:
         var notice := Package.localized(manifest, output.notice, 140).left(140).replace("\n", " ").replace("\r", " ")
         if not notice.is_empty(): _app.toast(notice, "help")
-    if "hud" in permissions and output.get("status") is String:
+    if output.get("status") is String:
         _set_status(id, Package.localized(manifest, output.status, 80).left(80).replace("\n", " ").replace("\r", " "))
-    if "sound_effects" in permissions and output.get("sound") is String and output.sound == "star_chime":
+    if output.get("sound") is String and output.sound == "star_chime":
         _app.sound.cue("star_chime")
 
 

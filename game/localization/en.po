@@ -2572,14 +2572,8 @@ msgstr "Chair"
 msgid "Change"
 msgstr "Change"
 
-msgid "Change colors used by other plugins"
-msgstr "Change colors used by other plugins"
-
 msgid "Change destination"
 msgstr "Change destination"
-
-msgid "Change game and add-on colors, typography, and layout"
-msgstr "Change game and add-on colors, typography, and layout"
 
 msgid "Change grid spacing or toggle roofs."
 msgstr "Change grid spacing or toggle roofs."
@@ -2610,12 +2604,6 @@ msgstr "Change zone"
 
 msgid "Changes apply to all apps on this computer."
 msgstr "Changes apply to all apps on this computer."
-
-msgid "Changing another plugin’s colors requires the theme_overrides permission."
-msgstr "Changing another plugin’s colors requires the theme_overrides permission."
-
-msgid "Changing shared game controls requires the host_theme permission."
-msgstr "Changing shared game controls requires the host_theme permission."
 
 msgid "Changing the lock screen…"
 msgstr "Changing the lock screen…"
@@ -3647,8 +3635,8 @@ msgstr "Cookie plate"
 msgid "Cool selection fills keep selection distinct from green connection status."
 msgstr "Cool selection fills keep selection distinct from green connection status."
 
-msgid "Cool tint blended into opaque buttons on hover."
-msgstr "Cool tint blended into opaque buttons on hover."
+msgid "Accent blended into opaque buttons on hover."
+msgstr "Accent blended into opaque buttons on hover."
 
 msgid "Copied "
 msgstr "Copied "
@@ -6692,8 +6680,8 @@ msgstr "Length of faster polling after a keystroke, in milliseconds from 0 to 50
 msgid "Let "
 msgstr "Let "
 
-msgid "Let approved theme ZIPs apply their colors, metrics and interface recipes. Set false in game.local.toml to restore stock Paint immediately while keeping plugin approvals."
-msgstr "Let approved theme ZIPs apply their colors, metrics and interface recipes. Set false in game.local.toml to restore stock Paint immediately while keeping plugin approvals."
+msgid "Let enabled theme ZIPs apply their colors, metrics and interface recipes. Set false in game.local.toml to restore stock Paint immediately while keeping plugin approvals."
+msgstr "Let enabled theme ZIPs apply their colors, metrics and interface recipes. Set false in game.local.toml to restore stock Paint immediately while keeping plugin approvals."
 
 msgid "Let connected local agents use the game tools over the private local MCP inbox. Set false to close the inbox and refuse agent requests. Applies within about a second while the game is running."
 msgstr "Let connected local agents use the game tools over the private local MCP inbox. Set false to close the inbox and refuse agent requests. Applies within about a second while the game is running."
@@ -8875,9 +8863,6 @@ msgstr "Play as character"
 msgid "Play for this session. The trial clears its saves when you quit."
 msgstr "Play for this session. The trial clears its saves when you quit."
 
-msgid "Play game sound effects"
-msgstr "Play game sound effects"
-
 msgid "Play on a stereo"
 msgstr "Play on a stereo"
 
@@ -9363,9 +9348,6 @@ msgstr "Read only this tray’s photos for small previews"
 
 msgid "Read the first 8 KiB of an island file when you open its preview"
 msgstr "Read the first 8 KiB of an island file when you open its preview"
-
-msgid "Read the pointer path when you finish drawing a walking line"
-msgstr "Read the pointer path when you finish drawing a walking line"
 
 msgid "Reading clock settings…"
 msgstr "Reading clock settings…"
@@ -10940,8 +10922,8 @@ msgstr "Shared native widget color for Tree hovered dimmed fill."
 msgid "Shared native widget color for Tree hovered fill."
 msgstr "Shared native widget color for Tree hovered fill."
 
-msgid "Shared selection color for Settings categories. The bookmark uses navigation_mark. Changes appear on save."
-msgstr "Shared selection color for Settings categories. The bookmark uses navigation_mark. Changes appear on save."
+msgid "Settings categories share the selection accent and label ink. Repaints on save."
+msgstr "Settings categories share the selection accent and label ink. Repaints on save."
 
 msgid "Sharing "
 msgstr "Sharing "
@@ -10985,9 +10967,6 @@ msgstr "Show "
 msgid "Show a frame-rate counter on the island HUD."
 msgstr "Show a frame-rate counter on the island HUD."
 
-msgid "Show a status line on the island HUD"
-msgstr "Show a status line on the island HUD"
-
 msgid "Show actual pixels"
 msgstr "Show actual pixels"
 
@@ -11026,9 +11005,6 @@ msgstr "Show foraging sanderlings when wildlife is enabled."
 
 msgid "Show frame rate"
 msgstr "Show frame rate"
-
-msgid "Show game notifications"
-msgstr "Show game notifications"
 
 msgid "Show in archive"
 msgstr "Show in archive"
@@ -13205,8 +13181,8 @@ msgstr "Use the Linux or WSL desktop player to start the local Hermes service."
 msgid "Use the network settings on your computer."
 msgstr "Use the network settings on your computer."
 
-msgid "Use the printer’s local IPv4 address. The default port is 7125."
-msgstr "Use the printer’s local IPv4 address. The default port is 7125."
+msgid "Nooken connects to the local IPv4 address and port you save here. The default port is 7125."
+msgstr "Nooken connects to the local IPv4 address and port you save here. The default port is 7125."
 
 msgid "Use the Windows logo key for Super"
 msgstr "Use the Windows logo key for Super"
@@ -13579,9 +13555,6 @@ msgstr "Walk to pin"
 
 msgid "Walk. Hold Shift to run."
 msgstr "Walk. Hold Shift to run."
-
-msgid "Walking path events require the walking_path permission."
-msgstr "Walking path events require the walking_path permission."
 
 msgid "Walking speed in metres per second, 1.5–4. Applies to keyboard and drawn or clicked routes."
 msgstr "Walking speed in metres per second, 1.5–4. Applies to keyboard and drawn or clicked routes."
@@ -14340,8 +14313,8 @@ msgstr "RAM usage"
 msgid "Read and control the local Tailscale client, use Taildrop, and open SSH sessions"
 msgstr "Read and control the local Tailscale client, use Taildrop, and open SSH sessions"
 
-msgid "Read print status from paired Moonraker addresses"
-msgstr "Read print status from paired Moonraker addresses"
+msgid "Connect to saved local IP addresses and ports"
+msgstr "Connect to saved local IP addresses and ports"
 
 msgctxt "example.harbor-colors"
 msgid "Recolor Harbor Notes when enabled."
@@ -14352,9 +14325,6 @@ msgstr "Reduce energy use to extend battery life."
 
 msgid "Rendering GPU temperature in °C when its sensor is available."
 msgstr "Rendering GPU temperature in °C when its sensor is available."
-
-msgid "Replace the game interface layout, fonts, and icons"
-msgstr "Replace the game interface layout, fonts, and icons"
 
 msgid "Restart this computer? Open apps will close."
 msgstr "Restart this computer? Open apps will close."
@@ -15320,8 +15290,8 @@ msgstr "Shallow surf line beside the beach on the Island map."
 msgid "Water hue on the Island map card."
 msgstr "Water hue on the Island map card."
 
-msgid "Accent for selected controls. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\". Applies immediately."
-msgstr "Accent for selected controls. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\". Applies immediately."
+msgid "Color family for menus, controls, focus and selection. Applies immediately in all appearances. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\"."
+msgstr "Color family for menus, controls, focus and selection. Applies immediately in all appearances. Use \"yellow\" (default), \"orange\", \"coral\", \"blue\", \"teal\", \"green\", \"pink\", \"violet\" or \"slate\"."
 
 msgid "Coral"
 msgstr "Coral"
@@ -15338,30 +15308,6 @@ msgstr "Original Yellow swatch in Settings → Appearance. Repaints on save."
 msgid "Pink"
 msgstr "Pink"
 
-msgid "Selection shades for the Blue accent. Repaints on save."
-msgstr "Selection shades for the Blue accent. Repaints on save."
-
-msgid "Selection shades for the Coral accent. Repaints on save."
-msgstr "Selection shades for the Coral accent. Repaints on save."
-
-msgid "Selection shades for the Green accent. Repaints on save."
-msgstr "Selection shades for the Green accent. Repaints on save."
-
-msgid "Selection shades for the Orange accent. Repaints on save."
-msgstr "Selection shades for the Orange accent. Repaints on save."
-
-msgid "Selection shades for the Pink accent. Repaints on save."
-msgstr "Selection shades for the Pink accent. Repaints on save."
-
-msgid "Selection shades for the Slate accent. Repaints on save."
-msgstr "Selection shades for the Slate accent. Repaints on save."
-
-msgid "Selection shades for the Teal accent. Repaints on save."
-msgstr "Selection shades for the Teal accent. Repaints on save."
-
-msgid "Selection shades for the Violet accent. Repaints on save."
-msgstr "Selection shades for the Violet accent. Repaints on save."
-
 msgid "Slate"
 msgstr "Slate"
 
@@ -15373,3 +15319,9 @@ msgstr "Teal"
 
 msgid "Violet"
 msgstr "Violet"
+
+msgid "Translucent selection behind text in fields. Repaints on save."
+msgstr "Translucent selection behind text in fields. Repaints on save."
+
+msgid "Menu, control and selection shades. Repaints on save."
+msgstr "Menu, control and selection shades. Repaints on save."

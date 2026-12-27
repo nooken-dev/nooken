@@ -1,6 +1,6 @@
 # Nooken plugins
 
-Use **Settings → Integrations → Plugins → Install from ZIP…** to install a plugin. Review its permissions and select **Enable**. Open its entry in Plugins to use its commands, place models and characters, or preview playable characters.
+Use **Settings → Integrations → Plugins → Install from ZIP…** to install a plugin. Review any permissions it requests and select **Enable**. Open its entry in Plugins to use its commands, place models and characters, or preview playable characters.
 
 Trusted location extensions register a location type with Travel. Keep the type ID and floor template IDs stable across releases. Set `default_instance` to `false` for a new type that starts empty, and use `starter_layout(areas)` to furnish each saved destination. The host supplies a map from floor templates to that destination's saved area IDs and commits the returned layout together with the location. Use those area IDs for furnishing, navigation, and per-floor preferences. See the [Office](../plugins/office/godot/plugin.gd) and [Moon](../plugins/moon/godot/plugin.gd) extensions.
 
@@ -167,7 +167,7 @@ Release every new UI plugin with a [published browser guide](ui-preview/README.m
 
 A package can declare `colors` with `shared`, `light`, and `dark` tables. Each role accepts a hex color or a reference to a game color variable such as `"$dialog_surface"`. The game uses these roles in plugin views. For ZIP add-ons, the file preview uses `paper` for the window, `white` for the content, and `ink` and `soft` for text. Plugin settings and the HUD also use scoped roles, including `fog`, `mint`, and `pine`. Roles without a declared color inherit the corresponding game role.
 
-To recolor another plugin in a ZIP, declare `color_overrides` keyed by its full plugin ID and request `theme_overrides`. A theme package can omit `wasm`.
+To recolor another plugin in a ZIP, declare `color_overrides` keyed by its full plugin ID. A theme package can omit `wasm`.
 
 ```json
 {
@@ -175,8 +175,7 @@ To recolor another plugin in a ZIP, declare `color_overrides` keyed by its full 
   "name": "Workshop theme",
   "version": "1.0.0",
   "api": 1,
-  "min_game_version": "1.6.1",
-  "permissions": ["theme_overrides"],
+  "min_game_version": "1.6.3",
   "color_overrides": {
     "puffin.snapmaker": {
       "dark": {"widget_chamber": "#172a32", "widget_progress": "#ffe4a8"}
@@ -200,9 +199,9 @@ Use a suffix such as `_hover`, `_pressed`, or `_focus_border` to customize a con
 
 ### Shared host themes
 
-A code-free ZIP can style shared Paint controls across Nooken. Give `plugin.json` the `host_theme` permission and a `host_theme` object with `colors`, `metrics`, or both. The player enables the package in Settings → Integrations → Plugins after reviewing the permission. See the [Harbor Paint manifest](../plugins/harbor-paint/plugin.json) for a complete example.
+A code-free ZIP can style shared Paint controls across Nooken. Give `plugin.json` a `host_theme` object with `colors`, `metrics`, or both. The player enables the package in Settings → Integrations → Plugins. See the [Harbor Paint manifest](../plugins/harbor-paint/plugin.json) for a complete example.
 
-Colors use `shared`, `light`, or `dark` tables of opaque `#RRGGBB` values. Use the bundled [shared](../game/config.d/ui-shared.toml), [light](../game/config.d/ui-light.toml), and [dark](../game/config.d/ui-dark.toml) Paint roles as keys. Use a dotted key for a scoped role such as `settings.navigation`. A theme can set `button_face` for the default button fill and `button_focus` for the keyboard focus outline. Plugin-specific palettes use the separate `theme_overrides` permission. Metrics accept every key in the [Paint catalog](../game/config.d/ui-metrics.toml) as a whole number within its documented bounds.
+Colors use `shared`, `light`, or `dark` tables of opaque `#RRGGBB` values. Use the bundled [shared](../game/config.d/ui-shared.toml), [light](../game/config.d/ui-light.toml), and [dark](../game/config.d/ui-dark.toml) Paint roles as keys. Use a dotted key for a scoped role such as `settings.navigation`. A theme can set `button_face` for the default button fill and `button_focus` for the keyboard focus outline. Plugin-specific palettes use `color_overrides`. Metrics accept every key in the [Paint catalog](../game/config.d/ui-metrics.toml) as a whole number within its documented bounds.
 
 Explicit Stock settings and local TOML values take precedence. If several approved packages set a role or metric, the first by plugin ID wins. A plugin’s scoped color still takes precedence over its shared fallback. Bound controls update when you enable, disable, or remove a theme.
 
@@ -230,7 +229,7 @@ The recipe may also supply `host_theme.colors` with `shared`, `light`, and `dark
 
 Adjust the active recipe locally in `game.local.toml` under `[ui.interface.menu]`, `[ui.interface.hud]`, `[ui.interface.menus]`, `[ui.interface.controls]`, `[ui.interface.window]`, or `[ui.interface.components]`. Save the file to apply changes. To recover the stock interface from an unreadable recipe, set `allow_theme_packages = false` under `[ui.interface]`. Theme packages stay installed and their approvals are preserved.
 
-To distribute a variant, copy the Neutral UI source folder, give your manifest a unique ID, and edit its roles, paths, and layout. From the repository root, use `python3 scripts/package_interface_theme.py --source /path/to/theme --output /path/to/theme.zip`. Changing an installed ZIP requires a fresh approval so the player can review what the package changes.
+To distribute a variant, copy the Neutral UI source folder, give your manifest a unique ID, and edit its roles, paths, and layout. From the repository root, use `python3 scripts/package_interface_theme.py --source /path/to/theme --output /path/to/theme.zip`. After replacing a theme ZIP, enable the new version in Plugins.
 
 #### Paint components
 
@@ -274,19 +273,16 @@ Put the path to a core WebAssembly module in `wasm`. List the events you subscri
 | `area_entered` | Subscribe to receive changes of area. | `indoors` is a boolean. |
 | `item_used` | Subscribe to receive supported island item interactions. | `kind` is the item kind. |
 | `interval` | Subscribe to receive a tick about every two seconds. | Empty object |
-| `walking_path_drawn` | Subscribe to completed walking drags with the `walking_path` permission. | `points` is an ordered list of up to 256 pixel pairs `[x, y]` relative to the initial press, with positive x to the right and positive y down. |
+| `walking_path_drawn` | Subscribe to completed in-game walking drags. | `points` is an ordered list of up to 256 pixel pairs `[x, y]` relative to the initial press, with positive x to the right and positive y down. |
 
 An event is UTF-8 JSON. A command can receive `{"api":1,"event":"command","data":{"command":"hello"}}`. When `system_metrics` is allowed, the top-level `metrics` object carries `cpu_percent`, `memory_total_bytes`, `memory_available_bytes`, `disk_total_bytes`, and `disk_available_bytes`. Unavailable readings are `null`.
 
 | Permission | Use |
 | --- | --- |
-| `notifications` | Return a `notice` string of up to 140 characters to show an in-game message. |
-| `hud` | Return a `status` string of up to 80 characters for a line on the island HUD. Return an empty `status` to clear it. |
 | `system_metrics` | Include aggregate CPU, memory, and disk measurements in the event sent to the module. |
 | `file_preview` | Receive a bounded sample of a matching file during an explicit open. |
-| `walking_path` | Receive pointer samples at the end of a walking drag. |
-| `sound_effects` | Return `{"sound":"star_chime"}` to play the host’s twinkling chime through the game’s effects mixer. |
-| `theme_overrides` | Apply a theme to other plugins while this package is enabled. |
+
+A reply can include a `notice` of up to 140 characters, a HUD `status` of up to 80 characters, or the built-in `sound` value `star_chime` without requesting a permission. An empty `status` clears the line. Walking events and theme fields also work without a permission.
 
 For each invocation, the host calls `nooken_alloc(len: i32) -> i32` and writes the event at the returned byte offset. It then calls `nooken_event(ptr: i32, len: i32) -> i64`. Return `0` for no reply, or pack the reply pointer in the high 32 bits and length in the low 32 bits. A reply is a UTF-8 JSON object, such as `{"notice":"Hello from an add-on!"}`. The guest module can be up to 1 MiB. Each event and reply can be up to 16 KiB. Each invocation has up to 8 MiB of linear memory and 500,000 Wasmi fuel units.
 
@@ -297,8 +293,7 @@ Include these fields in your package manifest.
 ```json
 {
   "wasm": "shapes.wasm",
-  "events": ["walking_path_drawn"],
-  "permissions": ["walking_path", "sound_effects"]
+  "events": ["walking_path_drawn"]
 }
 ```
 

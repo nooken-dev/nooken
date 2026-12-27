@@ -219,6 +219,13 @@ func show_on_desktop(id:int)->Dictionary:
 func texture(id:int)->Texture2D:
     return images.get(id)
 
+func current_image(id:int, image:Texture2D) -> bool:
+    if not image or image != images.get(id) or pending_resizes.has(id) or _queued_uploads.has(id): return false
+    var record:Dictionary = info(id)
+    return record.get("state") == "live" and record.get("mapped",false) and record.get("frames",0) > 0 \
+        and record.get("width") == image.get_width() and record.get("height") == image.get_height() \
+        and not record.get("picture",false) and not record.get("suspended",false) and not record.get("minimized",false)
+
 func info(id:int)->Dictionary:
     return clients.get(id,{})
 
@@ -441,6 +448,52 @@ func frame_time_usec() -> int:
     return Time.get_ticks_usec()
 
 
+# Only visible siblings hidden by an opaque foreground need this extra
+# check. Remember the acknowledged textures before handling window events.
+func _watch_exposure(covered: Dictionary) -> void:
+    var space = app.monitors.workspace
+    if not space or not space.showing or space.tiled or not app.work_focus.active: return
+    var occluded: Dictionary[int, Texture2D] = {}
+    for id: int in covered:
+        var view = space.views.get(id)
+        if view and view.visible and images.has(id): occluded[id] = images[id]
+    if not occluded.is_empty():
+        get_tree().create_timer(0.).timeout.connect(_check_exposure.bind(occluded), CONNECT_DEFERRED)
+
+
+# A move, close or focus request can change the stack after this tick's
+# pump. Check once after idle timers and tweens, while a resized client can
+# still refit and redraw. frame_pre_draw is too late to replace it.
+func _check_exposure(occluded: Dictionary[int, Texture2D]) -> void:
+    if not running or not app.monitors.workspace: return
+    var slots: Array[int] = app.monitors.workspace.covered_slots()
+    for id in slots: occluded.erase(id)
+    if occluded.is_empty(): return
+    # A negative slot updates coverage without consuming any frontend events.
+    _call("pump", -1, JSON.stringify(slots))
+    for id in occluded:
+        # A suspend, close or rebind can invalidate the original publication.
+        var record := info(id)
+        if images.get(id) != occluded[id] or _queued_uploads.has(id) \
+                or record.get("state") != "live" or record.get("suspended", false): continue
+        _refresh_exposed(id, occluded[id])
+
+
+func _refresh_exposed(id: int, previous: Texture2D) -> void:
+    var packet: Array = native.desktop_frame(id)
+    if packet.is_empty(): return
+    var stamp := Time.get_ticks_usec()
+    var image := previous
+    if not (image is WindowTexture and image.get_size() == Vector2(packet[0]) and image.update_full(packet)):
+        image = frame_texture(packet, image)
+    _publish_frame(id, image, packet, stamp, Time.get_ticks_usec() - stamp)
+    if not image or not app.monitors.screens.has(id): return
+    var screen = app.monitors.screens[id]
+    if image != previous: screen.present(clients[id], image)
+    if app.companions.has_app(id): app.companions.update_app(id, screen, clients[id])
+    elif image != previous: app.monitors.workspace.update_view(id, screen, clients[id])
+
+
 func _process(_dt:float):
     var start:=Time.get_ticks_usec()
     if not running:return
@@ -459,6 +512,12 @@ func _process(_dt:float):
         # Its private compositor must continue to dispatch client events.
         var slots: Array[int] = app.monitors.workspace.covered_slots() if app.monitors.workspace else []
         var reply := _call("pump",0,JSON.stringify(slots))
+        # Older bridges need desktop_frame to service these clients. Only
+        # skip an upload after the native pump acknowledges a covered slot.
+        var hidden = reply.get("covered",[])
+        if hidden is Array:
+            for id in hidden: covered[int(id)] = true
+        if not covered.is_empty(): _watch_exposure(covered)
         if reply.get("refresh",false):
             next_update = 0
             app.monitors.workspace._next_check = 0
@@ -466,11 +525,6 @@ func _process(_dt:float):
         if reply.has("portal"): app.portal_picker.call_deferred(reply.portal)
         if reply.has("app_open"): app.monitors.workspace.open_request.call_deferred(reply.app_open)
         _has_apps = reply.get("count",0)>0
-        # Older bridges need desktop_frame to service these clients. Only
-        # skip an upload after the native pump acknowledges a covered slot.
-        var hidden = reply.get("covered",[])
-        if hidden is Array:
-            for id in hidden: covered[int(id)] = true
         if not _has_apps and clients.is_empty() and not stats.enabled:
             _previews.clear()
             agent_snapshot.emit([],[])

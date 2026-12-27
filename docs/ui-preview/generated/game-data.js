@@ -817,8 +817,8 @@ const gameData = {
     },
     "snapmaker": {
       "id": "puffin.snapmaker",
-      "version": "1.0.3",
-      "min_game_version": "1.6.1"
+      "version": "1.0.5",
+      "min_game_version": "1.6.2"
     },
     "tailscale": {
       "id": "puffin.tailscale",
@@ -829,8 +829,8 @@ const gameData = {
   "samplePluginRelease": {
     "id": "example.hello",
     "name": "Hello Island",
-    "version": "1.1.2",
-    "min_game_version": "1.6.1"
+    "version": "1.1.3",
+    "min_game_version": "1.6.3"
   },
   "menu": {
     "owners": {
@@ -3416,7 +3416,7 @@ const gameData = {
       "ui.interface",
       "allow_theme_packages",
       "true",
-      "Let approved theme ZIPs apply their colors, metrics and interface recipes. Set false in game.local.toml to restore stock Paint immediately while keeping plugin approvals.",
+      "Let enabled theme ZIPs apply their colors, metrics and interface recipes. Set false in game.local.toml to restore stock Paint immediately while keeping plugin approvals.",
       "game.toml"
     ],
     [
