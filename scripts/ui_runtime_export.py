@@ -331,8 +331,18 @@ texture_format/etc2_astc=true
         for name, relative in TRIAL_DOWNLOADS.items():
             destination = out / relative
             destination.parent.mkdir()
-            godot.run(out / f"{relative.parent.name}-export.log", "--headless", "--path", project,
-                      "--export-release", name, destination)
+            log = out / f"{relative.parent.name}-export.log"
+            arguments = ("--headless", "--path", project, "--export-release", name, destination)
+            try:
+                godot.run(log, *arguments)
+            except RuntimeError:
+                # A transient Godot pack write failure can leave a partial Mac ZIP.
+                # Retry that export once from scratch, preserving both diagnostics.
+                if name != "Mac Trial" or "ERR_FILE_CANT_WRITE" not in log.read_text(errors="replace"):
+                    raise
+                log.rename(out / "mac-export-first.log")
+                destination.unlink(missing_ok=True)
+                godot.run(log, *arguments)
         with zipfile.ZipFile(out / TRIAL_DOWNLOADS["Mac Trial"]) as bundle:
             launchers = [file for file in bundle.infolist() if "/Contents/MacOS/" in file.filename and not file.is_dir()]
             if len(launchers) != 1 or not launchers[0].file_size or not (launchers[0].external_attr >> 16) & 0o111:
@@ -343,8 +353,9 @@ texture_format/etc2_astc=true
             with bundle.open("Nooken Trial.app/Contents/Resources/Nooken Trial.pck") as source, pack.open("wb") as output:
                 shutil.copyfileobj(source, output)
         try:
-            godot.run(out / "trial-boot.log", "--headless", "--audio-driver", "Dummy",
-                      "--main-pack", pack, "--script", project / "qa/public_trial_test.gd")
+            for target, packaged in (("mac", pack), ("windows", out / TRIAL_DOWNLOADS["Windows Trial"])):
+                godot.run(out / f"{target}-trial-test.log", "--headless", "--audio-driver", "Dummy",
+                          "--main-pack", packaged, "--script", project / "qa/public_trial_test.gd")
         finally:
             pack.unlink()
     return web
