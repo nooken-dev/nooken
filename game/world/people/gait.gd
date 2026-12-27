@@ -32,6 +32,7 @@ class Foot:
 var feet: Array[Foot] = []
 var landed := false
 var speed := 0.0
+var cadence := .8
 var move := 0.0
 var jog := 0.0
 var run := 0.0
@@ -115,7 +116,7 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 	move = smoothstep(.02, .86, action_speed) * (1. - seat)
 	jog = smoothstep(1.08, 2.48, action_speed) * move
 	run = smoothstep(2.53, 5.46, action_speed) * move
-	var cadence := .80 + .515 * sqrt(speed) + .088 * speed + .12 * jog * (1. - run)
+	cadence = .80 + .515 * sqrt(speed) + .088 * speed + .12 * jog * (1. - run)
 	cadence *= Config.number("world.animation", "footstep_cadence", 1., .8, 1.6)
 	var rate := smoothstep(.02, .18, speed)
 	var stride := speed * rate / cadence

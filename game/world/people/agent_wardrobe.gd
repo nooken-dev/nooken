@@ -19,7 +19,7 @@ const PALETTES := [
 ]
 const ACCENTS := [Color("146c65"), Color("2e56a0"), Color("9b422c"), Color("6a4194"),
 	Color("855a14"), Color("93416a"), Color("3b6537"), Color("435c70")]
-const _DEFAULT_DYES := {"otter": 0, "fox": 1, "puffin": 4, "red_panda": 2, "rabbit": 3, "owl": 0, "axolotl": 1}
+const _DEFAULT_DYES := {"otter": 0, "fox": 1, "puffin": 4, "red_panda": 2, "rabbit": 3, "owl": 0, "axolotl": 1, "bramble": 3}
 
 const _WORKSHOP := preload("res://world/people/worker_meshes.gd")
 const _OUTFITS := preload("res://world/people/agent_wardrobe.glb")
