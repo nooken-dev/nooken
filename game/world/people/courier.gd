@@ -7,6 +7,7 @@ const MODEL = preload("res://world/people/kitt_portal.glb")
 # coordinates for animation and bring the cap to 1.78 m in the world.
 const WORLD_SCALE := 1.26
 const FABRIC = preload("res://world/people/courier.gdshader")
+const EYE = preload("res://world/people/kitt_eye.gdshader")
 const RUN: Animation = preload("res://world/people/courier_run.tres")
 const WAVE: Animation = preload("res://world/people/courier_wave.tres")
 enum { BLINK_L, BLINK_R, LIFT_L, LIFT_R, RIGHT, LEFT, UP, DOWN, LAUGH, OOH, FOCUS, WORRY,
@@ -20,9 +21,13 @@ var material := ShaderMaterial.new()
 var skeleton: Skeleton3D
 var source: SourceRig
 var hands: Array[MeshInstance3D] = []
+var eyes: Array[MeshInstance3D] = []
 var grip := Vector2.ZERO
 var suit: MeshInstance3D
 var face: MeshInstance3D
+var watch_mount: Node3D
+var _watch_bone: int
+var _watch_fit: Transform3D
 var _joints: Array[Node3D] = []
 var _indices := PackedInt32Array()
 var _parents := PackedInt32Array()
@@ -39,9 +44,12 @@ var _jaw_follow := 1.
 
 
 static func dress_layers(rig: Skeleton3D, paint: Material, bounds: AABB) -> void:
+	var iris := ShaderMaterial.new()
+	iris.shader = EYE
+	iris.set_shader_parameter("iris_map", preload("res://world/people/kitt_eyes.png"))
 	for layer in rig.get_children():
 		if layer is MeshInstance3D:
-			layer.material_override = paint
+			layer.material_override = iris if String(layer.name).begins_with("KittEye") else paint
 			layer.custom_aabb = bounds
 			layer.lod_bias = 3.
 
@@ -58,7 +66,9 @@ func _init(root: Node3D, parts: Dictionary) -> void:
 	source = SourceRig.new(skeleton)
 	dress_layers(skeleton, material, AABB(Vector3(-.95,-.3,-.65),Vector3(1.9,2.,1.6)))
 	face = skeleton.get_node("KittFace")
+	watch_mount = _watch_mount()
 	hands.assign([skeleton.get_node("KittArmL"), skeleton.get_node("KittArmR")])
+	eyes.assign([skeleton.get_node("KittEyeL"), skeleton.get_node("KittEyeR")])
 	for key in JOINTS + FITTINGS:
 		var node: MeshInstance3D = parts[key]
 		node.layers = 0
@@ -70,6 +80,26 @@ func _init(root: Node3D, parts: Dictionary) -> void:
 		_parents.append(_joints.find(node.get_parent()))
 		_joints.append(node)
 		_poses.append(Transform3D.IDENTITY)
+
+
+# ForearmL is the left side of the island contact rig, which faces +Z.
+# Fit its accessory frame to the visible wrist in the Mixamo rest pose.
+func _watch_mount() -> Node3D:
+	_watch_bone = skeleton.find_bone("mixamorig_RightForeArm")
+	var rest := skeleton.get_bone_global_rest(_watch_bone)
+	var wrist := skeleton.get_bone_global_rest(skeleton.find_bone("mixamorig_RightHand")).origin
+	var up := wrist.direction_to(rest.origin)
+	var side := Vector3.RIGHT.slide(up).normalized().rotated(up, -.18)
+	var frame := Basis(side, up, side.cross(up))
+	var cuff := wrist + up * .038 - frame.x * .003 - frame.z * .002
+	var mount := Node3D.new()
+	mount.name = "WatchForearm"
+	skeleton.add_child(mount)
+	# Preserve the ForearmL accessory offset expected by the watch model.
+	var socket := Transform3D(frame, cuff + frame * Vector3(0., .091, .005))
+	_watch_fit = rest.affine_inverse() * socket
+	mount.transform = socket
+	return mount
 
 
 func advance(actor, dt: float) -> void:
@@ -117,6 +147,7 @@ func pose(actor) -> void:
 		actor._wave + actor._joy + actor._sleepy + actor._thinking + actor._checking +
 		actor._stow + actor._remote + actor._sit + actor._knockout, .0, 1.)
 	source.apply(grip, actor._gait, free, actor._sit)
+	watch_mount.transform = skeleton.get_bone_global_pose(_watch_bone) * _watch_fit
 
 
 func expression(actor, blink: float, smile: float, x: float, y: float, other_eye := -1.) -> void:
@@ -161,7 +192,12 @@ func look(closed: Vector2, arch: float, gaze: Vector2, brows: Vector2) -> void:
 			face.set_blend_shape_value(SWEEP_L + side, 1. - absf(2. * t - 1.))
 			face.set_blend_shape_value(BLINK_L + side, shut * (1. - arch))
 			face.set_blend_shape_value(SMILE_LID_L + side, shut * arch)
+			var lid := smoothstep(.04, 1., t)
+			eyes[side].set_blend_shape_value(0, lid * (1. - arch))
+			eyes[side].set_blend_shape_value(1, lid * arch)
 	gaze = gaze.limit_length(.6) * (1. - smoothstep(.58, 1., minf(closed.x, closed.y)))
+	for eye in eyes:
+		eye.set_instance_shader_parameter(&"gaze", gaze)
 	face.set_blend_shape_value(RIGHT, maxf(gaze.x, .0))
 	face.set_blend_shape_value(LEFT, maxf(-gaze.x, .0))
 	face.set_blend_shape_value(UP, maxf(gaze.y, .0))
