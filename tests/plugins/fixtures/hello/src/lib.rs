@@ -1,31 +1,34 @@
-use serde_json::Value;
+//! The minimal Nooken SDK guest from the plugin authoring guide.
 
-const MAX_EVENT_BYTES: usize = 16 * 1024;
-static mut INPUT: [u8; MAX_EVENT_BYTES] = [0; MAX_EVENT_BYTES];
+use nooken_plugin_sdk::{
+    Event, Input, NoContribution, Plugin, Reply, contribution_ids, export_plugin,
+};
 
-#[unsafe(no_mangle)]
-pub extern "C" fn nooken_alloc(len: u32) -> u32 {
-    if len as usize > MAX_EVENT_BYTES {
-        return u32::MAX;
+contribution_ids! {
+    /// The commands declared in this package.
+    enum Command {
+        /// The Say hello action.
+        Hello = "hello",
     }
-    (&raw mut INPUT).cast::<u8>() as u32
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn nooken_event(ptr: u32, len: u32) -> u64 {
-    let input = (&raw const INPUT).cast::<u8>();
-    if ptr != input as u32 || len as usize > MAX_EVENT_BYTES {
-        return 0;
+/// A plugin that greets the player and sets a HUD line.
+struct HelloIsland;
+
+impl Plugin for HelloIsland {
+    type Command = Command;
+    type Viewer = NoContribution;
+
+    fn on_event(input: Input<'_, Command, NoContribution>) -> Option<Reply> {
+        match input.event {
+            Event::Command(Command::Hello) => Some(
+                Reply::new()
+                    .notice("Hello from an add-on!")
+                    .status("Hello Island is active"),
+            ),
+            _ => None,
+        }
     }
-    // Nooken writes the event into this buffer before entering the guest.
-    // Each call has its own instance and this handler only reads the buffer.
-    let event = unsafe { std::slice::from_raw_parts(input, len as usize) };
-    let Ok(event) = serde_json::from_slice::<Value>(event) else {
-        return 0;
-    };
-    if event["api"] != 1 || event["event"] != "command" || event["data"]["command"] != "hello" {
-        return 0;
-    }
-    let response = br#"{"notice":"Hello from an add-on!","status":"Hello Island is active"}"#;
-    (u64::from(response.as_ptr() as u32) << 32) | response.len() as u64
 }
+
+export_plugin!(HelloIsland);
