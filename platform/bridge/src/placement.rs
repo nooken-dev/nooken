@@ -170,39 +170,43 @@ fn check_terrain(item: &Item, bounds: Obb, terrain: &Terrain<'_>, previous: Opti
     Ok(())
 }
 
-fn on_ground(item: &Item) -> bool {
-    item.holder.is_empty() && item.on.is_empty() && !item.spatial_spec().wall && !item.spatial_spec().roof
-}
+/// Collect covers or the occupants that cannot sit on them, preserving
+/// object order within each area so a move reports the same first conflict.
+fn cover_candidates(land: &Land, covers: bool) -> HashMap<&str, Vec<(&Item, Obb)>> {
+    let mut areas = HashMap::new();
 
-// Rugs and loose river steps can sit under compatible dry pieces. They
-// provide no soil and do not turn the terrain below into solid ground.
-fn check_cover(item: &Item, bounds: Obb, next: &Land) -> Result<(), String> {
-    let is_cover = item.spatial_spec().under;
+    for item in land.objects.values().filter(|item| item.holder.is_empty() && item.on.is_empty()) {
 
-    if !is_cover && Surface::Cover.accepts(item) {
-        return Ok(());
-    }
+        let spec = item.spatial_spec();
 
-    for other in next.objects.values().filter(|other| other.area == item.area && on_ground(other)) {
-
-        if other.spatial_spec().under == is_cover {
+        if spec.wall || spec.roof || spec.under != covers {
             continue;
         }
 
-        let occupant = if is_cover { other } else { item };
-
-        if !Surface::Cover.accepts(occupant) && bounds.touches(other.bounds(true), -0.001) {
-            return Err(Surface::Cover.rejection(occupant));
+        if !spec.under && Surface::Cover.accepts(item) {
+            continue;
         }
+
+        areas
+            .entry(item.area.as_str())
+            .or_insert_with(Vec::new)
+            .push((item, item.bounds(true)));
 
     }
 
-    Ok(())
+    areas
 }
 
+/// Check surfaces after layout validation, keeping older placements valid
+/// until they move or a terrain edit introduces a new conflict.
+///
+/// # Errors
+/// Returns the first surface rejection in object order.
 pub(super) fn validate(previous: &Land, next: &Land, changed: &HashSet<String>, ground_edited: bool) -> Result<(), String> {
     let mut terrain = None;
     let mut old_terrain = None;
+    let mut covers = None;
+    let mut occupants = None;
 
     for item in next.objects.values().filter(|item| item.holder.is_empty()) {
 
@@ -212,13 +216,11 @@ pub(super) fn validate(previous: &Land, next: &Land, changed: &HashSet<String>, 
             continue;
         }
 
-        if item.spatial_spec().wall || !item.on.is_empty() {
+        let spec = item.spatial_spec();
 
-            let surface = if item.spatial_spec().wall {
-                Surface::Wall
-            } else {
-                Surface::Tabletop
-            };
+        if spec.wall || !item.on.is_empty() {
+
+            let surface = if spec.wall { Surface::Wall } else { Surface::Tabletop };
 
             if moved && !surface.accepts(item) {
                 return Err(surface.rejection(item));
@@ -238,8 +240,31 @@ pub(super) fn validate(previous: &Land, next: &Land, changed: &HashSet<String>, 
 
         check_terrain(item, bounds, terrain.get_or_insert_with(|| Terrain::new(next)), old)?;
 
-        if moved && on_ground(item) {
-            check_cover(item, bounds, next)?;
+        // Rugs and loose river steps provide no soil. Index each side only
+        // when a moved ground item needs to check the opposite side.
+        if !moved || spec.roof {
+            continue;
+        }
+
+        let candidates = if spec.under {
+            &mut occupants
+        } else if !Surface::Cover.accepts(item) {
+            &mut covers
+        } else {
+            continue;
+        };
+
+        let areas = candidates.get_or_insert_with(|| cover_candidates(next, !spec.under));
+        let Some(neighbors) = areas.get(item.area.as_str()) else { continue };
+
+        for &(other, other_bounds) in neighbors {
+            if bounds.touches(other_bounds, -0.001) {
+
+                let occupant = if spec.under { other } else { item };
+
+                return Err(Surface::Cover.rejection(occupant));
+
+            }
         }
 
     }
@@ -265,6 +290,68 @@ mod tests {
 
             assert_eq!(spec.placement.allow.contains(&super::Tag::Tabletop), spec.small, "{kind}");
             assert_eq!(spec.placement.allow.contains(&super::Tag::Wall), spec.wall, "{kind}");
+
+        }
+    }
+
+    #[test]
+    fn moving_cover_checks_only_ground_occupants_in_order_on_its_own_island() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        let mut world = Layout::default();
+        let island = "bay_1aa1b295cfe94da6b88c4fa49ff1c572";
+
+        let setup = json!({
+            "islands":{(island):{"name":"Cedar","style":"bay"}},
+            "put":[
+                {"id":"away","kind":"flowers","area":island},
+                {"id":"bagged","kind":"flowers","holder":"bag"},
+                {"id":"boxed","kind":"flowers","packed":true},
+                {"id":"right","kind":"flowers","name":"Right","x":4.6},
+                {"id":"left","kind":"tulips","name":"Left","x":3.4}
+            ]
+        });
+
+        edit(&mut world, root, setup, true).unwrap();
+        edit(&mut world, root, json!({"put":[{"id":"rug","kind":"rug"}]}), true).unwrap();
+
+        let original = world.state();
+
+        for commit in [false, true] {
+
+            let patch = json!({"put":[{"id":"rug","kind":"rug","x":4}]});
+
+            assert_eq!(
+                edit(&mut world, root, patch, commit).unwrap_err(),
+                "Left needs soil. Choose lawn or meadow."
+            );
+            assert_eq!(world.state(), original);
+
+        }
+    }
+
+    #[test]
+    fn moving_onto_cover_keeps_terrain_and_cover_errors_in_item_order() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        let mut world = Layout::default();
+        let setup = json!({"put":[{"id":"rug","kind":"rug"}],"tiles":{"bay:4:0":{"kind":"water","style":1}}});
+
+        edit(&mut world, root, setup, true).unwrap();
+
+        for (wet, expected) in [
+            ("a", "Wet cannot be placed in water."),
+            ("z", "Dry needs soil. Choose lawn or meadow."),
+        ] {
+
+            let patch = json!({"put":[
+                {"id":"0cover","kind":"rug","x":-6},
+                {"id":"1plant","kind":"flowers","x":8},
+                {"id":"dry","kind":"flowers","name":"Dry"},
+                {"id":wet,"kind":"flowers","name":"Wet","x":4.5,"z":0.5}
+            ]});
+
+            assert_eq!(edit(&mut world, root, patch, false).unwrap_err(), expected);
 
         }
     }
