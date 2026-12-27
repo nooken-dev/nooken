@@ -234,7 +234,7 @@ func _playable_characters(folder: String) -> void:
     _check(roster.current == ROBOT and player.playable_scene != null and _app.stage.player == player,
         "Play as the model on the same player actor")
     if not player.playable_scene: return
-    _check(not player._courier.suit.visible and player._part.Head.layers == 0,
+    _check(not player._courier.suit.is_visible_in_tree() and not player._courier.face.is_visible_in_tree(),
         "The model replaces Kitt’s visible artwork")
     var motion: AnimationPlayer = player._playable.animation.player if player._playable.animation else null
     _check(motion != null and Clips.REQUIRED.all(func(clip: StringName): return motion.has_animation(clip)),
@@ -290,7 +290,7 @@ func _playable_characters(folder: String) -> void:
     _check(motion.current_animation == &"run", "Controller sprinting plays the GLB’s run cycle")
     stage.flight.start(_app, {"area": "cottage", "spot": Vector2.ZERO, "yaw": 0.})
     stage.flight.advance(stage.flight.duration * .18)
-    _check(stage.flight._playable != null and not stage.flight._suit.visible
+    _check(stage.flight._playable != null and not stage.flight._skeleton.visible
         and stage.flight._playable.animation.player.current_animation == &"travel",
         "Map travel plays the character’s embedded travel clip")
     stage.flight.finish()
@@ -308,7 +308,7 @@ func _playable_characters(folder: String) -> void:
     _app.back()
     _check(_app.mode == "plugin_details" and not _app.ui.find_child(action, true, false),
         "Back returns to the disabled character plugin")
-    _check(player._courier.suit.visible and player._part.Head.layers != 0
+    _check(player._courier.suit.is_visible_in_tree() and player._courier.face.is_visible_in_tree()
         and player.get_accessory(&"qa_equipment") == attachment and attachment.get_parent().name == &"ForearmL",
         "Fallback restores Kitt and moves equipment back to the host socket")
     _check(plugins.set_enabled(plugin, true).is_empty() and roster.current == ROBOT,

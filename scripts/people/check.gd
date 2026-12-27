@@ -41,8 +41,14 @@ func check():
 					rest_min = minf(rest_min, v.y)
 					rest_max = maxf(rest_max, v.y)
 		if kind == "player":
-			visible += 1
-			triangles += actor._courier.suit.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3
+			for layer in actor._courier.skeleton.get_children():
+				if not layer is MeshInstance3D: continue
+				visible += 1
+				var arrays := (layer as MeshInstance3D).mesh.surface_get_arrays(0)
+				triangles += arrays[Mesh.ARRAY_INDEX].size() / 3
+				for point in layer.global_transform * arrays[Mesh.ARRAY_VERTEX]:
+					rest_min = minf(rest_min, point.y)
+					rest_max = maxf(rest_max, point.y)
 		print(
 			kind,
 			" rest ",
@@ -64,7 +70,9 @@ func check():
 			var low_tail = 1.
 			for i in range(212):
 				actor.pose(speed, "", 1. / 60.)
-				if (head.get_blend_shape_value(Actor.Courier.BLINK_R) > .8 if kind == "player" else not actor._part["EyeR"].visible):
+				var closure: float = actor._courier.face.get_blend_shape_value(Actor.Courier.BLINK_R) \
+					if kind == "player" else actor._part.EyeR.get_instance_shader_parameter(&"expression").y
+				if closure > .8:
 					swings += 1
 				if i < 32:
 					continue
@@ -112,7 +120,10 @@ func check():
 			require(actor.phone_socket.visible == (act == "phone"), "display mount")
 			require(actor._part["Phone"].visible == (act == "phone"), "built-in phone")
 			if act == "work":
-				require(actor._palms[0].z > .35 and actor._palms[0].y > .70, "keyboard reach")
+				# Unpaired keyboards use island units for Kitt and rig units for residents.
+				var palm: Vector3 = actor._palms[0]
+				if actor._courier: palm *= actor._model.scale.y
+				require(palm.z > .35 and palm.y > .70, "keyboard reach %s" % palm)
 			if act == "phone":
 				actor.show_phone_model(false)
 				require(not actor._part["Phone"].visible, "device replacement")

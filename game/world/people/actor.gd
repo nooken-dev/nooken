@@ -14,7 +14,6 @@ const _UNIFORMS := [
 ]
 const Courier = preload("res://world/people/courier.gd")
 const PlayableModel := preload("res://world/people/playable_model.gd")
-const _COURIER_ART := [&"Head", &"Locks", &"HatPost", &"FootL", &"FootR"]
 const _FABRIC := preload("res://world/people/fabric.gdshader")
 const _FABRIC_CACHE_LIMIT := 128
 const _SWATCHES := preload("res://world/people/palettes.gd").SWATCHES
@@ -159,7 +158,6 @@ var _rabbit_sweater: ArrayMesh
 var _courier: Courier
 var playable_scene: PackedScene
 var _playable: PlayableModel
-var _courier_draw_settings: Dictionary[MeshInstance3D, Vector2i] = {}
 var _show_device := true
 var _rng := RandomNumberGenerator.new()
 var _age := 0.0
@@ -192,7 +190,6 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		_model.queue_free()
 		playable_scene = null
 		_playable = null
-		_courier_draw_settings.clear()
 		_part.clear()
 		_accessories.clear()
 		_accessory_sockets.clear()
@@ -213,8 +210,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_model = _MODELS[kind].instantiate()
 	add_child(_model)
 	_rig = _model.get_node("Root")
-	if kind != "player":
-		_model.scale = Vector3.ONE * .841
+	_model.scale = Vector3.ONE * (Courier.WORLD_SCALE if kind == "player" else .841)
 	_upright_model = _model.transform
 	_knockout = .0
 	for node: Node3D in _rig.find_children("*", "Node3D", true, false):
@@ -310,27 +306,15 @@ func set_playable_model(scene: PackedScene) -> void:
 		_playable.free()
 		_playable = null
 	playable_scene = scene
-	_courier.suit.visible = scene == null
+	# Installed characters already declare their own dimensions in metres.
+	_model.scale = Vector3.ONE if scene else Vector3.ONE * Courier.WORLD_SCALE
+	_upright_model = _model.transform
+	_courier.skeleton.visible = scene == null
 	if scene:
-		# The visible mesh parts also own pose targets and equipment sockets.
-		# Suppress their draw calls while keeping the node hierarchy visible.
-		if _courier_draw_settings.is_empty():
-			for key: StringName in _COURIER_ART:
-				var part := _part.get(key) as MeshInstance3D
-				if not part: continue
-				_courier_draw_settings[part] = Vector2i(part.layers, part.cast_shadow)
-				part.layers = 0
-				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_playable = PlayableModel.new()
 		_model.add_child(_playable)
 		_playable.setup(scene, _courier.skeleton)
 		_mount_character_equipment(true)
-	else:
-		for part: MeshInstance3D in _courier_draw_settings:
-			var settings: Vector2i = _courier_draw_settings[part]
-			part.layers = settings.x
-			part.cast_shadow = settings.y
-		_courier_draw_settings.clear()
 
 
 func _accessory_joint(socket: StringName) -> Node3D:
@@ -441,7 +425,6 @@ func _dress() -> void:
 		return
 	var row: Array = _SWATCHES[style].duplicate()
 	if kind == "player":
-		_courier.dress(row)
 		_paint.set_shader_parameter(&"swatches", _swatch_texture(row))
 		return
 	if kind == "otter" and style:
@@ -501,7 +484,7 @@ func seat_offset(surface: Vector3) -> Vector3:
 
 ## Align to the keyboard frame, using the linked display for the gaze.
 func fit_desk(chair: Node3D, keyboard: Node3D, offset: Vector3, computer: Node3D = null) -> bool:
-	return _desk.enter(self, chair, keyboard, offset, computer)
+	return _desk.enter(self, chair, keyboard, offset, computer, _model.scale.z)
 
 
 func leave_desk() -> void:
@@ -543,14 +526,16 @@ func set_assignment(activity: String) -> void:
 
 ## World-space attention. Passing no point eases back to the horizon.
 func head_center() -> Vector3:
-	return _part[&"Head"].to_global(Vector3(.0, .32, .0))
+	return _part[&"Head"].to_global(Vector3(.0, .263 if _courier and not _playable else .32, .0))
 
 
 func head_radius() -> float:
+	if _courier and not _playable: return .318 * Courier.WORLD_SCALE
 	return .48 if kind == "axolotl" else .342
 
 
 func pick_height() -> float:
+	if _courier and not _playable: return 1.42 * Courier.WORLD_SCALE
 	if kind == "rabbit": return 1.66
 	if kind == "fox": return 1.49
 	return 1.44
@@ -854,13 +839,15 @@ func _head(breath: float, idle: float) -> void:
 	if _walls:
 		angles.x -= .083 * _phone * _walls.brace
 	if _desk.view and _work > .001 and _look_point.is_finite():
-		var axis := _look_point - body.transform * (neck + Vector3(.0, .302, .0))
-		var pitch := clampf(atan2(-axis.y, Vector2(axis.x, axis.z).length()), -.21, .347)
+		var eye_height := .143 if _courier and not _playable else .302
+		var axis := _look_point - body.transform * neck
+		var elevation := asin(clampf(eye_height / maxf(.001, axis.length()), .0, 1.))
+		var pitch := clampf(atan2(-axis.y, Vector2(axis.x, axis.z).length()) + elevation, -.32, .40)
 		var turn := clampf(atan2(axis.x, axis.z), -.41, .41)
 		angles.x = lerpf(angles.x, pitch - body.rotation.x + .013 * sin(_age * 3.8), _work)
 		angles.y = lerpf(angles.y, turn - body.rotation.y, _work)
 	head.rotation = angles
-	if _part.has(&"Locks"):
+	if not _courier and _part.has(&"Locks"):
 		_part[&"Locks"].rotation = Vector3(.016 * _gait.bounce, -.025 * _gait.swing - .023 * _gait.turn,
 			-.021 * _gait.sway + .008 * breath + .024 * _joy * sin(6.2 * _age))
 	if _part.has(&"Beanie"):
@@ -980,22 +967,27 @@ func _write_note(breath: float) -> void:
 func _typing_target(sign_x: float, tap: float) -> Vector3:
 	if _desk.view:
 		var strike := .077 + .03 * smoothstep(-.78, .94, tap)
-		var row := .058 + .017 * sin(_age * 2.93 + sign_x * 1.55) * _focus
+		var row := .050 + .017 * sin(_age * 2.93 + sign_x * 1.55) * _focus
 		var lateral := .164 * sign_x + .036 * sin(_age * 3.83 + sign_x * .72) * _focus
 		var point := _desk.keyboard.to_global(Vector3(-lateral, strike, row))
 		var local := _frame.affine_inverse() * point
 		local.x = clampf(local.x, -.22, .22)
 		local.z = minf(local.z, .46 + .041 * smoothstep(.925, .995, _work))
 		return _part[&"Body"].transform.affine_inverse() * local
+	# An unpaired keyboard still uses the same physical key height.
+	var size := _model.scale.y if _courier else 1.
+	var goal := _look_point * size
 	var anchor := Vector3(.0, .763, .405)
-	if _look_point.is_finite() and _look_point.z > .25 and _look_point.y < 1.03:
-		anchor.x = clampf(_look_point.x, -.058, .058)
-		anchor.y = clampf(_look_point.y + .099, .71, .868)
-		anchor.z = clampf(_look_point.z, .331, .392)
+	if goal.is_finite() and goal.z > .25 and goal.y < 1.03:
+		anchor.x = clampf(goal.x, -.058, .058)
+		anchor.y = clampf(goal.y + .099, .71, .868)
+		anchor.z = clampf(goal.z, .331, .392)
 	var x := .127 * sign_x + .034 * sin(_age * 3.8 + sign_x * .77) * _focus
 	var z := .012 * sin(_age * 2.6 + sign_x * 1.31)
 	var y := (.010 if kind == "player" else .015) + .015 * tap
-	return _part[&"Body"].transform.affine_inverse() * (anchor + Vector3(x, y, z))
+	# Compensate for the height of the palm below the wrist.
+	anchor.y += .09 * (size - 1.)
+	return _part[&"Body"].transform.affine_inverse() * ((anchor + Vector3(x, y, z)) / size)
 
 
 func _at_cheek(point: Vector3) -> Vector3:
@@ -1244,4 +1236,3 @@ func _attachments(action: String) -> void:
 			var nib := _part[&"Head"].transform.affine_inverse() * _nib
 			pencil.transform = nib.scaled_local(Vector3.ONE * maxf(.022, reach))
 			pencil.position += nib.basis * _BARREL * (.472 * (1. - reach))
-

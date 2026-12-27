@@ -36,14 +36,18 @@ function writeTracks(items, data) {
   // A channel is one local transform component or expression weight. Most
   // are constant or shared between actors, including entire walking cycles.
   const index = {}, channels = new Map(), packed = [], takes = new Map()
+  // Kitt's model scale changes the step period. Store his measured heel
+  // strikes without changing the clip IDs used by the player or residents.
+  const takeKey = (id, clip) => id === 'player' && ['walk', 'run'].includes(clip.id) ? 'player_' + clip.id : clip.id
   let offset = 0
   for (const { id, nodes, clips } of items) {
     const width = 31 + 11 * nodes.length
     const rows = {}
     for (const take of clips) {
       const { frames } = take
-      if (takes.has(take.id) && JSON.stringify(take) !== JSON.stringify(takes.get(take.id))) throw new Error('Clip metadata conflict')
-      takes.set(take.id, take)
+      const name = takeKey(id, take)
+      if (takes.has(name) && JSON.stringify(take) !== JSON.stringify(takes.get(name))) throw new Error('Clip metadata conflict')
+      takes.set(name, take)
       rows[take.id] = Array.from({ length: width }, (_, column) => {
         const channel = Int16Array.from({ length: frames }, (_, frame) => {
           const value = Math.round(data[offset + frame * width + column] * (column === 22 || column === 5 || column === 6 ? 8192 : 16384))
@@ -77,7 +81,7 @@ function writeTracks(items, data) {
   const roster = items.map(({ id, label }) => ({ id, label, styles: ['player', 'hermes'].includes(id) ? 1 : 4 }))
   const sets = new Map()
   for (const { id, clips } of items) {
-    const key = JSON.stringify(clips.map(clip => clip.id))
+    const key = JSON.stringify(clips.map(clip => takeKey(id, clip)))
     if (!sets.has(key)) sets.set(key, [])
     sets.get(key).push(id)
   }

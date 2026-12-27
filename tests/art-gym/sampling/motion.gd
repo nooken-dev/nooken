@@ -196,7 +196,7 @@ func _step(take: Dictionary, stride: bool) -> void:
         var key := "walk_speed" if _clip == "walk" else "run_speed"
         var rate := Actor.Config.number("world.movement", key, 2.94 if _clip == "walk" else 5.45, 1.5, 8.)
         var scale := actor._model.global_basis.y.length()
-        pace = rate * scale
+        pace = rate if actor.kind == "player" else rate * scale
         var shift := actor.global_basis.z.normalized() * pace * DT
         actor._gait._previous_origin -= shift
         for foot in actor._gait.feet:
@@ -284,9 +284,9 @@ func focus(part: String) -> Vector3:
             var eyes: Vector3
             var mouth: Vector3
             if actor._courier:
-                # Eye and lip centres measured on Kitt's continuous head.
-                eyes = mesh.Head.to_global(Vector3(.0,.211,.21))
-                mouth = mesh.Head.to_global(Vector3(.0,.058,.248))
+                # Eye and lip centres in Kitt's head space.
+                eyes = mesh.Head.to_global(Vector3(.0,.143,.195))
+                mouth = mesh.Head.to_global(Vector3(.0,.045,.205))
             else:
                 var head: Node3D = _messenger if _messenger else mesh.Head
                 eyes = head.get_node("EyeL").global_position.lerp(head.get_node("EyeR").global_position, .5)
@@ -302,6 +302,5 @@ func focus(part: String) -> Vector3:
         "foot_l", "foot_r":
             return mesh[&"FootL" if part == "foot_l" else &"FootR"].global_position
     if actor._knockout > .0: return actor.pick_bounds().get_center()
-    # Kitt's feather extends above the ordinary picking volume.
-    var height := 1.68 if actor._courier else actor.pick_height()
+    var height := actor.pick_height()
     return actor.to_global(Vector3.UP * height * .5)

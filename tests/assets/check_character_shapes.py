@@ -59,18 +59,27 @@ def check_shape(build, scene, part, name):
     offsets = channel(accessors[position], views)
     key = obj.data.shape_keys.key_blocks[name]
     # Edit an active vertex and then grow the sparse stream by moving a resting one.
-    active = np.argmax(np.linalg.norm(offsets, axis=1))
-    resting = np.flatnonzero(~offsets.any(axis=1))[0]
+    basis = key.relative_key.data
+    lengths = [(point.co - ref.co).length for point, ref in zip(key.data, basis)]
+    active = np.argmax(lengths)
+    resting = lengths.index(0.)
+    # A single cage vertex can occur in several texture islands. Locate every
+    # exported copy by its bind-space position in the assembled mesh.
+    attr = mesh["primitives"][0]["attributes"]["POSITION"]
+    positions = channel(accessors[attr], views)
     for row in (int(active), int(resting)):
         point = key.data[row]
         original = point.co.copy()
+        x, y, z = basis[row].co
+        copies = np.linalg.norm(positions - [x, z, -y], axis=1) < 1e-6
+        assert copies.any()
         try:
             point.co.z += 0.00002
             changed, data = unpack(build(scene, path, doc, streams))
             assert len(views) == len(data)
             assert all(a == b for i, (a, b) in enumerate(zip(views, data)) if i not in editable)
             expected = offsets.copy()
-            expected[row, 1] = point.co.z - key.relative_key.data[row].co.z
+            expected[copies, 1] += point.co.z - original.z
             assert np.array_equal(channel(changed[position], data), expected)
             assert changed[position]["min"] == expected.min(axis=0).tolist()
             assert changed[position]["max"] == expected.max(axis=0).tolist()
@@ -95,4 +104,4 @@ if __name__ == "__main__":
         copy = shutil.copyfile(SOURCES / "Kitt.blend", Path(folder) / "Kitt.blend")
         bpy.ops.wm.open_mainfile(filepath=str(copy), load_ui=False, use_scripts=False)
         check_shape(build, bpy.context.scene, "Head", "Laugh")
-        check_shape(build, bpy.context.scene, "Courier", "GripL")
+        check_shape(build, bpy.context.scene, "Arm and hand • L", "GripL")

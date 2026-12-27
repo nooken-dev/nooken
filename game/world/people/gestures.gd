@@ -99,10 +99,12 @@ func _room(actor) -> void:
 			continue
 		var plane: Vector4 = actor._walls._planes[i]
 		var gap := plane.w + Vector2(plane.x, plane.y).dot(actor._walls._offset)
+		# Compare the world-space gap with reach in the skeleton's units.
+		gap /= actor._frame.basis.x.length()
 		if gap >= .78:
 			continue
 		_space = minf(_space, smoothstep(.585, .78, gap))
-		var side: float = actor._frame.basis.x.dot(Vector3(-plane.x, .0, -plane.y))
+		var side: float = actor._frame.basis.x.normalized().dot(Vector3(-plane.x, .0, -plane.y))
 		if side < -.3:
 			left = false
 		elif side > .3:

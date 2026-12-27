@@ -297,6 +297,11 @@ def build(scene, relative, doc, bindings):
             model_scene["name"] = "Kitt • Nooken"
     used = _reserved_views(doc)
     buffers = {int(k): zlib.decompress(base64.b64decode(v)) for k, v in bindings.items()}
+    if "tripo_textures" in scene:
+        import runpy
+        encode_parts = runpy.run_path(str(SOURCES / "islander.py"))["encode_parts"]
+        encode_parts(scene, relative, doc, buffers, _write_morph)
+        return pack(doc, buffers)
     meshes = [o for o in scene.objects if o.get("landside_file") == relative]
     parts = {o["landside_node"]: o for o in meshes}
     if len(parts) != len(meshes) or parts.keys() != {n["name"] for n in doc["nodes"] if "mesh" in n}:
@@ -310,6 +315,10 @@ def build(scene, relative, doc, bindings):
             _encode_shapes(doc, buffers, obj, mesh, channels, used)
     for image in doc.get("images", ()):
         buffers[image["bufferView"]] = bpy.data.images[image["name"]].packed_file.data
+    return pack(doc, buffers)
+
+
+def pack(doc, buffers):
     blob = bytearray()
     for i, view in enumerate(doc["bufferViews"]):
         view.update(byteOffset=len(blob), byteLength=len(buffers[i]))
@@ -345,6 +354,9 @@ def export(path):
         yield from paint()
         return
     scene = bpy.context.scene
+    for role, image in scene.get("tripo_textures", {}).items():
+        packed = bpy.data.images[image]
+        yield f"game/world/people/kitt_{role}{Path(packed.filepath).suffix}", packed.packed_file.data
     for relative, (doc, bindings) in json.loads(zlib.decompress(scene["landside_bindings"])).items():
         yield relative, build(scene, relative, doc, bindings)
 
@@ -363,7 +375,7 @@ def main(args):
     for name in options.names or MASTERS:
         for relative, data in export(SOURCES / f"{name}.blend"):
             file = (root / relative).resolve()
-            if not file.is_relative_to(root) or file.suffix not in (".glb", ".png"):
+            if not file.is_relative_to(root) or file.suffix not in (".glb", ".png", ".jpg"):
                 raise ValueError(f"Unexpected destination {relative}")
             if file.is_file() and file.read_bytes() == data:
                 print(f"OK {relative}")

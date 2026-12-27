@@ -80,7 +80,7 @@ func shape(which: String) -> void:
 		actor.pose(.0, "", DT)
 		reference.pose(.0, "", DT)
 		drift = maxf(drift, shoe.distance_to(actor._part.FootR.global_position))
-		smile = smile or actor._part.Head.get_blend_shape_value(Actor.Courier.LAUGH) > .35
+		smile = smile or actor._courier.face.get_blend_shape_value(Actor.Courier.LAUGH) > .35
 		path.append(actor._palms[1])
 	match which:
 		"place":
@@ -124,7 +124,7 @@ func priority() -> void:
 			for i in 45:
 				actor.pose(.0, action, DT, seated)
 				reference.pose(.0, action, DT, seated)
-				smile = smile or actor._part.Head.get_blend_shape_value(Actor.Courier.LAUGH) > .35
+				smile = smile or actor._courier.face.get_blend_shape_value(Actor.Courier.LAUGH) > .35
 				for hand in 2:
 					error = maxf(error, actor._palms[hand].distance_to(reference._palms[hand]))
 		check(error < .001, "Keep %s pose, palm deviation %.4f m" % [action, error])

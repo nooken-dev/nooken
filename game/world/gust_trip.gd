@@ -27,10 +27,8 @@ var _wind := Effects.new()
 var _actor: Node3D
 var _skeleton: Skeleton3D
 var _animation: AnimationPlayer
-var _suit: MeshInstance3D
 var _scene: PackedScene
 var _playable: PlayableModel
-var _fittings: Array[MeshInstance3D] = []
 var _face: MeshInstance3D
 var _surprise: int
 var _worry: int
@@ -47,42 +45,16 @@ func prepare(player) -> void:
     _animation = _actor.get_node("AnimationPlayer")
     _animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     _skeleton = _actor.get_node("Kitt/Skeleton3D")
-    _suit = _skeleton.get_node("Courier")
-    _suit.material_override = player._courier.material
-    _suit.custom_aabb = AABB(Vector3(-3.,-.4,-2.),Vector3(6.,4.,4.))
-    _suit.lod_bias = 3.
+    Courier.dress_layers(_skeleton, player._courier.material, AABB(Vector3(-3.,-.4,-2.),Vector3(6.,4.,4.)))
     _surprise = _skeleton.find_bone("Surprised")
     _worry = _skeleton.find_bone("Worry")
-    _face = _attach(player, "Head", ["Head","HatPost","HatBow","HatSprout","HatStraw","Locks","LocksFree","Daisy"])
-    _attach(player, "FootL", ["FootL"])
-    _attach(player, "FootR", ["FootR"])
+    _face = _skeleton.get_node("KittFace")
+    _face.set_instance_shader_parameter(&"lids", Vector3.ZERO)
     _actor.position = player.position + Vector3.UP*.7
     _actor.scale = Vector3.ONE*.002
     _animation.play("GoThere")
     _animation.advance(0.)
     RenderingServer.frame_post_draw.connect(_primed,CONNECT_ONE_SHOT)
-
-
-func _attach(player, joint: String, keys: Array) -> MeshInstance3D:
-    var attachment := BoneAttachment3D.new()
-    _skeleton.add_child(attachment)
-    attachment.bone_name = joint
-    var fitting := Node3D.new()
-    attachment.add_child(fitting)
-    fitting.basis = _skeleton.get_bone_global_rest(attachment.bone_idx).basis.inverse()
-    var root: Node3D = player._part[joint]
-    for key in keys:
-        var source: MeshInstance3D = player._part[key]
-        var item := MeshInstance3D.new()
-        item.name = key
-        item.mesh = source.mesh
-        item.material_override = source.material_override
-        item.lod_bias = 3.
-        fitting.add_child(item)
-        item.transform = root.global_transform.affine_inverse() * source.global_transform
-        item.visible = source.is_visible_in_tree()
-        _fittings.append(item)
-    return fitting.get_child(0)
 
 
 func _primed() -> void:
@@ -97,9 +69,7 @@ func _show_character(scene: PackedScene) -> void:
         _playable.free()
         _playable = null
     _scene = scene
-    _suit.visible = scene == null
-    for item in _fittings:
-        item.get_parent().visible = scene == null
+    _skeleton.visible = scene == null
     if scene:
         _playable = PlayableModel.new()
         _actor.add_child(_playable)
@@ -130,10 +100,8 @@ func start(game, target: Dictionary) -> void:
         var spot: Vector2 = _world.free_spot(target.area,target.spot)
         _to = Vector3(spot.x,_world.altitude(spot),spot.y)
     _was_visible = _world.player.visible
-    for item in _fittings:
-        item.visible = _world.player._part[item.name].is_visible_in_tree()
     _world.player.hide()
-    _actor.scale = Vector3.ONE
+    _actor.scale = _world.player._model.scale
     _animation.play("GoThere")
     _wind.gather(_world)
     if game.feeds.nested: game.monitors.workspace.refresh_dock()
@@ -197,6 +165,7 @@ func advance(dt: float) -> void:
     var shock := smoothstep(.02,1.,_skeleton.get_bone_pose_scale(_surprise).x)
     var worry := smoothstep(.02,1.,_skeleton.get_bone_pose_scale(_worry).x)
     var surprise := shock * (1. - worry)
+    _face.set_instance_shader_parameter(&"lips", Vector2(.32 * surprise, surprise))
     _face.set_blend_shape_value(Courier.OOH, surprise)
     _face.set_blend_shape_value(Courier.JAW, .32 * surprise)
     _face.set_blend_shape_value(Courier.WORRY,worry)
