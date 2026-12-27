@@ -20,7 +20,6 @@ const MATTE := Color("#35424a")
 var _game: Node
 var _addons: AddonSample
 var _printer := PrinterSample.new()
-var _trial_notice := ""
 var _options: Dictionary
 var _preferences: Dictionary
 var _last_action: Dictionary
@@ -76,7 +75,6 @@ func _started(game: Node) -> void:
     _game = game
     if Platform.trial():
         game.screen_change.connect(_route_changed)
-        game.ui.notice_posted.connect(_publish_trial_notice)
         _publish.call_deferred()
         return
     game.modules.options.connections.request = _connections.request
@@ -102,12 +100,6 @@ func _started(game: Node) -> void:
     print("OFFLINE LIVE GAME ", JSON.stringify({"route":game.mode, "revision":game.db.revision,
         "platform":_options.get("platform", "portable"),
         "registered_routes":game.pages.size(), "renderer":RenderingServer.get_current_rendering_method()}))
-
-
-func _publish_trial_notice(words: String, _icon: String) -> void:
-    if words != Platform.TRIAL_LINUX_NOTICE: return
-    _trial_notice = words
-    _publish.call_deferred()
 
 
 func _route_changed(_old: String, _current: String) -> void:
@@ -301,7 +293,7 @@ func _state() -> Dictionary:
         "appearance":Paint.theme_mode(_game.db.settings), "route":_game.mode, "mode":_game.mode,
         "platform":_options.get("platform", "portable")}
     if Platform.trial():
-        result.trial_notice = _trial_notice
+        result.trial_notice = Platform.trial_notice() if _game.mode == "trial_apps" else ""
         return result
     if not _options.get("capture", false): return result
     result.sample_fps = _game.world_rendering.sample_fps

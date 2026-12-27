@@ -480,6 +480,9 @@ msgstr "%s twice. Each time, %s."
 msgid "%s unavailable"
 msgstr "%s unavailable"
 
+msgid "* WSL 2 and UTM can only manage apps installed inside Linux. Shortcuts may conflict and graphics can be slower."
+msgstr "* WSL 2 and UTM can only manage apps installed inside Linux. Shortcuts may conflict and graphics can be slower."
+
 msgid "+  Copy here"
 msgstr "+  Copy here"
 
@@ -810,6 +813,9 @@ msgstr "Animation for the HUD, its shortcut grid, the app dock and in-game windo
 msgid "Appears when the display supports brightness control."
 msgstr "Appears when the display supports brightness control."
 
+msgid "Apps need the Linux edition"
+msgstr "Apps need the Linux edition"
+
 msgid "Apricot"
 msgstr "Apricot"
 
@@ -852,6 +858,9 @@ msgstr "Fit names where space allows. On a full-width dock, show the focused win
 msgid "Full width"
 msgstr "Full width"
 
+msgid "Got it"
+msgstr "Got it"
+
 msgid "Limited connection"
 msgstr "Limited connection"
 
@@ -887,6 +896,9 @@ msgstr "Switch computer"
 
 msgid "The dimensions below use canvas pixels and update the dock on save. HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. The default (-1) aligns a fitted dock with the shortcut row and insets a full bar by 8. Updates on save."
 msgstr "The dimensions below use canvas pixels and update the dock on save. HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. The default (-1) aligns a fitted dock with the shortcut row and insets a full bar by 8. Updates on save."
+
+msgid "This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooken on a Linux computer or in a Linux virtual machine.*"
+msgstr "This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooken on a Linux computer or in a Linux virtual machine.*"
 
 msgid "Use smaller icons and numbered workspaces. Hover to see names."
 msgstr "Use smaller icons and numbered workspaces. Hover to see names."
@@ -8139,9 +8151,6 @@ msgstr "Open another window for the highlighted app."
 
 msgid "Open apps and screens."
 msgstr "Open apps and screens."
-
-msgid "Open apps and windows    F8"
-msgstr "Open apps and windows    F8"
 
 msgid "Open apps inside the island"
 msgstr "Open apps inside the island"

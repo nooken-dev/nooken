@@ -500,7 +500,7 @@ frame.onload = async () => {
         bay.go(id, true)
         const note = id+' at '+width+' × '+height+' in '+(dark ? 'dark' : 'light')
         const mode = tabs.has(id) ? 'settings' : guideRoutes.has(id) ? 'guide' : id
-        const confirmation = id === 'confirm_quit'
+        const confirmation = id === 'confirm_quit' || id === 'trial_apps'
         const panel = get(confirmation ? 'dialog[open]' : doc.body.classList.contains('closed') ? '#world-hud' : '#content')
         check(confirmation || doc.body.dataset.view === mode, 'Wrong destination '+note)
         if (id === 'window_appearance_stock') windowAppearance(width)
@@ -747,7 +747,10 @@ frame.onload = async () => {
       get('[data-act=closeNookenLockPreview]').click()
       bay.go('guide-hud',true)
       get('#content [data-do="trial_apps"]').click()
-      check(get('#notice').textContent.includes('For the full version, run on Linux.'), 'Trial app action shows the Linux notice')
+      check(get('dialog[open]').textContent.includes('Windows or Mac apps') &&
+            get('dialog[open]').textContent.includes('WSL 2 and UTM'), 'Trial app dialog explains the host and guest limits')
+      get('dialog[open] .actions [data-do="cancel"]').click()
+      check(!doc.querySelector('dialog[open]'), 'Trial dialog dismisses')
       bay.go('guide-navigation',true)
       get('[data-act=previewUpdateError]').click()
       check(get('.game-update [role=status]').textContent.includes('failed its SHA-256'), 'A checksum failure is visible in System')

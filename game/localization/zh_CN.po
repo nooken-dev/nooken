@@ -475,6 +475,9 @@ msgstr "%s两次。每次请%s。"
 msgid "%s unavailable"
 msgstr "%s 不可用"
 
+msgid "* WSL 2 and UTM can only manage apps installed inside Linux. Shortcuts may conflict and graphics can be slower."
+msgstr "* 使用 WSL 2 或 UTM 时，只能管理安装在 Linux 中的应用。快捷键可能冲突，图形性能也可能降低。"
+
 msgid "+  Copy here"
 msgstr "+ 复制到此处"
 
@@ -805,6 +808,9 @@ msgstr "控制 HUD、快捷方式网格、应用程序坞和游戏内窗口的�
 msgid "Appears when the display supports brightness control."
 msgstr "仅当显示器支持调节亮度时显示。"
 
+msgid "Apps need the Linux edition"
+msgstr "管理应用需要 Linux 版"
+
 msgid "Apricot"
 msgstr "杏色"
 
@@ -847,6 +853,9 @@ msgstr "空间足够时显示名称。程序坞占满屏幕宽度时，居中显
 msgid "Full width"
 msgstr "占满宽度"
 
+msgid "Got it"
+msgstr "知道了"
+
 msgid "Limited connection"
 msgstr "连接受限"
 
@@ -882,6 +891,9 @@ msgstr "切换电脑"
 
 msgid "The dimensions below use canvas pixels and update the dock on save. HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. The default (-1) aligns a fitted dock with the shortcut row and insets a full bar by 8. Updates on save."
 msgstr "以下尺寸以画布像素为单位，保存时更新程序坞。HUD 间距 · 在岛上，程序坞与所选屏幕边缘之间的距离，范围为 -1 到 96 个画布像素。默认值（-1）使适应内容的程序坞与快捷方式行对齐，全宽程序坞与边缘相距 8 个画布像素。保存时更新。"
+
+msgid "This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooken on a Linux computer or in a Linux virtual machine.*"
+msgstr "此演示版无法打开或管理 Windows 或 Mac 应用。要使用窗口管理器，请在 Linux 电脑或 Linux 虚拟机中安装 Nooken。*"
 
 msgid "Use smaller icons and numbered workspaces. Hover to see names."
 msgstr "使用较小的图标和带编号的工作区。悬停可查看名称。"
@@ -8133,9 +8145,6 @@ msgstr "为突出显示的应用程序打开另一个窗口。"
 
 msgid "Open apps and screens."
 msgstr "打开应用程序和屏幕。"
-
-msgid "Open apps and windows    F8"
-msgstr "打开应用程序和窗口 F8"
 
 msgid "Open apps inside the island"
 msgstr "在岛上打开应用程序"

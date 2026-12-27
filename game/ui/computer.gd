@@ -16,7 +16,31 @@ var _parking := false
 func setup(controller):
     app=controller;ui=app.ui;db=app.db
     app.pages["computer"]=computer
+    if Platform.trial(): app.pages["trial_apps"] = trial_apps
     if app.feeds.nested: app.pages["computer_transfer"] = transfer
+
+func trial_apps(_params: Dictionary) -> void:
+    ui.dim()
+    var center := U.center(ui.overlay)
+    U.fill(center,U.LG)
+    var panel := U.sheet(center,U.PAPER,U.R_FRAME,U.XXL,U.XXL)
+    panel.name = "TrialAppNotice"
+    ui.set_window_panel(panel)
+    var fit := func():
+        panel.custom_minimum_size.x = minf(center.size.x,U.px(U.BOOK_WIDTH)-U.px(U.TILE_LG))
+    center.resized.connect(fit)
+    U.watch_palette(panel,fit)
+    fit.call()
+    var box := U.col(panel,U.LG)
+    var heading := U.row(box,U.MD)
+    U.glyph(heading,"desktop",U.ICON,U.DARK)
+    U.stretch(U.wrap(U.txt(heading,Platform.trial_notice(),U.TITLE,U.INK,U.HEAVY)))
+    U.wrap(U.txt(box,L10n.text("This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooken on a Linux computer or in a Linux virtual machine.*"),U.BODY,U.INK,U.REGULAR)).name = "TrialAppExplanation"
+    var note := U.sheet(box,U.FOG,U.R_GROUP,U.MD,U.MD)
+    U.wrap(U.txt(note,L10n.text("* WSL 2 and UTM can only manage apps installed inside Linux. Shortcuts may conflict and graphics can be slower."),U.SMALL,U.INK,U.REGULAR))
+    var dismiss := U.button(Layout.decisions(box),L10n.text("Got it"),app.back,U.PINE,U.WHITE,"check",U.LARGE)
+    dismiss.name = "DismissTrialApps"
+    dismiss.grab_focus()
 
 func _work_apps(parent: Control, key: String, computer_id: String) -> void:
     var row:=Layout.tiles(parent,4 if app.feeds.nested else 3,U.TILE_MD,U.MD)
@@ -52,6 +76,9 @@ func _work_apps(parent: Control, key: String, computer_id: String) -> void:
     var browser := Layout.app_tile(row,"Browser",ui.badge("browser"),app.open_project.bind(key,"browser"))
     browser.name = "DeskWeb"
     browser.tooltip_text = L10n.text("Open your default web browser")
+    if Platform.trial():
+        for tile in row.get_children():
+            if tile is Button: tile.tooltip_text = Platform.trial_notice()
 
 func launch_native(which: String, computer_id := ""):
     if not app.allow_host_apps():return
@@ -97,7 +124,7 @@ func computer(params:Dictionary):
     var screens := U.button(row, apps_label, open_apps, U.PINE if primary else U.FOG,
         U.WHITE if primary else U.INK, "grid" if nested else "laptop", U.TOOL)
     screens.name = "OpenMonitors"
-    screens.tooltip_text = L10n.text("Open apps and windows    F8") if Platform.trial() else (
+    screens.tooltip_text = Platform.trial_notice() if Platform.trial() else (
         "Search installed Linux apps on this computer" if nested else "Open Windows apps    F8")
     if app.pages.has("board"):U.round_btn(row,"pin",L10n.text("Research board"),app.open.bind("board"),U.LARGE,U.WHITE)
     _work_apps(root,key,id)
