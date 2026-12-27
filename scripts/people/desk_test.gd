@@ -10,6 +10,15 @@ const PARTS := ["Body", "ArmL", "ArmR", "ForearmL", "ForearmR", "HandL", "HandR"
 	"FootL", "FootR", "ThighL", "ThighR", "Head", "HatPost", "HatStraw", "Phone",
 	"Locks", "LocksFree", "CalfL", "CalfR"]
 
+const HEAD_LAYERS := {"Head":"KittFace", "Locks":"KittCurls", "HatPost":"KittCap"}
+
+
+func layer(id: String) -> MeshInstance3D:
+	if id in HEAD_LAYERS:
+		return actor._courier.skeleton.get_node(HEAD_LAYERS[id])
+	return actor._part[id]
+
+
 var db := State.new()
 var passed := 0
 var failed := 0
@@ -79,8 +88,12 @@ func collision(cushion := .51) -> String:
 		var inv: Transform3D = target.node.global_transform.affine_inverse()
 		var bounds: AABB = target.bounds
 		for id in PARTS:
-			var part := actor._part[id] as MeshInstance3D
+			var part := layer(id)
 			var tr := inv * part.global_transform
+			if id in HEAD_LAYERS:
+				var rig := actor._courier.skeleton
+				var bone := rig.find_bone(&"mixamorig_Head")
+				tr *= rig.get_bone_global_pose(bone) * rig.get_bone_global_rest(bone).affine_inverse()
 			if not part.visible or not (tr * part.mesh.get_aabb()).intersects(bounds):
 				continue
 			var points: PackedVector3Array = tr * vertices[id]
@@ -117,7 +130,7 @@ func create_room() -> Node3D:
 	actor.setup()
 	actor._age = .0
 	for id in PARTS:
-		vertices[id] = (actor._part[id] as MeshInstance3D).mesh.get_faces()
+		vertices[id] = layer(id).mesh.get_faces()
 
 	return room
 
@@ -187,9 +200,10 @@ func exercise() -> void:
 			check(not hit, "work frame %d %s" % [i, hit])
 		if i < 40:
 			continue
-		var gaze := (screen.global_position - head.to_global(Vector3(.0, .302, .0))).normalized()
-		eyes = maxf(eyes, head.global_basis.z.dot(gaze))
-		nod = minf(nod, head.global_basis.z.y)
+		var gaze := (screen.global_position - head.to_global(Vector3(.0, .143, .195))).normalized()
+		var forward := head.global_basis.z.normalized()
+		eyes = maxf(eyes, forward.dot(gaze))
+		nod = minf(nod, forward.y)
 		for side in 2:
 			var tip := lowest("HandL" if side == 0 else "HandR", keycaps.node)
 			low[side] = low[side].min(tip)
@@ -234,7 +248,7 @@ func exercise() -> void:
 	for i in 2500:
 		actor.pose(.0, "work", .001, true)
 	for id in ["HandL", "ForearmL", "ArmL", "HandR", "ForearmR", "ArmR"]:
-		var arm := actor._part[id].global_basis
+		var arm := actor._model.global_basis.inverse() * actor._part[id].global_basis
 		check(arm.is_finite() and absf(arm.determinant() - 1.) < .0001, id + " stable at 1 kHz")
 	actor.free()
 	check(seat.layers == layers and seat.cast_shadow == shadows, "actor removal restores chair")

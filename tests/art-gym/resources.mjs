@@ -29,15 +29,15 @@ function decode(text) {
   return value
 }
 
-async function image(path) {
-  const src = URL.createObjectURL(new Blob([await bytes(path)], { type: 'image/png' }))
+async function image(path, srgb = true) {
+  const src = URL.createObjectURL(new Blob([await bytes(path)], { type: path.endsWith('.jpg') ? 'image/jpeg' : 'image/png' }))
   try {
     const picture = new Image()
     picture.src = src
     await picture.decode()
     const texture = new Texture(picture)
     texture.flipY = false
-    texture.colorSpace = SRGBColorSpace
+    if (srgb) texture.colorSpace = SRGBColorSpace
     texture.needsUpdate = true
     return texture
   } finally {

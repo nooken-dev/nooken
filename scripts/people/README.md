@@ -10,26 +10,14 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/c
 
 ## Kitt
 
-The original studio rig in [Courier.blend](../../assets/people/Courier.blend) contains the harbour shirt, envelope patch, shorts, slip-ons, hair, cap, face paintings and animation rig. Keep its image textures packed. The collection numbers, bone names, material names, shape keys and action prefixes are used by [courier.py](courier.py).
+The [Blender workshop](../../assets/characters/README.md#edit-kitt) holds the playable boy, his projected textures, 14 editable layers and 65-bone Mixamo armature. Reimport workshop output under `game/world/people` in Godot.
 
-Each arm in collection 05 continues into a rounded hand. Its `Grip` shape key compresses the palm and is driven by the matching IK hand's grip property. Keep the wrist loops intact when editing. After reshaping a palm, check the typing contact in [actor.gd](../../game/world/people/actor.gd) with the desk test below.
+* `kitt_portal.glb` provides the dressed character and the `GoThere` action. Its skinned meshes use only the imported joints. The two grips and 17 facial keys share the same pose controls in Blender and the Gym.
+* `player.glb` provides the island motion targets, contact surfaces, phone and equipment sockets. The controller hides the old body artwork and shadows. Installed characters keep their own scale and animation inputs.
+* `gait.gd` sets the phase and terrain contact. `kitt_rig.gd` fits the actual sole profiles and solves the knees at their imported lengths. Free arms swing opposite the legs. Prop, work and gesture targets take over when active. `courier_run.tres` and `courier_wave.tres` still drive the island targets and expression timing.
+* `courier.gdshader` samples the packed color, normal and face projections. The earlier paintings in `Gaze.blend` belong to the original character.
 
-The head, ears and neck in collection 01 form a single closed quad mesh. Keep the ear rims and inner folds in the `Apricot / ear folds` material and fully weighted to `Head`. Facial keys leave those vertices at rest. The original rig exporter protects the ear, iris, eyelid and lip loops during reduction and checks its twelve expression endpoints. Use the [runtime master](../../assets/characters/Kitt.blend) for the modeled mouth, jaw, eye sockets and extra eyelid keys.
-
-[Kitt.blend](../../assets/people/Kitt.blend) supplies the island joint pivots, the phone and alternate headwear, and the portal action. Keep `GoThere` active on frames 1–73 at 30 FPS. Its timeline markers identify anticipation, reach, portal entry, exit and recovery. The exporter fits the studio character to these controls in memory. It leaves both source files untouched.
-
-Run the following to check the original island control rig and its portal action. The legacy `-- export` option rebuilds the earlier meshes and paintings, overwriting the current workshop edits.
-
-```sh
-blender --background --factory-startup --disable-autoexec assets/people/Kitt.blend --python-exit-code 1 --python scripts/people/export_kitt.py
-```
-
-Reimport workshop output under `game/world/people` in Godot.
-
-* `player.glb` carries the head with [independent jaw, lip and eyelid controls](../../assets/characters/README.md#pose-kitts-face), hair, hats, shoes and phone. The joint meshes on the torso and limbs are convex contact surfaces. The game excludes those from drawing and shadows.
-* `kitt_portal.glb` provides the continuous weighted body for ordinary play and travel, including a separate grip for each hand. The flattened skeleton preserves the independent torso and head scales in the portal. The island drives these same joints after fitting the feet, hands, chair and room clearance.
-* `courier_run.tres` and `courier_wave.tres` hold the Blender arm rotations and facial tracks. Running follows the planted foot's phase. The greeting is mirrored to the island's waving hand. Phone, watch, typing and carrying targets can override the sampled arms.
-* `courier_face.png` holds the portrait rebaked from `Gaze.blend`. The former iris paintings stay packed there as references. The curved eye surfaces use linear vertex colors. The second UV layer selects the dye and material finish in `courier.gdshader`.
+[Courier.blend](../../assets/people/Courier.blend) and [the original island rig](../../assets/people/Kitt.blend) remain references for the controller and portal. The legacy `scripts/people/export_kitt.py -- export` command overwrites workshop output with the old models.
 
 Run `bash scripts/launch/linux.sh --test-gust` for a real-time trip, including an indoor destination and an Escape interruption. Add `--record-gust` for a separate 48 FPS capture in the printed disposable test folder.
 
@@ -64,7 +52,7 @@ The gait fits a plane to the terrain under each foot. It uses the toe and heel o
 
 Pass a world point to `set_interest(point)` to guide the eyes and head. Call `set_interest()` to release it. Points behind the character fade out. After an interaction succeeds, call `gesture(name, world_point)` once for `pickup`, `place`, `stow`, `tap` or one of the portrait poses. The point is optional. Gestures are visual feedback only and never change inventory or wait for the motion to finish.
 
-Kitt uses the original colors and post cap. Resident models use `set_style(index)` for their palette variant.
+Kitt wears the red cap and textured outfit from the fitted master. Resident models use `set_style(index)` for their palette variant.
 
 Set `held_size` to the final width, height and depth of the prop in metres, scaled to a maximum edge of 0.49 m. Center the prop on `hand_socket`. If the model origin sits at the base, offset the model by `-held_size.y * .5` on its local Y axis. For a custom handset, call `show_phone_model(false)` and attach the replacement to `phone_socket` with the display facing local −Z.
 

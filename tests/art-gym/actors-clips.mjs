@@ -23,8 +23,8 @@ const library = {
   thinking: {"frames":128,"group":"Gesture","id":"thinking","label":"In thought","markers":{"6":"Reach","44":"Chin","94":"Lower"},"poster":60},
   sleepy: {"frames":148,"group":"Gesture","id":"sleepy","label":"Sleepy","markers":{"6":"Close","44":"Rest","114":"Wake"},"poster":82},
   message: {"frames":89,"group":"Gesture","id":"message","label":"New message","markers":{"6":"Listen","31":"React","42":"Blink"},"poster":31},
-  walk: {"frames":117,"group":"Motion","id":"walk","label":"Walk","markers":{"4":"R heel","19":"L heel","34":"R heel","48":"L heel","63":"R heel","77":"L heel","92":"R heel","107":"L heel"},"poster":19},
-  run: {"frames":121,"group":"Motion","id":"run","label":"Run","markers":{"11":"L heel","23":"R heel","35":"L heel","47":"R heel","59":"L heel","71":"R heel","83":"L heel","95":"R heel","108":"L heel","120":"R heel"},"poster":19},
+  player_walk: {"frames":117,"group":"Motion","id":"walk","label":"Walk","markers":{"6":"R heel","22":"L heel","38":"R heel","54":"L heel","69":"R heel","85":"L heel","101":"R heel"},"poster":19},
+  player_run: {"frames":121,"group":"Motion","id":"run","label":"Run","markers":{"2":"R heel","15":"L heel","28":"R heel","42":"L heel","55":"R heel","68":"L heel","82":"R heel","95":"L heel","108":"R heel"},"poster":19},
   fall: {"frames":128,"group":"Motion","id":"fall","label":"Fall and recover","markers":{"8":"Fall","30":"Rest","83":"Rise"},"poster":54},
   pickup: {"frames":59,"group":"Actions","id":"pickup","label":"Pick up","markers":{"6":"Reach","20":"Grip","39":"Release"},"poster":20},
   place: {"frames":68,"group":"Actions","id":"place","label":"Set down","markers":{"6":"Reach","24":"Place","45":"Release"},"poster":24},
@@ -33,6 +33,8 @@ const library = {
   inspect_wrist: {"frames":108,"group":"Actions","id":"inspect_wrist","label":"Check wrist","markers":{"6":"Lift","36":"Check","74":"Lower"},"poster":45},
   hang: {"frames":82,"group":"Actions","id":"hang","label":"Hang a picture","markers":{"6":"Lift","30":"Hang","59":"Lower"},"poster":30},
   build: {"frames":80,"group":"Actions","id":"build","label":"Build","markers":{"6":"Ready","26":"Strike","41":"Strike"},"poster":41},
+  walk: {"frames":117,"group":"Motion","id":"walk","label":"Walk","markers":{"4":"R heel","19":"L heel","34":"R heel","48":"L heel","63":"R heel","77":"L heel","92":"R heel","107":"L heel"},"poster":19},
+  run: {"frames":121,"group":"Motion","id":"run","label":"Run","markers":{"11":"L heel","23":"R heel","35":"L heel","47":"R heel","59":"L heel","71":"R heel","83":"L heel","95":"R heel","108":"L heel","120":"R heel"},"poster":19},
   startled_run: {"frames":121,"group":"Motion","id":"startled_run","label":"Startled run","markers":{"11":"L heel","23":"R heel","59":"L heel","83":"L heel"},"poster":50},
   search: {"frames":164,"group":"Field work","id":"search","label":"Magnifying glass","markers":{"6":"Raise","45":"Focus","112":"Sweep","140":"Lower"},"poster":48},
   read: {"frames":148,"group":"Field work","id":"read","label":"Read folder","markers":{"6":"Lift","58":"Page up","106":"Page down","124":"Stow"},"poster":60},
@@ -42,7 +44,7 @@ const library = {
 }
 
 export function clips(id = "player") {
-  if (["player"].includes(id)) return ["idle","blink","asymmetric","look","wink","smile","wave","joy","thinking","sleepy","message","walk","run","fall","pickup","place","tap","phone","inspect_wrist","hang","build"].map(key => library[key])
+  if (["player"].includes(id)) return ["idle","blink","asymmetric","look","wink","smile","wave","joy","thinking","sleepy","message","player_walk","player_run","fall","pickup","place","tap","phone","inspect_wrist","hang","build"].map(key => library[key])
   if (["fox","owl","axolotl","red_panda","rabbit","otter","puffin"].includes(id)) return ["idle","blink","asymmetric","look","smile","wave","joy","thinking","sleepy","walk","run","fall","startled_run","pickup","place","tap","search","read","reply","tool","confirm"].map(key => library[key])
   if (["hermes"].includes(id)) return ["idle","blink","asymmetric","look","wave","joy","thinking","sleepy","walk","run","fall","startled_run","pickup","place","tap","search","read","reply","tool","confirm"].map(key => library[key])
   return []

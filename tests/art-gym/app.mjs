@@ -508,7 +508,16 @@ function surface(mode) {
 }
 
 function inspect(add) {
-  add(heading('Surface'), choices(surfaces, stage.mode, surface, 'choice-grid'))
+  const modes = stage.bones.length ? { ...surfaces, cage: 'Cage edges', weights: 'Skin weights' } : surfaces
+  add(heading('Surface'), choices(modes, stage.mode, surface, 'choice-grid'))
+  if (stage.mode === 'weights') {
+    const joint = stage.skin.joint
+    add(heading('Bone influence'), picker('Bone influence',
+      stage.bones.map(b => [String(b.index), b.name.replace('mixamorig_', '') + ' · ' + b.count + ' vertices']), String(joint.value),
+      value => { joint.value = Number(value); paint() }),
+      tag('p', 'hint', 'Blue is zero, teal is half, red is full weight.'))
+  }
+  if (stage.mode === 'cage') add(tag('p', 'hint', 'Blender edge loops on the posed game mesh. Edges shows the exported triangles.'))
   if (stage.mode === 'uv') add(tag('p', 'hint', 'Orange marks U, teal marks V. Gray meshes have no mapped area. Some materials use UV coordinates as data.'))
   const parts = picker('Isolate mesh', [], '', name => {
     stage.solo = name

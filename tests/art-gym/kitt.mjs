@@ -1,85 +1,22 @@
-import { MathUtils, MeshBasicMaterial, MeshStandardMaterial, Vector2 } from 'three'
+import { MathUtils, MeshBasicMaterial, MeshStandardMaterial, Vector2, Vector3 } from 'three'
 import { dressFabric } from './residents.mjs'
 
-const wear = new Set(['Head', 'Locks', 'LocksFree', 'HatPost', 'FootL', 'FootR'])
-const stowed = new Set(['HatBow', 'HatSprout', 'HatStraw', 'Daisy'])
-
-// Mirror courier.gdshader on Three's lit surface so skinning, morph normals,
-// shadows and the stage lighting still follow the renderer. Kitt always wears
-// palette zero, where every courier dye multiplier is one.
-const channels = `
-  flat varying int finish;
-  varying vec2 portraitUV;
-  varying vec3 cornea;
-`
-
-const paint = `
-  vec3 base = vColor.rgb;
-  float spec = .16;
-  if (finish == 1) {
-    base = texture2D(portrait, portraitUV).rgb;
-  } else if (finish == 2 || finish == 3) {
-    float closed = finish == 2 ? lids.x : lids.y;
-    vec3 view = isOrthographic ? vec3(0., 0., 1.) : normalize(vViewPosition);
-    normal = normalize(cornea);
-    nonPerturbedNormal = normal;
-    vec3 bounce = reflect(-view, normal);
-    vec3 world = transpose(mat3(viewMatrix)) * bounce;
-    float sky = smoothstep(.16, .88, world.y);
-    float rim = 1. - clamp(dot(view, normal), 0., 1.);
-    float spot = length(bounce - normalize(vec3(-.42, .60, .83)));
-    float edge = clamp(.7 * fwidth(spot), .025, .25);
-    float glint = 1. - smoothstep(.185 - edge, .185 + edge, spot);
-    float iris = 1. - smoothstep(.194, .257, length((portraitUV - .5) * vec2(1., .91)));
-    base *= 1. - .17 * smoothstep(.55, .95, closed);
-    vec3 reflection = vec3(.041, .042, .045) * sky + vec3(.037, .063, .084) * rim * rim;
-    reflection += vec3(.98, .96, .94) * glint * (.22 + .78 * iris);
-    totalEmissiveRadiance += reflection * (1. - smoothstep(.89, 1., closed));
-    spec = .27;
-    roughnessFactor = .34;
-  }
-  diffuseColor.rgb = base;
-  totalEmissiveRadiance += base * .06;
-`
-
-function courierMaterial(portrait, lids) {
-  const material = new MeshStandardMaterial({ name: 'Courier', vertexColors: true, roughness: .86 })
-  material.defines.USE_UV1 = ''
-  material.onBeforeCompile = shader => {
-    shader.uniforms.portrait = { value: portrait }
-    shader.uniforms.lids = { value: lids }
-    shader.vertexShader = channels + shader.vertexShader.replace('#include <uv_vertex>', `
-      #include <uv_vertex>
-      finish = int((1. - uv1.y) * 16.);
-      portraitUV = uv;
-      cornea = normalMatrix * vec3((uv - .5) * vec2(2.38, -2.13), 1.);
-    `)
-    shader.fragmentShader = channels + `
-      uniform sampler2D portrait;
-      uniform vec2 lids;
-    ` + shader.fragmentShader
-      .replace('#include <color_fragment>', '')
-      .replace('#include <lights_physical_fragment>', paint + `
-        #include <lights_physical_fragment>
-        material.specularColor = vec3(.16 * spec * spec);
-        material.specularColorBlended = material.specularColor;
-      `)
-  }
-  return material
-}
+// These share the game's atlas layout and tangent-space normal map.
+const textures = ['albedo.jpg', 'normal.jpg', 'expression.png']
+  .map(name => 'game/world/people/kitt_' + name)
 
 const unit = value => MathUtils.clamp(value, 0, 1)
 
 // The public controls use courier.gd's look() and mouth() units. Set every
 // channel on every seek so a released override cannot leak into another take.
-function expression(head, lids, {
+function expression(head, lids, lips, {
   closed = [0, 0], arch = 0, gaze = [0, 0], brows = [0, 0],
   laugh = 0, ooh = 0, focus = 0, worry = 0, jaw = 0
 }) {
   const keys = head.morphTargetDictionary
   const values = head.morphTargetInfluences
-  lids.set(unit(closed[0]), unit(closed[1]))
   const curve = unit(arch)
+  lids.set(unit(closed[0]), unit(closed[1]), curve)
   for (const [i, side] of ['L', 'R'].entries()) {
     const t = lids.getComponent(i)
     const shut = Math.max(0, 2 * t - 1)
@@ -100,48 +37,83 @@ function expression(head, lids, {
   values[keys.Focus] = weight * focus
   values[keys.Worry] = weight * worry
   values[keys.JawOpen] = unit(jaw)
+  lips.set(unit(jaw), weight * ooh)
 }
 
 export async function setupKitt({ player, portal, io }) {
-  const portrait = await io.image('game/world/people/courier_face.png')
-  portrait.anisotropy = 4
-  const lids = new Vector2()
-  const material = courierMaterial(portrait, lids)
+  const maps = await Promise.all(textures.map((path, i) => io.image(path, i !== 1)))
+  const [map, normalMap, performance] = maps
+  map.anisotropy = 4
+  const material = new MeshStandardMaterial({
+    name: 'Courier', map, normalMap, roughness: .77,
+    emissiveMap: map, emissive: 0xffffff, emissiveIntensity: .07
+  })
+  // Keep the extra projection on Head so the skin and shoes need only UV0.
+  const lids = new Vector3()
+  const lips = new Vector2()
+  const head = material.clone()
+  head.defines = { ...head.defines, USE_UV1: '' }
+  head.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, {
+      expressionMap: { value: performance }, lids: { value: lids }, lips: { value: lips }
+    })
+    shader.vertexShader = 'varying vec2 portraitUV;\n' + shader.vertexShader
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nportraitUV = uv1;')
+    shader.fragmentShader = `
+      varying vec2 portraitUV;
+      uniform sampler2D expressionMap;
+      uniform vec3 lids;
+      uniform vec2 lips;
+    ` + shader.fragmentShader.replace('#include <map_fragment>', `
+      #include <map_fragment>
+      bool mouth = portraitUV.y > .64;
+      float amount = mouth ? max(lips.x, lips.y) : (portraitUV.x < .5 ? lids.x : lids.y);
+      float row = mouth ? float(lips.y > lips.x) : float(lids.z * max(0., 2. * amount - 1.) > .2);
+      float pose = clamp(amount, 0., 1.) * 9.;
+      vec2 tile = vec2(.1, .5);
+      vec2 uv = (portraitUV + vec2(floor(pose), row)) * tile;
+      vec2 dx = dFdx(portraitUV) * tile;
+      vec2 dy = dFdy(portraitUV) * tile;
+      vec4 a = textureGrad(expressionMap, uv, dx, dy);
+      vec4 b = textureGrad(expressionMap, uv + vec2(.1, 0.), dx, dy);
+      vec4 feature = mix(a, b, fract(pose));
+      diffuseColor.rgb = mix(diffuseColor.rgb, feature.rgb, feature.a);
+    `).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;')
+  }
   const hidden = new MeshBasicMaterial({ visible: false })
-  const suit = portal.getObjectByName('Courier')
-  const parts = {}
   let phone
   player.traverse(mesh => {
     if (!mesh.isMesh) return
-    parts[mesh.name] = mesh
-    if (wear.has(mesh.name)) mesh.material = material
-    else if (stowed.has(mesh.name)) mesh.visible = false
-    else if (mesh.name === 'Phone') phone = dressFabric(mesh)
+    if (mesh.name === 'Phone') phone = dressFabric(mesh)
     else {
-      // Collision parents still carry the visible head and shoes.
       mesh.layers.disableAll()
       mesh.material = hidden
     }
   })
-  suit.material = material
+  const parts = {}
+  portal.traverse(mesh => {
+    if (!mesh.isSkinnedMesh) return
+    parts[mesh.name] = mesh
+    mesh.frustumCulled = false
+    mesh.material = mesh.name === 'KittFace' ? head : material
+  })
 
   function apply(pose) {
     const { hair = 'Cap', grip = [.12, .12] } = pose
-    // LocksFree is only the tuft that replaces the cap.
-    parts.HatPost.visible = hair === 'Cap'
-    parts.Locks.visible = hair === 'Cap' || hair === 'Hair'
-    parts.LocksFree.visible = hair === 'Hair'
-    expression(parts.Head, lids, pose)
-    suit.morphTargetInfluences[suit.morphTargetDictionary.GripL] = unit(grip[0])
-    suit.morphTargetInfluences[suit.morphTargetDictionary.GripR] = unit(grip[1])
+    parts.KittCap.visible = parts.KittStrap.visible = hair === 'Cap'
+    parts.KittCurls.visible = hair === 'Cap' || hair === 'Hair'
+    expression(parts.KittFace, lids, lips, pose)
+    parts.KittArmL.morphTargetInfluences[0] = unit(grip[0])
+    parts.KittArmR.morphTargetInfluences[0] = unit(grip[1])
   }
 
   apply({})
   return {
     apply,
     dispose() {
-      portrait.dispose()
+      for (const texture of maps) texture.dispose()
       material.dispose()
+      head.dispose()
       hidden.dispose()
       phone?.dispose()
     }

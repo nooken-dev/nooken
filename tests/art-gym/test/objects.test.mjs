@@ -47,8 +47,9 @@ test('every object and style mounts, isolates its assembly and seeks both ways',
   const io = {
     data: { objects: prepareObjects(base) },
     async image(path) {
-      const png = read(path)
-      assert.equal(png.toString('ascii', 1, 4), 'PNG')
+      const bytes = read(path)
+      if (path.endsWith('.jpg')) assert.equal(bytes.readUInt16BE(), 0xffd8)
+      else assert.equal(bytes.toString('ascii', 1, 4), 'PNG')
       return new Texture()
     },
     async model(path) {

@@ -25,7 +25,7 @@ func _channels(a, name):
         mouth = Vector4(c.face.get_blend_shape_value(C.JAW), c.face.get_blend_shape_value(C.LAUGH),
             c.face.get_blend_shape_value(C.OOH), c.face.get_blend_shape_value(C.FOCUS))
         worry = c.face.get_blend_shape_value(C.WORRY)
-        grip = Vector2(c.suit.get_blend_shape_value(0), c.suit.get_blend_shape_value(1))
+        grip = c.grip
     else:
         lids = Vector3(a._resident_lids.x, a._resident_lids.y, a._joy - a._sleepy)
         for i in 2:
@@ -69,20 +69,38 @@ func _capture():
             nodes.Socket = actor.hand_socket
             for key in ["lens","folder","sheet","terminal","lid","cursor","check","approve","decline"]:
                 nodes[key] = actor._field.kit.get(key)
+        var joints := PackedInt32Array()
+        if actor._courier:
+            var rig: Skeleton3D = actor._courier.skeleton
+            for i in rig.get_bone_count():
+                var name := String(rig.get_bone_name(i))
+                if name.begins_with(C.SourceRig.PREFIX):
+                    joints.append(i)
+                    nodes[name] = null
         entry.nodes = nodes.keys()
         entry.clips = Motion.clips(entry.id)
         for clip in entry.clips:
             var buffer := PackedFloat32Array()
+            var mark_steps: bool = actor._courier != null and clip.id in ["walk", "run"]
+            if mark_steps: clip.markers = {}
             for frame in clip.frames:
                 motion.sample(clip.id,frame)
+                if mark_steps and actor.footfall:
+                    clip.markers[frame] = "L heel" if actor._gait.feet[0].planted else "R heel"
                 buffer.append_array(_channels(actor, entry.id))
                 for foot in actor._gait.feet:
                     buffer.append_array(PackedFloat32Array([foot.target.x,foot.target.y,foot.target.z]))
                 for node:Node3D in nodes.values():
+                    if not node: continue
                     var p := node.position
                     var q := node.quaternion
                     var s := node.scale
                     buffer.append_array(PackedFloat32Array([p.x,p.y,p.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z,float(node.visible)]))
+                for i in joints:
+                    var t: Transform3D = actor._courier.skeleton.get_bone_pose(i)
+                    var p := t.origin
+                    var q := t.basis.get_rotation_quaternion()
+                    buffer.append_array(PackedFloat32Array([p.x,p.y,p.z,q.x,q.y,q.z,q.w,1.,1.,1.,1.]))
             data.store_buffer(buffer.to_byte_array())
         catalog.append(entry)
         actor.free()

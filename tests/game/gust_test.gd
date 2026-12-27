@@ -91,7 +91,7 @@ func exercise():
                 "The imported action leads with the boots, stretches the jacket and changes expression")
             check(face.basis.get_scale().is_equal_approx(Vector3.ONE) or face.basis.get_scale().distance_to(Vector3.ONE)<.01,
                 "The head maintains its dimensions during the pull")
-            check(flight._face.mesh == world.player._part.Head.mesh and
+            check(flight._face.mesh == world.player._courier.face.mesh and
                 flight._face.get_blend_shape_value(flight._face.find_blend_shape_by_name("Worry")) > .9,
                 "The portal uses the equipped courier's face and animates its worried expression")
         if t>.49 and t<.511 and rig.get_bone_global_pose(head).basis.get_scale().x < .05:

@@ -3,7 +3,7 @@ import { gunzipSync } from 'three/addons/libs/fflate.module.js'
 import { setupKitt } from './kitt.mjs'
 import { setupResident } from './residents.mjs'
 import { cast, clips } from './actors-clips.mjs'
-import { courierRig, fieldKit, limbs, messengerRig } from './actors-rig.mjs'
+import { fieldKit, limbs, messengerRig } from './actors-rig.mjs'
 
 export { cast, clips }
 const people = 'game/world/people/'
@@ -41,20 +41,18 @@ async function kitt(io, style) {
   const [base, suit] = await Promise.all([model(io, 'player'), model(io, 'kitt_portal')])
   const player = base.scene, portal = suit.scene
   const paint = await setupKitt({ player, portal, io, style })
-  const rig = courierRig(player, portal)
   player.add(portal)
-  return { player, portal, paint, rig, animations: suit.animations }
+  return { player, portal, paint, animations: suit.animations }
 }
 
 export async function loadCourier(io) {
-  const { player, portal, paint, rig, animations } = await kitt(io, 0)
+  const { player, portal, paint, animations } = await kitt(io, 0)
   const mixer = new THREE.AnimationMixer(portal)
   const take = THREE.AnimationClip.findByName(animations, 'GoThere')
   mixer.clipAction(take).play()
   player.getObjectByName('Phone').visible = false
   function sample(seconds) {
     mixer.setTime(seconds)
-    rig.travel()
     player.updateMatrixWorld(true)
   }
   sample(0)
@@ -75,7 +73,7 @@ export async function loadActor(item, style, io) {
     const k = await kitt(io, style)
     base = k.player
     paint = k.paint
-    rig = k.rig
+    rig = k.portal.getObjectByName('Courier').skeleton
   } else {
     const [animal, equipment, hermes, donor] = await Promise.all([
       model(io, id === 'hermes' ? 'otter' : id), model(io, 'field_kit'),
@@ -119,12 +117,17 @@ export async function loadActor(item, style, io) {
     if (options.laugh !== undefined) current.hermesLaugh = options.laugh
     if (options.ooh !== undefined) current.hermesOoh = options.ooh
     paint.apply(current)
-    rig?.pose()
     root.updateWorldMatrix(true, true)
   }
 
   function joints() {
     const world = name => part(name).getWorldPosition(new THREE.Vector3())
+    if (rig) {
+      const bones = rig.bones.filter(b => b.name.startsWith('mixamorig_'))
+      const points = Object.fromEntries(bones.map(b => [b.name, b.getWorldPosition(new THREE.Vector3())]))
+      points.chains = bones.filter(b => b.parent.isBone).map(b => [b.parent.name, b.name])
+      return points
+    }
     const points = { Body: world('Body'), Neck: world('Head'), Head: focus('head') }
     for (const name of limbs) points[name] = world(name)
     points.TargetL = base.localToWorld(new THREE.Vector3().fromArray(v, 25))
@@ -133,17 +136,22 @@ export async function loadActor(item, style, io) {
   }
 
   function focus(key) {
+    if (rig && /^(hand|foot)_/.test(key)) {
+      const side = key.endsWith('_l') ? 'Right' : 'Left'
+      const bone = 'mixamorig_' + side + (key.startsWith('hand') ? 'Hand' : 'Foot')
+      return rig.getBoneByName(bone).getWorldPosition(new THREE.Vector3())
+    }
     const head = extras.HermesHead || part('Head')
     const point = new THREE.Vector3()
-    if (key === 'head') return head.localToWorld(point.set(0, extras.HermesHead ? .035 : .32, 0))
+    if (key === 'head') return head.localToWorld(point.set(0, extras.HermesHead ? .035 : rig ? .263 : .32, 0))
     if (key === 'face') return focus('eyes').lerp(focus('mouth'), .36)
     if (key === 'eyes') {
-      if (rig) return head.localToWorld(point.set(0,.211,.21))
+      if (rig) return head.localToWorld(point.set(0,.143,.195))
       return head.getObjectByName('EyeL').getWorldPosition(point)
         .lerp(head.getObjectByName('EyeR').getWorldPosition(new THREE.Vector3()), .5)
     }
     if (key === 'mouth') {
-      if (rig) return head.localToWorld(point.set(0,.058,.248))
+      if (rig) return head.localToWorld(point.set(0,.045,.205))
       const lips = head.getObjectByName('Smile') || head.getObjectByName('Beak')
       if (!lips.geometry.boundingBox) lips.geometry.computeBoundingBox()
       return lips.localToWorld(lips.geometry.boundingBox.getCenter(point))
@@ -152,7 +160,7 @@ export async function loadActor(item, style, io) {
     if (key === 'feet') return focus('foot_l').lerp(focus('foot_r'), .5)
     if (key === 'foot_l' || key === 'foot_r') return part(key === 'foot_l' ? 'FootL' : 'FootR').getWorldPosition(point)
     if (key === 'hand_l' || key === 'hand_r') return part(key === 'hand_l' ? 'HandL' : 'HandR').localToWorld(point.set(0,-.042,.006))
-    return base.localToWorld(point.set(0, rig ? .84 : extras.HermesHead ? .765 : id === 'rabbit' ? .985 : .86, 0))
+    return base.localToWorld(point.set(0, rig ? .705 : extras.HermesHead ? .765 : id === 'rabbit' ? .985 : .86, 0))
   }
 
   sample('idle', 0)
