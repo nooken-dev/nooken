@@ -448,9 +448,8 @@ func apply(value:float,inside:bool):
     var ambient_day:=Config.color("world.lighting","ambient_day_color",Color("c9e3ff"))
     var ambient_night:=Config.color("world.lighting","ambient_night_color",Color("8089d6"))
     env.ambient_light_color=ambient_day.lerp(ambient_night,value)
-    if not room:
-        # Cool skylight in shade, with reflected rose light at sundown.
-        env.ambient_light_color *= Color(.77+.21*sweet,.83,.99).lerp(Color.WHITE,value*value)
+    # Cool skylight in shade, with reflected rose light at sundown.
+    env.ambient_light_color *= Color(.77+.21*sweet,.83,.99).lerp(Color.WHITE,value*value)
     var ambient_energy:=Config.number("world.lighting","ambient_day_energy",.58,0.,5.)
     env.ambient_light_energy=ambient_energy if room else lerpf(ambient_energy,Config.number("world.lighting","ambient_night_energy",.39,0.,5.),value)
     env.fog_depth_begin=Config.number("world.lighting","fog_start",12.,0.,100.)
@@ -475,8 +474,8 @@ func apply(value:float,inside:bool):
     daylight.rotation_degrees=Vector3(-53. if room else -47.+sweet*26.,-36.-value*26.,0.)
     atmosphere.set_shader_parameter("key_direction",daylight.basis.z)
     atmosphere.set_shader_parameter("key_color",daylight.light_color)
-    bounce.light_energy=.116 if room else .087+sweet*.044-value*.034
-    bounce.light_color=Color("fff3cd").lerp(Color("c5d9ff"),value)
+    bounce.light_energy=.17 if room else .087+sweet*.044-value*.034
+    bounce.light_color=Color("ffd6ac" if room else "fff3cd").lerp(Color("c5d9ff"),value)
     var vignette_amount:=Config.number("world.lighting","room_vignette",.113,0.,.5) if room else Config.number("world.lighting","outdoor_vignette",.085,0.,.5)
     vignette.set_shader_parameter("amount",vignette_amount)
     applied.emit()

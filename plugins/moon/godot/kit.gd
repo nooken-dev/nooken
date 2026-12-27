@@ -26,10 +26,7 @@ static func _paint(style: int) -> ShaderMaterial:
         var colors := PackedColorArray()
         for code in (LIVERY[style] + " " + FITTINGS).split(" "):
             colors.append(Color(code).srgb_to_linear())
-        var paint := ShaderMaterial.new()
-        paint.shader = Objects.GLAZE
-        paint.set_shader_parameter("dyes", colors)
-        _materials[style] = paint
+        _materials[style] = Objects.glaze(colors)
     return _materials[style]
 
 

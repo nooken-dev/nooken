@@ -34,6 +34,7 @@ var _view := Transform3D.IDENTITY
 var _projection := Projection()
 var _boundary := 0.
 var _clouds_visible := false
+var _still := false
 var _next_cloud_step := 0
 
 
@@ -62,6 +63,8 @@ func prepare_view(shafts: bool, upstairs: bool) -> void:
     _city.shader = preload("res://plugins/external/office/skyline.gdshader")
     _fall.shader = preload("res://plugins/external/office/precipitation.gdshader")
     _sky.shader = preload("res://plugins/external/office/sky.gdshader")
+    for paint in [_cloth, _city, _sky]:
+        paint.set_shader_parameter("strokes",Kit.Host.STROKES)
     _skybox.sky_material = _sky
     _skybox.radiance_size = Sky.RADIANCE_SIZE_128
     _skybox.process_mode = Sky.PROCESS_MODE_INCREMENTAL
@@ -86,10 +89,10 @@ func prepare_view(shafts: bool, upstairs: bool) -> void:
     for x in [-10.8, 0., 10.8]:
         for z in [-6.8, 6.8]:
             var lamp := OmniLight3D.new()
-            lamp.position = Vector3(x,3.6,z)
-            lamp.omni_range = 9.
-            lamp.omni_attenuation = 1.
-            lamp.light_specular = .36
+            lamp.position = Vector3(x,3.18,z)
+            lamp.omni_range = 8.7
+            lamp.omni_attenuation = 1.08
+            lamp.light_specular = .14
             _lamps.append(lamp)
             add_child(lamp)
 
@@ -189,8 +192,8 @@ func _project_sun(direction: Vector3, sun: DirectionalLight3D) -> void:
     _direct = _quality == 3 and _stage.light.cinematic_supported and _weather == "Clear" \
         and _stage.night < .75 and _sun_energy > 0.
     if _direct:
-        _shafts.set_shader_parameter("light_color",sun.light_color * Color("ffe0a3"))
-        _shafts.set_shader_parameter("strength",_sun_energy*(.065 if _cinematic else .049))
+        _shafts.set_shader_parameter("light_color",sun.light_color * Color("ffdbb3"))
+        _shafts.set_shader_parameter("strength",_sun_energy*(.071 if _cinematic else .053))
     for window in _windows:
         var pose: Transform3D = window.pose
         var ray := pose.basis.inverse()*-direction
@@ -239,7 +242,11 @@ func _process(_delta: float) -> void:
     if _stage.weather.mode != _weather or _stage.light.quality != _quality or \
             _stage.light.cinematic != _cinematic or _app.wall_clock_mode != _clock:
         _refresh()
-    if _clouds_visible and not U.reduced_motion:
+    if _still != U.reduced_motion:
+        _still = U.reduced_motion
+        _cloth.set_shader_parameter("still",_still)
+        _city.set_shader_parameter("still",_still)
+    if _clouds_visible and not _still:
         var now := Time.get_ticks_msec()
         if now >= _next_cloud_step:
             _sky.set_shader_parameter("cloud_offset",now*.000009)
@@ -285,9 +292,9 @@ func _relight() -> void:
     var direction := _sun_direction(night)
     sun.basis = Basis.looking_at(-direction)
     var environment := _environment(light)
-    environment.ambient_light_color = environment.ambient_light_color.lerp(Color("fff1d8"),.49-.21*night)
-    # Let window light define the daytime shadows. Keep some extra fill after dark.
-    environment.ambient_light_energy *= lerpf(1.14, 1.36, night)
+    # Soft skylight in the aisles, contrasted with the warm pools at the desks.
+    environment.ambient_light_color = environment.ambient_light_color.lerp(Color("ffedcf"),.28-.19*night)
+    environment.ambient_light_energy *= lerpf(1.07,1.29,night)
     # The district and sky share their own aerial perspective. Applying
     # the island fog a second time flattens the landmark silhouettes.
     environment.fog_enabled = false
@@ -307,12 +314,12 @@ func _relight() -> void:
         sun.light_energy *= .31 if weather==2 else .17
         environment.ambient_light_color = environment.ambient_light_color.lerp(overcast,.38*(1.-night))
     else:
-        sun.light_energy *= 1.58
+        sun.light_energy *= 2.09
     # Ambient bounce under the solid roof. Preserve the player's lamp color.
     var source: OmniLight3D = light.lamps.get_child(0)
     for lamp in _lamps:
         lamp.light_color = source.light_color
-        lamp.light_energy = source.light_energy * (.82+.41*night)
+        lamp.light_energy = source.light_energy * (1.19+.61*night)
     _project_sun(direction,sun)
     _stage.camera.environment = environment
     for paint in [_city, _sky, glass, _cloth]:

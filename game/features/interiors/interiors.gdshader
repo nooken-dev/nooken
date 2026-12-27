@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
+#include "res://assets/shaders/brushwork.gdshaderinc"
+
 // Select the same six studio paint boxes as the rest of the furniture.
 uniform vec4 dyes[21];
 uniform float evening : hint_range(0.,1.) = 0.;
@@ -55,18 +57,6 @@ void vertex() {
     }
 }
 
-float timber(vec3 p,int tag) {
-    vec3 q=tag==3 ? p.zyx : (tag==2 || tag==5 || tag==7 ? p.yxz : p);
-    float v=(q.y+q.z*.779)*99.;
-    float bend=.73*sin(q.x*7.19+v*.043)+.377*sin(q.x*11.268-v*.127);
-    vec2 offset=fract(vec2(q.x*.94,v*.046)+vec2(.312,.616))-.5;
-    float knot=exp(-dot(offset,offset)*38.);
-    float ring=v+bend+2.1*knot;
-    float detail=1.-smoothstep(.69,2.98,fwidth(ring));
-    float fine=.041*sin(ring*1.91)+.053*sin(ring)-.086*smoothstep(.766,1.,cos(ring*.707));
-    return 1.023+detail*fine+.028*cos(ring*.369)-.106*knot;
-}
-
 void fragment() {
     vec3 c=pigment;
     vec3 p=point;
@@ -75,7 +65,8 @@ void fragment() {
     float spec=.267;
     vec3 glow=vec3(0.);
     if (finish>=1 && finish<=7) {
-        c*=timber(p,finish);
+        vec3 plank=finish==3 ? p.zyx : (finish==2 || finish==5 || finish==7 ? p.yxz : p);
+        c*=stained_wood(vec2(plank.x,plank.y+plank.z*.78));
         rough=.541;
     } else if (finish==11) {
         METALLIC=.362;
@@ -99,9 +90,13 @@ void fragment() {
             c*=1.+.136*wicker*(1.-smoothstep(.39,2.659,fwidth(cane.y)));
         }
     } else if (finish==16) {
-        rough=.59;
-        spec=.238;
-        fill=.173;
+        vec4 leaves=texture(strokes,(p.xy+p.z*vec2(.77,-.62))*.61);
+        float fresh=smoothstep(.14,.84,leaves.b+.23*(leaves.a-.5));
+        c*=mix(vec3(.53,.72,.89),vec3(1.39,1.25,.76),fresh);
+        glow=c*vec3(.39,.25,.07)*fresh*(1.-evening);
+        rough=.86;
+        spec=.093;
+        fill=.189;
         RIM=.143;
         RIM_TINT=.738;
     } else if (finish==17) {
@@ -121,7 +116,7 @@ void fragment() {
         float ripple=sin(p.x*39.+sin(113.*p.y)*2.518);
         c*=1.+.057*ripple;
     } else if (finish==26) {
-        c*=timber(p,1);
+        c*=stained_wood(vec2(p.x,p.y+p.z*.78));
     }
     ALBEDO=c;
     EMISSION=glow+fill*c*(1.-evening*.61);

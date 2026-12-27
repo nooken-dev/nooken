@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://assets/shaders/scenery_lighting.gdshaderinc"
+#include "res://assets/shaders/brushwork.gdshaderinc"
 
 // A continuous substrate beneath Builder's individual, removable floor tiles.
 // The room boundaries match layout.gd. Coordinates are in metres.
@@ -31,10 +32,11 @@ vec3 wool(vec2 p, vec3 dye, float aa) {
     vec2 tile = floor(p);
     float id = seed(tile);
     float strand = mod(tile.x + tile.y, 2.) == 0. ? p.x : p.y;
-    float warp = sin(strand * 121. + 3. * id);
-    float weft = sin(strand * 63. + 7. * id);
-    float grain = .026 * (warp + weft) * (1. - smoothstep(.005, .026, aa));
-    return dye * (.95 + .1 * id + grain - .10 * joints(p, aa));
+    float grain = .031 * sin(strand * 113. + 3. * id) * (1. - smoothstep(.005, .026, aa));
+    // Alternating cut pile catches light across the corners of each square.
+    vec2 corner = abs(fract(p)-.5);
+    float petal = 1.-smoothstep(.19-aa,.19+aa,length((corner-.29)*vec2(.79,1.31)));
+    return dye * (.91 + .11 * id + grain + .083*petal - .13*joints(p,aa));
 }
 
 vec3 oak(vec2 p, vec2 half_pixel) {
@@ -51,11 +53,8 @@ vec3 oak(vec2 p, vec2 half_pixel) {
     vec2 fade = smoothstep(-half_pixel, half_pixel, -gap);
     vec2 across = fade.x > fade.y ? vec2(sign(edge.x), 0.) : vec2(.37, 1.) * sign(edge.y);
     float id = mix(seed(floor(q)), seed(floor(q + across)), max(fade.x, fade.y));
-    float line = p.y * 82. + 1.7 * sin(7. * p.x + id * 4.) + 2. * sin(34. * p.y);
-    float grain = .036 * sin(line) * (1. - smoothstep(.009, .034, half_pixel.y))
-                + .023 * cos(line * 2.3) * (1. - smoothstep(.003, .013, half_pixel.y));
-    vec3 plank = mix(vec3(.52,.265,.119), vec3(.82,.52,.263), id);
-    return plank * (1. + grain - .18 * max(joint.x, joint.y));
+    vec3 plank = mix(vec3(.41,.178,.086), vec3(.836,.51,.204), id);
+    return plank * stained_wood(p) * (1. - .23 * max(joint.x, joint.y));
 }
 
 vec3 tile(vec2 p, vec3 body, float aa) {
@@ -92,9 +91,12 @@ void fragment() {
     vec2 p = at;
     vec2 half_pixel = max(vec2(.0001), fwidth(p) * .55);
     float aa = max(half_pixel.x, half_pixel.y);
-    vec3 dye = upstairs ? vec3(.063,.127,.236) : vec3(.032,.243,.232);
-    vec3 carpet = upstairs ? vec3(.301,.368,.47) : vec3(.306,.456,.434);
-    vec3 cream = vec3(.807,.728,.577);
+    vec3 dye = upstairs ? vec3(.055,.098,.223) : vec3(.013,.208,.21);
+    vec4 wash = texture(strokes,p*vec2(.066,.091));
+    float fleck = smoothstep(.13,.91,.67*wash.r+.33*wash.a);
+    vec3 carpet = upstairs ? mix(vec3(.199,.237,.365),vec3(.327,.376,.486),fleck)
+                           : mix(vec3(.152,.332,.301),vec3(.267,.461,.362),fleck);
+    vec3 cream = mix(vec3(.734,.554,.321),vec3(.901,.756,.516),fleck);
     vec3 floor_color;
     float surface = .82;
 
@@ -135,7 +137,8 @@ void fragment() {
         floor_color = wool(p, paint, aa);
     }
     vec2 wall = vec2(16.,12.) - abs(p);
-    floor_color *= .77 + .23 * smoothstep(0., .32, min(wall.x, wall.y));
+    floor_color *= mix(vec3(1.),brush_tint(wash),.67);
+    floor_color *= mix(vec3(.56,.68,.81),vec3(1.),smoothstep(0., 1.09, min(wall.x, wall.y)));
     if (OUTPUT_IS_SRGB) {
         floor_color = pow(floor_color, vec3(1. / 2.2));
     }

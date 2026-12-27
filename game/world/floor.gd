@@ -14,6 +14,7 @@ const TRI=[0,1,2,2,3,0]
 func _init():
     add_child(streams)
     material.shader=INLAY
+    material.set_shader_parameter("strokes",preload("res://world/scenery/strokes.res"))
     material_override=material
     cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -21,11 +22,14 @@ func rebuild(db, extra:Dictionary={}, area: String="") -> void:
     if area.is_empty(): area = db.area
     var map: Dictionary={}
     var outdoors: bool = db.outdoors(area)
+    var room_size := Vector2.ZERO
     if not outdoors and not db.location_areas.has(area):
         var extents=Vector2i(db.dimensions(area))
+        room_size = Vector2(extents)
         var base={"kind":"floor","style":db.objects[area].get("floor_style",0)}
         for x in range(-extents.x,extents.x):
             for z in range(-extents.y,extents.y):map[Vector2i(x,z)]=base
+    material.set_shader_parameter("room_extent",room_size)
     var tiles: Dictionary = db.tiles
     if extra:
         tiles = tiles.duplicate()

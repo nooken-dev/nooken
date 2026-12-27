@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_disabled;
 #include "res://world/weather/surface.gdshaderinc"
+#include "res://assets/shaders/brushwork.gdshaderinc"
+uniform vec2 room_extent = vec2(0.);
 // One batched surface per room. Red and green encode material and colour.
 // Blue/alpha carry the two edge masks, preserving curved walls of the path
 // wherever a brush stroke joins or bends.
@@ -33,13 +35,12 @@ vec3 honey(vec2 p, vec2 pixel){
     return dirt;
 }
 vec3 boards(vec2 p, int st, vec2 pixel){
+    vec2 oak=p;
     p.x*=.83;p.y*=3.;
     vec2 footprint=pixel*vec2(.83,3.);
     p.x+=mod(floor(p.y),3.)*.325;
     float id=paint_seed(floor(p));
     vec2 uv=fract(p)-.5;
-    float grain=paint_noise(p*vec2(2.45,4.1)+id*5.);
-    float line=sin(uv.y*75.+grain*12.+sin(uv.x*7.)*1.6);
     float b=bevel(uv,vec2(.5),.036);
     // Keep a hairline of shadow between planks. Cap the coverage so it
     // loses contrast as the join becomes narrower than a pixel.
@@ -50,7 +51,7 @@ vec3 boards(vec2 p, int st, vec2 pixel){
     if(st==1){base=vec3(.376,.177,.101);}
     if(st==4){base=vec3(.351,.51,.51);}
     if(st==5){base=vec3(.785,.71,.564);}
-    base*=.838+.215*id + .12*(grain-.25)+.027*line*(1.-smoothstep(.018,.065,footprint.y));
+    base*=stained_wood(oak)*(.707+.277*id);
     float lip=smoothstep(-.015-aa,-.015+aa,b)*min(1.,.015/aa);
     return base*(1.-.38*edge+.08*lip*(1.-edge));
 }
@@ -91,7 +92,8 @@ vec3 ceramic(vec2 p,int st,vec2 pixel){
     return tile*(1.-.35*rim);
 }
 void vertex(){
-    world_pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
+    // The lunar grid moves with the globe. Keep the grain on the tiles.
+    world_pos=VERTEX.xz;
     pattern=ivec4(round(COLOR*255.));
 }
 void fragment(){
@@ -115,8 +117,13 @@ void fragment(){
         else col=cobble(p,st,pixel);
         col*=1.-(st==0?.36:.22)*smoothstep(st==0?-.19:-.077,.0,d);
     }else{
-        if(st==2||st==3)col=ceramic(p,st,pixel);
+        if(st==2||st==3)col=ceramic(p,st,pixel)*brush_tint(texture(strokes,p*.28));
         else col=boards(p,st,pixel);
+        if(room_extent.x>0.){
+            vec2 wall=room_extent-abs(p);
+            float light=smoothstep(.0,1.65,min(wall.x,wall.y));
+            col*=mix(vec3(.54,.62,.81),vec3(1.),light);
+        }
     }
     col=weather_surface(col,p,0.);
     ALBEDO=col;

@@ -59,7 +59,7 @@ void fragment() {
 	float shelf = distance_out + 1.82*(wide-.5) + .52*(fringe-.5);
 	vec3 coastal = mix(shallow_tint,lagoon_tint,smoothstep(.21,2.94,shelf));
 	vec3 sea = mix(coastal,deep_tint,smoothstep(1.56,7.89,shelf+1.12*wide));
-	sea = region_water(sea,distance_out,wide,water,t);
+	sea = region_water(sea,distance_out,water,t);
 	float far_fade = smoothstep(8.,57.,distance_out);
 	sea = mix(sea,horizon_tint,far_fade);
 	sea *= .81 + .29*crest + .098*wash.g;

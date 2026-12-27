@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode unshaded, fog_disabled;
 #include "res://plugins/external/office/atmosphere.gdshaderinc"
 #include "res://plugins/external/office/glazing.gdshaderinc"
+#include "res://assets/shaders/brushwork.gdshaderinc"
+uniform bool still = false;
 
 // World-space facade details. Window grids follow the two actual faces of
 // each building and the same windows stay occupied on both storeys.
@@ -72,13 +74,13 @@ vec3 facade(float family, float id, out vec3 emission) {
 }
 
 vec3 harbour(vec3 view, float night) {
-    vec2 p = city.xz;
-    float swells = sin(p.x*.86 + p.y*3.6 + sin(p.x*.33) + TIME*.83);
-    float shimmer = sin(p.y*7.+p.x*.82+swells*1.3-TIME*1.21);
-    float glitter = smoothstep(.875,.99,shimmer)*smoothstep(.0,.76,swells);
+    float t = still ? 0. : TIME;
+    vec4 swells = texture(strokes,city.xz*vec2(.033,.061)+t*vec2(.004,-.008));
+    vec4 ripple = texture(strokes,city.xz*vec2(.057,.17)+t*vec2(-.014,.037)+swells.ra*.036);
+    float glitter = smoothstep(.76,.94,ripple.g)*smoothstep(.29,.78,swells.a);
     float path = dot(normalize(view.xz+vec2(.001)),normalize(sun_dir.xz));
-    vec3 water = mix(vec3(.027,.348,.491),vec3(.012,.041,.115),night);
-    water *= .95+.053*swells+.035*shimmer;
+    vec3 water = mix(vec3(.008,.162,.354),vec3(.039,.49,.448),swells.r);
+    water = mix(water,vec3(.012,.041,.115),night)*(.76+.29*ripple.a+.21*ripple.g);
     water += vec3(.35,.795,.844)*glitter*(.6-.43*night);
     if (weather==0) {
         water += sunlight*pow(max(.0,path),42.)*(.067+glitter*.99);
@@ -99,6 +101,11 @@ void fragment() {
     vec3 emission=vec3(0.);
     if (kind<8.) {
         color=facade(kind,floor(UV.y),emission);
+        vec2 face=vec2(city.x+city.z,city.y);
+        color*=brush_tint(texture(strokes,face*vec2(.039,.061)));
+    } else if (kind==11.) {
+        vec4 leaves=texture(strokes,(city.xy+city.z*vec2(.77,-.62))*.192);
+        color*=mix(vec3(.52,.73,1.11),vec3(1.46,1.22,.88),leaves.b);
     } else if (kind==9.) {
         vec2 line=abs(abs(city.xz)-vec2(23.2,20.3));
         float dash=step(.42,fract((city.x+city.z)*.31));
@@ -108,7 +115,7 @@ void fragment() {
     if (weather==1) color*=.72+.083*up;
     // Warm bounce from the waterfront and cooler shade on the narrow
     // streets. Keep some side light even on the sunward stretch of coast.
-    vec3 bounce=vec3(.48,.577,.697)+wall.x*.114+wall.y*.126+wall.z*.067;
+    vec3 bounce=vec3(.321,.418,.621)+wall.x*.114+wall.y*.126+wall.z*.067;
     vec3 diffuse=bounce+sunlight*light*(weather==0 ? 1. : .22);
     diffuse=mix(diffuse,vec3(.058,.085,.179),night);
     color*=diffuse*mix(.43,1.,smoothstep(-26.,-4.,city.y));
@@ -117,7 +124,7 @@ void fragment() {
     if (kind==18.) color=mix(vec3(1.,.646,.164),vec3(2.3,1.21,.261),night);
     if (kind==14.) color=harbour(ray,night);
     float fog=smoothstep(visibility.x,visibility.y,range)*haze;
-    fog*=weather==0 ? .29-.097*night : .52;
+    fog*=weather==0 ? .24-.078*night : .52;
     color=mix(color,horizon(ray),fog);
     ALBEDO=OUTPUT_IS_SRGB ? pow(max(color,vec3(.0)),vec3(.45455)) : color;
 }

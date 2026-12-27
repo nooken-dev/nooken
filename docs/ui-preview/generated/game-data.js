@@ -783,7 +783,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "1.5.0",
+  "gameVersion": "1.6.0",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
@@ -807,13 +807,13 @@ const gameData = {
     },
     "moon": {
       "id": "puffin.moon",
-      "version": "1.0.2",
-      "min_game_version": "1.1.0"
+      "version": "1.1.0",
+      "min_game_version": "1.6.0"
     },
     "office": {
       "id": "puffin.office",
-      "version": "1.0.3",
-      "min_game_version": "1.1.0"
+      "version": "1.1.0",
+      "min_game_version": "1.6.0"
     },
     "snapmaker": {
       "id": "puffin.snapmaker",
@@ -26799,9 +26799,9 @@ const gameData = {
   "moon": {
     "id": "puffin.moon",
     "name": "Moon",
-    "version": "1.0.2",
+    "version": "1.1.0",
     "build_api": 2,
-    "min_game_version": "1.1.0",
+    "min_game_version": "1.6.0",
     "description": "Fly to a tiny moon, furnish a lunar habitat and explore the far side.",
     "permissions": [],
     "badge": "dock_moon",
@@ -26832,9 +26832,9 @@ const gameData = {
   "office": {
     "id": "puffin.office",
     "name": "Office",
-    "version": "1.0.3",
+    "version": "1.1.0",
     "build_api": 2,
-    "min_game_version": "1.1.0",
+    "min_game_version": "1.6.0",
     "description": "Travel to a two-floor office with workstations, meeting rooms, elevators and its own Builder collection.",
     "permissions": [],
     "badge": "work",

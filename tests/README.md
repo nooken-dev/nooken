@@ -77,3 +77,7 @@ Run `python3 -m scripts.localization` to check shipping game and plugin messages
 ## Outdoor rendering benchmark
 
 Run the staged game with `--resolution 1920x1080 --disable-vsync --script res://qa/perf.gd -- 2 --coast` in a rendered session. The script walks through town and pans across the shore. Pass `2 1 3 0 --coast` to repeat both routes on all four presets. Each sample measures 720 completed draws after 190 warmup frames. Alternate builds on the same adapter, renderer and output size. GPU times require a renderer with GPU timing support.
+
+## Environment rendering benchmark
+
+With Office and Moon staged, run `--resolution 1920x1080 --disable-vsync --script res://qa/environment_perf.gd` in a rendered session with a disposable profile. This samples the cottage, Office reception, windows and studio, Moon landing, ridge and habitat, and the island orchard on High with cinematic lighting and focus enabled. Each route warms up for 150 frames and measures 540 draws on a fixed camera orbit. The HUD and live game loop are paused to measure scene rendering. Record the printed viewport size and adapter and alternate builds on the same machine.

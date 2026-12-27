@@ -21,6 +21,11 @@ static func furnish(db, room: String) -> Array:
 static func build(stage) -> void:
     var size: Vector2 = stage.db.dimensions(stage.db.area)
     var style: int = stage.db.objects[stage.db.area].style
+    # The camera can see over the cutaway hull. Use the same star field
+    # as the portholes, owned by the room so it leaves with the walls.
+    var backdrop := Heavens.firmament()
+    backdrop.material_override.set_shader_parameter("above_hull",true)
+    stage.room_shell.add_child(backdrop)
     var deck := _part(stage, &"cabin_base", style)
     # The authored plinth fits the 12 by 10 m room with a 16 cm lip on each edge.
     deck.scale = Vector3((size.x*2. + .32) / 12.32, 1., (size.y*2. + .32) / 10.32)
