@@ -11,7 +11,7 @@ scroll_track = "$clear_fill"
 # Inactive part of a slider, including its alpha channel.
 slider_track = "#75888652"
 # Selected text behind the cursor in shared text fields, including its alpha channel.
-text_selection = "#18836e55"
+text_selection = "$text_selection_tint"
 # Background of toast notifications.
 toast_background = "$toast_surface"
 # Background of interaction hints shown over island objects.

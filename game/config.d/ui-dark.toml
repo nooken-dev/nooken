@@ -138,11 +138,11 @@ white_border = "$outline_dark"
 world_hint_text = "$world_hint_outline"
 # Border color when a control uses the world hint role as its edge.
 world_hint_border = "$world_hint_outline"
-# Cool tint blended into opaque buttons on hover.
-button_hover_tint = "$primary_text_on_dark"
+# Accent blended into opaque buttons on hover.
+button_hover_tint = "$selected_outline_dark"
 # Hover and pressed fills on controls that rest on a transparent surface.
-button_hover_transparent = "#a7d5f126"
-button_pressed_transparent = "#a7d5f13b"
+button_hover_transparent = "#ffffff26"
+button_pressed_transparent = "#ffffff3b"
 # Fraction of the hover tint blended with the resting fill, from 0 to 1.
 button_hover_blend = 0.1
 # Fraction of the accent blended into bright button surfaces on hover, from 0 to 1.
@@ -363,7 +363,7 @@ quickbar_empty_background = "$action_surface_dark"
 # Resting fill on the active pocket slot.
 quickbar_selected_background = "$pocket_selected_dark"
 # Fill of a pocket slot on hover.
-quickbar_hover_background = "$action_hover_accent_dark"
+quickbar_hover_background = "$pocket_hover_dark"
 # Fill of a pocket slot while pressed.
 quickbar_pressed_background = "$pocket_pressed_dark"
 # Border of an unselected pocket slot.
