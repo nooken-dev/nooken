@@ -7146,9 +7146,6 @@ msgstr "制造实验室"
 msgid "Manage contents"
 msgstr "管理内容"
 
-msgid "Manage installed plugins and their preferences."
-msgstr "管理已安装的插件及其偏好。"
-
 msgid "Manage links"
 msgstr "管理链接"
 
@@ -15316,3 +15313,72 @@ msgstr "输入框中所选文本的半透明背景色。保存时更新。"
 
 msgid "Menu, control and selection shades. Repaints on save."
 msgstr "菜单、控件和选中状态的色调。保存时更新。"
+
+msgid "This extension isn’t included in this build of Nooken."
+msgstr "此版本的 Nooken 不包含此扩展。"
+
+msgid "The publisher hasn’t provided an installable ZIP."
+msgstr "发布者尚未提供可安装的 ZIP 包。"
+
+msgid "The ZIP doesn’t match the plugin ID and version in the catalog."
+msgstr "ZIP 包的插件 ID 或版本与目录中的信息不符。"
+
+msgid "The installed plugin changed. Review it again."
+msgstr "已安装的插件发生变化。请重新检查。"
+
+msgid "Browse plugins"
+msgstr "浏览插件"
+
+msgid "Review plugin"
+msgstr "查看插件"
+
+msgid "Search plugins or paste an install command"
+msgstr "搜索插件或粘贴安装命令"
+
+msgid "Loading plugins…"
+msgstr "正在加载插件…"
+
+msgid "Invalid plugin link."
+msgstr "无效的插件链接。"
+
+msgid "View on web"
+msgstr "在网页中查看"
+
+msgid "Install %s?"
+msgstr "安装 %s？"
+
+msgid "Install"
+msgstr "安装"
+
+msgid "Enable %s?"
+msgstr "启用 %s？"
+
+msgid "Open settings"
+msgstr "打开设置"
+
+msgid "Enable"
+msgstr "启用"
+
+msgid "Included in this game · v%s"
+msgstr "游戏内置 · v%s"
+
+msgid "Replace %s?"
+msgstr "替换 %s？"
+
+msgid "Download from %s. Review the installed plugin before enabling it."
+msgstr "从 %s 下载。启用前请检查已安装的插件。"
+
+msgid "Downloading plugin…"
+msgstr "正在下载插件…"
+
+msgid "Couldn’t download the plugin. Check your connection and try again."
+msgstr "无法下载插件。请检查网络连接并重试。"
+
+msgid "Couldn’t load the plugin catalog. Check your connection and try again."
+msgstr "无法加载插件目录。请检查网络连接并重试。"
+
+msgid "Browse, install and manage plugins."
+msgstr "浏览、安装和管理插件。"
+
+msgid "Recognize catalog commands and links on returning to Nooken or copying in a hosted app. True opens a review only. False disables clipboard detection on the next copy or focus change."
+msgstr "返回 Nooken 或在游戏内应用中复制时识别插件目录命令和链接。设为 true 仅打开确认页。设为 false 将在下次复制或切换焦点时停用剪贴板检测。"

@@ -348,7 +348,7 @@ func _connectivity() -> void:
 
 func _integrations() -> void:
     var links := U.col(_body,U.SM)
-    MenuLayout.link(links,"OpenPlugins",L10n.text("Plugins"),L10n.text("Manage installed plugins and their preferences."),"group",app.open.bind("plugins"))
+    MenuLayout.link(links,"OpenPlugins",L10n.text("Plugins"),L10n.text("Browse, install and manage plugins."),"group",app.open.bind("plugins"))
     if app.pages.has("devices"):
         MenuLayout.link(links,"OpenDevices",L10n.text("Devices"),L10n.text("Connect devices to objects on the island."),"desktop",app.open.bind("devices"))
 

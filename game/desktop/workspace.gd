@@ -336,6 +336,10 @@ func open_request(request: Dictionary) -> void:
     var owner: String = request.computer
     if not sessions.available(owner): return
     var background: bool = request.background
+    if request.has("plugin_install"):
+        if not background and desk.app.plugins.install_requests:
+            desk.app.plugins.install_requests.receive(request.plugin_install)
+        return
     if request.has("token"):
         # The app's open copy already has its link. Only bring it forward.
         var target: Dictionary = find_window(request.token)

@@ -1066,6 +1066,9 @@ func back(restore_settings_focus := false):
             else:
                 monitors.focus_screen(id,from.get("return_flat",true))
         return
+    if mode == "plugin_install" and not trail:
+        close_all()
+        return
     if trail:
         var prev=trail.pop_back()
         _navigate(prev[0],prev[1])

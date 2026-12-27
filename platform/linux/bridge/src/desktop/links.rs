@@ -99,6 +99,9 @@ impl Inbox {
             return Some(Request::Item(json!({"path":target})));
         }
 
+        if size <= 256 && target.starts_with("nooken://install/") {
+            return Some(Request::Item(json!({"plugin_install":target})));
+        }
         session::web_link(target).then(|| Request::Item(json!({"url":target})))
     }
 }
@@ -127,6 +130,12 @@ mod tests {
             inbox.next()
 
         };
+
+        let Some(Request::Item(item)) = send("nooken://install/office") else {
+            panic!("missing install request");
+        };
+        assert_eq!(item, json!({"plugin_install":"nooken://install/office"}));
+        assert!(send("nooken://shell/office").is_none());
 
         let request = |link: &str| {
             format!(
