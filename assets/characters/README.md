@@ -28,6 +28,10 @@ The four-view source has open boundaries at the cuts between objects. Use it for
 
 Each sleeve has a rolled edge and an inner lining. The shirt stays on the torso as the sleeves turn with the upper arms. Check the space inside the cuff from below during Wave (frame 466) and Thinking (frame 612). The arms should meet the lining without coming through the outside. `tests/assets/check_kitt_rig.py` checks these contacts throughout the timeline.
 
+The relaxed lip line belongs to the head’s basis shape. `Laugh` raises the corners and cheeks, while `JawOpen` opens the mouth independently. Compare At rest, Smile and Run in the Gym.
+
+The thighs continue up inside both rolled shorts legs. Keep the `Cuff lining` point attribute on the interior surface only. Scrub Walk and Run from below to check the open space around each thigh. The thigh should meet the hidden lining and the sock should clear the back of the hem. Each sneaker in collection 05 is rigidly weighted to its own foot. Adjust the ankle blend on the sock in collection 07.
+
 Use one to four normalized weights per vertex. Preserve the `Surface` UVs when moving vertices. If you change the unwrap, reproject the packed color and normal maps before export. The head also uses `Portrait` for the projected eyelid and lip animation. Repack edited images in Blender.
 
 The game and the portal draw these same layers. `player.glb` remains the island contact and equipment rig. Its targets drive the imported skeleton through [kitt_rig.gd](../../game/world/people/kitt_rig.gd). Changes to the bone hierarchy or portal animation need updated bindings. The Blender timeline is a study of the runtime poses. After changing locomotion, refresh the [Gym recordings](../../tests/art-gym/README.md).

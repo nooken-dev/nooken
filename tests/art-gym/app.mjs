@@ -86,6 +86,13 @@ async function mount(id, frame, sameCamera = false) {
   }
 }
 
+function defaultClip() {
+  if (props()) return ''
+  if (view === 'animation') return 'walk'
+  if (actor.id === 'player') return 'idle'
+  return view === 'face' ? 'smile' : 'wave'
+}
+
 function selectView(next) {
   if (next === view || pending) return
   const previous = props()
@@ -93,11 +100,11 @@ function selectView(next) {
   tab = chapter()
   if (props() !== previous) {
     style = 0
-    mount(props() ? '' : view === 'animation' ? 'walk' : view === 'face' ? 'smile' : 'wave')
+    mount(defaultClip())
     return
   }
   frameSubject()
-  choose(view === 'animation' ? 'walk' : view === 'face' ? 'smile' : 'wave')
+  choose(defaultClip())
 }
 
 function selectItem(item) {
@@ -703,7 +710,7 @@ function start() {
   new ResizeObserver(resize).observe($('screen'))
   document.fonts.ready.then(resize)
   style = Number(params.get('style'))
-  const id = params.get('clip') || (props() ? '' : view === 'animation' ? 'walk' : view === 'face' ? 'smile' : 'wave')
+  const id = params.get('clip') || defaultClip()
   mount(id, params.has('frame') ? Number(params.get('frame')) || 0 : null)
   requestAnimationFrame(update)
 }
