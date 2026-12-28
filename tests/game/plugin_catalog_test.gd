@@ -77,7 +77,10 @@ func _run() -> void:
     app.add_child(requests)
     requests.start_listening(app)
     requests.stop()
-    var spoof := Sample.SNAPMAKER.duplicate()
+    var official := {"slug": "snapmaker", "manifest_id": SNAP, "type": "source",
+        "source_url": "https://github.com/nooken-dev/nooken-plugins/tree/main/snapmaker"}
+    _check(app.plugins.catalog_plugin(official).get("id") == SNAP, "The official repository identifies the build-time extension")
+    var spoof := official.duplicate()
     spoof.source_url = "https://github.com/example/unrelated"
     _check(app.plugins.catalog_plugin(spoof).is_empty(), "Unrelated repository cannot enable a built-in")
     _check(not Catalog.problem(spoof, {}).is_empty(), "No arbitrary source execution")

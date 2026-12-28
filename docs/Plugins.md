@@ -6,11 +6,11 @@ On the website, choose **Install in Nooken** to open a review in the desktop pla
 
 For extensions included in your build, review the included version and choose **Enable** or **Open settings**. For a download, choose **Install**, review the installed package’s permissions and select **Enable**. To use a ZIP you already have, choose **Install from ZIP** in Plugins.
 
-Trusted location extensions register a location type with Travel. Keep the type ID and floor template IDs stable across releases. Set `default_instance` to `false` for a new type that starts empty, and use `starter_layout(areas)` to furnish each saved destination. The host supplies a map from floor templates to that destination's saved area IDs and commits the returned layout together with the location. Use those area IDs for furnishing, navigation, and per-floor preferences. See the [Moon extension](../plugins/moon/godot/plugin.gd).
+Trusted location extensions register a location type with Travel. Keep the type ID and floor template IDs stable across releases. Set `default_instance` to `false` for a new type that starts empty, and use `starter_layout(areas)` to furnish each saved destination. The host supplies a map from floor templates to that destination's saved area IDs and commits the returned layout together with the location. Use those area IDs for furnishing, navigation, and per-floor preferences. See the [Moon extension](https://github.com/nooken-dev/nooken-plugins/tree/main/moon/godot/plugin.gd).
 
-Find the first-party source packages, supported builds and packaging commands in the [plugin source index](../plugins/README.md).
+Find the first-party source packages, supported builds and packaging commands in the [plugin source index](https://github.com/nooken-dev/nooken-plugins/tree/main/README.md).
 
-**Hermes Agent** is an installable plugin for Nooken 1.7.1 or later. Download the ZIP from the [catalog](https://plugins.nooken.dev/plugin/?slug=hermes) and follow the [setup guide](../plugins/hermes/). Install and enable the ZIP, run the local companion, and select Hermes on the island or press **E** nearby to open the official Webapp.
+**Hermes Agent** is an installable plugin for Nooken 1.7.1 or later. Download the ZIP from the [catalog](https://plugins.nooken.dev/plugin/?slug=hermes) and follow the [setup guide](https://github.com/nooken-dev/nooken-plugins/tree/main/hermes/). Install and enable the ZIP, run the local companion, and select Hermes on the island or press **E** nearby to open the official Webapp.
 
 **Moon** adds [rocket travel and a lunar outpost](IslandGuide.md#fly-to-the-moon). It starts enabled in builds that include it. Use `moon_enabled = false` under `[plugins]` to change the initial choice for new profiles. Disabling Moon in Settings returns you to Island and keeps your lunar rooms, furnishings and reserved pocket items in the save.
 
@@ -24,7 +24,7 @@ The bundled **Nooken Watch** and **VR Headset** are enabled by default. You can 
 
 **Snapmaker U1** reads a paired Moonraker printer and shows job progress, temperatures and available camera frames. The linked printer prop and HUD reflect the reported printer status.
 
-[**Tailscale**](../plugins/tailscale/README.md) shows this computer’s connection and online peer count on the HUD. Drag the widget column’s right edge to resize it. Open the card for addresses, Taildrop and SSH, or hide it in **Edit HUD**. The first-party extension declares `tailscale_client` for access to the installed client. Disconnecting can interrupt remote sessions. Profile ZIPs cannot request this permission.
+[**Tailscale**](https://github.com/nooken-dev/nooken-plugins/tree/main/tailscale/README.md) shows this computer’s connection and online peer count on the HUD. Drag the widget column’s right edge to resize it. Open the card for addresses, Taildrop and SSH, or hide it in **Edit HUD**. The first-party extension declares `tailscale_client` for access to the installed client. Disconnecting can interrupt remote sessions. Profile ZIPs cannot request this permission.
 
 ## Install from the terminal
 
@@ -87,7 +87,7 @@ A location declares its stable ID, its name in Travel, an entrance floor, a host
 
 Use `room` for an enclosed room or `waterfront` for a 32 × 24 metre indoor floor with curtains, windows and office furniture. Give each floor a lobby position and up to 200 stock Builder pieces. Pieces can use local support and computer links. A waterfront floor can point to another floor in the same location for elevator travel. Nooken chooses the closest working elevator at the other end and uses the lobby if the player removes the lift.
 
-The host validates the layout and keeps furnishing records when a player disables or removes a package. JSON entries under `locations/` can be up to 128 KiB. See [Office's Rust source](../plugins/office/) for a two-floor package.
+The host validates the layout and keeps furnishing records when a player disables or removes a package. JSON entries under `locations/` can be up to 128 KiB. See [Office's Rust source](https://github.com/nooken-dev/nooken-plugins/tree/main/office/) for a two-floor package.
 
 ### Translations
 
@@ -110,9 +110,9 @@ The game scales down placed models to fit within 2.4 m in height and 0.66 m in h
 
 ### Playable characters
 
-Try the [Harbor Robot ZIP](../game/assets/art/samples/addons/harbor-robot.zip). Install and enable it, open **Harbor Robot** in Plugins, choose **Preview**, then select **Play as character**. The choice is saved per island profile. Choose Kitt in the same preview to switch back. If a character becomes unavailable, Nooken uses Kitt until the character is enabled again or you select another one. Replacing a ZIP requires fresh approval. Keep the package and contribution IDs stable to carry the selection across versions.
+Try the [Harbor Robot ZIP](https://github.com/nooken-dev/nooken-plugins/releases/download/harbor-robot-v1.1.3/harbor-robot.zip). Install and enable it, open **Harbor Robot** in Plugins, choose **Preview**, then select **Play as character**. The choice is saved per island profile. Choose Kitt in the same preview to switch back. If a character becomes unavailable, Nooken uses Kitt until the character is enabled again or you select another one. Replacing a ZIP requires fresh approval. Keep the package and contribution IDs stable to carry the selection across versions.
 
-To make your own character, copy the [sample manifest and model](../plugins/harbor-robot/). Put `plugin.json` and the referenced GLB at the root of your ZIP. An optional `icon` uses the same PNG format as other contributions.
+To make your own character, copy the [sample manifest and model](https://github.com/nooken-dev/nooken-plugins/tree/main/harbor-robot/). Put `plugin.json` and the referenced GLB at the root of your ZIP. An optional `icon` uses the same PNG format as other contributions.
 
 ```json
 {
@@ -199,7 +199,7 @@ Use a suffix such as `_hover`, `_pressed`, or `_focus_border` to customize a con
 
 ### Shared host themes
 
-A code-free ZIP can style shared Paint controls across Nooken. Give `plugin.json` a `host_theme` object with `colors`, `metrics`, or both. The player enables the package in Settings → Integrations → Plugins. See the [Harbor Paint manifest](../plugins/harbor-paint/plugin.json) for a complete example.
+A code-free ZIP can style shared Paint controls across Nooken. Give `plugin.json` a `host_theme` object with `colors`, `metrics`, or both. The player enables the package in Settings → Integrations → Plugins. See the [Harbor Paint manifest](https://github.com/nooken-dev/nooken-plugins/tree/main/harbor-paint/plugin.json) for a complete example.
 
 Colors use `shared`, `light`, or `dark` tables of opaque `#RRGGBB` values. Use the bundled [shared](../game/config.d/ui-shared.toml), [light](../game/config.d/ui-light.toml), and [dark](../game/config.d/ui-dark.toml) Paint roles as keys. Use a dotted key for a scoped role such as `settings.navigation`. A theme can set `button_face` for the default button fill and `button_focus` for the keyboard focus outline. Plugin-specific palettes use `color_overrides`. Metrics accept every key in the [Paint catalog](../game/config.d/ui-metrics.toml) as a whole number within its documented bounds.
 
@@ -209,9 +209,9 @@ New and replacement theme ZIPs must keep dialog text and button labels at 3:1 co
 
 ## Interface recipes
 
-[Neutral UI](../game/assets/art/samples/addons/neutral-theme.zip) maps shadcn/ui's Neutral tokens and component states to Paint. It uses Geist, a leading navigation list with the same categories in the compact picker, and outlined controls with a visible keyboard ring. Its `hud.shortcut_pressed` role keeps held HUD buttons in the neutral palette. Install and enable Neutral UI through Plugins on a game build that includes its Paint weight range, or try it in the [offline UI guide](ui-preview.html#guide-plugins). [shadcn/ui theming](https://ui.shadcn.com/docs/theming) · [Theme source](../plugins/neutral-theme/)
+[Neutral UI](https://github.com/nooken-dev/nooken-plugins/releases/download/neutral-theme-v1.0.4/neutral-theme.zip) maps shadcn/ui's Neutral tokens and component states to Paint. It uses Geist, a leading navigation list with the same categories in the compact picker, and outlined controls with a visible keyboard ring. Its `hud.shortcut_pressed` role keeps held HUD buttons in the neutral palette. Install and enable Neutral UI through Plugins on a game build that includes its Paint weight range, or try it in the [offline UI guide](ui-preview.html#guide-plugins). [shadcn/ui theming](https://ui.shadcn.com/docs/theming) · [Theme source](https://github.com/nooken-dev/nooken-plugins/tree/main/neutral-theme/)
 
-Add an `interface` object to `host_theme` with `version: 1` to lay out common UI surfaces and use your own typeface and symbols. The archive can contain the manifest, its declared fonts, one declared PNG package icon, and documentation. The host renders the controls and owns their actions, content, and keyboard behavior. Interface recipes carry no scripts, network permissions, or references to required add-ons. [Neutral UI manifest](../plugins/neutral-theme/plugin.json)
+Add an `interface` object to `host_theme` with `version: 1` to lay out common UI surfaces and use your own typeface and symbols. The archive can contain the manifest, its declared fonts, one declared PNG package icon, and documentation. The host renders the controls and owns their actions, content, and keyboard behavior. Interface recipes carry no scripts, network permissions, or references to required add-ons. [Neutral UI manifest](https://github.com/nooken-dev/nooken-plugins/tree/main/neutral-theme/plugin.json)
 
 | Recipe field | Supported values |
 | --- | --- |

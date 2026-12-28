@@ -379,9 +379,14 @@ def main(args):
     unknown = set(options.names).difference(MASTERS)
     if unknown:
         parser.error(f"Unknown masters {sorted(unknown)}")
+    plugin_masters = {
+        "harbor-robot": PROJECT / "plugins/harbor-robot/art/harbor-robot.blend",
+        "messenger": PROJECT / "plugins/hermes/art/messenger.blend",
+    }
     stale = []
     for name in options.names or MASTERS:
-        for relative, data in export(SOURCES / f"{name}.blend"):
+        source = plugin_masters.get(name, SOURCES / f"{name}.blend")
+        for relative, data in export(source):
             file = (root / relative).resolve()
             if not file.is_relative_to(root) or file.suffix not in (".glb", ".png", ".jpg"):
                 raise ValueError(f"Unexpected destination {relative}")

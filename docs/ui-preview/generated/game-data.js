@@ -2674,7 +2674,7 @@ const gameData = {
         "name": "Open Hermes dashboard"
       }
     ],
-    "package_url": "https://dashboard.nooken.dev/downloads/hermes/1.4.0/hermes.zip",
+    "package_url": "https://github.com/nooken-dev/nooken-plugins/releases/download/hermes-v1.4.0/hermes.zip",
     "media": [
       {
         "type": "image",
