@@ -9,12 +9,15 @@ permissions:
 
 jobs:
   source:
-    if: github.repository == 'nooken-dev/nooken' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'nooken-dev/nooken' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
           submodules: true
@@ -60,7 +63,7 @@ jobs:
       NOOKEN_BUILD_REVISION: ${{ github.sha }}
       NOOKEN_EXTERNAL_PLUGINS: office,moon,snapmaker,christmas,tailscale
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
           submodules: true
@@ -79,13 +82,13 @@ jobs:
             libspa-0.2-dev libpipewire-0.3-dev libpam0g-dev libvulkan1 mesa-vulkan-drivers libpulse0 rsync sway wtype
           rustup toolchain install 1.94.0 --profile minimal
           echo 'RUSTUP_TOOLCHAIN=1.94.0' >> "$GITHUB_ENV"
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
             ~/.cache/nooken/smithay
           key: dev-player-linux-${{ hashFiles('platform/linux/bridge/Cargo.lock', 'platform/linux/desktop/outputs/Cargo.lock', 'platform/linux/lock/Cargo.lock', 'platform/linux/mcp/Cargo.lock', 'platform/linux/compositor/**/Cargo.lock', 'platform/linux/compositor/prepare-smithay.sh', 'platform/linux/compositor/*.patch', 'platform/window-manager/Cargo.lock') }}
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/nooken/wayland-engine/godot-4.8*
           key: dev-player-godot-linux-${{ hashFiles('platform/linux/build-godot.sh', 'platform/linux/godot-4.8-*.patch') }}
