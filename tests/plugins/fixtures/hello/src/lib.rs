@@ -1,8 +1,6 @@
 //! The minimal Nooken SDK guest from the plugin authoring guide.
 
-use nooken_plugin_sdk::{
-    Event, Input, NoContribution, Plugin, Reply, contribution_ids, export_plugin,
-};
+use nooken::{Event, Input, NoContribution, Plugin, Reply, contribution_ids, export_plugin};
 
 contribution_ids! {
     /// The commands declared in this package.

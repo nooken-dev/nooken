@@ -5,7 +5,7 @@
 //! For example, this plugin handles a `hello` command and requests a notice.
 //!
 //! ```rust
-//! use nooken_plugin_sdk::{Event, Input, NoContribution, Plugin, Reply, contribution_ids, export_plugin};
+//! use nooken::{Event, Input, NoContribution, Plugin, Reply, contribution_ids, export_plugin};
 //!
 //! contribution_ids! {
 //!     enum Command { Hello = "hello" }
@@ -87,7 +87,7 @@ pub trait Plugin {
 /// letters, digits, hyphens and underscores, and be at most 40 bytes long.
 ///
 /// ```compile_fail
-/// use nooken_plugin_sdk::contribution_ids;
+/// use nooken::contribution_ids;
 ///
 /// contribution_ids! {
 ///     enum Command { Invalid = "a space" }
