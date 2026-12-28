@@ -30,10 +30,11 @@ Run as the account that will play. The installer checks the release tag against 
 curl -fsS https://sh.nooken.dev | bash
 ```
 
-For a development build, clone to your Linux home directory and run the installer from the checkout.
+For a development build, install [Git LFS](https://git-lfs.com/), clone to your Linux home directory, and run the installer from the checkout.
 
 ```sh
-git clone --recurse-submodules https://github.com/nooken-dev/nooken.git nooken
+git lfs install
+git clone --single-branch --no-tags --recurse-submodules https://github.com/nooken-dev/nooken.git nooken
 cd nooken
 bash platform/linux/install.sh
 ```
