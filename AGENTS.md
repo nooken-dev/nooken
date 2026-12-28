@@ -91,13 +91,13 @@ python3 scripts/ui_hover_cases.py --manifest "$qa/ui-pixels/cases.json" \
   --case 'settings*' --out "$qa/settings-hover"
 ```
 
-Inspect `1000x654/dark/coverage.json` under the hover output for skipped controls. Build the [bundled Godot Web preview](scripts/ui-runtime-export/README.md) for this sweep and pass its HTML path to `--preview`.
+Inspect `1000x654/dark/coverage.json` under the hover output for skipped controls.
 
 ```bash
 python3 scripts/ui_pixels.py --godot "$GODOT" --project "$qa/build/island" \
   --compositor-library "$qa/build/compositor/libnooken_wayland.so" \
   --cases "$qa/settings-hover/1000x654/dark/cases.json" --viewport 1000x654 \
-  --live-web --preview /path/to/bundled/ui-preview.html --out "$qa/ui-pixels-hover"
+  --out "$qa/ui-pixels-hover"
 ```
 
 See the [pixel audit guide](docs/ui-preview/README.md#capture-game-and-guide-pixels-together) for report and capture details.

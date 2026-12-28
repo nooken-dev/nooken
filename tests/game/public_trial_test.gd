@@ -1,5 +1,5 @@
 extends "ui_test.gd"
-## Exercises the isolated project that becomes the three website exports.
+## Exercises the isolated project that becomes the Windows and Mac demos.
 const Platform := preload("res://desktop/platform.gd")
 
 

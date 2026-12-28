@@ -1,62 +1,26 @@
 extends RefCounted
-## Transport for the guide and the trial's bundled island snapshot.
+## Transport for the desktop demo's bundled island snapshot.
 
 const DATA := "res://offline_sample.dat"
 const OBJECTS := "res://offline_objects.pack"
 const Platform := preload("res://desktop/platform.gd")
 const Navigation := preload("res://world/trial_navigation.gd")
 const AppCatalogSample := preload("res://desktop/app_catalog_sample.gd")
-const AssetSample := preload("res://ui/asset_capture_sample.gd")
-const _MAX_TABLE_BYTES := 8 * 1024 * 1024
 const SystemSample := preload("res://offline_system_fixture.gd")
-const SHORTCUT_PROGRAMS := ["/sample/Apps/FieldNotes.AppImage", "/sample/Apps/ColorPicker", "/sample/Apps/MapEditor.AppImage"]
 static var _snapshot: Dictionary
-static var _options: Dictionary
 
 var _root: String
 var _preferences: Dictionary
 var _objects: Dictionary
 var _events: Array[Dictionary]
-var _jobs: Dictionary
 var _next_job := 0
 var _next_id := 0
 var _system := SystemSample.new()
-var _host_reads: Array[String] = []
-var _shortcuts := {}
-var _shortcut_revision := 1
 var _navigation: Navigation
 
 
 static func enabled() -> bool:
-    return Platform.trial() or OS.has_feature("web") or OS.get_environment("NOOKEN_OFFLINE_WEB_FIXTURE") == "1"
-
-
-static func browser_options() -> Dictionary:
-    if not OS.has_feature("web") or Platform.trial(): return {}
-    if _options.is_empty():
-        var options: Variant = JSON.parse_string(JavaScriptBridge.eval("""
-            (() => {
-                const query = new URLSearchParams(location.search);
-                const hash = new URLSearchParams(location.hash.slice(1));
-                const supplied = window.nookenPreview || {};
-                const platform = supplied.platform || query.get("platform") || hash.get("platform");
-                return JSON.stringify({
-                    appearance: supplied.appearance || hash.get("appearance") || "",
-                    route: supplied.route || hash.get("route") || "",
-                    entry_args: supplied.entry_args && typeof supplied.entry_args === "object" &&
-                        !Array.isArray(supplied.entry_args) ? supplied.entry_args : {},
-                    sample_fps: supplied.sample_fps || 0,
-                    platform: platform === "omarchy" ? "omarchy" : "portable",
-                    capture: supplied.capture === true || (query.has("capture") && query.get("capture") !== "0")
-                });
-            })()
-            """))
-        _options = options if options is Dictionary else {"platform":"portable"}
-    return _options
-
-
-static func omarchy_enabled() -> bool:
-    return browser_options().get("platform", "portable") == "omarchy"
+    return Platform.trial()
 
 
 static func sample() -> Dictionary:
@@ -74,20 +38,11 @@ func configure(folder: String) -> String:
     _root = folder
     _preferences = seed.preferences.duplicate(true)
     _objects = seed.island.duplicate(true)
-    if Platform.trial():
-        _navigation = Navigation.new()
-        _navigation.setup(_objects,seed.catalog)
-    # Meeting sources use a named shelf for the starter spreadsheet.
-    if omarchy_enabled():
-        var shelf := AssetSample.named_table_shelf(_objects.objects)
-        if not shelf.is_empty():
-            _objects.objects[shelf.id] = shelf
+    _navigation = Navigation.new()
+    _navigation.setup(_objects,seed.catalog)
     for entry: Dictionary in _preferences.projects.values():
         entry.path = folder.path_join(String(entry.path).get_file())
         DirAccess.make_dir_recursive_absolute(entry.path)
-    if OS.has_feature("web"):
-        var appearance: String = browser_options().get("appearance", "")
-        if appearance in ["light", "dark"]: _preferences.settings.app_theme = appearance
     DirAccess.make_dir_recursive_absolute(folder)
     var files := ZIPReader.new()
     if files.open(OBJECTS) != OK: return _unavailable("without the bundled starting objects")
@@ -154,19 +109,11 @@ func start(job: String, arguments: String) -> String:
                         if names.has(files[i]): eligible.append(i)
                     reply = {"eligible":eligible}
                 _: return _unavailable("for project transfers")
-        "open_file": reply = {"error":"The offline guide uses sample files. Open a file on your island to use its default app."}
-        "controls", "clock", "accounts", "tray":
-            if not omarchy_enabled(): return _unavailable(job)
-            reply = _system.respond(job, params)
+        "open_file": reply = {"error":"The desktop demo uses sample files. Open a file on your island to use its default app."}
         _:
             return _unavailable(job)
     _next_job += 1
-    _jobs[job] = int(_jobs.get(job, 0)) + 1
-    var event := {"id":_next_job, "phase":"complete", "data":reply}
-    var action: String = params.get("action", "")
-    if not reply.has("error") and action in SystemSample.READS.get(job, []):
-        event.host_read = job + "/" + action
-    _events.append(event)
+    _events.append({"id":_next_job, "phase":"complete", "data":reply})
     return JSON.stringify({"id":_next_job})
 
 
@@ -190,9 +137,6 @@ func _file_job(job: String, params: Dictionary) -> Dictionary:
 
 
 func poll() -> String:
-    for event in _events:
-        var key: String = event.get("host_read", "")
-        if key and key not in _host_reads: _host_reads.append(key)
     var payload := JSON.stringify(_events)
     _events.clear()
     return payload
@@ -200,20 +144,6 @@ func poll() -> String:
 
 func cancel(job: int) -> void:
     _events = _events.filter(func(item: Dictionary) -> bool: return item.id != job)
-
-
-func host_reads() -> Array[String]:
-    return _host_reads.duplicate()
-
-
-func reset_system_fixture() -> void:
-    _system.reset()
-    _host_reads.clear()
-    for event in _events: event.erase("host_read")
-
-
-func system_datetime() -> Dictionary:
-    return _system.local_datetime()
 
 
 func change(patch: String, commit: bool) -> String:
@@ -237,15 +167,6 @@ func change(patch: String, commit: bool) -> String:
         _objects.pocket_slots = int(count)
         _objects.revision = int(_objects.revision) + 1
     return JSON.stringify({"revision":_objects.revision})
-
-
-func reset_pockets() -> Dictionary:
-    var initial: Dictionary = sample().island
-    if _objects.pocket_slots == initial.pocket_slots and _objects.revision == initial.revision:
-        return {}
-    _objects.pocket_slots = initial.pocket_slots
-    _objects.revision = initial.revision
-    return {"pocket_slots":initial.pocket_slots, "revision":initial.revision}
 
 
 func can_stand(area: String, position: Vector2, radius: float) -> bool:
@@ -284,38 +205,6 @@ func worker_path(_id: String, _area: String, _from: Vector2, _to: Vector2, _radi
     pass
 
 
-func shortcut_entries() -> Dictionary:
-    return _shortcuts.duplicate()
-
-
-func add_shortcut(file: String, program: String) -> bool:
-    if not omarchy_enabled() or program not in SHORTCUT_PROGRAMS or _shortcuts.has(file): return false
-    if not file.ends_with(".app") or file.begins_with(".") or file != file.strip_escapes() or not file.is_valid_filename(): return false
-    _shortcuts[file] = program
-    _shortcut_revision += 1
-    return true
-
-
-func remove_shortcut(file: String) -> bool:
-    if not _shortcuts.erase(file): return false
-    _shortcut_revision += 1
-    return true
-
-
-func reset_shortcuts() -> bool:
-    if _shortcuts.is_empty(): return false
-    _shortcuts.clear()
-    _shortcut_revision += 1
-    return true
-
-
-func _shortcut_catalog() -> Array:
-    var apps := []
-    for file: String in _shortcuts:
-        apps.append({"kind":"xdg-" + file.sha256_text().left(32), "name":file.trim_suffix(".app")})
-    return apps
-
-
 func system_vitals() -> String:
     return _system.system_vitals()
 
@@ -333,10 +222,9 @@ func desktop_command(_host: int, action: String, slot: int, argument: String) ->
         "list": return JSON.stringify({"windows":[]})
         "info": return JSON.stringify({"monitors":[], "active":-1, "detached_agents":[]})
         "launch":
-            if Platform.trial(): return JSON.stringify({"error":Platform.trial_notice()})
-            return JSON.stringify(AppCatalogSample.respond(action, slot, argument, _shortcut_catalog(), _shortcut_revision))
+            return JSON.stringify({"error":Platform.trial_notice()})
         "catalog", "catalog_poll":
-            return JSON.stringify(AppCatalogSample.respond(action, slot, argument, _shortcut_catalog(), _shortcut_revision))
+            return JSON.stringify(AppCatalogSample.respond(action, slot, argument))
         "metrics": return JSON.stringify({})
         "pump": return JSON.stringify({"count":0})
         "end_metrics", "shutdown": return JSON.stringify({})
@@ -349,14 +237,12 @@ func media(action: String, _value: String) -> String:
 
 func web(_slot: int, action: String, _value: String, _size: Rect2i) -> String:
     if action in ["shutdown","provider","zooms"]: return JSON.stringify({"events":[]})
-    if Platform.trial(): return JSON.stringify({"error":Platform.trial_notice()})
-    return _unavailable("host browser " + action)
+    return JSON.stringify({"error":Platform.trial_notice()})
 
 
 func reader(_host: int, action: String, _value: String, _size: Rect2i) -> String:
     if action == "shutdown": return JSON.stringify({"events":[]})
-    if Platform.trial(): return JSON.stringify({"error":Platform.trial_notice()})
-    return _unavailable("host reader " + action)
+    return JSON.stringify({"error":Platform.trial_notice()})
 
 
 func print_photo(_name: String, _size: Vector2i, _pixels: PackedByteArray) -> String:

@@ -20,8 +20,7 @@ var collections: Dictionary[String, Dictionary] = {}
 
 func setup(profile: String) -> void:
     directory = profile.path_join("Shared Objects")
-    if not OS.has_feature("web"):
-        DirAccess.make_dir_recursive_absolute(Platform.host_path(directory))
+    DirAccess.make_dir_recursive_absolute(Platform.host_path(directory))
 
 
 static func slug(value: Variant) -> bool:

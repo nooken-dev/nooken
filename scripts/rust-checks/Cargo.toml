@@ -5,7 +5,7 @@ edition = "2024"
 rust-version = "1.94"
 publish = false
 
-# Keep source tooling separate from native and WebAssembly player builds.
+# Keep source tooling separate from native player builds.
 [dependencies]
 bclippy = { git = "https://github.com/milewski/bclippy", rev = "8e95e976c23ea4cf1eeda3dc829756e0ae094a18" }
 

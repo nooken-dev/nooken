@@ -35,7 +35,7 @@ func setup(database, isolated:bool):
         if entry.item.has("asset"):known.append(entry.item.asset)
     request("recover",{"known":known},_recover)
     auto_query=not isolated and db.settings.get("query_devices",true)
-    if not isolated and not OS.has_feature("web"):
+    if not isolated:
         db.link_icons.start(request)
     db.changed.connect(_prepare_links)
 

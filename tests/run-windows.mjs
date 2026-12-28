@@ -101,7 +101,7 @@ const pluginSuites = {
 // installs fixtures. Invoking those scripts directly can start a real updater.
 const separateLaunchers = {
     player_update_test: 'the isolated scripts/launch/play.sh update and restart test',
-    public_trial_test: 'the staged website trial in scripts/ui_runtime_export.py',
+    public_trial_test: 'the staged desktop demo in scripts/export_desktop_demos.py',
     tailscale_test: 'the executable Linux CLI fixture in tests/game/tailscale_test.gd',
     tutorial_test: 'scripts/launch/linux.sh --test-tutorial with its multi-launch and terminal fixtures',
 }
