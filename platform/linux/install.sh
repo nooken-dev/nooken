@@ -77,17 +77,19 @@ fi
 # shellcheck disable=SC1091
 . /etc/os-release
 case "${ID:-}" in
-  omarchy|arch) distro=$ID ;;
-  ubuntu)
-    [[ ${VERSION_ID:-} =~ ^[0-9]+\.[0-9]+$ ]] || fail "Cannot determine Ubuntu version."
+  omarchy) distro=omarchy ;;
+  arch|cachyos) distro=arch ;;
+  ubuntu|pop)
+    [[ ${VERSION_ID:-} =~ ^[0-9]+\.[0-9]+$ ]] ||
+      fail "Cannot determine the Ubuntu or Pop!_OS version."
     printf '24.04\n%s\n' "$VERSION_ID" | sort -V -C ||
-      fail "Use Ubuntu 24.04 or newer."
+      fail "Use Ubuntu or Pop!_OS 24.04 or newer."
     distro=ubuntu ;;
   fedora)
     [[ ${VERSION_ID:-} =~ ^[0-9]+$ && $VERSION_ID -ge 45 && ! -e /run/ostree-booted ]] ||
       fail "Use Fedora Workstation 45 or newer with DNF."
     distro=fedora ;;
-  *) fail "This installer supports Omarchy, Arch Linux, Fedora Workstation and Ubuntu." ;;
+  *) fail "Use Omarchy, Arch Linux, CachyOS, Fedora Workstation 45+, Ubuntu 24.04+ or Pop!_OS 24.04+." ;;
 esac
 
 install_packages() {

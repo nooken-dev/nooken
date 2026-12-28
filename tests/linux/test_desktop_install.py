@@ -4,6 +4,7 @@ import importlib.util
 import os
 from pathlib import Path
 import stat
+import subprocess
 import tempfile
 import tomllib
 from types import SimpleNamespace
@@ -179,6 +180,57 @@ class BootSetup(unittest.TestCase):
                 desktop.configure("visitor", "arch", False)
         self.assertEqual(self.current, "graphical.target")
         self.assertFalse((self.system / desktop.TARGET).exists())
+
+
+class ManagedInstallPackages(unittest.TestCase):
+    def setUp(self):
+        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        source = self.home / "source"
+        (source / "game").mkdir(parents=True)
+        (source / "game/project.godot").touch()
+        (source / ".revision").touch()
+        self.installer = source / "platform/linux/install.sh"
+        self.installer.parent.mkdir(parents=True)
+        original = FILE.parents[1] / "install.sh"
+        self.os_release = self.home / "os-release"
+        self.installer.write_text(original.read_text().replace("/etc/os-release", str(self.os_release)))
+
+        commands = self.home / "bin"
+        commands.mkdir()
+        sudo = commands / "sudo"
+        sudo.write_text(
+            '#!/bin/bash\n'
+            'if [[ "$*" == "apt-get update" ]]; then exit 0; fi\n'
+            'printf "%s\\n" "$@" > "$HOME/package-arguments"\n'
+            'exit 91\n'
+        )
+        sudo.chmod(0o755)
+        self.env = {**os.environ, "HOME": str(self.home), "PATH": f"{commands}:/usr/bin:/bin"}
+
+    def install(self, distro, version):
+        self.os_release.write_text(f"ID={distro}\nVERSION_ID={version}\n")
+        return subprocess.run(
+            ["bash", self.installer, "--mode", "alongside"], env=self.env,
+            capture_output=True, text=True, timeout=10,
+        )
+
+    def test_pop_and_cachyos_use_their_base_distribution_packages(self):
+        for distro, version, manager, dependency in (
+            ("pop", "26.04", "apt-get", "libffi-dev"),
+            ("cachyos", "", "pacman", "base-devel"),
+        ):
+            with self.subTest(distro=distro):
+                result = self.install(distro, version)
+                self.assertEqual(result.returncode, 91, result.stderr)
+                args = (self.home / "package-arguments").read_text().splitlines()
+                self.assertEqual(args[0], manager)
+                self.assertIn(dependency, args)
+
+    def test_old_pop_stops_before_requesting_packages(self):
+        result = self.install("pop", "22.04")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("24.04 or newer", result.stderr)
+        self.assertFalse((self.home / "package-arguments").exists())
 
 
 if __name__ == "__main__":

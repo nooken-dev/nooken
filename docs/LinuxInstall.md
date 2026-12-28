@@ -22,7 +22,9 @@ Use `--remove-login-session` on the same executable to remove the Fedora sign-in
 
 ## Managed Linux player
 
-Use an x86-64 Linux account with a working Wayland desktop and graphics driver. The installer supports Omarchy, Arch Linux, Fedora Workstation 45+ with DNF and Ubuntu 24.04+. On Ubuntu, enable the standard Universe repository. Start from an up-to-date Arch or Omarchy system so Pacman can use its current package databases. Use sudo for system packages. The terminal installer uses the latest public release. No GitHub account is required.
+Use an x86-64 Linux account with a working Wayland desktop and graphics driver. The installer supports Omarchy, Arch Linux, CachyOS, Fedora Workstation 45+ with DNF, Ubuntu 24.04+ and Pop!_OS 24.04+. On Ubuntu, enable the standard Universe repository. Update Arch, CachyOS or Omarchy before installing so Pacman can use its current package databases. Use sudo for system packages. The terminal installer downloads a public Nooken game release. No GitHub account is required.
+
+If Ubuntu or Pop!_OS is missing `curl`, install it first with `sudo apt update && sudo apt install curl`.
 
 Run as the account that will play. The installer checks the release tag against the commit recorded in GitHub’s source tarball, then stages the player locally. Add `-s -- --check` after `bash` to check the host and release without changing anything.
 
@@ -72,7 +74,7 @@ Login mode installs a system-wide **Nooken** entry for Wayland session pickers s
 
 The dedicated command selects `nooken-desktop.target`. It takes effect at reboot. From a normal desktop, save your open work before rebooting. After reboot, verify the Nooken lock screen, unlock with the Linux account password, and check the running revision in **Settings → System → Game updates**. Lock again with **Super + Ctrl + L** to verify that the session secures the display and resumes the island after unlock.
 
-The Razer’s installation uses greetd, a minimal Sway compositor and the game’s Wayland/PAM locker. The script uses the same components with portable display defaults. The game fills the screen and manages its own app windows. Ubuntu uses `apt` and the system’s `common-auth` / `common-account` policies. Arch and Omarchy use Pacman. Fedora uses DNF. All three use `system-auth`. The script sets the Sway NVIDIA compatibility flag when the NVIDIA module is loaded. Pass `--allow-unsupported-gpu` with dedicated mode to set it explicitly. Use the normal graphics driver for the hardware. [Sway on NVIDIA](https://wiki.archlinux.org/title/Sway#NVIDIA)
+The Razer’s installation uses greetd, a minimal Sway compositor and the game’s Wayland/PAM locker. The script uses the same components with portable display defaults. The game fills the screen and manages its own app windows. Ubuntu and Pop!_OS use `apt` and the system’s `common-auth` / `common-account` policies. Arch, CachyOS and Omarchy use Pacman. Fedora uses DNF. The Pacman and DNF systems use `system-auth`. The script sets the Sway NVIDIA compatibility flag when the NVIDIA module is loaded. Pass `--allow-unsupported-gpu` with dedicated mode to set it explicitly. Use the normal graphics driver for the hardware. [Sway on NVIDIA](https://wiki.archlinux.org/title/Sway#NVIDIA)
 
 The default managed player lives in `~/.local/opt/nooken/player`. Both modes use the same island save under `~/.local/share/GameOS/Nooken` with the standard XDG paths. Update through **Settings → System → Game updates**. See [managed Linux updates](Linux.md#game-updates) for repository authentication.
 
