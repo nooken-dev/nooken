@@ -185,7 +185,7 @@ field_edit_page = 288
 # HUD widgets. The control multiplier can grow the height.
 # Standard width reference for responsive watch and Tailscale layouts (304 to 400).
 widget_width = 317
-# Standard width reference for illustrated layouts such as the printer (320 to 400).
+# Standard width reference for illustrated layouts (320 to 400).
 widget_illustrated_width = 360
 # Minimum height before growth for larger controls (104 to 136).
 widget_height = 104

@@ -58,14 +58,6 @@ ROLES = {
     "hud-shortcut-hover": "hud.shortcut_hover", "hud-shortcut-pressed": "hud.shortcut_pressed",
     "hud-keycap-outline": "hud.keycap_border", "hud-pocket-outline": "hud.quickbar_empty_border",
     "hud-pocket-hover": "hud.quickbar_hover_background", "hud-pocket-hover-outline": "hud.quickbar_hover_border",
-    "printer-camera-matte": "plugin_defaults.nooken.snapmaker.widget_chamber",
-    **{f"printer-{role.replace('_', '-')}": f"plugin_defaults.nooken.snapmaker.{role}" for role in (
-        "widget_surface", "widget_edge", "widget_ink", "widget_muted", "widget_track",
-        "widget_progress", "widget_chamber", "widget_trim",
-    )},
-    "printer-spool-flange": "plugin_defaults.nooken.snapmaker.widget_spool_flange",
-    "printer-spool-rim": "plugin_defaults.nooken.snapmaker.widget_spool_rim",
-    **{f"printer-tool-{i}": f"plugin_defaults.nooken.snapmaker.reel_{i}" for i in range(1, 5)},
     **{f"tailnet-{role.replace('_', '-')}": f"tailscale.{role}" for role in (
         "surface", "sidebar", "field", "rule", "hover", "selected", "selected_hover", "control",
         "control_hover", "control_edge", "focus", "online", "widget_online", "offline", "idle",
@@ -172,12 +164,6 @@ METRICS = {
     "device-art-size": "EMBLEM", "device-tool-width": "TILE_MD",
     "device-icon-small": "ICON_XS", "device-caption": "CAPTION", "device-body": "BODY",
     "device-small": "SMALL", "device-heading": "HEADING", "device-tool-height": "TOOL",
-    "printer-inset": "MD", "printer-compact-inset": "SM", "printer-row-gap": "SNUG",
-    "printer-compact-gap": "XS", "printer-tool-size": "DENSE", "printer-art-rise": "SECTION",
-    "printer-min-height": "WIDGET_HEIGHT", "printer-illustrated-height": "TILE_LG",
-    "printer-compact-height": "HERO", "printer-art-edge": "XXS",
-    "printer-track-height": "SNUG", "printer-compact-track": "XS",
-    "printer-lead": "LEAD", "printer-card-corner": "R_CARD",
     "watch-ring": "WIDGET_RING", "watch-compact-height": "HERO", "watch-rule": "RULE",
     "watch-pad": "MD", "watch-pad-wide": "XL", "watch-gap": "SM", "watch-gap-wide": "LG",
     "watch-row-narrow": "SNUG", "watch-line-gap": "XXS", "watch-line-gap-wide": "XS",
@@ -556,7 +542,6 @@ def game_sources():
         yield path
     for name in ("christmas", "office", "moon", "tailscale"):
         yield from sorted((ROOT / "plugins/plugins" / name / "godot").rglob("*.gd"))
-    yield from sorted((ROOT / "extensions/snapmaker/godot").rglob("*.gd"))
 
 
 def game_screens():
@@ -792,8 +777,6 @@ def game_data(stock, asset, cursors):
             "ferry": asset(SOURCE / "assets/ferry-favicon.png"),
         },
         "conferenceIdle": asset(ISLAND / "features/cinema/cove.png"),
-        "printerCamera": asset(SOURCE / "assets/printer-camera.webp"),
-        "printerPortrait": asset(SOURCE / "assets/printer-portrait.webp"),
         "hermes": {
             **json.loads(source(ROOT / "plugins/plugins/hermes/plugin.json")),
             "portraits": {state: asset(SOURCE / f"assets/hermes-{state}.webp")

@@ -9,7 +9,7 @@ Use the [standalone Three.js art gym](../tests/art-gym/README.md) to compare sil
 | Library | What to edit |
 | --- | --- |
 | [Objects](objects/README.md) | Desks, electronics, furniture, containers, doors and display props |
-| [Studio](studio/README.md) | Workshop and meeting equipment, board, cabinet, keypad, printer, cinema frame, compass enamel, console and small fittings |
+| [Studio](studio/README.md) | Workshop and meeting equipment, board, cabinet, keypad, cinema frame, compass enamel, console and small fittings |
 | [Garden and indoors](garden/README.md) | Garden furniture, planting, fittings, textiles and patterns |
 | [Island](scenery/README.md) · [Coast](coast/README.md) | Houses, trees, boats, shoreline, meadow, water and waterfall |
 | [Regions and streams](regions/README.md) | Island landmarks, moving parts, foam and watercourse edges |
@@ -18,7 +18,6 @@ Use the [standalone Three.js art gym](../tests/art-gym/README.md) to compare sil
 | [Gust](gust/README.md) | Curved travel tunnel and flying leaves |
 | [Christmas](christmas/README.md) | Festive objects, mechanisms and snow globe glass |
 | [Office](office/README.md) · [Moon](moon/README.md) | Locations, furniture, travel hardware, vehicles and lunar relief |
-| [Snapmaker](snapmaker/README.md) | Miniature print platform |
 
 In the game, a metre is one world unit. Keep motion pivots, attachment markers, mesh names and the meaning of each UV layer intact. Several shaders store dye indices and animation data in UV cells. Check the library guide before unwrapping. Image artwork uses its own coordinates. Many materials use linear vertex paint so finishes can share one draw.
 
@@ -38,6 +37,6 @@ The [geometry checks](../tests/assets/README.md) identify bad exports before imp
 
 ## Refresh the catalog
 
-On a Windows development setup, run `node scripts/build-native.mjs --dev --refresh-art`. The base pass writes the main sheets and printer. Separate passes refresh the console, meeting objects, staged first-party miniatures, builder tiles and plan images. A custom plugin source stays untouched.
+On a Windows development setup, run `node scripts/build-native.mjs --dev --refresh-art`. The base pass writes the main sheets. Separate passes refresh the console, meeting objects, staged first-party miniatures, builder tiles and plan images. A custom plugin source stays untouched.
 
 Reimport the new sheets before exporting [inventory and display artwork](../tests/game/preview_items.gd) for the offline guide. Run the script as `res://qa/preview_items.gd` with Christmas staged. Compare the images and item order in `target/godot/preview-items` with [the guide assets](../docs/ui-preview/assets/). The [character portrait script](../tests/game/character_portraits.gd) renders the companion images. The [test guide](../tests/README.md) describes the Office and Moon captures. Follow the [preview guide](../docs/ui-preview/README.md) after updating the artwork.

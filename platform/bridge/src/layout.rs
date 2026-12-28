@@ -1337,6 +1337,10 @@ impl Land {
 fn parse(bytes: &[u8]) -> Result<Land, String> {
     let mut data: Land = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
 
+    // The bundled printer was placed on starter islands. Drop the retired prop
+    // before catalog validation so those islands still open.
+    data.objects.retain(|_, item| item.kind != "printer");
+
     // Older islands could store a drive in a computer's only slot. Unnumbered
     // Pockets can take those drives without replacing anything in the quick bar.
     let drives: Vec<_> = data
@@ -1754,6 +1758,29 @@ mod tests {
         let error = layout.apply(directory.path(), &preview(clearance.next_down()), false).unwrap_err();
 
         assert_eq!(error, "Give Studio chair and Shared object a little more space.");
+    }
+
+    #[test]
+    fn existing_islands_open_without_the_retired_printer_prop() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        let save = json!({"revision":4,"objects":{
+            "u1":{"id":"u1","kind":"printer","x":9.65,"z":-1.75},
+            "note":{"id":"note","kind":"paper","holder":"bag","slot":1}
+        }});
+        fs::write(root.join("island.json"), save.to_string()).unwrap();
+
+        let mut layout = Layout::default();
+        let loaded = layout.read(root).unwrap();
+        assert_eq!(loaded["revision"], 4);
+        assert_eq!(loaded["recovered"], false);
+        assert!(loaded["objects"].get("u1").is_none());
+        assert_eq!(loaded["objects"]["note"]["slot"], 1.);
+
+        commit(&mut layout, root, json!({"put":[{"id":"chair","kind":"chair"}]})).unwrap();
+        let reopened = Layout::default().read(root).unwrap();
+        assert_eq!(reopened["objects"].as_object().unwrap().len(), 2);
+        assert!(reopened["objects"].get("u1").is_none());
     }
 
     #[test]

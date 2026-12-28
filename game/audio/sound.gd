@@ -149,7 +149,7 @@ func _apply_config() -> void:
 	_shore_curve = Config.number("audio.ambience", "shore_falloff_power", 1.3, .1, 4.)
 	_night_coast_reduction = Config.number("audio.ambience", "night_coast_reduction", .39, 0., 1.)
 	_water_level = Config.number("audio.ambience", "water_gain", .54, 0., 1.)
-	_motor_level = Config.number("audio.ambience", "printer_gain", .61, 0., 1.)
+	_motor_level = Config.number("audio.ambience", "motor_gain", .61, 0., 1.)
 	_chime_level = Config.number("audio.ambience", "chime_gain", .45, 0., 1.)
 	_chime_interval = Config.vector2("audio.ambience", "chime_interval_seconds", Vector2(59, 102)).clamp(Vector2.ONE, Vector2(600, 600))
 	_bird_interval = Config.vector2("audio.ambience", "bird_interval_seconds", Vector2(9.1, 26.5)).clamp(Vector2.ONE, Vector2(600, 600))

@@ -341,7 +341,7 @@ def seed():
                     shutil.copy2(source, target)
         else:
             subprocess.run(["git", "-C", SOURCE, "archive", "-o", archive, commit,
-                            *inputs, "extensions/snapmaker"], check=True)
+                            *inputs], check=True)
             subprocess.run(["tar", "-xf", archive, "-C", candidate], check=True)
             if (SOURCE / "plugins/.git").exists():
                 subprocess.run([sys.executable, SOURCE / "scripts/launch/archive_plugins.py", commit, candidate], check=True)

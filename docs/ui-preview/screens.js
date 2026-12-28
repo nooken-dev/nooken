@@ -80,7 +80,7 @@ content.addEventListener('wheel',e=>{
   }
   const landscape=style=>`<img class="landscape" src="${landscapes[style]}" alt="" draggable="false">`
   function regionLandmarks(island){
-    if(island===islands[0])return [['house','Seaside Studio',40,39],['shop','Harbor Landing',63,43],['computer','Garden desk',32,63],['printer','Printer',60,64]]
+    if(island===islands[0])return [['house','Seaside Studio',40,39],['shop','Harbor Landing',63,43],['computer','Garden desk',32,63]]
     if(!island.starter)return []
     return [island.starter===1?['computer','Outdoor studio',48,43]:['house','Garden cottage',48,43]]
   }
@@ -630,7 +630,7 @@ function pocketArt(id,finish=pieceFinishes[id]?.[0]){
   if(finish==null)return artTile(kind)
   const {kinds,columns,rows}=gameData.finishTiles
   const slot=kinds.indexOf(kind)
-  if(slot<0||kind==='printer')return artTile(kind,finish)
+  if(slot<0)return artTile(kind,finish)
   return `<span class="miniature" aria-hidden="true" data-finish="${finish}" style="background-size:${columns*100}% ${rows*100}%;background-position:${slot%columns*100/(columns-1)}% ${Math.floor(slot/columns)*100/(rows-1)}%"></span>`
 }
 const pocketUrl=id=>values['url_'+id]||inventoryRecords.get(id)?.url||(id==='link'?'https://godotengine.org/':'')
@@ -655,7 +655,7 @@ function sampleCompass(){
   return id
 }
 commands.previewCompass=()=>commands.item(sampleCompass())
-const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',photo:'photo',mail:'item',computer:'computer',printer:'device_detail',radio:'media',board:'board',code:'editor',otter:'worker_menu',auk:'help',archive:'archive',cabinet:'archive',tv:'cinema',book_divider:'storage',display_rack:'display'}
+const itemLinks={usb:'drawer',frame:'frame_display',case:'storage',link:'browser',tape:'cinema',disc:'media',photo:'photo',mail:'item',computer:'computer',radio:'media',board:'board',code:'editor',otter:'worker_menu',auk:'help',archive:'archive',cabinet:'archive',tv:'cinema',book_divider:'storage',display_rack:'display'}
 const itemGrid=(ids,op='item')=>`<div class="item-grid">${ids.map(id=>`<button class="choice" data-act="${op}:${id}" data-search="${id}">${artTile(id)}<span>${esc(itemTitle(id))}</span></button>`).join('')}</div>`
 commands.item=id=>{
   const old=selectedItem,depth=history.length
@@ -773,7 +773,7 @@ register('item','Item details','cube',()=>{
   const extension=importedFiles.get(id)?.split('.').at(-1).toLowerCase()
   const use=extension==='puffnote'&&samplePluginActive()?['Preview island note','plugin_file_viewer','eye']:
     kind==='display_rack'?['Arrange display','display','eye']:
-    kind==='printer'?['Device settings','device_detail','wifi']:opens[id]||opens[kind]
+    opens[id]||opens[kind]
   const open=kind==='link'?act(inPockets?'Open in browser':'Open '+pocketTitle(id),'openSavedWebsite','browser','primary'):
     picture?act('View photo','photo:'+gameData.album.indexOf(picture),'eye'):
     kind==='tape'||kind==='disc'?act(kind==='tape'?'Play on a TV':'Play on a stereo',`openSend:${id}:${kind==='tape'?'tv':'radio'}`,'play'):

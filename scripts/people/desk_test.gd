@@ -48,7 +48,7 @@ func run() -> void:
 	db.native = ClassDB.instantiate("IslandBridge")
 	db.catalog = JSON.parse_string(db.native.catalog())
 	db.projects = {"studio":{"name":"Seaside Studio"}, "paper":{"name":"Field Notes"}}
-	db.devices = {"printers":[]}
+	db.devices = {"hubs": []}
 	for item: Dictionary in Seed.make(db).put:
 		db.objects[item.id] = item
 	for id in ["shore", "cove", "writing"]:

@@ -67,7 +67,6 @@ const SUGGEST={
     "garden_flag":"flag banner sign logo pixel design pattern",
     "board":"notes pins research references cork board website bookmark",
     "computer":"laptop desktop pc browser codex",
-    "printer":"3d machine",
     "usb":"storage flash stick drive",
     "frame":"photo picture image portrait",
     "wall_frame":"photo picture image portrait",

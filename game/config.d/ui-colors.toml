@@ -276,7 +276,7 @@ danger_text_on_dark = "#ffb5a9"
 danger_fill = "#aa432e"
 # Color used by tangerine, tangerine_text, tangerine_border, and related roles.
 warning_accent = "#ff8650"
-# Background of the printer warning card in Dark.
+# Background of warning cards in Dark.
 device_warning_surface_dark = "#432d30"
 # Color used by input_border, input_border_text, and related roles.
 input_outline = "#293f42"
@@ -439,7 +439,7 @@ studio_detail_surface = "#f7f4e9"
 studio_detail_surface_dark = "#2e3836"
 # Color used by organize.sync_hover, organize.sync_hover_text.
 sync_hover = "#ffedba"
-# Temperature tile and Snapmaker preview surface.
+# Surface for raised panels.
 table_ribbon_surface = "#f6f3e6"
 # Color used by toast_background_text, toast_background_border.
 toast_outline = "#879b9afb"
@@ -501,7 +501,7 @@ app_status_track = "#bbd8d1"
 app_status_track_dark = "#36565d"
 # Color used by workshop.plotter_panel, workshop.plotter_panel_text.
 workshop_plotter_surface = "#ece8d6"
-# Dark printer icon placeholder and workshop guide banner.
+# Dark workshop guide banner.
 workshop_surface_dark = "#293b38"
 # Color used by world_hint_text, world_hint_border.
 world_hint_outline = "#859f9ef2"
@@ -568,32 +568,6 @@ copilot_app_tile = "#ddd4ff"
 copilot_app_mark = "#352563"
 cursor_app_tile = "#e5eeee"
 cursor_app_mark = "#1c2626"
-
-# Printer LCD when ready, printing, or complete.
-snapmaker_display_ready = "#5cf0bd"
-# Printer LCD when paused or waiting for attention.
-snapmaker_display_paused = "#ffd361"
-# Printer LCD after a failed reading.
-snapmaker_display_error = "#fe8758"
-# Default filament colors when a slicer supplies no swatches.
-snapmaker_reel_1 = "#ff8652"
-snapmaker_reel_2 = "#42b8be"
-snapmaker_reel_3 = "#f5ce55"
-snapmaker_reel_4 = "#d77aae"
-# Smoked glass behind the U1 and its print readout.
-snapmaker_widget_surface = "#111523f2"
-snapmaker_widget_edge = "#ffffff29"
-snapmaker_widget_track = "#3b4355"
-snapmaker_widget_secondary = "#c6cede"
-# Pearl enclosure, bevels and blue glass on the U1 illustration.
-snapmaker_widget_shell = "#dfe7f4"
-snapmaker_widget_shell_shadow = "#8d9bb7"
-snapmaker_widget_chamber = "#172538"
-snapmaker_widget_graphite = "#343e56"
-snapmaker_widget_shadow = "#0d1322"
-snapmaker_plate_edge = "#ca8b57"
-# Winding when the printer does not report a color.
-snapmaker_widget_spool_unknown = "#778098"
 
 [ui.palette]
 # A role added directly here overrides that role in both appearances.

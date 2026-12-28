@@ -3,33 +3,16 @@ group('Devices','desktop')
 const devicesPanel=document.createElement('section')
 devicesPanel.className='sheet device-panel'
 const connections=[
-  {id:'printer_camera',kind:'printer',label:'Workshop printer',reading:'Ready',address:'192.168.0.42',prop:'3D printer'},
-  {id:'sample-active-printer',kind:'printer',label:'Studio printer',reading:'Printing  ·  68%',address:'192.168.0.46',job:'Buoy stand.gcode'},
   {id:'saved-dashboard',kind:'hub',label:'Tide gauge',reading:'Linked',address:'https://seaside.local',prop:'Network console'}
 ]
-let deviceId='',deviceOpen=false,deviceTask='',deviceQuery='',deviceOffset=0,connectionNumber=0
-let formDevice='',pairHere=false,confirmDeviceRemove=false,cameraDevice=''
-const localPrinters=()=>connections.filter(d=>d.kind==='printer')
-const worldPrinter=()=>localPrinters().find(d=>d.prop)
+let deviceId='',deviceOpen=false,deviceTask='',deviceQuery='',deviceOffset=0
+let formDevice='',confirmDeviceRemove=false
 const currentDevice=id=>connections.find(d=>d.id===id)
-const printerSubtitle='Moonraker  ·  Read only'
-const printerLocation='Island  (9.6, -1.7)'
-const printerAddressNote='Nooken connects to the local IPv4 address and port you save here. The default port is 7125.'
-// Used only by the disposable preview context for the saved-printer captures.
-// Mirror the native fixture without contacting Moonraker or saving anything.
-function preparePrinterSample(){
-  connections.splice(0,connections.length,{
-    id:'ui-audit-printer',kind:'printer',label:'Harbor printer',reading:'Waiting',address:'127.0.0.1'
-  })
-  values.tailscalePlugin=true
-  resetDeviceList()
-}
 function resetDeviceList(){
   deviceId=deviceTask=deviceQuery=''
   deviceOpen=false;deviceOffset=0
 }
-const deviceEntries=()=>connections.filter(d=>d.kind!=='printer'||values.printerPlugin)
-  .concat(plugins.filter(p=>p.device&&values[p.key]&&(p.device!=='printer_camera'||!localPrinters().length))
+const deviceEntries=()=>connections.concat(plugins.filter(p=>p.device&&values[p.key])
     .map(p=>({...p,id:p.device,plugin:p})))
 function deviceList(){
   const list=deviceEntries()
@@ -38,49 +21,30 @@ function deviceList(){
     list.map(d=>`<button type="button" class="choice device-row" data-search="${esc(d.kind||d.key)}" data-act="selectDevice:${d.id}"
       aria-label="${esc(d.label)}" aria-description="${esc(d.reading)}" aria-pressed="${d.id===deviceId}">
       ${d.kind?artTile(d.kind):badge(d.art||d.ico)}<span><b>${esc(d.label)}</b><small>${esc(d.reading)}</small></span>
-      ${icon('right')}${mark}</button>`).join('')+empty+'</div>'+
-    (values.printerPlugin?`<div class="device-actions">${actions(act('Pair printer','connection:printer','plus'))}</div>`:'')
+      ${icon('right')}${mark}</button>`).join('')+empty+'</div>'
 }
 register('devices','Devices','devices',deviceList)
-const temperatureTiles=()=>`<div class="device-tools">${['Bed','Tool 1','Tool 2','Tool 3','Tool 4'].map((t,i)=>
-      `<div${i===4?' class="active-tool"':''}><b>${i?`<i aria-hidden="true" class="tool-color tool-${i}"></i>`:''}${t}</b><strong>${[22,24,24,23,23][i]}°</strong>Off</div>`).join('')}</div>`
 const deviceTitle=(title,subTitle)=>`<header class="device-title"><div><h2>${esc(title)}</h2>${hint(subTitle)}</div></header>`
-const deviceArt=kind=>`<div class="device-art">${artTile(kind)}</div>`
 function deviceBody(d,standalone=false){
-  if(!standalone&&deviceTask)return deviceTask==='link'?deviceLink(d):deviceForm(d,deviceTask)
+  if(!standalone&&deviceTask)return deviceTask==='link'?deviceLink(d):deviceForm(d)
   if(!d)return '<h2>Device details</h2>'+hint('Choose a device or add a connection to get started.')
   if(d.plugin){
     return `<header>${badge(d.art||d.ico)}<h2>${esc(d.label)}</h2></header><div class="device-readings">${d.plugin.options()}</div>`
   }
-  const printer=d.kind==='printer'
-  const header=standalone?'':deviceTitle(d.label,printer?printerSubtitle:'Web dashboard')
-  const toolbar=actions(printer?button('Camera',`data-act="openPrinterCamera:${d.id}" aria-label="View printer camera" data-tooltip="View printer camera"`,'video_camera'):'',
-    printer?act('Refresh','refreshPrinter','reload'):'',act(printer?'Edit printer':'Edit dashboard','connection:edit','edit'))
-  const waiting=d.reading==='Waiting'
-  const job=d.job?`<button class="device-thumbnail chunk" data-go="device_preview" aria-label="Enlarge slicer preview">${artTile('model')}</button>
-    <div><div class="printer-readings-label"><span class="printer-status">Printing</span><b>68%</b></div>
-    <h2 title="${esc(d.job)}">${esc(d.job)}</h2>${progress(68)}${hint('1 h 3 min elapsed  ·  ~33 min left')}${hint('Layer 582 of 811  ·  209.0 mm tall  ·  0.26 mm layers')}</div>`:
-    `${deviceArt('printer')}<div><span class="printer-status">${waiting?'Waiting':'Ready'}</span><h2>${waiting?'Waiting for a reading':'No active print'}</h2>
-      ${hint(waiting?'Use Refresh to request printer status.':'Your next print will appear here once it starts.')}</div>`
-  const reading=printer?
-    `<section class="bay-card printer-job">${job}</section>
-    ${waiting?'':`<div class="printer-readings-label"><b>Temperatures</b><span title="X 5.0 · Y 5.0 · Z 200.1 mm">X 5.0 · Y 5.0 · Z 200.1 mm</span></div>
-    ${temperatureTiles()}`}<div class="printer-updated"><span role="status">${icon('history')}<span data-printer-checked>${waiting?'No reading yet':'Checked 10:24:00'}</span></span>${waiting?'':'<span>100% speed</span>'}</div>`:
-    `<div class="dashboard-overview">${artTile('hub')}${hint(d.address)}${to('browser','Open dashboard','browser','primary')}</div>${hint('Opens in your web browser.')}`
+  const header=standalone?'':deviceTitle(d.label,'Web dashboard')
+  const toolbar=actions(act('Edit dashboard','connection:edit','edit'))
+  const reading=`<div class="dashboard-overview">${artTile('hub')}${hint(d.address)}${to('browser','Open dashboard','browser','primary')}</div>${hint('Opens in your web browser.')}`
   return header+'<div class="device-toolbar">'+toolbar+'</div><div class="device-readings">'+reading+
-    `<div class="bay-card device-location">${icon(d.prop?'home':'link')}${sub(d.prop||'No island link',!d.prop?'Available in Devices':printer?printerLocation:'Island  (3.5, -1.1)',
+    `<div class="bay-card device-location">${icon(d.prop?'home':'link')}${sub(d.prop||'No island link',!d.prop?'Available in Devices':'Island  (3.5, -1.1)',
       (d.prop&&!standalone?round('data-act="visitDevice:'+d.id+'" data-tooltip="Walk over"','Walk over','location'):'')+act(d.prop?'Manage links':'Link object','connection:link','link'))}</div></div>`
 }
 commands.visitDevice=id=>{go('hud');toast('Walk over · '+currentDevice(id).prop)}
 function deviceLink(d,standalone=false){
   if(!d)return ''
-  const printer=d.kind==='printer', prop=printer?'3D printer':'Network console'
-  const linked=d.prop?d:printer?worldPrinter():null
-  const label=d.prop?'Unlink':linked?'Replace link':'Link'
-  return (standalone?'':deviceTitle(printer?'Link a printer':'Link a network console',d.label))+
+  return (standalone?'':deviceTitle('Link a network console',d.label))+
     `<div class="device-link"><section class="bay-card device-target">${artTile(d.kind)}
-      <div><h3>${prop}</h3>${hint(printer?printerLocation:'Island')}${linked?hint('Linked to '+linked.label):''}</div>
-      ${act(label,'toggleDeviceLink',d.prop?'minus':'link',d.prop?'':'device-attach')}</section></div>
+      <div><h3>Network console</h3>${hint('Island')}${d.prop?hint('Linked to '+d.label):''}</div>
+      ${act(d.prop?'Unlink':'Link','toggleDeviceLink',d.prop?'minus':'link',d.prop?'':'device-attach')}</section></div>
     <footer class="actions device-link-actions">${act('Build another','buildDevice:'+d.kind,'build','device-build')}${act('Done','returnDevice','check')}</footer>`
 }
 commands.buildDevice=kind=>{
@@ -88,48 +52,6 @@ commands.buildDevice=kind=>{
   if(piece)catalogGroup=piece[2]
   catalogQuery=''
   go('build')
-}
-const printerWidgetSettings=()=>card('Island HUD',set('printer','Show printer widget','Show your current print and filament on the HUD.'))
-function printerPluginOptions(){
-  const saved=localPrinters()
-  const index=Math.min(values.configPrinter||0,Math.max(0,saved.length-1))
-  const record=saved[index]
-  const id=record?.id||'new'
-  return card('Printer',saved.length>1?pick('configPrinter','Printer',saved.map(d=>d.label)):'',
-    input('Device name','printerName_'+id,record?.label||'','Workshop printer',false,48),
-    input('Printer address','printerHost_'+id,record?.address||'','Local IPv4 or IPv4:port'),hint(printerAddressNote),
-    '<p class="device-issue" role="status" hidden></p>',
-    actions(act('Save & test connection','savePluginPrinter','wifi','primary'),saved.length?act('Pair another printer','connection:printer','plus'):''))+
-    printerWidgetSettings()+(view==='devices'?'':actions(act('Open devices','openConfiguredPrinter','eye')))
-}
-commands.openConfiguredPrinter=()=>{
-  go('devices')
-  const selected=localPrinters()[values.configPrinter||0]?.id
-  if(selected)commands.selectDevice(selected)
-}
-const validPrinterAddress=address=>{
-  const [host,port='',extra]=address.split(':'), parts=host.split('.').map(Number)
-  const privateAddress=parts.length===4&&parts.join('.')===host&&parts.every(p=>Number.isInteger(p)&&p>=0&&p<=255)&&
-    (parts[0]===10||parts[0]===127||parts[0]===192&&parts[1]===168||parts[0]===172&&parts[1]>=16&&parts[1]<=31)
-  return privateAddress&&(port===''||/^\d{1,5}$/.test(port)&&+port>0&&+port<65536)&&extra===undefined
-}
-commands.savePluginPrinter=()=>{
-  const scope=view==='devices'?devicesPanel:content
-  const nameInput=scope.querySelector('[data-store^=printerName_]')
-  const hostInput=scope.querySelector('[data-store^=printerHost_]')
-  const label=nameInput.value.trim(),address=hostInput.value.trim()
-  const record=localPrinters()[values.configPrinter||0]
-  const issue=scope.querySelector('.device-issue')
-  issue.hidden=false
-  if(!label||!validPrinterAddress(address)){
-    issue.textContent=label?'Use a private IPv4 address and optional port.':'Choose a name for this printer.'
-    ;(label?hostInput:nameInput).focus()
-    return
-  }
-  if(record)Object.assign(record,{label,address})
-  else connections.push({id:'paired-'+(++connectionNumber),kind:'printer',label,address,reading:'Ready',prop:''})
-  issue.textContent='Connection saved. Checking status…'
-  setTimeout(()=>{if(issue.isConnected)issue.textContent='Connection saved · Ready'},300)
 }
 function deviceField(label,key,initial,placeholder,maxLength){
   const clear='Clear '+label
@@ -142,27 +64,15 @@ commands.clearDeviceField=key=>{
   field.dispatchEvent(new Event('input',{bubbles:true}))
   field.focus()
 }
-function deviceForm(d,task,standalone=false){
-  const editing=task==='edit', printer=!editing||d?.kind==='printer'
-  const book=printerPairBook()
-  const title=editing?(printer?'Edit printer':'Edit dashboard'):'Pair printer'
-  const note=printer?printerAddressNote:'Use a dashboard link without login details or tokens. Sign in through your web browser.'
+function deviceForm(d,standalone=false){
+  const note='Use a dashboard link without login details or tokens. Sign in through your web browser.'
   const footer=confirmDeviceRemove?card('',hint('Remove this saved device and its island links?'),
     actions(act('Keep device','keepDevice','','cancel'),act('Remove device','forgetDevice','trash','danger'))):
-    actions(editing?act('Remove','askForgetDevice','trash','danger'):'',act('Cancel','returnDevice','','cancel'),act(editing?'Save':'Pair','saveDevice','check','primary'))
-  return (book?`<p class="device-pair-subtitle">${printerSubtitle}</p>`:standalone?'':deviceTitle(title,printer?printerSubtitle:'Web dashboard'))+
-    `<div class="device-form">${card('Connection',deviceField('Device name','deviceName',d?.label||'',printer?'Workshop printer':'Home server',48),
-    `<div>${deviceField(printer?'Printer address':'Dashboard URL','deviceHost',d?.address||'',printer?'Local IPv4 or IPv4:port':'https://device.local/dashboard',printer?32:0)}${hint(note)}</div>`,
-      !editing?actions(act('Use saved printer from slicer','samplePrinter','download')):'',
-      pairHere?hint('This will link to 3D printer on the island.'):'','<p class="device-issue" role="status" hidden></p>')}
-      ${editing&&printer?printerWidgetSettings():''}${footer}</div>`
-}
-function unlinkedPrinter(){
-  const saved=localPrinters()
-  return `<section class="bay-card device-unlinked"><div class="printer-job">${deviceArt('printer')}<div><h2>No printer linked</h2>${hint(saved.length?
-    'Choose a saved printer to see its print progress and camera here.':'Pair your Snapmaker U1 to see print progress, temperatures, and the camera.')}</div></div>
-    ${saved.length?pick('savedPrinter','Saved printer',saved.map(d=>d.label)):''}
-    ${actions(saved.length?act('Link printer','linkWorldPrinter','link','primary'):'',act('Pair printer','connection:printer','plus',saved.length?'':'primary'))}</section>`
+    actions(act('Remove','askForgetDevice','trash','danger'),act('Cancel','returnDevice','','cancel'),act('Save','saveDevice','check','primary'))
+  return (standalone?'':deviceTitle('Edit dashboard','Web dashboard'))+
+    `<div class="device-form">${card('Connection',deviceField('Device name','deviceName',d?.label||'','Home server',48),
+      `<div>${deviceField('Dashboard URL','deviceHost',d?.address||'','https://device.local/dashboard')}${hint(note)}</div>`,
+      '<p class="device-issue" role="status" hidden></p>')}${footer}</div>`
 }
 function fitDevices(){
   if(!devicesPanel.isConnected)return
@@ -176,8 +86,6 @@ function fitDevices(){
 }
 function paintDevice(){
   const d=deviceEntries().find(item=>item.id===deviceId)
-  const actions=content.querySelector('.device-actions')
-  if(actions)actions.hidden=!!deviceTask
   showTrail()
   if(deviceTask){
     const trail=$('#trail')
@@ -217,8 +125,7 @@ commands.selectDevice=id=>{
 commands.closeDevices=()=>go('hud')
 const refreshDevicePanel=()=>view==='devices'?paintDevice():redraw()
 const deviceFormScope=()=>view==='devices'?devicesPanel:content
-const editedDevice=()=>currentDevice(formDevice)||(view==='device_edit'&&deviceTask!=='printer'?worldPrinter():null)
-const printerPairBook=()=>view==='device_edit'&&deviceTask==='printer'&&history.at(-1)?.view!=='device_detail'
+const editedDevice=()=>currentDevice(formDevice)
 commands.returnDevice=()=>{
   if(view!=='devices'){back();return}
   if(deviceTask){
@@ -237,11 +144,10 @@ commands.returnDevice=()=>{
 }
 commands.connection=task=>{
   const keyboard=document.activeElement?.matches(':focus-visible')
-  const saved=task==='printer'?null:(view==='devices'?currentDevice(deviceId):worldPrinter())
+  const saved=view==='devices'?currentDevice(deviceId):connections[0]
   values.deviceName=saved?.label||''
   values.deviceHost=saved?.address||''
   formDevice=saved?.id||''
-  pairHere=task==='printer'&&view==='device_detail'
   confirmDeviceRemove=false
   deviceTask=task
   if(view==='devices')paintDevice()
@@ -253,23 +159,11 @@ commands.connection=task=>{
   }else if(keyboard)deviceFormScope().querySelector('[data-act=toggleDeviceLink]')?.focus()
 }
 commands.toggleDeviceLink=()=>{
-  const d=currentDevice(formDevice)||worldPrinter()||localPrinters()[0]
+  const d=editedDevice()
   if(!d)return
-  const link=!d.prop
-  if(d.kind==='printer'&&link&&worldPrinter())worldPrinter().prop=''
-  d.prop=link?(d.kind==='printer'?'3D printer':'Network console'):''
-  if(d.kind==='hub')d.reading=d.prop?'Linked':'Dashboard'
+  d.prop=d.prop?'':'Network console'
+  d.reading=d.prop?'Linked':'Dashboard'
   commands.returnDevice()
-}
-commands.linkWorldPrinter=()=>{
-  const d=localPrinters()[values.savedPrinter||0]
-  if(d)d.prop='3D printer'
-  redraw()
-}
-commands.samplePrinter=()=>{
-  values.deviceName='Cove printer';values.deviceHost='192.168.0.57'
-  refreshDevicePanel()
-  deviceFormScope().querySelector('[data-store=deviceHost]')?.focus()
 }
 commands.askForgetDevice=()=>{
   confirmDeviceRemove=true
@@ -295,64 +189,33 @@ commands.forgetDevice=()=>{
 }
 commands.saveDevice=()=>{
   const label=(values.deviceName||'').trim(),address=(values.deviceHost||'').trim()
-  const existing=editedDevice(), printer=existing?.kind!=='hub'
-  const valid=printer?validPrinterAddress(address):/^https?:\/\/[^\s@?#]+$/.test(address)
+  const existing=editedDevice()
+  if(!existing)return
+  const valid=/^https?:\/\/[^\s@?#]+$/.test(address)
   const scope=deviceFormScope(), issue=scope.querySelector('.device-issue')
   if(!label||label.length>48||!valid){
     issue.hidden=false
-    issue.textContent=!label||label.length>48?'Choose a name up to 48 characters long.':printer?'Use a private IPv4 address and optional port.':'Use http:// or https:// with no login, query or fragment.'
+    issue.textContent=!label||label.length>48?'Choose a name up to 48 characters long.':'Use http:// or https:// with no login, query or fragment.'
     scope.querySelector(`[data-store=${label?'deviceHost':'deviceName'}]`)?.focus()
     return
   }
-  if(existing)Object.assign(existing,{label,address})
-  else{
-    deviceId='paired-'+(++connectionNumber)
-    connections.push({id:deviceId,kind:'printer',label,address,reading:'Ready',prop:pairHere?'3D printer':''})
-    deviceQuery=''
-  }
+  Object.assign(existing,{label,address})
   if(view==='devices'){
     deviceTask='';deviceOpen=true;redraw()
     content.querySelector('.device-row[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
   }else commands.returnDevice()
 }
-commands.refreshPrinter=()=>{
-  const scope=view==='devices'?devicesPanel:content
-  const label=scope.querySelector('[data-printer-checked]'), button=scope.querySelector('[data-act=refreshPrinter]')
-  if(!label||!button)return
-  const caption=button.innerHTML
-  label.textContent='Requesting a new reading'
-  button.disabled=true
-  button.innerHTML=icon('reload')+'Checking…'
-  setTimeout(()=>{
-    if(!button.isConnected)return
-    label.textContent='Checked just now'
-    button.innerHTML=caption
-    button.disabled=false
-  },300)
-}
-commands.openPrinterCamera=id=>{cameraDevice=id;go('printer_camera')}
 document.addEventListener('keydown',event=>{
   if(event.key!=='Enter')return
-  if(event.target.matches('[data-store^=printerName_]')){
-    event.preventDefault()
-    deviceFormScope().querySelector('[data-store^=printerHost_]')?.focus()
-    return
-  }
-  if(event.target.matches('[data-store^=printerHost_]')){
-    event.preventDefault()
-    commands.savePluginPrinter()
-    return
-  }
   if(!event.target.closest('.device-form'))return
   const scope=deviceFormScope()
   if(event.target.dataset.store==='deviceName'){event.preventDefault();scope.querySelector('[data-store=deviceHost]').focus()}
   if(event.target.dataset.store==='deviceHost'){event.preventDefault();scope.querySelector('[data-act=saveDevice]')?.click()}
 })
 addEventListener('resize',fitDevices)
-register('device_detail','3D printer','snapmaker_u1',()=>worldPrinter()?deviceBody(worldPrinter(),true):unlinkedPrinter())
-register('device_edit','Edit printer','edit',()=>deviceForm(currentDevice(formDevice)||worldPrinter(),deviceTask||'edit',true))
-register('device_link','Link a printer','link',()=>deviceLink(currentDevice(formDevice)||worldPrinter()||localPrinters()[0],true)||hint('Pair a printer to link it to the island.'))
-register('device_preview','Slicer preview','cube',()=>`<div class="device-print-preview bay-card">${artTile('model')}</div><p class="printer-camera-stamp">Buoy stand.gcode</p>`)
+register('device_detail','Network console','devices',()=>deviceBody(connections[0],true))
+register('device_edit','Edit dashboard','edit',()=>deviceForm(editedDevice(),true))
+register('device_link','Link a network console','link',()=>deviceLink(editedDevice()||connections[0],true)||hint('No saved dashboard.'))
 const tailnetPeers=[
   {name:'Harbor',system:'Linux',dns:'harbor.example.invalid',ip4:'192.0.2.5',ip6:'2001:db8::5',local:true,icon:'desktop'},
   {name:'Boathouse',system:'Linux',dns:'boathouse.example.invalid',ip6:'2001:db8::6',online:true,icon:'desktop'},
@@ -530,8 +393,6 @@ commands.wearWatchFromFace=()=>{
   back()
 }
 register('visor','VR Headset','visor',()=>card('Headset',sub('Island view','Desktop is ready',status('Connected')),actions(to('desktop','Enter Work Focus','desktop','primary')))+pluginLink('visor'))
-register('printer_camera','Printer camera','video_camera',()=>`<div class="printer-camera-stage"><div class="printer-camera-frame"><img src="${gameData.printerCamera}" alt="Sample view inside the printer"></div></div>
-  <div class="printer-camera-stamp" role="status">Live  ·  Sample frame</div>`)
 const samplePluginActive=()=>installedSamples.has(samplePlugin.id)&&values.helloPlugin
 function renderPluginStatus(){
   return samplePluginActive()?'<div class="addon-status" role="status">Hello from the island</div>':''

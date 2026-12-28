@@ -209,9 +209,6 @@ msgstr " · alternativo"
 msgid " · Click to connect"
 msgstr " · Clique para conectar"
 
-msgid " · In use"
-msgstr " · Em uso"
-
 msgid " · Island map"
 msgstr " · Mapa da ilha"
 
@@ -243,9 +240,6 @@ msgstr[1] "%d aplicativos"
 
 msgid "%d archived"
 msgstr "%d arquivados"
-
-msgid "%d available"
-msgstr "%d disponíveis"
 
 msgid "%d character rules"
 msgstr "%d regras de caráter"
@@ -316,9 +310,6 @@ msgstr "%d de %d copiado para %s"
 msgid "%d of %d enabled"
 msgstr "%d de %d ativos"
 
-msgid "%d of %d from slicer"
-msgstr "%d de %d de fatiador"
-
 msgid "%d of %d peers online"
 msgstr "%d de %d pares online"
 
@@ -380,9 +371,6 @@ msgstr "%d - %d de %d"
 
 msgid "%d – %d of %d"
 msgstr "%d - %d de %d"
-
-msgid "%d%% speed"
-msgstr "%d %% velocidade"
 
 msgid "%d+ files   ·   Refine search"
 msgstr "%d+ arquivos   ·   Refine a busca"
@@ -525,9 +513,6 @@ msgstr "3D"
 msgid "3D model"
 msgstr "Modelo 3D"
 
-msgid "3D printer"
-msgstr "Impressora 3D"
-
 msgid "3D render scale"
 msgstr "Escala de renderização 3D"
 
@@ -633,20 +618,8 @@ msgstr "Accent misturado em botões de luz quando pairou."
 msgid "Accent keys"
 msgstr "Teclas de destaque"
 
-msgid "Accent on the printer display when a reading fails."
-msgstr "Acentue na tela da impressora quando uma leitura falhar."
-
-msgid "Accent on the printer display when paused or waiting for attention."
-msgstr "Acentue-se na tela da impressora quando estiver em pausa ou esperando por atenção."
-
-msgid "Accent on the printer display when ready, printing, or complete."
-msgstr "Acento na tela da impressora quando estiver pronto, impresso ou completo."
-
 msgid "Accent on the spatial-view control's icon."
 msgstr "Acento no ícone do controle de visão espacial."
-
-msgid "Accent used by the printer’s status and pairing controls."
-msgstr "Accent usado pelo status da impressora e controles de emparelhamento."
 
 msgid "Access · "
 msgstr "Acesso · "
@@ -659,9 +632,6 @@ msgstr "Estofamento de ação e cartões (12 a 20)."
 
 msgid "Active category background and leading marker."
 msgstr "Fundo de categoria ativa e marcador principal."
-
-msgid "Active tool   ·   "
-msgstr "Ferramenta ativa   ·   "
 
 msgid "Add "
 msgstr "Adicionar "
@@ -812,9 +782,6 @@ msgstr "Damasco"
 
 msgid "Auto puts the numbered pockets opposite the dock."
 msgstr "Automático posiciona os bolsos numerados no lado oposto ao dock."
-
-msgid "Background of the printer warning card in Dark."
-msgstr "Fundo do cartão de aviso da impressora no tema escuro."
 
 msgid "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2, and both app and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy."
 msgstr "Altura dos botões e espaçamento. \"standard\" (padrão) usa as dimensões abaixo. Antes de aplicar a escala da interface, \"compact\" limita a altura a 28 pixels de tela, as margens verticais a 4, os intervalos a 2 e os ícones de aplicativos e ferramentas a 20. As áreas de trabalho aparecem numeradas. Passe o ponteiro para ver os nomes. A configuração é recarregada ao salvar e segue a política do perfil."
@@ -977,9 +944,6 @@ msgstr "Arraste ou pressione Alt + ↑ ou Alt + ↓ para reordenar. Clique com o
 
 msgid "Duplicate selection"
 msgstr "Duplicar seleção"
-
-msgid "Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop layout changes, column scrolling, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save."
-msgstr "Multiplicador de duração (0–4) para pop-ups, páginas e larguras dos menus, realce ao passar o cursor, cliques, interruptores, entrada do HUD, transições de widgets, medidores do relógio, reordenação do dock, mudanças de layout da área de trabalho, rolagem entre colunas, transições das janelas de RV, indicadores de abertura de apps, transições de carregamento e avisos, e giros do carretel da impressora. Zero desativa essas animações. Com 1.0, uma volta leva três segundos. As alterações entram em vigor ao salvar."
 
 msgid "Edge for the numbered pockets and the held item. Use \"auto\", \"top\" or \"bottom\". \"auto\" (default) uses the edge opposite the dock: the top while the dock is at the bottom, otherwise the bottom. An auto-hidden dock still counts as being at its edge. Change this in Settings › Island HUD. Applies immediately."
 msgstr "Posição dos bolsos numerados e do item na mão. Use \"auto\", \"top\" ou \"bottom\". O padrão \"auto\" usa o lado oposto ao dock. Os bolsos ficam no topo quando o dock está embaixo e, nos outros casos, ficam embaixo. A posição do dock conta mesmo quando ele está oculto. Ajuste em Configurações › HUD da ilha. A mudança é imediata."
@@ -1332,9 +1296,6 @@ msgstr "Seleciona todas as peças colocadas na área de construção atual. Use 
 
 msgid "Shortcut group"
 msgstr "Grupo de atalhos"
-
-msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
-msgstr "Exibe imediatamente os menus, as páginas e os estados dos controles ao passar o cursor, pressionar ou alternar. Mantém parados os indicadores de abertura de apps e pula a rotação do expositor. Na chuva, os ajudantes seguram um guarda-chuva ou levantam uma pata. Desativa relâmpagos, batidas, a tocha do balão e a garrafa de fada, inclusive a voz. Aplica-se imediatamente. Atualiza os medidores do relógio sem animação e para o carretel da impressora. Pula as animações ao mover ou redimensionar janelas da área de trabalho e ao rolar entre colunas. Mantém parados os brinquedos de Natal, as luzes e as chamas e oculta os fogos de artifício. Usa uma transição curta nas balsas, nos foguetes lunares e ao entrar ou sair de interiores. Oculta a poeira lunar e pausa os cometas e as antenas de rastreamento. As marcas do veículo lunar continuam visíveis."
 
 msgid "Sunflower"
 msgstr "Girassol"
@@ -1798,9 +1759,6 @@ msgstr "Arte para novos objetos e tipos de arquivos"
 msgid "Ask this Linux app to quit"
 msgstr "Peça a este aplicativo Linux para sair"
 
-msgid "Asking Moonraker for the latest status."
-msgstr "Pedindo a Moonraker o status mais recente."
-
 msgid "At the next boot"
 msgstr "Na próxima inicialização"
 
@@ -2053,9 +2011,6 @@ msgstr "Economizador de bateria"
 msgid "Bay window"
 msgstr "Janela da baía"
 
-msgid "Bed"
-msgstr "Mesa"
-
 msgid "Bell reindeer"
 msgstr "Renas de sino"
 
@@ -2094,9 +2049,6 @@ msgstr "Marque esta página no seu navegador."
 
 msgid "Boot into Nooken"
 msgstr "Iniciar no Nooken"
-
-msgid "Border around a filament color swatch."
-msgstr "Borda em torno de uma amostra de cor de filamento."
 
 msgid "Border around a hovered card."
 msgstr "Border em torno de um cartão pairado."
@@ -2446,9 +2398,6 @@ msgstr "A calculadora abre nesta tela"
 msgid "Calculator."
 msgstr "Calculadora."
 
-msgid "Camera"
-msgstr "Câmera"
-
 msgid "Camera button legends over the scene."
 msgstr "Legendas de botões de câmera sobre a cena."
 
@@ -2484,9 +2433,6 @@ msgstr "Canas doces."
 
 msgid "Candy cottage"
 msgstr "Casa de doces"
-
-msgid "Can’t reach this printer"
-msgstr "Não consigo chegar a esta impressora"
 
 msgid "Can’t safely edit %s. Review the file in this save’s folder."
 msgstr "Não é possível editar com segurança %s. Revise o arquivo na pasta Salvar."
@@ -2656,17 +2602,11 @@ msgstr "Verifique o destino antes de copiar para o disco."
 msgid "Check the highlighted value before applying."
 msgstr "Verifique o valor destacado antes de aplicar."
 
-msgid "Check the printer’s own display and refresh when it’s ready."
-msgstr "Verifique a tela da própria impressora e atualize quando ela estiver pronta."
-
 msgid "Check these files"
 msgstr "Verifique esses arquivos"
 
 msgid "Check your levels"
 msgstr "Verifique seus níveis."
-
-msgid "Checked "
-msgstr "Verificado "
 
 msgid "Checking %s…"
 msgstr "Verificando %s..."
@@ -2683,14 +2623,8 @@ msgstr "Verificando a branch main do GitHub…"
 msgid "Checking sound output…"
 msgstr "Verificando a saída de som..."
 
-msgid "Checking the printer"
-msgstr "Verificando a impressora"
-
 msgid "Checking this computer…"
 msgstr "Verificando este computador..."
-
-msgid "Checking…"
-msgstr "Verificando..."
 
 msgid "Cherry tree"
 msgstr "Cereja."
@@ -2796,9 +2730,6 @@ msgstr "Escolha um estado de energia de rádio de amostra."
 
 msgid "Choose a saved dashboard for this console."
 msgstr "Escolha um painel salvo para este console."
-
-msgid "Choose a saved printer to see its print progress and camera here."
-msgstr "Escolha uma impressora salva para ver o progresso da impressão e a câmera aqui."
 
 msgid "Choose a shortcut to change it. Use ↑ ↓ to browse and Enter to edit."
 msgstr "Escolha o atalho que deseja alterar. Use ↑ ↓ para navegar e Enter para editar."
@@ -3191,9 +3122,6 @@ msgstr "Cor do anel de memória, etiqueta e linha de gráfico."
 msgid "Color theme"
 msgstr "Tema de cores"
 
-msgid "Color unavailable"
-msgstr "Cor indisponível"
-
 msgid "Color used by badges.color_fffdf2, capture.crop_handle."
 msgstr "Cor usada por crachás.color_fffdf2, capture.crop_handle."
 
@@ -3535,9 +3463,6 @@ msgstr "Conectado · "
 
 msgid "Connecting the app display…"
 msgstr "Conectando a exibição do aplicativo..."
-
-msgid "Connecting to the printer camera…"
-msgstr "Conectando-se à câmera da impressora..."
 
 msgid "Connecting to the window…"
 msgstr "Conectando-se à janela..."
@@ -4112,9 +4037,6 @@ msgstr "Selo externo escuro ao redor do vidro do relógio."
 msgid "Dark outline for labels drawn over the scenery."
 msgstr "Um esboço escuro para rótulos desenhados sobre o cenário."
 
-msgid "Dark printer icon placeholder and workshop guide banner."
-msgstr "Fundo escuro do espaço reservado ao ícone da impressora e da faixa de instruções da oficina."
-
 msgid "Dark surfaces for the colored work corner finishes."
 msgstr "Superfícies escuras para o canto colorido do trabalho terminam."
 
@@ -4204,9 +4126,6 @@ msgstr "A distância padrão dentro, em metros, presa aos limites de zoom desta 
 
 msgid "Default distance outside, in metres, clamped to this camera’s zoom limits. Takes effect on camera reset or arrival outdoors."
 msgstr "Distância padrão do lado de fora, em metros, presa aos limites de zoom desta câmera. Tem efeito na redefinição da câmera ou na chegada ao ar livre."
-
-msgid "Default filament colors when a slicer supplies no swatches."
-msgstr "Cores de filamentos padrão quando um cortador não fornece amostras."
 
 msgid "Default for the bundled Nooken Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
 msgstr "Estado inicial do Nooken Watch incluído no jogo para perfis sem uma escolha salva em Plugins. Lido ao iniciar uma sessão na ilha. Ative ou desative na hora em Configurações → Integrações → Plugins."
@@ -4679,9 +4598,6 @@ msgstr "Editar nome e paisagem"
 msgid "Edit note"
 msgstr "Editar nota"
 
-msgid "Edit printer"
-msgstr "Editar impressora"
-
 msgid "Edit rule"
 msgstr "Editar regra"
 
@@ -4741,9 +4657,6 @@ msgstr "Registos do motor"
 
 msgid "Engraved turntable grooves. A supplied legacy media.turntable.groove_color overrides this role."
 msgstr "Uma mídia legada fornecida.turntable.groove_color substitui esse papel."
-
-msgid "Enlarge slicer preview"
-msgstr "Amplie a visualização do cortador"
 
 msgid "Enter"
 msgstr "Enter"
@@ -4939,9 +4852,6 @@ msgstr "Notas de campo"
 
 msgid "Field Short multiline editors (88 to 136)."
 msgstr "Editores multilinha Field Short (88 a 136)."
-
-msgid "Filament swatches when the slicer supplies no color metadata."
-msgstr "O filamento verifica quando o cortador não fornece metadados de cores."
 
 msgid "File a photo in the archive"
 msgstr "Arquivar uma foto no arquivo"
@@ -5489,9 +5399,6 @@ msgstr "Volume total e distâncias silenciosas para um arco de jardim, em metros
 msgid "Full-volume and silent distances for a pond, in meters from 0 to 10."
 msgstr "Volume total e distâncias silenciosas para um lago, em metros de 0 a 10."
 
-msgid "Full-volume and silent distances for an active printer, in meters from 0 to 10."
-msgstr "Distâncias de volume total e silenciosas para uma impressora ativa, em metros de 0 a 10."
-
 msgid "Full-volume and silent distances from a water tile, in meters from 0 to 10."
 msgstr "Volume total e distâncias silenciosas de uma telha de água, em metros de 0 a 10."
 
@@ -6014,9 +5921,6 @@ msgstr "Espaçamento do HUD · Recuo superior dos atalhos do canto superior dire
 msgid "HUD tooltips and notices use the menu rim behind pale lettering."
 msgstr "Dicas e avisos HUD usam o menu atrás de letras pálidas."
 
-msgid "HUD widgets from top to bottom. Each of tailscale, printer, watch and clock can appear once. Missing IDs keep their default order. Drag a widget or press Alt+Up or Alt+Down to reorder. The clock is built in. The watch appears when worn and the printer appears when paired. Managed preferences update on save."
-msgstr "Widgets HUD de cima para baixo. Cada um da escala de cauda, impressora, relógio e relógio pode aparecer uma vez. IDs ausentes mantêm sua ordem padrão. Arraste um widget ou pressione Alt + Up ou Alt + Down para reordenar. O relógio está embutido. O relógio aparece quando usado e a impressora aparece quando emparelhado. As preferências gerenciadas são atualizadas ao salvar."
-
 msgid "HUD widgets. The control multiplier can grow the height. Standard width reference for responsive watch and Tailscale layouts (304 to 400)."
 msgstr "Widgets HUD. O multiplicador de controle pode aumentar a altura. Referência de largura padrão para relógio responsivo e Tailscale layouts (304 a 400)."
 
@@ -6100,9 +6004,6 @@ msgstr "As atualizações pelo jogo estão disponíveis no inicializador para Li
 
 msgid "Inactive"
 msgstr "Inativo"
-
-msgid "Inactive bed and nozzle readings use the raised surface behind light text."
-msgstr "Leituras de cama e bocal inativas usam a superfície elevada por trás do texto de luz."
 
 msgid "Inactive part of a slider, including its alpha channel."
 msgstr "Parte inativa de um controle deslizante, incluindo seu canal alfa."
@@ -6340,9 +6241,6 @@ msgstr "Juntar-se a esta rede sem senha?"
 
 msgid "JPEG"
 msgstr "JPEG"
-
-msgid "JPEG checks per second while the camera is open (default 5, from 1 to 10). Applies on save. The feed displays new frames as the printer supplies them."
-msgstr "O JPEG verifica por segundo enquanto a câmera está aberta (padrão 5, de 1 a 10). Aplica-se ao salvar. O feed exibe novos quadros conforme a impressora os fornece."
 
 msgid "Jul"
 msgstr "jul."
@@ -6776,17 +6674,11 @@ msgstr "Vincule um tipo de arquivo a um caso, unidade ou dispositivo."
 msgid "Link a network console"
 msgstr "Vincular um console de rede"
 
-msgid "Link a printer"
-msgstr "Vincular uma impressora"
-
 msgid "Link dashboard"
 msgstr "Painel de ligação"
 
 msgid "Link object"
 msgstr "Objeto de ligação"
-
-msgid "Link printer"
-msgstr "Impressora de ligação"
 
 msgid "Linked to "
 msgstr "Ligado a "
@@ -6847,9 +6739,6 @@ msgstr "O arrasto de borda ao vivo segue o cursor e mantém o foco do teclado"
 
 msgid "Live preview"
 msgstr "Visualização ao vivo"
-
-msgid "Live printer camera image"
-msgstr "Imagem da câmera da impressora ao vivo"
 
 msgid "Loading failure Close button in its disabled state."
 msgstr "Botão Fechar em seu estado desativado."
@@ -7325,9 +7214,6 @@ msgstr "Emblema da lua, botão de localização cinza e opção de menu correspo
 msgid "Moon ribbon in the dock and location list. Repaints on save."
 msgstr "Fita lunar na doca e na lista de locais."
 
-msgid "Moonraker  ·  Read only"
-msgstr "Moonraker  ·  Somente leitura"
-
 msgid "More"
 msgstr "Mais"
 
@@ -7549,9 +7435,6 @@ msgstr "Navegação (28 a 40)."
 msgid "Near-white mint text for saturated green controls in Light."
 msgstr "Texto de hortelã quase branco para controles verdes saturados em Light."
 
-msgid "Nearby printer volume relative to the ambience mixer, from 0 to 1."
-msgstr "Volume de impressora próximo em relação ao misturador de ambiente, de 0 a 1."
-
 msgid "Nearby water volume relative to the ambience mixer, from 0 to 1."
 msgstr "Volume de água próximo em relação ao misturador de ambiente, de 0 a 1."
 
@@ -7633,9 +7516,6 @@ msgstr "Página seguinte Página para baixo"
 msgid "Next plot"
 msgstr "Próximo enredo"
 
-msgid "Next saved printer"
-msgstr "Próxima impressora salva"
-
 msgid "Next sheet"
 msgstr "Próxima folha"
 
@@ -7665,9 +7545,6 @@ msgstr "Noite"
 
 msgid "Night fraction at or beyond which birds stop calling, from 0 to 1."
 msgstr "Fração noturna em ou além da qual os pássaros param de ligar, de 0 a 1."
-
-msgid "No active print"
-msgstr "Nenhuma impressão ativa"
 
 msgid "No app registered for "
 msgstr "Nenhum aplicativo registrado para "
@@ -7707,9 +7584,6 @@ msgstr "Nenhum destino selecionado"
 
 msgid "No devices found"
 msgstr "Nenhum dispositivo encontrado"
-
-msgid "No filament"
-msgstr "Sem filamento"
 
 msgid "No free destination"
 msgstr "Sem destino gratuito"
@@ -7795,17 +7669,8 @@ msgstr "Nenhuma outra janela está aberta."
 msgid "No photos here yet. Import a picture or take a camera shot."
 msgstr "Não há fotos aqui ainda, importe uma foto ou tire uma foto da câmera."
 
-msgid "No printer linked"
-msgstr "Nenhuma impressora ligada"
-
 msgid "No program selected"
 msgstr "Nenhum programa selecionado"
-
-msgid "No reading"
-msgstr "Sem leitura"
-
-msgid "No reading yet"
-msgstr "Sem leitura ainda."
 
 msgid "No transfers this session."
 msgstr "Sem transferências nesta sessão."
@@ -7905,9 +7770,6 @@ msgstr "Ofereça uma versão de avaliação ou instalação no player portátil 
 
 msgid "Offer Moon, its rocket flights and Builder collection (true or false, default true). Read at startup if no choice is saved. Plugins applies changes immediately. Switching it off returns you to Island and keeps your lunar buildings and furniture."
 msgstr "Ofereça Moon, seus vôos de foguete e coleção Builder (verdadeiro ou falso, padrão verdadeiro). Leia na inicialização se nenhuma escolha for salva. Plugins aplica alterações imediatamente. Desligá-lo devolve a ilha e mantém seus edifícios lunares e móveis."
-
-msgid "Offer Snapmaker U1 when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
-msgstr "Disponibiliza a Snapmaker U1 se a extensão estiver incluída. Desativada por padrão. O jogo lê este valor ao iniciar a ilha. As alterações em Configurações → Integrações → Plugins têm efeito imediato."
 
 msgid "Offer Tailscale when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
 msgstr "Disponibiliza o Tailscale se a extensão estiver incluída. Desativado por padrão. O jogo lê este valor ao iniciar a ilha. As alterações em Configurações → Integrações → Plugins têm efeito imediato."
@@ -8512,26 +8374,17 @@ msgstr "Pintar móveis e edifícios"
 msgid "Pair"
 msgstr "Parear"
 
-msgid "Pair a printer to view its job and temperatures."
-msgstr "Emparelhe uma impressora para ver seu trabalho e temperaturas."
-
 msgid "Pair and manage nearby devices."
 msgstr "Emparelhar e gerenciar dispositivos próximos."
 
 msgid "Pair only if your accessory shows the same code."
 msgstr "Pare só se o acessório mostrar o mesmo código."
 
-msgid "Pair printer"
-msgstr "Impressora de pares"
-
 msgid "Pair with "
 msgstr "Pare com "
 
 msgid "Pair with this sample accessory before connecting."
 msgstr "Pare com este acessório de amostra antes de se conectar."
-
-msgid "Pair your Snapmaker U1 to see print progress, temperatures, and the camera."
-msgstr "Emparelhe seu Snapmaker U1 para ver o progresso da impressão, as temperaturas e a câmera."
 
 msgid "Paired and nearby devices"
 msgstr "Dispositivos emparelhados e próximos"
@@ -8547,9 +8400,6 @@ msgstr "O emparelhamento está disponível para a amostra Bluetooth acessórios.
 
 msgid "Pairing PIN"
 msgstr "PIN de emparelhamento"
-
-msgid "Pan water, printers and garden sounds based on their position around the camera."
-msgstr "Pan água, impressoras e sons de jardim com base em sua posição ao redor da câmera."
 
 msgid "Panel and button corner radius multiplier (0–1.5). Updates open bound surfaces and new drawings."
 msgstr "Multiplicador do raio dos cantos de painéis e botões (0–1.5). Atualiza as superfícies vinculadas que estiverem abertas e os novos desenhos."
@@ -8622,12 +8472,6 @@ msgstr "picos"
 
 msgid "Pear tree"
 msgstr "Árvore de pera"
-
-msgid "Pearl enclosure, bevels and blue glass on the U1 illustration."
-msgstr "Cerco de pérola, bisel e vidro azul na ilustração do U1."
-
-msgid "Pearl panels, brushed metal, glass and recesses of the illustrated U1."
-msgstr "Painéis de pérolas, metal escovado, vidro e recessos do U1 ilustrado."
 
 msgid "Performance"
 msgstr "Desempenho"
@@ -9040,14 +8884,8 @@ msgstr "Ação primária e glifo na bolha de solicitação."
 msgid "Primary actions and fields (44 to 52)."
 msgstr "Ações primárias e campos (44 a 52)."
 
-msgid "Print job"
-msgstr "Trabalhos de impressão"
-
 msgid "Print name"
 msgstr "Imprimir nome"
-
-msgid "Print progress "
-msgstr "Imprima progresso "
 
 msgid "Print shop"
 msgstr "Loja de impressão"
@@ -9060,33 +8898,6 @@ msgstr "Impresso "
 
 msgid "Printed ring around the turntable record label."
 msgstr "Anel impresso em torno da gravadora da mesa giratória."
-
-msgid "Printer"
-msgstr "Impressora"
-
-msgid "Printer address"
-msgstr "Endereço da impressora"
-
-msgid "Printer HUD progress, active spool outline and job status on the dark widget surface."
-msgstr "Progresso do HUD da impressora, contorno ativo do carretel e status do trabalho na superfície do widget escuro."
-
-msgid "Printer HUD progress, active spool outline and status while paused."
-msgstr "Progresso do HUD da impressora, contorno ativo do spool e status enquanto pausado."
-
-msgid "Printer HUD status when it needs attention or is offline."
-msgstr "Impressão HUD status quando ele precisa de atenção ou está offline."
-
-msgid "Printer LCD after a failed reading."
-msgstr "Impressora LCD após uma leitura fracassada."
-
-msgid "Printer LCD when paused or waiting for attention."
-msgstr "Impressora LCD quando pausada ou esperando por atenção."
-
-msgid "Printer LCD when ready, printing, or complete."
-msgstr "Impressora LCD quando estiver pronta, impressa ou completa."
-
-msgid "Printer needs attention"
-msgstr "Impressora precisa de atenção"
 
 msgid "Printing…"
 msgstr "Impressão..."
@@ -9556,9 +9367,6 @@ msgstr "Reproduzir o layout da janela"
 msgid "Request bubble and pointer while waiting, hovered and pressed."
 msgstr "Peça bolha e ponteiro enquanto espera, pairava e pressionava."
 
-msgid "Requesting a new reading"
-msgstr "Solicitando uma nova leitura"
-
 msgid "Research board"
 msgstr "Quadro de pesquisa"
 
@@ -9982,9 +9790,6 @@ msgstr "Salvo em "
 
 msgid "Saved in the island archive."
 msgstr "Salvo no arquivo da ilha."
-
-msgid "Saved printer"
-msgstr "Impressora salva"
 
 msgid "Saves"
 msgstr "Salva"
@@ -10943,9 +10748,6 @@ msgstr "Mostrar apenas arquivos armazenados na unidade selecionada"
 msgid "Show or hide password"
 msgstr "Mostrar ou ocultar senha"
 
-msgid "Show printer widget"
-msgstr "Mostrar o widget da impressora"
-
 msgid "Show project files"
 msgstr "Mostrar arquivos de projeto"
 
@@ -10972,9 +10774,6 @@ msgstr "Mostre esta folha"
 
 msgid "Show widgets"
 msgstr "Mostrar widgets"
-
-msgid "Show your current print and filament on the HUD."
-msgstr "Mostre sua impressão atual e filamento no HUD."
 
 msgid "Showcase tiles (160 to 224)."
 msgstr "Mostrar azulejos (160 a 224)."
@@ -11060,9 +10859,6 @@ msgstr "Arquivos ignorados"
 msgid "Sleigh sofa"
 msgstr "Sofá de trenó"
 
-msgid "Slicer "
-msgstr "Fatiador "
-
 msgid "Slot %d, %s"
 msgstr "Espaço %d, %s"
 
@@ -11087,17 +10883,8 @@ msgstr "A menor ampliação de uma fotografia na cultura padrão de tecido, de 1
 msgid "Smart hub"
 msgstr "Hub inteligente"
 
-msgid "Smoked glass behind the U1 and its print readout."
-msgstr "Vidro fumado atrás do U1 e sua leitura impressa."
-
-msgid "Smoked glass, edge reflection, labels and empty part of the progress track."
-msgstr "Vidro fumado, reflexo de borda, rótulos e parte vazia da pista de progresso."
-
 msgid "Snap floating windows on drop at the edge of the workspace. Drag one away to restore its previous size. Changes apply on save."
 msgstr "Encaixa janelas flutuantes ao soltá-las na borda da área de trabalho. Afaste a janela da borda para restaurar seu tamanho anterior. As alterações são aplicadas ao salvar."
-
-msgid "Snapmaker U1"
-msgstr "Snapmaker U1"
 
 msgid "Snapped to wall   ·   Hold Alt for free placement"
 msgstr "Alinhado à parede   ·   Segure Alt para posicionar livremente"
@@ -11246,9 +11033,6 @@ msgstr "Multiplicador da velocidade das correntezas pintadas nas peças de riach
 msgid "Speed multiplier of the animated water surface in the koi pond prop, 0–4."
 msgstr "Multiplicador da velocidade da animação da superfície da água no lago de carpas decorativo, de 0 a 4."
 
-msgid "Spool %d"
-msgstr "Carretel %d"
-
 msgid "SSH username, optional"
 msgstr "Nome de usuário SSH, opcional"
 
@@ -11272,9 +11056,6 @@ msgstr "Ação fixa padrão (96 a 144)."
 
 msgid "Standard symbols (20 to 28)."
 msgstr "Símbolos padrão (20 a 28)."
-
-msgid "Standard width reference for illustrated layouts such as the printer (320 to 400)."
-msgstr "Referência de largura padrão para layouts ilustrados, como a impressora (320 a 400)."
 
 msgid "Starry spruce"
 msgstr "Abeto estrelado"
@@ -11543,9 +11324,6 @@ msgstr "Fornecer um legível collection.json de no máximo 32 KiB."
 msgid "Surface and outline of the island system monitor."
 msgstr "Superfície e contorno do monitor do sistema da ilha."
 
-msgid "Surface behind the paired printer location action."
-msgstr "Superfície atrás da ação de localização da impressora pareada."
-
 msgid "Surface fill for board popup."
 msgstr "Preenchimento de superfície para pop-up de placa."
 
@@ -11765,12 +11543,6 @@ msgstr "Cerca viva de chá"
 msgid "Tea table"
 msgstr "Mesa de chá"
 
-msgid "Temperature %.1f °C"
-msgstr "Temperatura %.1f °C"
-
-msgid "Temperatures"
-msgstr "Temperaturas"
-
 msgid "Terminal"
 msgstr "Terminal"
 
@@ -11815,9 +11587,6 @@ msgstr "Cor do texto para seleção de catálogo."
 
 msgid "Text color for catalog tile."
 msgstr "Cor do texto para o catálogo."
-
-msgid "Text color for devices temperature."
-msgstr "Cor do texto para a temperatura dos dispositivos."
 
 msgid "Text color for display describe."
 msgstr "A cor do texto para exibição descreve."
@@ -11993,9 +11762,6 @@ msgstr "A área sombreada DISK abaixo da linha do gráfico."
 msgid "The DISK soft halo around the latest point on the chart."
 msgstr "O halo suave DISK em torno do último ponto no gráfico."
 
-msgid "The enclosure, trim and build chamber in the printer illustration."
-msgstr "O gabinete, aparar e construir câmara na ilustração da impressora."
-
 msgid "The file could not be previewed."
 msgstr "O arquivo não pôde ser visualizado."
 
@@ -12127,9 +11893,6 @@ msgstr "A pasta de atalhos deve ser um diretório local."
 
 msgid "The sorting rules will run."
 msgstr "As regras de classificação serão cumpridas."
-
-msgid "The spool flanges, their highlight, and windings with no reported color."
-msgstr "Os flanges do carretel, seu destaque e enrolamentos sem cor relatada."
 
 msgid "The stock editor needs a writable game profile."
 msgstr "O editor de ações precisa de um perfil de jogo gravável."
@@ -12310,9 +12073,6 @@ msgstr "Este plugin requer uma API de plugin Nooken diferente."
 
 msgid "This plugin returned no preview."
 msgstr "Este plugin não retornou nenhuma visualização."
-
-msgid "This printer couldn’t start its local camera."
-msgstr "Esta impressora não conseguiu ligar a câmera local."
 
 msgid "This project is empty"
 msgstr "Este projeto está vazio."
@@ -12499,9 +12259,6 @@ msgstr "Alternar o telhado cutaway H"
 
 msgid "Toilet"
 msgstr "Toalete"
-
-msgid "Tool "
-msgstr "Ferramenta "
 
 msgid "Toolbar controls (36 to 44)."
 msgstr "Controles da barra de ferramentas (36 a 44)."
@@ -12917,9 +12674,6 @@ msgstr "Use uma identificação de componente Paint e um objeto de receita."
 msgid "Use a plugin ID such as author.plugin-name. The nooken namespace is reserved."
 msgstr "Use um ID de plugin como autor.plugin-name. O namespace do nooken é reservado."
 
-msgid "Use a private IPv4 address and optional port."
-msgstr "Use um endereço IPv4 privado e uma porta opcional."
-
 msgid "Use a self-contained GLB. Remove extensions, custom properties, and unsupported geometry."
 msgstr "Use um GLB independente. Remova extensões, propriedades personalizadas e geometria não suportada."
 
@@ -13028,12 +12782,6 @@ msgstr "Use uma cena com no máximo %d triângulos e %d vértices."
 msgid "Use pockets"
 msgstr "Use bolsos."
 
-msgid "Use Refresh to request printer status."
-msgstr "Use Atualizar para solicitar o status da impressora."
-
-msgid "Use saved printer from slicer"
-msgstr "Use a impressora salva do cortador"
-
 msgid "Use separate GLBs for playable characters and static assets. Both entries reference %s."
 msgstr "Use GLBs separados para caracteres jogáveis e ativos estáticos. Ambas as entradas fazem referência a %s."
 
@@ -13063,9 +12811,6 @@ msgstr "Use o atalho dos óculos de RV para tirá-los ou escolha Continuar."
 
 msgid "Use the network settings on your computer."
 msgstr "Use as configurações de rede no seu computador."
-
-msgid "Nooken connects to the local IPv4 address and port you save here. The default port is 7125."
-msgstr "O Nooken se conecta ao endereço IPv4 local e à porta que você salvar aqui. A porta padrão é 7125."
 
 msgid "Use the Windows logo key for Super"
 msgstr "Usar a tecla com o logotipo do Windows como Super"
@@ -13304,9 +13049,6 @@ msgstr "Ver"
 msgid "View "
 msgstr "Ver "
 
-msgid "View camera on "
-msgstr "Ver a câmera ligada "
-
 msgid "View card"
 msgstr "Ver cartão"
 
@@ -13324,9 +13066,6 @@ msgstr "Vista da ilha"
 
 msgid "View photo"
 msgstr "Ver foto"
-
-msgid "View printer camera"
-msgstr "Ver a câmara da impressora"
 
 msgid "View this screen on the island"
 msgstr "Veja esta tela na ilha"
@@ -13384,12 +13123,6 @@ msgstr "VSync no renderizador regular. Use \"on\", \"off\" ou \"auto\" para o pa
 
 msgid "VSync in the Windows high-refresh presenter. Use \"on\", \"off\" or \"auto\" for the platform default."
 msgstr "VSync no apresentador de alta atualização Windows. Use \"on\", \"off\" ou \"auto\" para o padrão da plataforma."
-
-msgid "Waiting for a fresh image…"
-msgstr "Aguardando uma nova imagem…"
-
-msgid "Waiting for a reading"
-msgstr "Esperando por uma leitura"
 
 msgid "Waiting for your agent to place the cottage."
 msgstr "Esperando seu agente colocar a casa."
@@ -13516,9 +13249,6 @@ msgstr "Tonalidade de água no cartão do mapa de Misty Inlet."
 
 msgid "Wave lines on the turntable record label."
 msgstr "Linhas de onda na gravadora de mesa giratória."
-
-msgid "Wear a device or pair a printer to see its widget on the island."
-msgstr "Use um dispositivo ou emparelhe uma impressora para ver seu widget na ilha."
 
 msgid "Wear a watch that shows your CPU, memory, and free disk space."
 msgstr "Use um relógio que mostre seu CPU, memória e espaço livre em disco."
@@ -13691,9 +13421,6 @@ msgstr "Vida selvagem"
 msgid "Windchimes"
 msgstr "Sinos de vento"
 
-msgid "Winding when the printer does not report a color."
-msgstr "Enrolando quando a impressora não informa uma cor."
-
 msgid "Windmill"
 msgstr "Moinho de vento"
 
@@ -13787,9 +13514,6 @@ msgstr "Trabalhar na pasta vinculada"
 msgid "Workshop"
 msgstr "Oficina"
 
-msgid "Workshop printer"
-msgstr "Impressora de oficina"
-
 msgid "Workspace name"
 msgstr "Nome da área de trabalho"
 
@@ -13861,9 +13585,6 @@ msgstr "Seus layouts"
 
 msgid "Your manual overrides changed. Reload before editing."
 msgstr "Suas substituições manuais mudaram. Recarregue antes de editar."
-
-msgid "Your next print will appear here once it starts."
-msgstr "Sua próxima impressão aparecerá aqui assim que começar."
 
 msgid "Your notes"
 msgstr "Suas anotações."
@@ -14125,12 +13846,6 @@ msgstr "Abrir o Nooken Watch"
 msgid "Open Tailscale"
 msgstr "Abrir o Tailscale"
 
-msgid "Open devices"
-msgstr "Abrir Dispositivos"
-
-msgid "Pair another printer"
-msgstr "Parear outra impressora"
-
 msgid "Pairing…"
 msgstr "Pareando…"
 
@@ -14253,9 +13968,6 @@ msgstr "Lagoa"
 
 msgid "Mandarin"
 msgstr "Tangerina"
-
-msgid "Pair a printer"
-msgstr "Parear uma impressora"
 
 msgid "Ready for Work Focus"
 msgstr "Pronto para o modo Foco no trabalho"
@@ -14937,32 +14649,8 @@ msgstr "Guarde os arquivos da ilha juntos ou exporte-os como ZIP."
 msgid "Open Project files on a computer to copy files to Pockets. Open Project files from a USB drive to copy files to the drive."
 msgstr "Abra Arquivos do projeto em um computador para copiar arquivos para os Bolsos. Abra Arquivos do projeto a partir de um pendrive para copiar arquivos para ele."
 
-msgid "Temperature tile and Snapmaker preview surface."
-msgstr "Superfície do indicador de temperatura e da visualização do Snapmaker."
-
-msgid "See live print status in the HUD and on linked printer props."
-msgstr "Veja o estado da impressão em tempo real no HUD e nas impressoras vinculadas da ilha."
-
 msgid "Color used by reply.render_panel_2."
 msgstr "Cor usada por reply.render_panel_2."
-
-msgid "Lagoon glaze on model file props."
-msgstr "Esmalte Lagoon nos objetos de arquivos de modelos."
-
-msgid "Papaya glaze on model file props."
-msgstr "Esmalte Papaya nos objetos de arquivos de modelos."
-
-msgid "Marigold glaze on model file props."
-msgstr "Esmalte Marigold nos objetos de arquivos de modelos."
-
-msgid "Periwinkle glaze on model file props."
-msgstr "Esmalte Periwinkle nos objetos de arquivos de modelos."
-
-msgid "Orchid glaze on model file props."
-msgstr "Esmalte Orchid nos objetos de arquivos de modelos."
-
-msgid "Porcelain glaze on model file props."
-msgstr "Esmalte Porcelain nos objetos de arquivos de modelos."
 
 msgid "Choose location"
 msgstr "Escolha a localização"
@@ -14975,8 +14663,6 @@ msgstr "Clique com o botão direito ou pressione Shift + F10 para escolher um lo
 
 msgid "Local controls"
 msgstr "Controles locais"
-
-
 
 msgid "Declare min_game_version as a Nooken version such as 1.1.0."
 msgstr "Declare min_game_version com uma versão do Nooken, como 1.1.0."
@@ -15441,3 +15127,33 @@ msgstr "Comando de instalação copiado."
 msgctxt "nooken.hermes"
 msgid "Nous Research"
 msgstr "Nous Research"
+
+msgid "Background of warning cards in Dark."
+msgstr "Fundo dos cartões de aviso na aparência escura."
+
+msgid "Dark workshop guide banner."
+msgstr "Faixa escura do guia da oficina."
+
+msgid "Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop layout changes, column scrolling, VR window transitions, app launch indicators, loading fades, and toast fades (0–4). Zero skips these animations. Changes apply on save."
+msgstr "Multiplicador de duração (0–4) para pop-ups, páginas e larguras dos menus, realce ao passar o cursor, cliques, interruptores, entrada do HUD, transições de widgets, medidores do relógio, reordenação do dock, mudanças de layout da área de trabalho, rolagem entre colunas, transições das janelas de RV, indicadores de abertura de apps, e transições de carregamento e avisos. Zero desativa essas animações. As alterações entram em vigor ao salvar."
+
+msgid "HUD widgets from top to bottom. Each of tailscale, watch and clock can appear once. Missing IDs keep their default order. Drag a widget or press Alt+Up or Alt+Down to reorder. The clock is built in. The watch appears when worn. Managed preferences update on save."
+msgstr "Widgets do HUD de cima para baixo. Tailscale, o relógio de pulso e o relógio da ilha podem aparecer uma vez cada. Os IDs omitidos mantêm a ordem padrão. Arraste um widget ou pressione Alt + Up ou Alt + Down para reordenar. O relógio da ilha é integrado. O relógio de pulso aparece quando você o usa. As preferências gerenciadas são atualizadas ao salvar."
+
+msgid "Nearby machinery volume relative to the ambience mixer, from 0 to 1."
+msgstr "Volume das máquinas próximas em relação à mixagem do ambiente, de 0 a 1."
+
+msgid "Pan water, machinery and garden sounds based on their position around the camera."
+msgstr "Distribui os sons da água, das máquinas e do jardim conforme sua posição em relação à câmera."
+
+msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
+msgstr "Exibe imediatamente os menus, as páginas e os estados dos controles ao passar o cursor, pressionar ou alternar. Mantém parados os indicadores de abertura de apps e pula a rotação do expositor. Na chuva, os ajudantes seguram um guarda-chuva ou levantam uma pata. Desativa relâmpagos, batidas, a tocha do balão e a garrafa de fada, inclusive a voz. Aplica-se imediatamente. Atualiza os medidores do relógio sem animação. Pula as animações ao mover ou redimensionar janelas da área de trabalho e ao rolar entre colunas. Mantém parados os brinquedos de Natal, as luzes e as chamas e oculta os fogos de artifício. Usa uma transição curta nas balsas, nos foguetes lunares e ao entrar ou sair de interiores. Oculta a poeira lunar e pausa os cometas e as antenas de rastreamento. As marcas do veículo lunar continuam visíveis."
+
+msgid "Standard width reference for illustrated layouts (320 to 400)."
+msgstr "Largura de referência para layouts ilustrados (320 a 400)."
+
+msgid "Surface for raised panels."
+msgstr "Superfície dos painéis elevados."
+
+msgid "Wear a device or enable a plugin to see its widget on the island."
+msgstr "Vista um dispositivo ou ative um plugin para ver seu widget na ilha."

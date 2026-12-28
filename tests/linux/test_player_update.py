@@ -36,7 +36,7 @@ class PlayerUpdateTest(unittest.TestCase):
     def test_install_from_tag_without_git_checkout(self):
         source = self.home / "nooken-1.7.0"
         for folder in ("game", "platform/bridge", "platform/linux", "platform/window-manager",
-                       "scripts/launch", "tests/game", "extensions/snapmaker"):
+                       "scripts/launch", "tests/game"):
             (source / folder).mkdir(parents=True)
         for name in ("scripts/stage-extras.sh", "tests/game/update_smoke.gd", "platform/linux/install.sh",
                      "game/project.godot", ".revision", "unrelated"):

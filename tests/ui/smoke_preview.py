@@ -31,7 +31,7 @@ frame.onload = async () => {
     check(JSON.stringify(stockPlugins) === JSON.stringify(['moon','office','visor','watch']),
           'Only the four requested plugins start enabled')
     // Route and control coverage needs these opt-in features.
-    win.eval("installedSamples.add('hermes_settings');Object.assign(values,{printerPlugin:true,tailscalePlugin:true,hermesPlugin:true})")
+    win.eval("installedSamples.add('hermes_settings');Object.assign(values,{tailscalePlugin:true,hermesPlugin:true})")
     const offlineAsset = url => Boolean(url) && ['file:', 'data:'].includes(new URL(url, doc.baseURI).protocol)
     const fonts = await doc.fonts.load('700 18px Bay')
     check(fonts.length && fonts.every(font => font.status === 'loaded'), 'The preview loads its local body font')
@@ -941,10 +941,6 @@ frame.onload = async () => {
             clockTip.left >= edge.getBoundingClientRect().right),
             'The clock hint leaves the path to Collapse and resize clear at '+width)
       win.hideControlTip()
-      const printer = get('.w-printer_camera')
-      check(printer.querySelector('.printer-track').offsetWidth > 0 &&
-            printer.querySelector('.printer-percent').textContent === '68%',
-            'The printer keeps print progress visible at '+width)
       if (width === 1920) {
         const network = get('.w-tailscale')
         keydown(edge,'Home')
@@ -952,19 +948,11 @@ frame.onload = async () => {
               !network.querySelector('.network-actions').offsetWidth &&
               !network.querySelector('.network-id').offsetWidth,
               'The narrow Tailscale widget keeps status and hides actions and IP')
-        check(!printer.querySelector('.u1-art').getBoundingClientRect().width &&
-              printer.querySelector('.printer-video').offsetWidth > 0 &&
-              printer.querySelector('.printer-job').textContent === 'Toadstool cottage',
-              'Minimum widget width keeps the current job and camera in reach')
         keydown(edge,'End')
         check(network.querySelector('.network-status').offsetWidth > 0 &&
               network.querySelector('.network-id').offsetWidth > 0 &&
               network.querySelector('.network-actions').offsetWidth > 0,
               'Widening Tailscale restores the identity and controls')
-        check(printer.querySelector('.u1-art').getBoundingClientRect().width > 0 &&
-              printer.querySelector('.machine-extra').offsetWidth > 0 &&
-              printer.querySelector('.printer-video').offsetWidth > 0,
-              'Maximum widget width shows the printer artwork and job details')
         edge.dispatchEvent(new win.MouseEvent('dblclick',{bubbles:true}))
       }
       const expanded = column.getBoundingClientRect()
@@ -982,11 +970,6 @@ frame.onload = async () => {
       check(toggle.getAttribute('aria-expanded') === 'true' && doc.activeElement === toggle && !stack.inert && restore.inert &&
             column.getBoundingClientRect().width === expanded.width && clock.offsetHeight && !!edge.offsetHeight === resizable,
             'Restoring keeps width and focus at '+width)
-      if (width === 1920) {
-        keydown(printer.querySelector('.printer-video'),'Enter')
-        check(doc.body.dataset.view === 'printer_camera' && get('.printer-camera-frame img').offsetWidth > 0,
-              'The focused HUD camera button opens the printer camera')
-      }
       for (const dark of appearances) {
         visitRoutes(width, height, dark)
         settingsNavigation(width)
@@ -2350,7 +2333,7 @@ frame.onload = async () => {
         input(pluginSearch,'Nooken Watch')
         check(alignedWithSearch(pluginSearch,watchRow) && Math.abs(fullWidth-watchRow.getBoundingClientRect().width)<1,
               'Filtering plugins preserves row alignment at '+width)
-        for (const id of ['breakwater_settings','star_chime_settings','home_assistant_settings']) {
+        for (const id of ['breakwater_settings','star_chime_settings','home_assistant_settings','printer_settings','printer_camera']) {
           check(!bay.ids.includes(id), 'Removed plugin route '+id+' is absent')
         }
         bay.go('integrations',true)
@@ -2365,21 +2348,9 @@ frame.onload = async () => {
           check(details.offsetTop===0 && details.offsetLeft>book.offsetWidth &&
                 details.getBoundingClientRect().right<=width && details.offsetWidth>book.offsetWidth/2 &&
                 details.offsetHeight===book.offsetHeight, 'Device settings have an aligned, readable details sheet')
-          check(!details.querySelector('.device-actions') && doc.querySelector('#content [data-act="connection:printer"]'),
-                'Pair printer belongs to the directory')
         }else{
           check(details.hidden, 'Compact Devices starts with the directory')
-          get('[data-act="connection:printer"]').click()
-          check(!details.hidden && details.querySelector('[data-store=deviceHost]'), 'Open pairing from the directory')
-          bay.back()
-          check(details.hidden && directory.offsetWidth>0, 'Cancel pairing returns to the directory')
-          get('[data-act="selectDevice:printer_camera"]').click()
         }
-        const tile=win.getComputedStyle(get('.device-tools > div'))
-        const rootStyle=win.getComputedStyle(doc.body)
-        check(parseFloat(tile.borderTopWidth)>0 && tile.borderTopColor!==tile.backgroundColor &&
-              rootStyle.getPropertyValue('--card-outline').trim(), 'Printer readings have distinct card edges')
-        if(width!==1920)get('.device-back button').click()
         input('[data-filter=devices]', 'wat')
         get('[data-filter=devices]').dispatchEvent(new win.KeyboardEvent('keydown',{key:'Enter',bubbles:true}))
         check(!details.hidden && details.querySelector('[data-pick=watch_band]') &&
@@ -2389,7 +2360,7 @@ frame.onload = async () => {
         if(width!==1920)bay.back()
         check(get('[data-filter=devices]').value==='wat' && directory.offsetWidth>0,'Keep the filter on return')
         input('[data-filter=devices]', '')
-        get('[data-act="selectDevice:printer_camera"]').click()
+        get('[data-act="selectDevice:saved-dashboard"]').click()
         get('.device-panel [data-act="connection:edit"]').click()
         check(details.querySelector('[data-store=deviceName]') && directory.isConnected, 'Edit in the details pane')
         get('.device-panel [data-act=askForgetDevice]').click()
@@ -2398,25 +2369,9 @@ frame.onload = async () => {
         check(doc.activeElement.matches('[data-act=askForgetDevice]') && details.querySelector('[data-store=deviceName]'),
               'Escape keeps this device and preserves the form')
         bay.back()
-        check(details.querySelector('.device-tools'), 'Cancel returns to the printer')
+        check(details.querySelector('.dashboard-overview'), 'Cancel returns to the saved dashboard')
         check(!book.textContent.includes('Add dashboard') && !details.textContent.includes('Manage plugins'),
-              'The printer has only its own actions')
-        bay.go('hud',true)
-        get('.bay-hit[data-go=device_detail]').click()
-        check(!details.isConnected && Math.abs(book.offsetLeft+book.offsetWidth/2-width/2)<1 &&
-              Math.abs(book.offsetTop+book.offsetHeight/2-height/2)<1, 'The physical printer opens centered at '+width)
-        get('#content [aria-label="View printer camera"]').click()
-        const frame=get('.printer-camera-frame'), image=frame.querySelector('img')
-        check(offlineAsset(image.src) && parseFloat(win.getComputedStyle(image).borderRadius)>0,
-              'The camera frame contains an offline picture with rounded corners')
-        get('#device-back').click()
-        check(doc.body.dataset.view==='device_detail', 'Camera Back restores the physical printer panel')
-        get('#content [data-act="connection:link"]').click()
-        get('#content [data-act=toggleDeviceLink]').click()
-        check(get('.device-unlinked [data-pick=savedPrinter]') && get('.device-unlinked [data-act=linkWorldPrinter]'),
-              'The unlinked prop offers existing printers and a linking action')
-        get('.device-unlinked [data-act=linkWorldPrinter]').click()
-        check(get('#content .printer-job') && !details.isConnected, 'Linking returns to the centered printer panel')
+              'The dashboard has only its own actions')
       }
     }
     // Include a short window where the component grid has to give up two columns.
@@ -2537,7 +2492,6 @@ frame.onload = async () => {
         bay.go(win.eval('chapterIds').at(-1),true)
       }
       get('.pagefoot [data-do=next]').click()
-      const tiles=get('.guide-tiles .device-tools').outerHTML
       get('[data-pick=guideRole]').click()
       get('#option-list button:first-child').click()
       check(get('.guide-page table').textContent.includes('$raised_outline'), 'Role inspector shows the source variable')
@@ -2589,8 +2543,6 @@ frame.onload = async () => {
             get('.guide-page .choice[aria-pressed=true] .mark').getClientRects().length,
             'Choices have a stronger outline and the selection keeps its mark')
       bay.go('devices',true)
-      if(get('.device-panel').hidden)get('[data-act="selectDevice:printer_camera"]').click()
-      check(get('.device-panel .device-tools').outerHTML===tiles,'Guide and printer share the same tiles')
     }
     const intersects = (a,b) => a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top
     for (const [width,height] of sizes) {

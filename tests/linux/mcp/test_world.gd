@@ -176,25 +176,11 @@ func exercise():
 
 
 func _device_safety():
-    # The disposable profile never queries a device. Exercise the real binding
-    # index, including migration of a printer index when the island reopens.
     var links = game.modules.devices.links
-    db.devices.printers = [{"id":"test-printer", "name":"Personal printer", "host":""}]
     db.devices.hubs = [{"id":"test-hub", "name":"Private dashboard", "url":""}]
     var table := tool("build", {"kind":"table", "x":-5, "z":10})
     check(table.get("saved", false), "Build a support for the dashboard")
     if not table.get("saved", false): return
-    var plot: Dictionary = tool("home_plots").items[0]
-    var workshop := tool("build", plot.merged({"kind":"project_home", "plan":"workshop"}))
-    check(workshop.get("saved", false), "Build an agent workshop with local furniture")
-    if not workshop.get("saved", false): return
-    var printer: Dictionary = db.objects.values().filter(func(o):
-        return o.kind == "printer" and db.region_of(o.area) == db.area)[0]
-    links.setup(db)
-    check(not links.linked(printer.id), "Reloading an agent workshop must not pair its printer")
-    check(db.title(printer.id) != "Personal printer", "Do not copy a paired printer name into an agent workshop")
-    check(links.attach(printer.id, "test-printer"), "Pair the workshop printer in the test profile")
-    check(tool("history", {"action":"undo"}).has("error"), "Protect a workshop containing a paired printer from undo")
     var hub := tool("build", {"kind":"hub", "x":0, "z":0, "on":table.id})
     check(hub.get("saved", false), "Build a local dashboard prop")
     if not hub.get("saved", false): return

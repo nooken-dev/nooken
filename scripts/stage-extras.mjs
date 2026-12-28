@@ -1,13 +1,13 @@
-import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)))
 const source = process.env.NOOKEN_PLUGIN_SOURCE || join(root, 'plugins', 'plugins')
 const project = join(root, 'game')
-const known = ['christmas', 'office', 'moon', 'snapmaker', 'tailscale']
+const known = ['christmas', 'office', 'moon', 'tailscale']
 const buildApi = 1
-const pluginDirectory = name => name === 'snapmaker' ? join(root, 'extensions', name) : join(source, name)
+const pluginDirectory = name => join(source, name)
 
 function versionParts(value, gameVersion = false) {
     if (typeof value !== 'string') return null
@@ -62,8 +62,10 @@ export function stageExtras(selection, qa) {
     const plugins = generatedFolder(join(project, 'plugins'))
     const external = generatedFolder(join(plugins, 'external'))
     const tests = generatedFolder(join(project, 'qa'))
-    const targets = ['phone', ...known].map(name => [name, generatedFolder(join(external, name))])
     mkdirSync(external, { recursive: true })
+    const names = new Set([...known, ...readdirSync(external, { withFileTypes: true })
+        .filter(entry => entry.isDirectory() || entry.isSymbolicLink()).map(entry => entry.name)])
+    const targets = Array.from(names, name => [name, generatedFolder(join(external, name))])
     for (const [name, target] of targets) {
         rmSync(target, { recursive: true, force: true })
         if (!selected.includes(name)) continue

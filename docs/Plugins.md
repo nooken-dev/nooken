@@ -22,19 +22,18 @@ The collection is enabled by default when included in the build. Set `christmas_
 
 The bundled **Nooken Watch** and **VR Headset** are enabled by default. You can disable either during play and re-enable it to restore your saved wear choice. Disabling **VR Headset** hides 3D app screens and releases their controls. Running apps remain available in flat windows and the dock, and 3D placements return when you wear the headset again.
 
-**Snapmaker U1** reads a paired Moonraker printer and shows job progress, temperatures and available camera frames. The linked printer prop and HUD reflect the reported printer status.
 
 [**Tailscale**](https://github.com/nooken-dev/nooken-plugins/blob/main/plugins/tailscale/README.md) shows this computer’s connection and online peer count on the HUD. Drag the widget column’s right edge to resize it. Open the card for addresses, Taildrop and SSH, or hide it in **Edit HUD**. The first-party extension declares `tailscale_client` for access to the installed client. Disconnecting can interrupt remote sessions. Profile ZIPs cannot request this permission.
 
 ## Install from the terminal
 
-After opening the managed Linux or Nooken WSL player once, run the command shown on a plugin’s page in the Linux terminal. For example, to review [Snapmaker U1](https://plugins.nooken.dev/milewski/nooken-snapmaker-u1-plugin), run
+After opening the managed Linux or Nooken WSL player once, run the command shown on a plugin’s page in the Linux terminal. For example, to review [Hermes Agent](https://plugins.nooken.dev/hermes), run
 
 ```sh
-nooken plugin install nooken-snapmaker-u1-plugin
+nooken plugin install hermes
 ```
 
-The command and the matching `nooken://install/nooken-snapmaker-u1-plugin` link open the same confirmation. If the player is closed, the launcher starts it. The command lives in `~/.local/bin`.
+The command and the matching `nooken://install/hermes` link open the same confirmation. If the player is closed, the launcher starts it. The command lives in `~/.local/bin`.
 
 For a local ZIP with agent tools enabled and one running island, use `~/.local/bin/nooken-mcp --install-plugin ./my-plugin.zip`. Review and enable the add-on in Plugins.
 
@@ -175,8 +174,8 @@ To recolor another plugin in a ZIP, declare `color_overrides` keyed by its full 
   "api": 1,
   "min_game_version": "0.1.0-beta",
   "color_overrides": {
-    "nooken.snapmaker": {
-      "dark": {"widget_chamber": "#172a32", "widget_progress": "#ffe4a8"}
+    "example.seaside": {
+      "dark": {"paper": "#172a32", "ink": "#ffe4a8"}
     }
   }
 }
@@ -186,14 +185,14 @@ The game’s palette overrides take precedence over enabled theme packages. If m
 
 ```toml
 [ui.colors]
-my_print_progress = "#f3ad6e"
+my_preview_ink = "#f3ad6e"
 
-[ui.palette.dark.plugins.nooken.snapmaker]
-widget_progress = "$my_print_progress"
+[ui.palette.dark.plugins.example.seaside]
+ink = "$my_preview_ink"
 fog_hover = "#466171"
 ```
 
-Use a suffix such as `_hover`, `_pressed`, or `_focus_border` to customize a control state. `_pressed` also applies while the pointer is over the pressed button. Use `_hover_pressed` in the same palette layer for a distinct color in that state. Plugin-specific Snapmaker roles and defaults are in [ui-snapmaker.toml](../game/config.d/ui-snapmaker.toml).
+Use a suffix such as `_hover`, `_pressed`, or `_focus_border` to customize a control state. `_pressed` also applies while the pointer is over the pressed button. Use `_hover_pressed` in the same palette layer for a distinct color in that state.
 
 ### Shared host themes
 

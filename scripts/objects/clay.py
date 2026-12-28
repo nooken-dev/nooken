@@ -189,7 +189,7 @@ class Workshop:
             ob=bpy.data.objects.new(batch.name,mesh)
             scene.collection.objects.link(ob)
             ob.location=blu(batch.pivot)
-        folder = OUT.parent / 'assets' if self.kind == 'printer' else OUT
+        folder = OUT
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / (self.kind + '.glb')
         bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',export_animations=False,

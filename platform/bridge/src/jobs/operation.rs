@@ -1,7 +1,6 @@
 //! The background operations accepted by the native job queue.
 
 use super::Context;
-use crate::plugins::snapmaker::{model, printer};
 
 use serde_json::{Value, json};
 use std::path::Path;
@@ -31,8 +30,6 @@ pub(super) enum Operation {
     Tailscale,
     /// Prepare a managed file for a plugin preview.
     PluginFilePreview,
-    /// Build the bounded mesh for an island model file prop.
-    ModelMiniature,
     /// Operate on a linked folder in a drawer.
     Drawer,
     /// Open a project's text file in the desktop editor.
@@ -41,10 +38,6 @@ pub(super) enum Operation {
     #[cfg(not(feature = "godot"))]
     /// Read or update workbench bookmarks.
     Bookmarks,
-    /// List suggested printers.
-    PrinterSuggestions,
-    /// Query the configured printer.
-    Printer,
     /// Resolve the original wire name through the file dispatcher.
     File,
 }
@@ -78,14 +71,11 @@ impl Operation {
             #[cfg(all(target_os = "linux", feature = "godot"))]
             "tailscale_cli" => Self::Tailscale,
             "plugin_file_preview" => Self::PluginFilePreview,
-            "model_miniature" => Self::ModelMiniature,
             "drawer" => Self::Drawer,
             #[cfg(any(windows, target_os = "macos"))]
             "open_project_text" => Self::OpenProjectText,
             #[cfg(not(feature = "godot"))]
             "bookmarks" => Self::Bookmarks,
-            "printer_suggestions" => Self::PrinterSuggestions,
-            "printer" => Self::Printer,
             _ => Self::File,
         }
     }
@@ -119,14 +109,11 @@ impl Operation {
             #[cfg(all(target_os = "linux", feature = "godot"))]
             Self::Tailscale => crate::tailscale::run(context, arguments),
             Self::PluginFilePreview => crate::files::plugin_preview(root, arguments),
-            Self::ModelMiniature => model::prepare_miniature(root, arguments),
             Self::Drawer => crate::drawer::execute(context, root, arguments),
             #[cfg(any(windows, target_os = "macos"))]
             Self::OpenProjectText => open_project_text(root, arguments),
             #[cfg(not(feature = "godot"))]
             Self::Bookmarks => crate::bookmarks::execute(arguments),
-            Self::PrinterSuggestions => Ok(json!({"printers": printer::known()})),
-            Self::Printer => printer::query(root, arguments["host"].as_str().unwrap_or("")),
             Self::File => crate::files::execute(context, root, &context.wire_name, arguments),
         }
     }

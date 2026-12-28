@@ -1,26 +1,11 @@
 extends SceneTree
 ## Real isolated island records. No device discovery, external app or network IO.
-const Links=preload("res://features/devices/links.gd")
-const Poll=preload("res://plugins/external/snapmaker/poll.gd")
-const Printer=preload("res://plugins/external/snapmaker/status.gd")
-
 class Profile extends "res://runtime/state.gd":
     func _setup_info()->Dictionary:
-        return {"studio":root.path_join("Studio"),"apps":{"codex":false,"t3":false,"editor":""},
-            "printers":[{"name":"Suggested printer","host":"127.0.0.2","type":"moonraker"}]}
-
-class Services extends "res://runtime/services.gd":
-    var reads:Array[Dictionary]=[]
-    func request(job:String,args:Dictionary,complete:Callable,_progress:Callable=Callable())->int:
-        if job=="printer":reads.append({"host":args.host,"reply":complete})
-        else:assert(job=="recover")
-        return reads.size()
+        return {"studio":root.path_join("Studio"),"apps":{"codex":false,"t3":false,"editor":""}}
 
 var db:=Profile.new()
-var service:=Services.new()
-var links:=Links.new()
-var poll:=Poll.new()
-var printer:=Printer.new()
+var service:=preload("res://runtime/services.gd").new()
 var notices:=[]
 var arrivals:=[]
 var changes:=0
@@ -37,18 +22,11 @@ func _initialize():
         check(not db.change(db.pocket_resize(10)),"Reserve six slots for the delivery fixtures")
         db.settings.souvenirs=true
         service.setup(db,false)
-        links.setup(db)
-        links.register("printer",printer.source())
-        poll.setup(links,service)
         deliveries()
         locations()
         direct_drop_undo()
         missing_welcome()
-        printers()
     print("SERVICE QA: ",checks," checks, ",failures," failures")
-    poll.stop()
-    printer.clock.free() # This fixture uses the descriptor without starting the printer window.
-    printer.free()
     service.free()
     quit(1 if failures else 0)
 
@@ -76,51 +54,6 @@ func missing_welcome():
     check(not db.shelve({"gift_letter":db.parent("gift_letter")}),"A starter item may move to the archive during recovery")
     service._souvenirs()
     check(not service.first_install and db.settings.souvenirs and not service.deliveries,"Existing and archived starter files are never replaced")
-
-func printers():
-    check(service.auto_query and service.reads.is_empty(),"First run with automatic polling sends no printer requests")
-    check(db.devices.printers.is_empty() and db.prefs("devices").printers.is_empty() and not links.linked("u1"),
-        "Slicer suggestions are neither paired nor stored by default")
-    var first:String=links.save("printer","","First","127.0.0.2","u1").id
-    var second:String=links.save("printer","","Second","127.0.0.3","").id
-    poll.query_all()
-    poll.query(first)
-    check(service.reads.size()==2 and poll.jobs.size()==2,"One in-flight read per paired printer")
-    var renamed:=links.save("printer",second,"Renamed","127.0.0.3:7125","")
-    check(not renamed.changed and links.remove(first) and not links.linked("u1"),"Rename and remove while both are busy")
-    service.reads[0].reply.call({"error":"obsolete"})
-    check(poll.jobs.has(second) and not poll.readings,"Removed printer cannot clear the shifted ticket")
-    service.reads[1].reply.call({"state":"printing"})
-    check(poll.readings.get(second,{}).get("data",{}).get("state")=="printing" and not poll.jobs and links.entry(second).name=="Renamed",
-        "The pending reading follows the renamed printer to its new slot")
-    poll.query_all()
-    poll.query(first)
-    check(service.reads.size()==2,"Automatic reads respect cooldown and a missing ID stays offline")
-    poll.query(second)
-    var stale:Callable=service.reads.back().reply
-    check(links.remove(second),"Forget a printer with a fresh reading pending")
-    var current:String=links.save("printer","","Re-paired","127.0.0.3","u1").id
-    poll.query(current)
-    stale.call({"error":"obsolete"})
-    check(current!=second and poll.jobs.has(current) and not poll.readings and not poll.cooldowns,
-        "Reusing an endpoint cannot revive a removed reading or clear the new check")
-    service.reads.back().reply.call({"state":"standby"})
-    check(service.reads.size()==4 and not poll.jobs and poll.readings.get(current,{}).get("data",{}).get("state")=="standby","New ticket completes")
-    poll.stop()
-    db.native=null # Release the profile lock as a normal shutdown would.
-    var reopened:=Profile.new()
-    var issue:=reopened.setup(db.root)
-    check(not issue and reopened.devices.printers==db.devices.printers and reopened.devices.bindings.u1==current,
-        "A saved pair survives restart unchanged and suggestions stay separate")
-    if issue:return
-    var resumed:=Services.new()
-    resumed.setup(reopened,false)
-    links.setup(reopened)
-    poll.setup(links,resumed)
-    poll.query_all()
-    check(resumed.reads.size()==1 and resumed.reads[0].host=="127.0.0.3","Only the previously paired printer is polled after restart")
-    poll.stop()
-    resumed.free()
 
 func file(kind:String,label:String)->Dictionary:
     return {"kind":kind,"name":label,"filename":label,"asset":db.native.uid(),"bytes":64}
@@ -169,7 +102,7 @@ func deliveries():
 
 func locations():
     check(db.location("fixed_gift")=="USB drive in pockets","A directly carried drive stays concise")
-    check(not db.transfer("pocket_usb","trunk") and db.location("fixed_gift")=="USB drive · Travel chest · Nooken",
+    check(not db.transfer("pocket_usb","trunk") and db.location("fixed_gift")==("USB drive · Travel chest · " + db.title("bay")),
         "A nested file names both the drive and the case to visit")
     check(not db.transfer("trunk","bag") and db.location("fixed_gift")=="USB drive · Travel chest in pockets",
         "Moving the case carries the full location with it")

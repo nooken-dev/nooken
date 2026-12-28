@@ -6,7 +6,7 @@ const KINDS={"T3":"t3","Browser":"browser","WeChat":"wechat"}
 
 class Profile extends "res://runtime/state.gd":
     func _setup_info()->Dictionary:
-        return {"studio":root.path_join("Studio"),"printers":[],
+        return {"studio":root.path_join("Studio"),
             "apps":{"codex":false,"t3":false,"editor":"","chrome":false,"edge":false,"wechat":false}}
 
 class Recorder extends Node:

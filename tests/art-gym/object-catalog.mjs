@@ -356,7 +356,6 @@ shelf('Workshop', 'game/features/board', [
 
 shelf('Workshop', 'game/features/objects/assets', [
   ['enamel', 'Enamel compass', 6, '', [15, 12]],
-  ['printer', 'Printer', 1, 'Move print head', [29, 21]],
 ])
 
 shelf('Workshop', 'game/features/archive', [
@@ -374,8 +373,5 @@ shelf('Workshop', 'game/features/workshop/meshes', [
   ['toolbox', 'Toolbox', 6, '', [29, 21]],
 ])
 
-shelf('Workshop', 'extensions/snapmaker/godot', [
-  ['print_bed', 'Snapmaker print bed', 1, '', [27, 52]],
-])
 
 objects.sort((a, b) => a.group.localeCompare(b.group, 'en') || a.label.localeCompare(b.label, 'en', { numeric: true }))

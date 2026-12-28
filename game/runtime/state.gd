@@ -105,8 +105,6 @@ func setup(folder: String, practice := false) -> String:
         DirAccess.make_dir_recursive_absolute(projects.paper.path)
     active = settings.get("corner","studio")
     if not projects.has(active): active="studio"
-    # A local slicer profile is only a suggestion. Keep previously paired devices.
-    if not devices.has("printers"): devices.printers = []
     if not devices.has("hubs"): devices.hubs = []
     if revision == 0:
         pocket_slots = Config.integer("game.new_island","pocket_slots",6,4,MAX_POCKETS)

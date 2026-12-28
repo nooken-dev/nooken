@@ -457,8 +457,6 @@ func scenarios() -> void:
     await capture("close")
 
 func model() -> void:
-    if not game.plugins.plugin("nooken.snapmaker"):
-        check(game.plugins.set_enabled("nooken.snapmaker",true).is_empty(),"Enable the Snapmaker fixture")
     var sample := path.path_join("Coast marker.obj")
     var file := FileAccess.open(sample, FileAccess.WRITE)
     file.store_string("v 0 0 0\nv 20 0 0\nv 0 20 0\nv 0 0 20\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n")

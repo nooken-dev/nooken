@@ -100,18 +100,12 @@ def resolve_commit(source: str) -> str:
 
 
 def archive_project(project: Path, commit: str) -> None:
-    manifests = ["extensions/snapmaker/manifest.json"]
     gitlink = subprocess.check_output(
         ["git", "ls-tree", commit, "--", "plugins"], cwd=ROOT, timeout=15, text=True,
     ).startswith("160000 commit ")
-    present = subprocess.check_output(
-        ["git", "ls-tree", "--name-only", commit, "--", *manifests], cwd=ROOT, timeout=15, text=True,
-    ).splitlines()
-    plugin_roots = [Path(path).parent for path in present]
-    paths = ["game", "tests/game", *present, *(f"{path.as_posix()}/godot" for path in plugin_roots)]
     with tempfile.TemporaryDirectory(dir=project.parent) as folder, tempfile.TemporaryFile() as packed:
         staging = Path(folder)
-        subprocess.run(["git", "archive", commit, "--", *paths], cwd=ROOT, stdout=packed, check=True)
+        subprocess.run(["git", "archive", commit, "--", "game", "tests/game"], cwd=ROOT, stdout=packed, check=True)
         packed.seek(0)
         with tarfile.open(fileobj=packed) as archive:
             archive.extractall(staging, filter="data")

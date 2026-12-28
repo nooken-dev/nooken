@@ -168,7 +168,7 @@ def literal(raw):
 
 
 def gd_sources():
-    for parent in (ROOT / "game", ROOT / "plugins", ROOT / "extensions"):
+    for parent in (ROOT / "game", ROOT / "plugins"):
         for path in sorted(parent.rglob("*.gd")):
             relative = path.relative_to(ROOT)
             if tuple(relative.parts[:2]) in {("game", "qa"), ("game", "addons")}:
@@ -265,7 +265,7 @@ def collect_sources():
     for path in (ROOT / name for name in JSON_DATA):
         for value in json_descriptors(json.loads(path.read_text(encoding="utf-8-sig"))):
             add(Message(value), "", path.relative_to(ROOT).as_posix())
-    manifests = (path for folder in ("plugins/plugins", "extensions") for path in (ROOT / folder).glob("*/manifest.json"))
+    manifests = (ROOT / "plugins/plugins").glob("*/manifest.json")
     for path in sorted(manifests):
         manifest = json.loads(path.read_text(encoding="utf-8-sig"))
         for value in [*json_descriptors(manifest), *manifest.get("access", [])]:

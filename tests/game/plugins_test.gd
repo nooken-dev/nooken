@@ -4,7 +4,6 @@ const Game := preload("res://runtime/island.gd")
 const Actions := preload("res://desktop/agent_game.gd")
 const ID := "example.qa"
 const VISOR := "nooken.visor"
-const SNAPMAKER := "nooken.snapmaker"
 const RETIRED := ["nooken.phone", "nooken.meetings", "nooken.work_corners", "example.breakwater", "nooken.star_chime", "nooken.home_assistant"]
 const THEME := "example.qa-theme"
 const U := preload("res://ui/paint.gd")
@@ -50,11 +49,6 @@ func _run() -> void:
     if not network.is_empty():
         _check(network.permissions == [L10n.text("Read and control the local Tailscale client, use Taildrop, and open SSH sessions")],
             "The manifest explains Tailscale client access once")
-    var snapmaker := _entry(SNAPMAKER)
-    if not snapmaker.is_empty():
-        _check(L10n.text("Connect to saved local IP addresses and ports") in snapmaker.permissions,
-            "Snapmaker lists the shared local network permission")
-        _check(plugins.set_enabled(SNAPMAKER, true).is_empty(), "Enable Snapmaker for the printer fixture")
     _stock_furniture()
     _retired_theme()
     await _linked_desktop()
@@ -532,12 +526,10 @@ func _check_device_shortcuts() -> void:
     _check(ui.find_child("HudAdd_watch",true,false) != null and ui.find_child("HudAdd_build",true,false) == null,
         "Devices recommends wearables")
     var directory = _app.modules.devices
-    var added: Dictionary = directory.links.save("printer", "", "Test printer", "127.0.0.1:7181", "")
-    var uid: String = added.get("id","")
-    _check(not uid.is_empty(), "Save a printer in the device directory")
-    if uid.is_empty():
-        _app.close_all()
-        return
+    var uid: String = _app.db.native.uid()
+    _app.db.devices.hubs.append({"id": uid, "type": "dashboard", "name": "Test dashboard",
+        "url": "https://unit.invalid/"})
+    directory.links.changed.emit()
     var pin := HudCatalog.PAIRED_DEVICE + uid
     _press(ui, "HudAdd_" + pin)
     await process_frame
@@ -549,9 +541,9 @@ func _check_device_shortcuts() -> void:
     _press(ui, "Hud_" + pin)
     _check(_app.mode == "devices" and directory.selected == uid, "A paired device shortcut opens its controls")
     _app.close_all()
-    var renamed: Dictionary = directory.links.save("printer", uid, "Renamed printer", "127.0.0.1:7181", "")
+    var renamed: Dictionary = directory.links.save("hub", uid, "Renamed dashboard", "https://unit.invalid", "")
     var button: Button = shortcuts.button_for(pin)
-    _check(renamed.get("id") == uid and button and button.accessibility_name == "Renamed printer",
+    _check(renamed.get("id") == uid and button and button.accessibility_name == "Renamed dashboard",
         "Renaming the paired device updates its shortcut")
     _check(directory.links.remove(uid) and not shortcuts.button_for(pin),
         "Removing the paired device clears its shortcut from the HUD")
@@ -704,7 +696,7 @@ func _reject_host_themes(folder: String, sample: String) -> void:
         "undefined roles": {"host_theme": {"colors": {"shared": {"missing_qa_role": "#012345"}}}},
         "numeric palette parameters": {"host_theme": {"colors": {"shared": {"button_hover_blend": "#012345"}}}},
         "plugin namespace roles": {"host_theme": {"colors": {"dark": {"plugins.example.qa.mint": "#012345"}}}},
-        "plugin default roles": {"host_theme": {"colors": {"dark": {"plugin_defaults.nooken.snapmaker.white": "#012345"}}}},
+        "plugin default roles": {"host_theme": {"colors": {"dark": {"plugin_defaults.example.qa.white": "#012345"}}}},
     }
     var path := folder.path_join("invalid-theme.zip")
     for label: String in rejected:
@@ -769,9 +761,7 @@ func _file_viewers(folder: String, config: String) -> void:
         await create_timer(.025).timeout
     _check(_app.mode == "plugin_file_viewer" and _has_preview(), "A case-insensitive registered extension renders Wasm preview text")
     _app.use(print_file)
-    _check(_app.mode == "plugin_file_viewer" and _app.pages.has("printer_camera")
-        and not _app.pages.has("model") and not _app.pages.has("toolpath"),
-        "The approved file viewer opens G-code while Snapmaker exposes its printer controls")
+    _check(_app.mode == "plugin_file_viewer", "The approved file viewer opens G-code")
 
     var original := FileAccess.get_file_as_string(config)
     var patch := FileAccess.open(config, FileAccess.WRITE)
@@ -789,16 +779,11 @@ func _file_viewers(folder: String, config: String) -> void:
         "Disabling the guest dismisses its open preview")
     _app.use(print_file)
     _check(_app.mode == "item", "G-code returns to File details when its approved viewer is disabled")
-    _check(plugins.set_enabled(SNAPMAKER,false).is_empty(), "Disable the bundled Snapmaker")
-    _app.use(print_file)
-    _check(_app.mode == "item" and _app.pages.has("devices") and not _app.pages.has("printer_camera"),
-        "Disabling Snapmaker closes its camera route and keeps File details available")
-
     patch = FileAccess.open(config, FileAccess.WRITE)
     patch.store_string(original)
     patch.close()
     _check(plugins.set_enabled(THEME,false).is_empty()
-        and plugins.set_enabled(SNAPMAKER,true).is_empty() and plugins.set_enabled(ID,true).is_empty(),
+        and plugins.set_enabled(ID,true).is_empty(),
         "Restore the viewer registrations after toggling the plugins")
     U.apply_theme("dark" if palette else "light")
     coat.queue_free()
@@ -1045,20 +1030,6 @@ func _plugin_navigation() -> void:
         if not search: break
         search.text = ""
         search.text_changed.emit(search.text)
-    _press(_app.ui, "Plugin_" + SNAPMAKER.validate_node_name())
-    var printer_hidden: bool = _app.ui.widgets.hidden_ids.has("printer")
-    _press(_app.ui, "ShowPrinter")
-    _check(_app.ui.widgets.hidden_ids.has("printer") != printer_hidden, "Printer preferences update the HUD")
-    _press(_app.ui, "ShowPrinter")
-    var origin: Dictionary = _app.db.devices.duplicate(true)
-    var fields: Array = _app.ui.overlay.find_children("*", "LineEdit", true, false).filter(func(field): return field.is_visible_in_tree())
-    _check(fields.size() == 2, "Printer settings expose the display name and address")
-    if fields.size() == 2:
-        fields[0].text = "QA printer"
-        fields[1].text = "not-an-address"
-        _press(_app.ui, "SaveDeviceConnection")
-        _check(_app.mode == "plugin_details" and _app.db.devices == origin, "Invalid printer addresses stay local and leave the saved devices unchanged")
-    _press(_app.ui, "MenuBack")
     overlay.size = original
     await process_frame
 

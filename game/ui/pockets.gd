@@ -446,7 +446,7 @@ func _filter(text:String):
                 "Computers":
                     if o.kind!="computer":continue
                 "Devices":
-                    if o.kind not in ["printer","hub","fan","tv","wall_cinema","radio","computer"]:continue
+                    if o.kind not in ["hub","fan","tv","wall_cinema","radio","computer"]:continue
                 "Homes":
                     if not spec.get("room",false):continue
                 "Storage":
@@ -497,7 +497,7 @@ func _more():
 
 func _sort_order(o:Dictionary):
     if db.file_or_link(o):return 0
-    if o.kind in ["computer","house","shop","printer","tv","wall_cinema","hub","usb"]:return 1
+    if o.kind in ["computer","house","shop","tv","wall_cinema","hub","usb"]:return 1
     if o.name:return 2
     return 3
 

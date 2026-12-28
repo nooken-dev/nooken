@@ -20,7 +20,6 @@ In [Keyboard shortcuts](../ui-preview.html#keys), search for **Terminal** and ch
 
 Open [Island controls](../ui-preview.html#help) from **Settings → Controls**. **F1** and Skipper lead to the same guide in the game. Open [Pockets](../ui-preview.html#bag) with **I** and the [Build catalog](../ui-preview.html#build) from Builder’s catalog action.
 
-Select the printer on the island to open its [centered panel](../ui-preview.html#device_detail). Try **Manage links → Unlink** to see the linking choices, then select **Link printer** to restore the sample connection. **Camera** shows a bundled image rendered from the game’s U1 model.
 
 Enable [Tailscale](../ui-preview.html#tailscale_settings) to see the HUD widget. Select it to [search devices](../ui-preview.html#tailscale), copy an address, try Transfers or open Settings. **Show widget** and **Edit HUD → Widgets** control the same card. The [Watch](../ui-preview.html#watch) shows CPU, memory and disk activity. Select a reading to change the chart or a swatch to try a strap. Find the Conference TV, whiteboard, banner and other stock furniture in [Build](../ui-preview.html#build).
 
@@ -33,7 +32,7 @@ Choose **Preview Neutral UI** in the [Plugins chapter](../ui-preview.html#guide-
 In Nooken, open **Settings → Integrations → Plugins → Install from ZIP** to choose Neutral UI. Enable it from its settings to try its palette, font, symbols, and layout.
 
 
-The demo opens on a furnished island with example printer, system monitor and clock widgets. Try Pockets with I, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
+The demo opens on a furnished island with system monitor and clock widgets. Try Pockets with I, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
 
 From the Moon landing site, select **Drive Lunar rover** to board. The movement keys play a recorded drive in the preview. Press **E** or **Esc** to get off. The [HUD guide](../ui-preview.html#guide-hud) opens the same example.
 
@@ -142,7 +141,7 @@ The [case inventory](../../scripts/ui_pixels_cases.json) declares the entry rout
 
 Set `native.isolate_profile` when a case saves a lasting change to the sample island. That case gets its own disposable game process and keeps its original capture index. For example, the Table copy case exercises Save a copy without adding a file to the attachment picker or archive in later cases.
 
-For a preview that needs an optional plugin, set `web.enable_plugin` to its settings route, such as `printer_settings`. The runner opens that page, turns on the plugin if necessary and checks the switch before opening the requested route. The choice lasts only for that case. Leave the field out when checking the initial installation state.
+For a preview that needs an optional plugin, set `web.enable_plugin` to its settings route, such as `tailscale_settings`. The runner opens that page, turns on the plugin if necessary and checks the switch before opening the requested route. The choice lasts only for that case. Leave the field out when checking the initial installation state.
 
 Godot comparisons also measure the text and hints in visible fields. Repeated labels can be compared when their control type and physical bounds identify one counterpart on each side. Password values are redacted.
 

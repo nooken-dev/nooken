@@ -1,21 +1,21 @@
 extends RefCounted
 const PluginItems=preload("res://plugins/host/items.gd")
 const Furniture=preload("res://features/objects/furniture/kit.gd")
+# Keep the empty cell so the shipped art sheets retain their tile offsets.
 const BASE=[
     "house","shop","wall","window","door","arch","roof","floor",
     "path","fence","gate","pear_tree","fir","bush","flowers","rock",
-    "lamp","mailbox","desk","computer","keyboard","printer","usb","lamp_desk",
+    "lamp","mailbox","desk","computer","keyboard","","usb","lamp_desk",
     "link","tv","frame","wall_frame","radio","case","basket","shelf",
     "plant","sofa","chair","bed","table","rug","photo","tape",
     "disc","paper","code","archive","fan","hub","otter","auk",
 ]+preload("res://features/garden/garden.gd").IDS+preload("res://features/workshop/kit.gd").IDS+preload("res://features/interiors/interiors.gd").IDS+preload("res://features/board/kit.gd").IDS+preload("res://world/streams/streams.gd").KINDS+preload("res://features/patterns/kit.gd").IDS+preload("res://features/keypad/kit.gd").IDS+["cabinet","wall_cinema","code_pin","tuner","display_rack"]
 const Holiday=preload("res://world/holiday_content.gd")
-const CORE_IDS=["debug_console"]+BASE+Furniture.PORTRAITS+Holiday.IDS
+static var _core_ids: Array = ["debug_console"] + BASE.filter(func(kind): return not kind.is_empty()) + Furniture.PORTRAITS + Holiday.IDS
 static var IDS:Array:
-    get:return CORE_IDS+PluginItems._kits.keys()
+    get:return _core_ids+PluginItems._kits.keys()
 const CELL=224
 const CONSOLE_ART=preload("res://ui/debug_console/miniatures.png")
-const PRINTER_ART=preload("res://features/objects/assets/printer-miniatures.png")
 static var bank:Dictionary={}
 static var icons:Dictionary={}
 static func icon(kind:String,style:int=0)->Texture2D:
@@ -32,9 +32,9 @@ static func icon(kind:String,style:int=0)->Texture2D:
         portrait.filter_clip=true
         icons[key]=portrait
         return portrait
-    if kind in ["debug_console","printer"]:
+    if kind=="debug_console":
         var cropped:=AtlasTexture.new()
-        cropped.atlas=CONSOLE_ART if kind=="debug_console" else PRINTER_ART
+        cropped.atlas=CONSOLE_ART
         var side:=cropped.atlas.get_height()
         cropped.region=Rect2(style*side,0,side,side)
         cropped.filter_clip=true

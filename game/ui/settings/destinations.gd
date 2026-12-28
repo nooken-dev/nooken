@@ -63,7 +63,7 @@ const DESTINATIONS := {
     ],
     "integrations": [
         ["OpenPlugins", "Plugins", "extensions add-ons addons install", "plugins"],
-        ["OpenDevices", "Devices", "3D printer paired devices", "devices"],
+        ["OpenDevices", "Devices", "paired devices", "devices"],
     ],
     "agents": [
         ["AgentAccess", "Agent access", "permissions tools mcp", "agent_access", ["Panel controls","Engine logs"]],

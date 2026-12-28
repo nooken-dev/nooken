@@ -260,16 +260,6 @@
     ],
     "small": true
   },
-  "printer": {
-    "name": "3D printer",
-    "placement": {"allow": ["dry"]},
-    "section": "Studio",
-    "size": [
-      1.17,
-      1.05,
-      1.36
-    ]
-  },
   "usb": {
     "name": "USB drive",
     "placement": {"allow": ["dry", "tabletop"]},

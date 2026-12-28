@@ -3,10 +3,10 @@ extends RefCounted
 ## and everything inside become one reversible transaction at placement.
 const Seed=preload("res://runtime/seed.gd")
 const LABELS=["Study","Workshop","Media room"]
-const GLYPHS=["computer","printer","tv"]
+const GLYPHS=["computer","plotter","tv"]
 const BLURBS=[
     "Coding desk, research board, reading nook and archive.",
-    "Coding desk, 3D printer, file sorter, storage and photo press.",
+    "Coding desk, file sorter, storage and photo press.",
     "Coding desk, TV, wall cinema, stereo and lounge seating."
 ]
 var inside
@@ -40,7 +40,7 @@ func furnish(db,shell:Dictionary,plan:int)->Dictionary:
     _add("board","board",.12,-3.32,-.15,1,{"project":project})
     match plan:
         0:_study()
-        1:_workshop(db)
+        1:_workshop()
         2:_cinema()
     return {"put":[shell]+inside.items}
 
@@ -63,11 +63,9 @@ func _study():
     _add("case","chest",-2.34,3.17,.14,4)
     _add("basket","basket",3.89,3.56,.04,0)
 
-func _workshop(db):
+func _workshop():
     _add("shelf","supplies",5.41,3.34,-PI*.5,1)
     _add("plant","greenery",3.82,-4.23,.21,4)
-    var device_name:String=db.devices.printers[0].name if db.devices.printers else "3D printer"
-    _add("printer","printer",2.68,-2.57,-.17,0,{"name":device_name,"printer":0})
     var parts=_add("table","supplies_table",4.91,-2.35,-.16,2)
     inside.top(id+"_box","toolbox",parts,.02,.05,.03,tint)
     var table=_add("desk","rack",2.32,.33,0.,1)

@@ -4,7 +4,6 @@ const Game := preload("res://runtime/island.gd")
 const Catalog := preload("res://plugins/host/catalog.gd")
 const Requests := preload("res://plugins/host/install_requests.gd")
 const Sample := preload("res://qa/fixtures/plugin_catalog.gd")
-const SNAP := "nooken.snapmaker"
 const Packages := preload("res://qa/fixtures/plugin_packages.gd")
 var app
 var failures := 0
@@ -89,7 +88,7 @@ func _run() -> void:
     spoof.source_url = "https://github.com/example/unrelated"
     _check(app.plugins.catalog_plugin(spoof).is_empty(), "Unrelated repository cannot enable a built-in")
     _check(not Catalog.problem(spoof, {}).is_empty(), "No arbitrary source execution")
-    _check(app.plugins.plugin(SNAP) == null, "Snapmaker starts disabled")
+    _check(app.plugins.catalog_plugin(Sample.SNAPMAKER).is_empty(), "The community listing has no bundled copy")
     app.open("settings", {"category": "integrations"})
     _press("OpenPlugins")
     await _capture("plugins")
@@ -105,10 +104,13 @@ func _run() -> void:
     _check(_find(row).visible and not _find("Catalog_office").visible, "Search filters published plugins")
     await _capture("search")
     search.text_submitted.emit(search.text)
-    if not await _wait_for("ConfirmPluginInstall"):
+    if not await _wait_for("CancelPluginInstall"):
         _finish()
         return
-    _check(_find("PluginInstallDetail").text.contains("Connect to saved local IP addresses"), "Review the built-in permission")
+    _check(_find("ConfirmPluginInstall") == null, "A source-only community listing cannot enable or install a bundled plugin")
+    if not live:
+        _check(_find("PluginInstallDetail").text.contains("hasn’t provided an installable ZIP"),
+            "Explain why the listing currently opens the publisher website")
     await _capture("review")
     var nested: bool = app.feeds.nested
     app.feeds.nested = false
@@ -117,7 +119,7 @@ func _run() -> void:
     _check(opened == url, "Open the exact Snapmaker listing")
     _press("CancelPluginInstall")
     _check(app.mode == "plugin_catalog" and _find("DirectorySearch").text == "snapmaker", "Cancel restores search")
-    _check(app.plugins.plugin(SNAP) == null, "Cancel does not enable the plugin")
+    _check(app.plugins.catalog_plugin(Sample.SNAPMAKER).is_empty(), "Cancel leaves the community plugin uninstalled")
     search = _find("DirectorySearch")
     search.text_changed.emit(Catalog.COMMAND)
     search.text_changed.emit(Catalog.COMMAND + "m")
@@ -129,13 +131,13 @@ func _run() -> void:
     if "--desktop-requests" in OS.get_cmdline_user_args():
         print("Waiting for clipboard")
         requests.start()
-        await _wait_for("ConfirmPluginInstall")
+        await _wait_for("CancelPluginInstall")
         requests.stop()
     else:
         requests._copied(Catalog.parse(command))
     requests._poll()
     _check(app.mode == "plugin_install", "A copied install command opens review")
-    if not await _wait_for("ConfirmPluginInstall"):
+    if not await _wait_for("CancelPluginInstall"):
         _finish()
         return
     _press("CancelPluginInstall")
@@ -145,7 +147,7 @@ func _run() -> void:
     if "--desktop-requests" in OS.get_cmdline_user_args():
         print("Waiting for command")
         requests.start()
-        if not await _wait_for("ConfirmPluginInstall"):
+        if not await _wait_for("CancelPluginInstall"):
             _finish()
             return
         requests.stop()
@@ -153,17 +155,16 @@ func _run() -> void:
         _press("CancelPluginInstall")
         print("Waiting for link")
         requests.start()
-        await _wait_for("ConfirmPluginInstall")
+        await _wait_for("CancelPluginInstall")
         requests.stop()
     else:
         requests.receive(uri)
     requests._poll()
-    if not await _wait_for("ConfirmPluginInstall"):
+    if not await _wait_for("CancelPluginInstall"):
         _finish()
         return
-    _press("ConfirmPluginInstall")
-    _check(app.mode == "plugin_details" and app.plugins.plugin(SNAP) != null, "Confirm opens the active Snapmaker settings")
-    await _capture("enabled")
+    _check(_find("ConfirmPluginInstall") == null and _find("PluginWebsite") != null,
+        "The install link offers the same publisher page without enabling a plugin")
     var bytes := FileAccess.get_file_as_bytes(Packages.PAINT_ZIP)
     _check(not app.plugins.install_download(bytes, Sample.SNAPMAKER, "").is_empty() and not app.plugins.installed_package_digest(Packages.PAINT),
         "Reject ZIP identity mismatches without installing")

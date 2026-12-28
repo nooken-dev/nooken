@@ -251,7 +251,7 @@ func _draw_widgets() -> void:
         caption.text = "%d px" % widgets.width_px)
     U.wrap(U.txt(box,L10n.text("Drag the right edge of the column to resize. Drag a widget or press Alt + Up or Down to reorder it."),U.SMALL,U.SOFT))
     _widget_rows = U.col(U.sheet(box,U.WHITE,U.R_GROUP,U.LG,U.MD),U.SM)
-    U.wrap(U.txt(box,L10n.text("Wear a device or pair a printer to see its widget on the island."),U.SMALL,U.SOFT))
+    U.wrap(U.txt(box,L10n.text("Wear a device or enable a plugin to see its widget on the island."),U.SMALL,U.SOFT))
 
 
 func _managed_widget(button: Button, key: String) -> void:

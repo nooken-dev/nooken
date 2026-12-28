@@ -5,9 +5,9 @@ const COMMUNITY_PATH := "milewski/" + SLUG
 const SNAPMAKER := {
     "slug": SLUG, "name": "Snapmaker U1", "manifest_id": "milewski.nooken-snapmaker-u1-plugin",
     "community_path": COMMUNITY_PATH,
-    "publisher": "milewski", "version": "1.0.2", "type": "external", "minimum_game_version": "1.1.0",
+    "publisher": "milewski", "version": "1.0.8", "type": "external", "minimum_game_version": "0.1.0-beta",
     "description": "See print progress, temperatures, and camera previews from a paired Snapmaker U1 in Nooken.",
-    "source_url": "https://github.com/milewski/nooken-snapmaker-u1-plugin", "permissions": ["printer_status", "hud"],
+    "source_url": "https://github.com/milewski/nooken-snapmaker-u1-plugin", "permissions": ["local_network"],
     "download_url": null,
 }
 const OFFICE := {

@@ -8,7 +8,6 @@ Find platform setup, controls, configuration, and source build instructions here
 | --- | --- |
 | [game/](../game/) | Godot project, game configuration, runtime, world, gameplay features, interface, and bundled plugins |
 | [plugins/](https://github.com/nooken-dev/nooken-plugins) | Pinned submodule with the official source extensions and installable add-ons |
-| [extensions/](../extensions/) | Game-owned printer integration used by the personal Snapmaker U1 listing |
 | [platform/](../platform/) | Native bridge and Linux, Windows, and macOS integrations |
 | [scripts/](../scripts/) | Launchers, builds, releases, and asset generation |
 | [tests/](../tests/) | Game and platform suites, UI checks, and plugin fixtures |
@@ -54,7 +53,7 @@ Use [Screen patterns](ui-preview.html#guide-composition) to try the spacing, but
 
 For each UI change, update the [preview sources](ui-preview/) with the game. Run `python3 scripts/ui_guide.py` to rebuild the preview and `python3 scripts/ui_guide.py --check` to verify it with Python 3.11 or newer. Run `python3 -m tests.ui.smoke_preview` with Chrome, Chromium or Edge installed to exercise the offline preview. Compare changed interactions in light and dark appearances at desktop and compact sizes. The [end-to-end test](../tests/game/ui_reference_test.gd) exercises those paths in Godot.
 
-In **Settings → Island HUD → Edit HUD → Widgets**, change the column width, visibility, order and theme. You can also drag a widget by its face, use Alt + Up or Down when focused, or drag the column’s right edge. The printer appears when paired and the watch appears when worn.
+In **Settings → Island HUD → Edit HUD → Widgets**, change the column width, visibility, order and theme. You can also drag a widget by its face, use Alt + Up or Down when focused, or drag the column’s right edge. The watch appears when worn.
 
 Use **Settings → System → Stock settings** to search the defaults, edit values and apply or reset changes for the current profile. Type `$` in a supported color field to select a named color. Apply saves the profile’s changes in `stock-settings.toml`. The game loads that file after the stock configuration and before manual overrides. Saved preferences still take priority for settings that follow the profile.
 

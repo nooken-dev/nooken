@@ -25,7 +25,6 @@ const DYES := [
 const SCREENS := {
 	"tv": [Vector3(-.151, .797, .333), Vector2(1.384, .7785), 1],
 	"computer": [Vector3(-.127, .574, .080), Vector2(.675, .421875), 0],
-	"printer": [Vector3(.251, .799, .469) * (1.36 / 1.46), Vector2(.169, .104) * (1.36 / 1.46), 2],
 	"frame": [Vector3(0, .459, .123), Vector2(.689, .540), 6],
 	"wall_frame": [Vector3(0, .520, .040), Vector2(1.13, .850), 5],
 	"photo": [Vector3(0, .316, .038), Vector2(.405, .357), 4],
@@ -40,7 +39,6 @@ static var _screens: Dictionary = {}
 static var _glass: StandardMaterial3D
 
 static func model_path(kind: String) -> String:
-	if kind == "printer": return "res://features/objects/assets/printer.glb"
 	return "res://features/objects/meshes/%s.glb" % kind
 
 ## Single-piece props and MultiMesh hardware use the same finish as the

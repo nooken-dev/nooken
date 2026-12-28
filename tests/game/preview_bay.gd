@@ -15,7 +15,7 @@ func _furnish() -> void:
     var seat := desk + Vector2(-.14,1.184).rotated(-turn)
     for entry in [
             ["shore_desk",desk,turn], ["shore_rug",rug,turn], ["shore_seat",seat,turn+PI+.38],
-            ["u1",Vector2(4.91,3.14),-.26], ["telly",Vector2(-4.35,5.37),.34],
+            ["telly",Vector2(-4.35,5.37),.34],
             ["trunk",Vector2(-2.19,5.16),.2], ["wash",Vector2(4.96,5.21),-.23],
             ["wireless",Vector2(1.42,5.93),-.09], ["red_pear",Vector2(6.62,1.85),-.32],
             ["orchard",Vector2(-7.38,-2.66),.66], ["door_tulips",Vector2(-1.53,5.8),.01]]:
@@ -86,7 +86,7 @@ func exercise() -> void:
         if not stage.is_ancestor_of(layer): layer.hide()
     for i in 80: await process_frame
     game.process_mode = Node.PROCESS_MODE_DISABLED
-    for character in [stage.player,stage.visitors.otter.actor,stage.visitors.nooken.actor]:
+    for character in [stage.player,stage.visitors.otter.actor,stage.visitors.auk.actor]:
         character._age = 3.2 if character == stage.player else 7.1
         character._blink = character._age + 4.
         var greeting: String = "wave" if character == stage.visitors.otter.actor else ""

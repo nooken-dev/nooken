@@ -11,13 +11,13 @@ const STYLES={
 }
 const SYMBOLS={
     "winter_chalet":74.,"gingerbread_house":74.,"christmas_tree":36.,"winter_lantern":21.,
-    "house":74.,"shop":74.,"computer":37.,"printer":33.,"windmill":52.,"lamp":21.,
+    "house":74.,"shop":74.,"computer":37.,"windmill":52.,"lamp":21.,
     "mailbox":24.,"tv":32.,"parasol":37.,"koi_pond":54.,"rose_arch":30.,"fir":34.,
     "cherry_tree":44.,"pear_tree":34.,"bush":22.,"rock":22.,"garden_bench":28.,
     "sunflowers":20.,"tulips":19.,"hedge":24.,"picnic":36.,"stump":23.,
     "board":31.,"stone_lantern":23.,"book_divider":26.,"wall":23.,"desk":31.,"chair":20.
 }
-const POINTS=["house","shop","winter_chalet","gingerbread_house","computer","printer","tv"]
+const POINTS=["house","shop","winter_chalet","gingerbread_house","computer","tv"]
 signal chose(pos:Vector2,landmark:String)
 var db
 var bay

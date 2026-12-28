@@ -7,7 +7,6 @@ import {
 const displays = {
   tv: [-.151,.797,.333,1.384,.7785,'beacon'],
   computer: [-.127,.574,.080,.675,.421875,'beacon'],
-  printer: [.234,.744,.437,.157,.097,'regatta'],
   frame: [0,.459,.123,.689,.540,'regatta'],
   wall_frame: [0,.520,.040,1.13,.850,'stillwater'],
   photo: [0,.316,.038,.405,.357,'nooken-coast'],
