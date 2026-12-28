@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 from zipfile import ZipFile
 
 from scripts.launch import player
@@ -34,8 +35,8 @@ class PlayerUpdateTest(unittest.TestCase):
 
     def test_install_from_tag_without_git_checkout(self):
         source = self.home / "nooken-1.7.0"
-        for folder in ("game", "extensions/snapmaker", "platform/bridge", "platform/linux", "platform/window-manager", "plugins",
-                       "scripts/launch", "tests/game"):
+        for folder in ("game", "platform/bridge", "platform/linux", "platform/window-manager",
+                       "scripts/launch", "tests/game", "extensions/snapmaker"):
             (source / folder).mkdir(parents=True)
         for name in ("scripts/stage-extras.sh", "tests/game/update_smoke.gd", "platform/linux/install.sh",
                      "game/project.godot", ".revision", "unrelated"):
@@ -45,7 +46,8 @@ class PlayerUpdateTest(unittest.TestCase):
             installed = player.seed()
             self.assertEqual(installed, self.root / "releases" / NEW)
             self.assertTrue((installed / "platform/linux/install.sh").is_file())
-            self.assertTrue((installed / "extensions/snapmaker").is_dir())
+            self.assertFalse((installed / "extensions").exists())
+            self.assertFalse((installed / "plugins").exists())
             self.assertFalse((installed / "unrelated").exists())
             self.assertEqual(player.seed(), installed)
             build.assert_called_once()
@@ -119,13 +121,40 @@ class PlayerUpdateTest(unittest.TestCase):
         asset = {"id": 1, "name": player.ASSETS["github"], "state": "uploaded",
                  "digest": "sha256:" + hashlib.sha256(data).hexdigest(), "size": len(data)}
         out = self.root / "download.zip"
-        with patch.object(player, "github_json", return_value={"assets": [asset]}):
+        release = {"tag_name": "v1.2.3", "draft": False, "assets": [
+            asset, {"name": player.ASSETS["client"], "state": "uploaded"},
+        ]}
+        with patch.object(player, "github_json", side_effect=[[release], {"sha": NEW}] * 2):
             with patch.object(player, "github", return_value=io.BytesIO(data)):
                 player.download("github", NEW, "fixture", out)
             self.assertEqual(out.read_bytes(), data)
             with patch.object(player, "github", return_value=io.BytesIO(data[::-1])):
                 with self.assertRaisesRegex(player.UpdateError, "failed its SHA-256 check"):
                     player.download("github", NEW, "fixture", out)
+
+    def test_updates_follow_completed_game_tags(self):
+        assets = [{"name": name, "state": "uploaded"} for name in player.ASSETS.values()]
+        releases = [
+            {"tag_name": f"dev-{NEW}", "draft": False, "assets": assets},
+            {"tag_name": "office-v2.0.0", "draft": False, "assets": assets},
+            {"tag_name": "v2.0.0", "draft": True, "assets": assets},
+            {"tag_name": "v1.3.0", "draft": False, "assets": assets[:1]},
+            {"tag_name": "v1.2.3-beta.1", "draft": False, "assets": assets},
+        ]
+        for status, expected in (("ahead", NEW), ("behind", OLD)):
+            with self.subTest(status=status), patch.object(
+                player, "github_json", side_effect=[releases, {"sha": NEW}, {"status": status}],
+            ) as github_json:
+                self.assertEqual(player.latest(OLD, "fixture"), expected)
+                self.assertEqual([call.args[0] for call in github_json.call_args_list], [
+                    "/releases?per_page=100&page=1", "/commits/refs/tags/v1.2.3-beta.1",
+                    f"/compare/{OLD}...{NEW}?per_page=1",
+                ])
+        with patch.object(player, "github_json", return_value=releases[:-1]):
+            self.assertEqual(player.latest(OLD, "fixture"), OLD)
+        no_common_ancestor = HTTPError("", 404, "No common ancestor", {}, None)
+        with patch.object(player, "github_json", side_effect=[releases, {"sha": NEW}, no_common_ancestor]):
+            self.assertEqual(player.latest(OLD, "fixture"), OLD)
 
     def test_zip_stays_inside_staging_and_matches_the_commit(self):
         archive = self.root / "download.zip"
