@@ -598,7 +598,7 @@ func _choose(world, guest: Dictionary, at: Vector2, player: Vector2) -> Vector2:
         if workplace.is_finite(): return workplace
         if action not in ["search","carry"]:
             # Use the field kit here briefly when there is no usable furniture.
-            _look = _portable_pose(world,guest,guest.actor.position+guest.actor.global_basis.z)
+            _look = _portable_pose(world,guest,guest.actor.position+guest.actor.basis.z)
             return at
     _taking_walk = true
     var stop := outing.choose(world,self,guest,at)

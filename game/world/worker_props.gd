@@ -65,13 +65,13 @@ func _sit_on_island(world, work, guest: Dictionary, stopped: bool, dt: float) ->
         if world.seat_taken(id,slot,guest.actor):
             work.reset_route()
             return
-        var seat: Node3D = world.nodes[id]
+        var seat: Transform3D = world.boxes[id].inv.affine_inverse()
         island_seat = id
         seat_slot = slot
         _seat_actor = guest.actor
         _seat_from = _seat_actor.position
-        _seat_to = seat.transform*world.seat_offset(world.db.objects[id].kind,_seat_actor,slot)
-        _seat_yaw = seat.rotation.y
+        _seat_to = seat*world.seat_offset(world.db.objects[id].kind,_seat_actor,slot)
+        _seat_yaw = seat.basis.get_euler().y
         guest.vel = Vector2.ZERO
         guest.passing.speed = .0
     if not island_seat: return
@@ -190,7 +190,7 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
     if browsing and not unfolded:
         var aim: Vector3 = work.look_at-actor.position
         aim.y = 0.
-        browsing = actor.global_basis.z.dot(aim.normalized())>.96
+        browsing = actor.basis.z.dot(aim.normalized())>.96
     var resting: bool = work.aside and stopped and not island_seat and not work.dismissed
     if browsing or resting or unfolded:
         _seat(game,work,guest,page if browsing else null,resting,dt)
@@ -202,10 +202,10 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
         pose = "balloon_attention"
     elif work.window_attention:
         reduced_motion = Config.preferred(game.db.settings, "preferences.display", "reduced_motion", false)
-        var toward_viewer: Vector3 = work.look_at - actor.position
+        var toward_viewer: Vector3 = actor.to_local(work.look_at)
         toward_viewer.y = 0.
         var facing_viewer: bool = stopped and work.waving_for_attention \
-            and actor.global_basis.z.dot(toward_viewer.normalized()) > .9
+            and toward_viewer.normalized().z > .9
         pose = "startled_run" if work.attention_running else ""
         if facing_viewer:
             match work.attention_routine:

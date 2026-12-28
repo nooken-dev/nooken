@@ -281,7 +281,8 @@ func begin(actor, dt: float) -> Vector3:
 
 
 func _measure(actor) -> void:
-	var inv: Transform3D = room.stage.global_transform.affine_inverse()
+	var frame: Transform3D = actor.get_parent_node_3d().global_transform if actor.floor_in_parent_space else room.stage.global_transform
+	var inv := frame.affine_inverse()
 	inv.origin -= Vector3(_last.x, .0, _last.y)
 	for part in _parts:
 		if part.node.is_visible_in_tree():
