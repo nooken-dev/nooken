@@ -13,12 +13,12 @@ Use the [standalone Three.js art gym](../tests/art-gym/README.md) to compare sil
 | [Garden and indoors](garden/README.md) | Garden furniture, planting, fittings, textiles and patterns |
 | [Island](scenery/README.md) · [Coast](coast/README.md) | Houses, trees, boats, shoreline, meadow, water and waterfall |
 | [Regions and streams](regions/README.md) | Island landmarks, moving parts, foam and watercourse edges |
-| [Characters](characters/README.md) | Kitt and the portal, residents, birds, insects, Hermes, Harbor Robot and face artwork |
+| [Characters](characters/README.md) | Kitt and the portal, residents, birds, insects, Hermes and face artwork |
 | [Clothes and props](people/Wearables.md) · [Accessories](accessories/README.md) | Crew equipment, attention animations, watch and headset |
 | [Gust](gust/README.md) | Curved travel tunnel and flying leaves |
 | [Christmas](christmas/README.md) | Festive objects, mechanisms and snow globe glass |
 | [Office](office/README.md) · [Moon](moon/README.md) | Locations, furniture, travel hardware, vehicles and lunar relief |
-| [Snapmaker](snapmaker/README.md) · [Harbor Notes](harbor-notes/) | Miniature print platform and the packaged harbor marker |
+| [Snapmaker](snapmaker/README.md) | Miniature print platform |
 
 In the game, a metre is one world unit. Keep motion pivots, attachment markers, mesh names and the meaning of each UV layer intact. Several shaders store dye indices and animation data in UV cells. Check the library guide before unwrapping. Image artwork uses its own coordinates. Many materials use linear vertex paint so finishes can share one draw.
 

@@ -1,6 +1,6 @@
 # Animate a playable character for Nooken
 
-Build all 26 required clips on one character rig. Use the exact lowercase names below for the animations **inside the GLB**. Each clip needs a transform track and a positive duration. The five seated variants are optional. Use the [Harbor Robot builder](https://github.com/nooken-dev/nooken/blob/main/plugins/harbor-robot/build.py) as a reference for a rigid rig, separate actions, attachment markers, and a reproducible export.
+Build all 26 required clips on one character rig. Use the exact lowercase names below for the animations **inside the GLB**. Each clip needs a transform track and a positive duration. The five seated variants are optional.
 
 ## Set up the rig and actions
 
@@ -70,7 +70,7 @@ Give every seated loop the same base as `sit`, with the hips supported and feet 
 ## Attachments and export
 
 - Export each attachment marker once as a real glTF node parented to the animated part. Place `CarrySocket` at the center of the item between the hands and align its frame across all three carry clips. Place `PhoneSocket` at the handset center with the screen facing the marker's local −Z.
-- Place `HeadSocket` at the base of the head facing forward, `BodySocket` on the torso, and `LeftWristSocket` and `RightWristSocket` on their forearms. Use Harbor Robot's orientations as a reference and check the left watch face in `inspect_wrist`. The game supplies its standard attachment point wherever a marker is absent.
+- Place `HeadSocket` at the base of the head facing forward, `BodySocket` on the torso, and `LeftWristSocket` and `RightWristSocket` on their forearms. Check the left watch face in `inspect_wrist`. The game supplies its standard attachment point wherever a marker is absent.
 - Export one self-contained binary glTF 2.0 scene with embedded PNG textures, using a rigid hierarchy or one skin. Keep the file within 8 MiB, 128 nodes, 96 skin joints with up to four weights per vertex, 24 meshes, 40 surfaces, 30,000 triangles, and 90,000 vertices. Each PNG can be up to 1,024 pixels per side, with 2,097,152 pixels total. The animation budget is 4,096 tracks, 180,000 keys in total, and 12 seconds per clip. Exclude external files, extensions, custom properties, cameras, and morph targets.
 - Open the exported GLB and scrub the exact animation names, contact poses, loop seams, and attachment orientations. Add its path as the `asset` in a `playable_characters` entry, then place `plugin.json` and the GLB in the ZIP.
 - Stage the ZIP in the Incoming directory returned by `nooken_authoring`. Call `nooken_install_plugin` with the filename to inspect it. If validation reports missing clips, fix the named GLB and re-export the ZIP before asking for installation. Install with the returned digest, enable the package, then choose the character in **Pockets → Add-ons → Preview** and exercise the actions in game.

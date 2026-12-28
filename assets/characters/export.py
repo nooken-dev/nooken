@@ -16,7 +16,7 @@ SOURCES = Path(__file__).resolve().parent
 PROJECT = SOURCES.parents[1]
 MASTERS = (
     "Kitt", "Gaze", "Bramble", "axolotl", "fox", "otter", "owl", "auk", "rabbit", "red_panda",
-    "ant", "cricket", "fritillary", "hoverfly", "ladybird", "sanderling", "harbor-robot", "messenger",
+    "ant", "cricket", "fritillary", "hoverfly", "ladybird", "sanderling", "messenger",
 )
 
 

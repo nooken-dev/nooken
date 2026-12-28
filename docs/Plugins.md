@@ -36,7 +36,7 @@ nooken plugin install milewski-nooken-snapmaker-u1-plugin
 
 The command and the matching `nooken://install/milewski-nooken-snapmaker-u1-plugin` link open the same confirmation. If the player is closed, the launcher starts it. The command lives in `~/.local/bin`.
 
-For a local ZIP with agent tools enabled and one running island, use `~/.local/bin/nooken-mcp --install-plugin ./harbor-notes.zip`. Review and enable the add-on in Plugins.
+For a local ZIP with agent tools enabled and one running island, use `~/.local/bin/nooken-mcp --install-plugin ./my-plugin.zip`. Review and enable the add-on in Plugins.
 
 ## Package format
 
@@ -110,9 +110,7 @@ The game scales down placed models to fit within 2.4 m in height and 0.66 m in h
 
 ### Playable characters
 
-Try the [Harbor Robot ZIP](../game/assets/art/samples/addons/harbor-robot.zip). Install and enable it, open **Harbor Robot** in Plugins, choose **Preview**, then select **Play as character**. The choice is saved per island profile. Choose Kitt in the same preview to switch back. If a character becomes unavailable, Nooken uses Kitt until the character is enabled again or you select another one. Replacing a ZIP requires fresh approval. Keep the package and contribution IDs stable to carry the selection across versions.
-
-To make your own character, copy the [sample manifest and model](../plugins/harbor-robot/). Put `plugin.json` and the referenced GLB at the root of your ZIP. An optional `icon` uses the same PNG format as other contributions.
+To make your own character, put `plugin.json` and the referenced GLB at the root of your ZIP. An optional `icon` uses the same PNG format as other contributions.
 
 ```json
 {
@@ -199,7 +197,7 @@ Use a suffix such as `_hover`, `_pressed`, or `_focus_border` to customize a con
 
 ### Shared host themes
 
-A code-free ZIP can style shared Paint controls across Nooken. Give `plugin.json` a `host_theme` object with `colors`, `metrics`, or both. The player enables the package in Settings → Integrations → Plugins. See the [Harbor Paint manifest](../plugins/harbor-paint/plugin.json) for a complete example.
+A code-free ZIP can style shared Paint controls across Nooken. Give `plugin.json` a `host_theme` object with `colors`, `metrics`, or both. The player enables the package in Settings → Integrations → Plugins. See the [Neutral UI manifest](../plugins/neutral-theme/plugin.json) for a complete example.
 
 Colors use `shared`, `light`, or `dark` tables of opaque `#RRGGBB` values. Use the bundled [shared](../game/config.d/ui-shared.toml), [light](../game/config.d/ui-light.toml), and [dark](../game/config.d/ui-dark.toml) Paint roles as keys. Use a dotted key for a scoped role such as `settings.navigation`. A theme can set `button_face` for the default button fill and `button_focus` for the keyboard focus outline. Plugin-specific palettes use `color_overrides`. Metrics accept every key in the [Paint catalog](../game/config.d/ui-metrics.toml) as a whole number within its documented bounds.
 

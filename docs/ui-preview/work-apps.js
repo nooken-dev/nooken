@@ -485,7 +485,7 @@ commands.pinWorkFile=i=>{
 }
 commands.findBoardCard=i=>{modal.close();commands.selectResearchCard(i)}
 
-let editorText='# Harbor notes\n\nTake photos at sunset.\n',editorSaved=editorText
+let editorText='# Island notes\n\nTake photos at sunset.\n',editorSaved=editorText
 function workEditor(){
   return appWindow('app-full app-editor',appBar(appAction('Island','closeWorkApp','home'),'<strong>Read me.md — Mousepad</strong>',appSpacer,appLink('folder','Project files','drawer')),
     appBar(appAction('File','editorMenu:file'),appAction('Edit','editorMenu:edit'),appAction('View','editorMenu:view'),appSpacer,appAction('Save','saveWorkEditor','check'))+
