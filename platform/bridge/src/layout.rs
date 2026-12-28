@@ -1764,22 +1764,30 @@ mod tests {
     fn existing_islands_open_without_the_retired_printer_prop() {
         let directory = tempfile::tempdir().unwrap();
         let root = directory.path();
+
         let save = json!({"revision":4,"objects":{
             "u1":{"id":"u1","kind":"printer","x":9.65,"z":-1.75},
             "note":{"id":"note","kind":"paper","holder":"bag","slot":1}
         }});
+
         fs::write(root.join("island.json"), save.to_string()).unwrap();
 
         let mut layout = Layout::default();
         let loaded = layout.read(root).unwrap();
+
         assert_eq!(loaded["revision"], 4);
         assert_eq!(loaded["recovered"], false);
+
         assert!(loaded["objects"].get("u1").is_none());
+
         assert_eq!(loaded["objects"]["note"]["slot"], 1.);
 
         commit(&mut layout, root, json!({"put":[{"id":"chair","kind":"chair"}]})).unwrap();
+
         let reopened = Layout::default().read(root).unwrap();
+
         assert_eq!(reopened["objects"].as_object().unwrap().len(), 2);
+
         assert!(reopened["objects"].get("u1").is_none());
     }
 
