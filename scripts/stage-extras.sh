@@ -5,7 +5,7 @@ repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 project=$(cd -- "$1" && pwd -P)
 selection=$2
 qa=$3
-source=${NOOKEN_PLUGIN_SOURCE:-$repo/plugins}
+source=${NOOKEN_PLUGIN_SOURCE:-$repo/plugins/plugins}
 known=(christmas office moon snapmaker tailscale)
 selected=()
 plugin_directory() {

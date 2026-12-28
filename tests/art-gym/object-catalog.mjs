@@ -47,7 +47,7 @@ shelf('Building', 'game/world/props', [
   ['parcel', 'Parcel', 1, '', [27, 52]],
 ])
 
-shelf('Christmas', 'plugins/christmas/godot/meshes', [
+shelf('Christmas', 'plugins/plugins/christmas/godot/meshes', [
   ['bauble_stand', 'Bauble Stand', 6, 'Swing baubles', [29, 21]],
   ['candy_canes', 'Candy Canes', 6, '', [29, 21]],
   ['christmas_tree', 'Christmas Tree', 6, 'Twinkle', [29, 21]],
@@ -158,7 +158,7 @@ shelf('Interiors', 'game/features/interiors', [
   ['workbench', 'Workbench', 6, 'Slide drawer', [29, 21]],
 ])
 
-shelf('Moon', 'plugins/moon/godot', [
+shelf('Moon', 'plugins/plugins/moon/godot', [
   ['basalt', 'Basalt', 1, '', [29, 21], 'lunar.glb'],
   ['moon_beacon', 'Beacon', 6, '', [29, 21], 'lunar.glb'],
   ['cabin_base', 'Cabin Base', 6, '', [27, 52], 'lunar.glb'],
@@ -272,7 +272,6 @@ shelf('Regions', 'game/world/regions', [
 ])
 
 shelf('Samples', 'game/assets/art/samples/addons', [
-  ['harbor-notes', 'Harbor Notes · marker', 1, '', [29, 21], 'harbor-notes.zip#marker.glb'],
 ])
 
 shelf('Scenery', 'game/world/scenery', [
@@ -312,9 +311,6 @@ shelf('Streams', 'game/world/streams', [
   ['steps', 'Steps', 1, '', [27, 52]],
 ])
 
-shelf('Visitors', 'plugins/harbor-robot', [
-  ['harbor-robot', 'Harbor Robot', 1, 'Idle', [15, 12]],
-])
 
 shelf('Visitors', 'tests/game/fixtures/messenger_art', [
   ['messenger', 'Hermes', 1, '', [15, 12]],

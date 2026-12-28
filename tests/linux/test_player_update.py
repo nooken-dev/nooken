@@ -90,8 +90,8 @@ class PlayerUpdateTest(unittest.TestCase):
                 player.request_plugin(["--plugin-link", "https://example.com/office"])
             self.assertFalse(inbox.exists())
             with player.lock("player.lock"):
-                self.assertEqual(player.request_plugin(["plugin", "install", "harbor-notes"]), 0)
-                self.assertEqual(inbox.read_text(), "nooken://install/harbor-notes")
+                self.assertEqual(player.request_plugin(["plugin", "install", "hermes"]), 0)
+                self.assertEqual(inbox.read_text(), "nooken://install/hermes")
                 launch.assert_not_called()
             player.request_plugin(["--plugin-link", "nooken://install/office"])
             self.assertEqual(inbox.read_text(), "nooken://install/office")

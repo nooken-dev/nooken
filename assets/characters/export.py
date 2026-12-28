@@ -16,7 +16,7 @@ SOURCES = Path(__file__).resolve().parent
 PROJECT = SOURCES.parents[1]
 MASTERS = (
     "Kitt", "Gaze", "Bramble", "axolotl", "fox", "otter", "owl", "auk", "rabbit", "red_panda",
-    "ant", "cricket", "fritillary", "hoverfly", "ladybird", "sanderling", "harbor-robot", "messenger",
+    "ant", "cricket", "fritillary", "hoverfly", "ladybird", "sanderling", "messenger",
 )
 
 
@@ -380,8 +380,7 @@ def main(args):
     if unknown:
         parser.error(f"Unknown masters {sorted(unknown)}")
     plugin_masters = {
-        "harbor-robot": PROJECT / "plugins/harbor-robot/art/harbor-robot.blend",
-        "messenger": PROJECT / "plugins/hermes/art/messenger.blend",
+        "messenger": PROJECT / "plugins/plugins/hermes/art/messenger.blend",
     }
     stale = []
     for name in options.names or MASTERS:

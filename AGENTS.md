@@ -2,7 +2,7 @@
 
 Keep production Godot code under `game/`, first-party optional extensions in the `plugins/` submodule, native integrations under `platform/`, and automated QA under `tests/`. [The repository layout](docs/Reference.md#repository-layout) and [test guide](tests/README.md) list the entry points.
 
-Follow the clip names, attachment markers, and export limits when authoring a playable character ZIP. [Animation guide](docs/CharacterAnimations.md) · [Harbor Robot source](https://github.com/nooken-dev/nooken-plugins/tree/main/harbor-robot/)
+Follow the clip names, attachment markers, and export limits when authoring a playable character ZIP. [Animation guide](docs/CharacterAnimations.md)
 
 Check [game/game.toml](game/game.toml) and the relevant [configuration fragments](game/config.d/) as part of every game change. When adding, changing, or removing a tunable setting, update its TOML entry and comment in the same change. Keep defaults, units, supported values, and when changes take effect in sync with the game. Use the shared [GameConfig loader](game/config/game_config.gd) for new tunables and verify them through the game's normal entry points.
 

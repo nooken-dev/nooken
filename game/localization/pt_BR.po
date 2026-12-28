@@ -14076,35 +14076,11 @@ msgstr "Temperatura da GPU"
 msgid "GPU usage"
 msgstr "Uso da GPU"
 
-msgctxt "example.harbor-paint"
-msgid "Give game and add-on controls a violet palette, larger labels, and clearer focus rings."
-msgstr "Aplique tons de violeta, rótulos maiores e contornos de foco mais visíveis aos controles do jogo e dos complementos."
-
 msgid "Group plugin translations by language in plugin.json."
 msgstr "Agrupe as traduções do plugin por idioma no arquivo plugin.json."
 
 msgid "HUD readings"
 msgstr "Indicadores do HUD"
-
-msgctxt "example.harbor-colors"
-msgid "Harbor Colors"
-msgstr "Paleta do Porto"
-
-msgctxt "example.harbor-notes"
-msgid "Harbor Notes"
-msgstr "Notas do Porto"
-
-msgctxt "example.harbor-paint"
-msgid "Harbor Paint"
-msgstr "Cores do Porto"
-
-msgctxt "example.harbor-robot"
-msgid "Harbor Robot"
-msgstr "Robô do Porto"
-
-msgctxt "example.harbor-notes"
-msgid "Harbor marker"
-msgstr "Marcador do porto"
 
 msgid "Headset"
 msgstr "Óculos de realidade virtual"
@@ -14158,14 +14134,6 @@ msgstr "Parear outra impressora"
 msgid "Pairing…"
 msgstr "Pareando…"
 
-msgctxt "example.harbor-notes"
-msgid "Place a harbor marker on the sample island."
-msgstr "Coloque um marcador do porto na ilha de demonstração."
-
-msgctxt "example.harbor-robot"
-msgid "Play as a small harbor maintenance robot with its own animation clips."
-msgstr "Jogue como um pequeno robô de manutenção do porto, com animações próprias."
-
 msgid "Power saver"
 msgstr "Economia de energia"
 
@@ -14186,10 +14154,6 @@ msgstr "Ler e controlar o cliente Tailscale local, usar o Taildrop e abrir sess�
 
 msgid "Connect to saved local IP addresses and ports"
 msgstr "Conectar aos endereços IP locais e portas salvos"
-
-msgctxt "example.harbor-colors"
-msgid "Recolor Harbor Notes when enabled."
-msgstr "Altere as cores de Notas do Porto ao ativar este plugin."
 
 msgid "Reduce energy use to extend battery life."
 msgstr "Reduza o consumo de energia para aumentar a autonomia da bateria."

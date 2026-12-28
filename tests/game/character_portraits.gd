@@ -1,14 +1,12 @@
 extends SceneTree
 ## Render static portraits offline from the live actor rigs. Use a disposable QA
 ## project with the QA fixtures staged, default game settings and a working 3D renderer.
-## godot --path island --script res://qa/character_portraits.gd -- --out=/tmp/faces --robot=/path/to/harbor-robot.glb
+## godot --path island --script res://qa/character_portraits.gd -- --out=/tmp/faces
 ## Add --only=fox,otter to select file stems. Plugin assets are only needed for
 ## their own portraits. Inspect the transparent WebPs before copying them back.
 
 const Actor := preload("res://world/people/actor.gd")
 const Props := preload("res://world/props.gd")
-const Assets := preload("res://plugins/host/assets.gd")
-const Visual := preload("res://world/people/playable_model.gd")
 const HERMES := "res://qa/fixtures/messenger_art/hermes.gd"
 # Per bust, store orthographic height, aim height and horizontal offset in metres.
 const BUSTS := {
@@ -24,7 +22,6 @@ const POSES := {
     "hermes-speaking": ["reply", 158],
 }
 var output := ""
-var robot := ""
 var only := PackedStringArray()
 var viewport: SubViewport
 var view: Camera3D
@@ -37,23 +34,18 @@ func _initialize() -> void:
 func _capture() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--out="): output = arg.trim_prefix("--out=")
-        if arg.begins_with("--robot="): robot = arg.trim_prefix("--robot=")
         if arg.begins_with("--only="): only = arg.trim_prefix("--only=").split(",")
     if output.is_empty() or DisplayServer.get_name() == "headless":
         push_error("Pass --out=<directory> to a rendered Godot session.")
         quit(1)
         return
-    var stems := BUSTS.keys() + POSES.keys() + ["kitt-portrait", "harbor-robot"]
+    var stems := BUSTS.keys() + POSES.keys() + ["kitt-portrait"]
     for name in only:
         if not stems.has(name):
             push_error("Unknown portrait %s" % name)
             quit(1)
             return
     if not only.is_empty(): stems = Array(only)
-    if stems.has("harbor-robot") and (robot.is_empty() or not FileAccess.file_exists(robot)):
-        push_error("Pass --robot=<path to harbor-robot.glb>")
-        quit(1)
-        return
     if stems.any(func(key): return POSES.has(key)) and not ResourceLoader.exists(HERMES):
         push_error("Stage the Hermes character at %s" % HERMES)
         quit(1)
@@ -130,12 +122,6 @@ func _portrait(stem: String) -> bool:
     var actor: Actor = load(HERMES).new() if messenger else Actor.new()
     viewport.add_child(actor)
     actor.setup(stem if bust else "player")
-    if stem == "harbor-robot":
-        var model := Assets.model(FileAccess.get_file_as_bytes(robot), true)
-        if model.has("error"):
-            push_error(model.error)
-            return false
-        actor.set_playable_model(Visual.pack(model.scene, model.bounds))
     actor.rotation.y = .154 if bust else -.19
     if not bust and not messenger: Props.shade(actor, 1.11, .85, .006)
     if messenger: actor.set_assignment(POSES[stem][0])

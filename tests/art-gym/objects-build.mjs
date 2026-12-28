@@ -19,7 +19,7 @@ export function prepareObjects(root) {
   if (motifs.length !== 10 || motifs.some(m => !m.colors || m.pixels.length !== 576))
     throw Error('Expected ten 24 × 24 print samples')
 
-  const moon = 'plugins/moon/godot/kit'
+  const moon = 'plugins/plugins/moon/godot/kit'
   const trim = read(moon).match(/const FITTINGS := "([^"]+)"/)[1].split(' ')
   return {
     motifs,
@@ -31,6 +31,6 @@ export function prepareObjects(root) {
     wardrobe: rows('game/world/people/agent_wardrobe', 'PALETTES', 4, 8),
     feathers: rows('game/world/ecology/sanderling', 'FEATHERS', 3, 4),
     wings: rows('game/world/ecology/ecology', 'WING_COLORS', 2),
-    christmas: rows('plugins/christmas/godot/kit', 'FINISHES', 2)
+    christmas: rows('plugins/plugins/christmas/godot/kit', 'FINISHES', 2)
   }
 }

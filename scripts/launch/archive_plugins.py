@@ -42,7 +42,7 @@ def main() -> None:
             subprocess.run([*git, "fetch", "--depth=1", OFFICIAL_PLUGINS, commit], check=True)
 
         archive = temporary / "plugins.tar"
-        subprocess.run([*git, "archive", "-o", archive, commit, *BUILD_INPUTS], check=True)
+        subprocess.run([*git, "archive", "-o", archive, commit, *(f"plugins/{slug}" for slug in BUILD_INPUTS)], check=True)
         subprocess.run(["tar", "-xf", archive, "-C", destination], check=True)
 
 
