@@ -26,20 +26,32 @@ To transfer a profile, use **Save and close apps** on each computer that has ope
 
 ## Game updates
 
-Start the x86-64 Linux player with `bash scripts/launch/play.sh`. Open **Settings → System → Game updates** to see the running `hash/dev` version and check GitHub `main`.
+Start the x86-64 Linux player with `bash scripts/launch/play.sh`. Open **Settings → System → Game updates** to see the running revision and check for a newer tagged game release, including betas.
 
 - **Download GitHub build** installs the compiled Linux player from GitHub Actions. The ZIP includes both native libraries and two patched Godot executables in `build/engine`. The editor (`godot`) imports assets, and the release template (`godot-run`) runs the prepared island.
-- **Build on this device** downloads the source ZIP from the same commit and uses the [local build tools](#build-on-linux). It reuses the installed engine directory when available. Actions publishes this ZIP before the Linux build finishes.
+- **Build on this device** downloads the source ZIP from the same release and uses the [local build tools](#build-on-linux). It reuses the installed engine directory when available.
 
 An explicit `GODOT` always takes priority. Preflight and normal play look for a [private release template](#optional-godot-48-wayland-fixes) first, then the packaged one. Each needs its own current Wayland capability markers. Older installations can keep using an editor. The launcher prefers the private editor unless the package adds direct fullscreen moves or the Wayland shutdown fix. Both engines use the prepared project's `game.toml`, `config.d` and local patch. A `game.toml` beside the executable does not replace the project's settings.
 
 Both choices verify the published SHA-256 and start the candidate with a temporary island. Once it is ready, **Restart to update** saves the current island, closes the game and starts the candidate. If startup fails, the launcher reopens the previous revision. The launcher's `update.log` records build and preflight results.
 
-Public downloads work without signing in. For private development releases, the updater can use `gh auth login` credentials on Linux and can also use the Windows GitHub CLI login in WSL. For a dedicated player, create a fine-grained token with **Contents** read access to `nooken-dev/nooken` and store it in `~/.config/nooken/github-token` with mode `0600`.
+Public downloads work without signing in. If your installed updater still looks for a `dev-<commit>` release, install the new tagged build once to switch to tagged updates. The updater can use `gh auth login` on Linux or the Windows GitHub CLI login in WSL. On a dedicated player, you can also store a fine-grained token with **Contents** read access in `~/.config/nooken/github-token` with mode `0600`.
 
 The managed player installs the Nooken MCP command and skill links for local agents. They follow the installed revision when the update starts successfully. [Reconnect an existing agent session](../platform/linux/mcp/README.md#connect-a-client) to refresh its tool list.
 
 Right-click an installed app in **All apps**, the **Launcher** or the island HUD to edit its keyboard shortcut. You can also press **Shift + F10** on a selected app or choose **App keyboard shortcut** from its dock menu. Type or record a letter from **A** to **Z** with optional Ctrl, Alt, Shift or Super. If a game action already uses it, **Replace shortcut** gives the key to the app until it is removed or changed. The shortcut works on the island and desktop. Its keycap appears at the top right of grid tiles, at the right end of list and search results, and at the lower right of HUD buttons. On WSLg, **Ctrl + left Alt** can stand in for Super when Windows owns the combination.
+
+### Publish a game release
+
+After merging the release commit, push a new version tag. Use a suffix such as `-beta.1` for a prerelease.
+
+```sh
+git fetch origin main
+git tag -a v1.2.3 origin/main -m 'Nooken v1.2.3'
+git push origin v1.2.3
+```
+
+GitHub Actions publishes the Linux player and game source ZIPs together after the Linux boot test passes. Official add-ons are published separately through [Nooken Plugins](https://github.com/nooken-dev/nooken-plugins/releases).
 
 ## Wi-Fi and Bluetooth
 

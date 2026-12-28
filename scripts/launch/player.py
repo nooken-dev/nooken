@@ -25,6 +25,7 @@ from zipfile import BadZipFile, ZipFile
 
 REPO = "https://api.github.com/repos/nooken-dev/nooken"
 ASSETS = {"client": "nooken-source.zip", "github": "nooken-linux-x86_64.zip"}
+GAME_TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?")
 HOME = Path.home()
 ROOT = Path(os.environ.get("NOOKEN_PLAYER_HOME", HOME / ".local/opt/nooken/player")).resolve()
 SOURCE = Path(__file__).resolve().parents[2]
@@ -87,28 +88,54 @@ def github_json(path, token):
         return json.load(response)
 
 
+def game_releases(token):
+    page = 1
+    while True:
+        releases = github_json(f"/releases?per_page=100&page={page}", token)
+        for release in releases:
+            if release["draft"] or not GAME_TAG.fullmatch(release["tag_name"]):
+                continue
+            assets = {asset["name"]: asset for asset in release["assets"] if asset["state"] == "uploaded"}
+            if all(name in assets for name in ASSETS.values()):
+                yield release["tag_name"], assets
+        if len(releases) < 100:
+            return
+        page += 1
+
+
+def release_commit(tag, token):
+    return revision(github_json(f"/commits/refs/tags/{tag}", token)["sha"])
+
+
 def latest(current, token):
-    head = revision(github_json("/commits/main", token)["sha"])
-    if head != current:
+    release = next(game_releases(token), None)
+    if release is None:
+        return current
+    head = release_commit(release[0], token)
+    if head == current:
+        return current
+    try:
         comparison = github_json(f"/compare/{current}...{head}?per_page=1", token)
-        if comparison["status"] != "ahead":
-            raise UpdateError("GitHub main does not contain the running commit.")
+    except HTTPError as error:
+        if error.code != 404:
+            raise
+        error.close()
+        # Tagged builds from an earlier repository history cannot update this checkout.
+        return current
+    if comparison["status"] == "behind":
+        return current
+    if comparison["status"] != "ahead":
+        raise UpdateError("The latest Nooken release does not contain the running commit.")
     return head
 
 
 def download(method, commit, token, output):
-    try:
-        release = github_json(f"/releases/tags/dev-{commit}", token)
-    except HTTPError as error:
-        if error.code != 404:
-            raise
-        release = {"assets": []}
-    asset = next((item for item in release["assets"] if item["name"] == ASSETS[method]
-                  and item["state"] == "uploaded"), None)
-    if asset is None:
-        if method == "github":
-            raise UpdateError(f"The GitHub build for {commit[:7]}/dev is unavailable. Try again or build on this device.")
-        raise UpdateError(f"GitHub Actions has yet to publish the source ZIP for {commit[:7]}/dev.")
+    for tag, assets in game_releases(token):
+        if release_commit(tag, token) == commit:
+            asset = assets[ASSETS[method]]
+            break
+    else:
+        raise UpdateError(f"There is no published game release for {commit[:7]}. Check for updates again.")
     digest = asset.get("digest") or ""
     if not re.fullmatch(r"sha256:[a-f0-9]{64}", digest):
         raise UpdateError("GitHub has not published a SHA-256 checksum for this ZIP.")
@@ -262,7 +289,7 @@ def stage(method, current, commit):
     with lock("install.lock"):
         token = github_token()
         if current and (commit == current or latest(current, token) != commit):
-            raise UpdateError("GitHub main has changed. Check for updates again.")
+            raise UpdateError("The available Nooken release has changed. Check for updates again.")
         log = ROOT / "update.log"
         log.write_text(f"Preparing {commit} ({method})\n")
         with tempfile.TemporaryDirectory(prefix=".update-", dir=ROOT) as work:
@@ -293,8 +320,8 @@ def seed():
     else:
         commit = revision(subprocess.check_output(
             ["git", "-C", SOURCE, "rev-parse", "HEAD"], text=True).strip())
-    inputs = ("game", "extensions/snapmaker", "platform/bridge", "platform/linux", "platform/window-manager",
-              "plugins", "scripts/launch", "scripts/stage-extras.sh", "tests/game/update_smoke.gd")
+    inputs = ("game", "platform/bridge", "platform/linux", "platform/window-manager",
+              "scripts/launch", "scripts/stage-extras.sh", "tests/game/update_smoke.gd")
     log = ROOT / "update.log"
     with lock("install.lock"), tempfile.TemporaryDirectory(prefix=".setup-", dir=ROOT) as work:
         if (ROOT / "releases" / commit).exists():
@@ -305,8 +332,6 @@ def seed():
         candidate.mkdir()
         if from_archive:
             for name in inputs:
-                if name == "plugins" and (SOURCE / ".gitmodules").is_file():
-                    continue
                 source = SOURCE / name
                 target = candidate / name
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -315,11 +340,11 @@ def seed():
                 else:
                     shutil.copy2(source, target)
         else:
-            tracked_inputs = [name for name in inputs if name != "plugins"]
-            subprocess.run(["git", "-C", SOURCE, "archive", "-o", archive, commit, *tracked_inputs], check=True)
+            subprocess.run(["git", "-C", SOURCE, "archive", "-o", archive, commit,
+                            *inputs, "extensions/snapmaker"], check=True)
             subprocess.run(["tar", "-xf", archive, "-C", candidate], check=True)
-        if not (candidate / "plugins").is_dir():
-            subprocess.run([sys.executable, SOURCE / "scripts/launch/archive_plugins.py", commit, candidate], check=True)
+            if (SOURCE / "plugins/.git").exists():
+                subprocess.run([sys.executable, SOURCE / "scripts/launch/archive_plugins.py", commit, candidate], check=True)
         (candidate / ".revision").write_text(commit + "\n")
         log.write_text(f"Preparing initial installation of {commit}\n")
         build(candidate, log)
@@ -530,7 +555,7 @@ def launch(arguments):
 
 def main(args):
     if platform.system() != "Linux" or platform.machine() != "x86_64":
-        raise UpdateError("The development updater requires x86-64 Linux.")
+        raise UpdateError("The Nooken updater requires x86-64 Linux.")
     os.umask(0o077)
     (ROOT / "releases").mkdir(parents=True, exist_ok=True)
     if args and args[0] == "launch":

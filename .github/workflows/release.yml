@@ -1,0 +1,75 @@
+name: Game release
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-*'
+
+permissions:
+  contents: read
+
+concurrency: game-release-${{ github.ref }}
+
+jobs:
+  build:
+    if: github.repository == 'nooken-dev/nooken' && github.event.created && !github.event.deleted
+    runs-on: ubuntu-24.04
+    # A cold cache builds both the Godot editor and release template.
+    timeout-minutes: 240
+    env:
+      RUSTUP_TOOLCHAIN: 1.94.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+        env:
+          GIT_LFS_SKIP_SMUDGE: '1'
+      - name: Download game assets
+        run: bash scripts/ci/fetch-lfs.sh 'game/**,platform/**,scripts/**,tests/game/update_smoke.gd'
+      - name: Install Linux build dependencies
+        run: bash scripts/ci/install-release-deps.sh
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cache/nooken/smithay
+          key: dev-player-linux-${{ hashFiles('platform/linux/bridge/Cargo.lock', 'platform/linux/desktop/outputs/Cargo.lock', 'platform/linux/lock/Cargo.lock', 'platform/linux/mcp/Cargo.lock', 'platform/linux/compositor/**/Cargo.lock', 'platform/linux/compositor/prepare-smithay.sh', 'platform/linux/compositor/*.patch', 'platform/window-manager/Cargo.lock') }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/nooken/wayland-engine/godot-4.8*
+          key: dev-player-godot-linux-${{ hashFiles('platform/linux/build-godot.sh', 'platform/linux/godot-4.8-*.patch') }}
+      - name: Build and boot-test the Linux player
+        run: bash scripts/ci/build-release-player.sh
+      - name: Package the game
+        run: bash scripts/ci/package-game.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-release
+          path: |
+            dist/LICENSE
+            dist/nooken-linux-x86_64.zip
+            dist/nooken-source.zip
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+        env:
+          GIT_LFS_SKIP_SMUDGE: '1'
+      - uses: actions/download-artifact@v4
+        with:
+          name: game-release
+          path: dist
+      - name: Publish the game release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/publish-game.sh
