@@ -28,13 +28,13 @@ The bundled **Nooken Watch** and **VR Headset** are enabled by default. You can 
 
 ## Install from the terminal
 
-After opening the managed Linux or Nooken WSL player once, run the command shown on a plugin’s page in the Linux terminal. For example, to review [Snapmaker U1](https://plugins.nooken.dev/plugin/?slug=milewski-nooken-snapmaker-u1-plugin), run
+After opening the managed Linux or Nooken WSL player once, run the command shown on a plugin’s page in the Linux terminal. For example, to review [Snapmaker U1](https://plugins.nooken.dev/milewski/nooken-snapmaker-u1-plugin), run
 
 ```sh
-nooken plugin install milewski-nooken-snapmaker-u1-plugin
+nooken plugin install nooken-snapmaker-u1-plugin
 ```
 
-The command and the matching `nooken://install/milewski-nooken-snapmaker-u1-plugin` link open the same confirmation. If the player is closed, the launcher starts it. The command lives in `~/.local/bin`.
+The command and the matching `nooken://install/nooken-snapmaker-u1-plugin` link open the same confirmation. If the player is closed, the launcher starts it. The command lives in `~/.local/bin`.
 
 For a local ZIP with agent tools enabled and one running island, use `~/.local/bin/nooken-mcp --install-plugin ./harbor-notes.zip`. Review and enable the add-on in Plugins.
 

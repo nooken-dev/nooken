@@ -1249,7 +1249,7 @@ register('plugins','Plugins','group',()=>search('Find an installed plugin')+
   actions(to('plugin_catalog','Browse plugins','find','primary'),act('Install from ZIP','chooseSampleZip','plus')),'plugin configuration preferences')
 const catalogSamples=[
   {id:'office_settings',slug:'office',publisher:'Nooken',version:gameData.office.version,description:gameData.office.description},
-  {id:'printer_settings',slug:'milewski-nooken-snapmaker-u1-plugin',publisher:'milewski',version:'1.0.2',
+  {id:'printer_settings',slug:'nooken-snapmaker-u1-plugin',publisher:'milewski',version:'1.0.2',
     description:'See print progress, temperatures, and camera previews from a paired Snapmaker U1 in Nooken.'}
 ]
 let reviewing=catalogSamples[1]

@@ -744,7 +744,7 @@
       "native": {
         "page": "plugin_catalog",
         "steps": [{"action": "type", "target": "DirectorySearch", "value": "snapmaker"}],
-        "assertions": [{"target": "Catalog_milewski-nooken-snapmaker-u1-plugin", "expect": {"visible": true}}]
+        "assertions": [{"target": "Catalog_nooken-snapmaker-u1-plugin", "expect": {"visible": true}}]
       },
       "web": {
         "route": "plugin_catalog",
@@ -757,7 +757,7 @@
       "category": "Settings",
       "native": {
         "page": "plugin_install",
-        "args": {"slug": "milewski-nooken-snapmaker-u1-plugin"},
+        "args": {"slug": "nooken-snapmaker-u1-plugin"},
         "assertions": [{"target": "ConfirmPluginInstall", "expect": {"visible": true}}]
       },
       "web": {"route": "plugin_install", "expect": {"visible": ["[data-act='confirmPlugin']"]}}
