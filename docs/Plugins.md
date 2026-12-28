@@ -81,7 +81,7 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 
 ### Saved locations
 
-Set `locations` to an array with one JSON path in the package's `locations/` directory. Create the file using the Rust SDK's [location types](https://github.com/nooken-dev/plugin-sdk#saved-locations). Location packages need Nooken 1.8.0 or later. The location contribution uses ordinary gameplay and needs no permission.
+Set `locations` to an array with one JSON path in the package's `locations/` directory. Create the file using the Rust SDK's [location types](../sdk/rust/README.md#saved-locations). Location packages need Nooken 1.8.0 or later. The location contribution uses ordinary gameplay and needs no permission.
 
 A location declares its stable ID, its name in Travel, an entrance floor, a host environment, and up to four floors. The host creates the first destination when the package is enabled. Players can create more copies from Travel. Each destination owns its floor layouts and saves. Keep the location and floor IDs stable in updates.
 
@@ -259,7 +259,7 @@ Place this object alongside `version` inside `host_theme.interface`. A local tab
 
 ## Rust plugin SDK
 
-Use the `nooken-plugin-sdk` crate to write a Wasm guest. Implement `Plugin::on_event`, match on typed `Event` variants, and return an optional `Reply`. The `contribution_ids!` macro ties command and viewer enums to stable manifest IDs. The `export_plugin!` macro supplies the Wasm entry points and JSON transport. [SDK setup and types](../sdk/rust/README.md) · [Field Kit template](https://github.com/nooken-dev/plugin-template)
+Use the `nooken` crate to write a Wasm guest. Implement `Plugin::on_event`, match on typed `Event` variants, and return an optional `Reply`. The `contribution_ids!` macro ties command and viewer enums to stable manifest IDs. The `export_plugin!` macro supplies the Wasm entry points and JSON transport. [SDK setup](../sdk/rust/README.md) · [API reference](https://docs.rs/nooken)
 
 ## Dependency setup
 
