@@ -816,10 +816,6 @@ def game_data(stock, asset, cursors):
         ],
         "finishes": gd_literal(source(ISLAND / "features/objects/kit.gd"), "STYLES"),
         "kittPortrait": asset(SOURCE / "assets/kitt-portrait.webp"),
-        "harborRobot": {
-            **json.loads(source(ROOT / "plugins/harbor-robot/plugin.json")),
-            "portrait": asset(SOURCE / "assets/harbor-robot.webp"),
-        },
         "tiles": json.loads(source(SOURCE / "assets/tiles.json")),
         "finishTiles": finish_tiles(),
         "catalog": [[key, value["name"], value["section"]] for key, value in catalog.items() if value.get("section")],

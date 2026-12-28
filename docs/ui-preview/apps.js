@@ -544,7 +544,6 @@ function samplePluginActions(){
     addonEntry('Wharf marker','Model','group',values.sampleMarker?'Remove':'Place nearby','placeSampleMarker')+
     addonEntry('Sailor cap','Wearable','shirt',values.sampleCap?'Take off':'Wear','wearSampleCap')
 }
-commands.previewHarborRobot=()=>{go('player_characters');values.previewCharacter=1;redraw()}
 commands.runSamplePlugin=()=>toast('Hello from the island')
 commands.placeSampleMarker=()=>{
   values.sampleMarker=!values.sampleMarker

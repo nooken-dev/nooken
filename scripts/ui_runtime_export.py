@@ -35,9 +35,7 @@ HUD_WIDTH_SAMPLE = Path("qa/ui_pixel_hud_width.gd")
 EXTERNAL_PLUGINS = ("christmas", "office", "moon", "snapmaker", "tailscale")
 AUDIT_FIXTURES = ("sample_addons.gd", "plugin_catalog.gd", "printer_capture_sample.gd", "tailscale_preview_service.gd",
                   "conference_tv_sample.gd", "window_capture_sample.gd")
-ADDON_SAMPLES = tuple(Path("assets/art/samples/addons") / name for name in (
-    "harbor-notes.zip", "harbor-colors.zip", "harbor-paint.zip", "neutral-theme.zip",
-))
+ADDON_SAMPLES = (Path("assets/art/samples/addons/neutral-theme.zip"),)
 RUNTIME_SCRIPTS = ("offline_audit.gd", "offline_sample.gd", "offline_window_texture.gd")
 INCLUDE = ("assets/art/samples/*.bin,assets/art/samples/addons/*.zip,offline_sample.dat,"
            "offline_objects.pack,game.toml,config.d/*.toml,plugins/external/*/manifest.json,plugins/external/*/builder.wasm,plugins/external/*/package.zip,plugins/external/*/areas.json,plugins/external/*/catalog.json,"

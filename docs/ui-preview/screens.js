@@ -15,31 +15,25 @@ register('hud','Island HUD','game',null,'start game home widgets')
 commands.soundPanel=()=>{values.systemTab=1;go('system_panel')}
 let portraitTurn=0,portraitZoom=false
 function resetCharacterPreview(){
-  values.previewCharacter=robotActive()?values.playerCharacter||0:0
   portraitTurn=0
   portraitZoom=false
 }
 register('player_characters','Playable characters','person',()=>{
-  const robot=robotActive()&&values.previewCharacter===1
-  const name=robot?robotPlugin.label:'Kitt'
-  const portrait=robot?gameData.harborRobot.portrait:gameData.kittPortrait
-  const picker=robotActive()?pickField('previewCharacter','Character',['Kitt',robotPlugin.label]):'<strong>Kitt</strong>'
   const zoomLabel=portraitZoom?'Show full character':'Look closer'
   return hint('Choose a character to play on this island.')+
-    '<div class="character-choice"><strong>Character</strong>'+picker+'</div>'+
+    '<div class="character-choice"><strong>Character</strong><strong>Kitt</strong></div>'+
     '<div class="character-portrait" style="--portrait-backdrop:'+gameplayColor('character_preview.background')+
       ';--portrait-turn:'+portraitTurn+'deg;--portrait-zoom:'+(portraitZoom?1.6:1)+'">'+
-    '<div class="portrait-stage"><img src="'+portrait+'" alt="'+esc(name)+'" draggable="false">'+
+    '<div class="portrait-stage"><img src="'+gameData.kittPortrait+'" alt="Kitt" draggable="false">'+
       gameIcon(zoomLabel,'portraitZoom',portraitZoom?'minus':'find')+'</div>'+
     '<div class="portrait-actions">'+gameIcon('Turn left','portraitTurn:-1','left')+'<span>Drag to turn</span>'+
       gameIcon('Turn right','portraitTurn:1','right')+'</div></div>'+
     actions(act('Cancel','back','','cancel'),
-      button('Play as character','data-act="playCharacter" aria-label="Play as '+esc(name)+'"','check','primary'))
-},'installed playable add-on Kitt Harbor Robot')
+      button('Play as character','data-act="playCharacter" aria-label="Play as Kitt"','check','primary'))
+},'playable character Kitt')
 commands.playCharacter=()=>{
-  values.playerCharacter=robotActive()?values.previewCharacter:0
   go('hud')
-  toast('Playing as '+(values.playerCharacter===1?robotPlugin.label:'Kitt'))
+  toast('Playing as Kitt')
 }
 commands.portraitTurn=dir=>{portraitTurn+=Number(dir)*90;redraw()}
 commands.portraitZoom=()=>{portraitZoom=!portraitZoom;redraw()}

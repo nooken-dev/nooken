@@ -8,8 +8,8 @@ const SNAPMAKER := "nooken.snapmaker"
 const RETIRED := ["nooken.phone", "nooken.meetings", "nooken.work_corners", "example.breakwater", "nooken.star_chime", "nooken.home_assistant"]
 const THEME := "example.qa-theme"
 const U := preload("res://ui/paint.gd")
-const SampleAddons := preload("res://qa/fixtures/sample_addons.gd")
-const ROBOT := SampleAddons.ROBOT + ":robot"
+const Packages := preload("res://qa/fixtures/plugin_packages.gd")
+const ROBOT := Packages.ROBOT + ":robot"
 const LEGACY_CHARACTER := "example.qa-legacy-character"
 const Clips := preload("res://world/people/character_clips.gd")
 const Assets := preload("res://plugins/host/assets.gd")
@@ -151,7 +151,7 @@ func _run() -> void:
     _check(_entry(LEGACY_CHARACTER).get("active", false) and legacy.get("model") != null,
         "An already installed static character keeps its playable model across restart")
     _check(plugins.remove_plugin(LEGACY_CHARACTER).is_empty(), "Remove the legacy test package")
-    _check(plugins.remove_plugin(SampleAddons.ROBOT).is_empty() and _app.stage.player.playable_scene == null
+    _check(plugins.remove_plugin(Packages.ROBOT).is_empty() and _app.stage.player.playable_scene == null
         and plugins.player_characters.available().is_empty(), "Removing the selected character returns the player to Kitt")
     var kitt = _app.stage.player
     _check(kitt.style == 0 and kitt._part.HatPost.visible and not kitt._part.HatSprout.visible,
@@ -301,8 +301,8 @@ func _cancel_removal() -> void:
 
 
 func _playable_characters(folder: String) -> void:
-    var plugin := SampleAddons.ROBOT
-    var source: String = SampleAddons.ARCHIVES[plugin].path
+    var plugin := Packages.ROBOT
+    var source: String = Packages.ROBOT_ZIP
     var plugins = _app.plugins
     var roster = plugins.player_characters
     var stage = _app.stage
@@ -440,7 +440,7 @@ func _playable_characters(folder: String) -> void:
     _check(_character_update(source, update, true, ["phone_sit"]) and plugins.install_package(update).is_empty()
         and roster.current.is_empty() and not _entry(plugin).active, "A valid replacement waits for fresh approval")
     _check(plugins.set_enabled(plugin, true).is_empty() and roster.current == ROBOT
-        and roster.available()[0].name == "Harbor Robot II", "Approval restores the stable character ID from the new package")
+        and roster.available()[0].name == "QA Playable Rig II", "Approval restores the stable character ID from the new package")
     player.pose(0., "phone", .06, true, 1.)
     _check(player._playable.animation.player.current_animation == &"sit",
         "An omitted seated variant uses the same model’s seated clip")
@@ -460,7 +460,7 @@ func _character_update(source: String, output: String, valid: bool, remove_clips
         if "run" in remove_clips:
             _check(Assets.model(model).has("error"), "Static models and wearables reject embedded character animations")
     manifest.version = "1.2.0"
-    manifest.playable_characters[0].name = "Harbor Robot II"
+    manifest.playable_characters[0].name = "QA Playable Rig II"
     var files := {"plugin.json": JSON.stringify(manifest).to_utf8_buffer()}
     if valid: files[manifest.playable_characters[0].asset] = model
     return _zip(output, files)
@@ -596,8 +596,8 @@ func _live_plugin_metrics(config: String) -> void:
 
 func _host_theme(folder: String, config: String) -> void:
     var plugins = _app.plugins
-    var id := SampleAddons.PAINT
-    var sample: String = SampleAddons.ARCHIVES[id].path
+    var id := Packages.PAINT
+    var sample: String = Packages.PAINT_ZIP
     var action := _app.ui.find_child(_action("hello"), true, false) as Button
     var back := _app.ui.find_child("MenuBack", true, false) as Button
     _check(action != null and back != null, "Host theme test finds the plugin command and Settings Back control")
@@ -615,7 +615,7 @@ func _host_theme(folder: String, config: String) -> void:
         await create_timer(.025).timeout
 
     _check(plugins.install_package(sample).is_empty() and not _entry(id).enabled
-        and _entry(id).permissions.is_empty(), "Install Harbor Paint without an access permission and wait for enablement")
+        and _entry(id).permissions.is_empty(), "Install QA Paint Metrics without an access permission and wait for enablement")
     for mode: String in ["light", "dark"]:
         U.apply_theme(mode)
         var stock_native := native_state.bg_color
@@ -688,7 +688,7 @@ func _host_theme(folder: String, config: String) -> void:
 func _reject_host_themes(folder: String, sample: String) -> void:
     var archive := ZIPReader.new()
     if archive.open(sample) != OK:
-        _check(false, "Read the Harbor Paint fixture")
+        _check(false, "Read the QA Paint Metrics fixture")
         return
     var base: Dictionary = JSON.parse_string(archive.read_file("plugin.json").get_string_from_utf8())
     archive.close()
@@ -721,7 +721,7 @@ func _reject_host_themes(folder: String, sample: String) -> void:
         var readability := label in ["unreadable menu text", "light text matching the bundled dialog background",
             "a dark dialog background matching its bundled text"]
         _check(not problem.is_empty() and (not readability or "too little contrast" in problem)
-            and _entry(SampleAddons.PAINT).is_empty(), "Reject a host theme with " + label + " " + problem)
+            and _entry(Packages.PAINT).is_empty(), "Reject a host theme with " + label + " " + problem)
 
 
 func _file_viewers(folder: String, config: String) -> void:

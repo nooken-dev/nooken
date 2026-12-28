@@ -6,7 +6,7 @@ const U := preload("res://ui/paint.gd")
 const Worker := preload("res://world/worker_walk.gd")
 const WorkerTag := preload("res://ui/worker_tag.gd")
 const FieldKit := preload("res://world/people/field_kit.gd")
-const SampleAddons := preload("res://qa/fixtures/sample_addons.gd")
+const Packages := preload("res://qa/fixtures/plugin_packages.gd")
 const PINK := Color("ff1493")
 const PAGES := [
     "bag", "settings", "stock_settings", "plugins", "plugin_details", "hud_shortcuts", "hud_animation", "help", "watch", "tailscale", "player_characters",
@@ -15,7 +15,7 @@ const PAGES := [
     "app_library", "window_settings", "dock_settings", "system_panel", "sound_detail",
 ]
 const WORKSPACE_PAGES := ["app_library","window_settings","dock_settings"]
-const PAGE_ARGS := {"computer": {"id": "shore"}, "plugin_details": {"plugin": SampleAddons.ROBOT}}
+const PAGE_ARGS := {"computer": {"id": "shore"}, "plugin_details": {"plugin": Packages.ROBOT}}
 const BUTTON_INK := {"normal":&"font_color", "hover":&"font_hover_color", "pressed":&"font_pressed_color",
     "hover_pressed":&"font_hover_pressed_color", "focus":&"font_focus_color", "disabled":&"font_disabled_color"}
 
@@ -45,12 +45,12 @@ func _exercise() -> void:
     for id in ["nooken.tailscale"]:
         if app.plugins.list_plugins().any(func(entry): return entry.id == id):
             _check(app.plugins.set_enabled(id,true).is_empty(),"Enable " + id + " for palette coverage")
-    # Harbor Robot inherits Paint, so the stock color probe reaches its action.
-    var sample_issue: String = app.plugins.install_package(SampleAddons.ARCHIVES[SampleAddons.ROBOT].path)
-    _check(sample_issue.is_empty(),"Install Harbor Robot for palette coverage. " + sample_issue)
+    # the QA playable rig inherits Paint, so the stock color probe reaches its action.
+    var sample_issue: String = app.plugins.install_package(Packages.ROBOT_ZIP)
+    _check(sample_issue.is_empty(),"Install the QA playable rig for palette coverage. " + sample_issue)
     if sample_issue.is_empty():
-        sample_issue = app.plugins.set_enabled(SampleAddons.ROBOT,true)
-        _check(sample_issue.is_empty(),"Enable Harbor Robot for palette coverage. " + sample_issue)
+        sample_issue = app.plugins.set_enabled(Packages.ROBOT,true)
+        _check(sample_issue.is_empty(),"Enable the QA playable rig for palette coverage. " + sample_issue)
     var defaults := Config.bundled_values()
     if not defaults.get("ui",{}).has("palette"):
         printerr("FAIL Parse the complete palette from bundled fragments")
