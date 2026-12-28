@@ -15,7 +15,7 @@ body[data-location=moon][data-lunar=far] #scene{background-image:url("assets/moo
 body[data-location=moon][data-lunar=rover] #scene{background-image:url("assets/moon-rover.webp")}
 body[data-location=moon][data-view=builder] #scene{background-image:url("assets/moon-builder.webp")}
 body[data-location=moon][data-lunar=cabin] #scene{background-image:url("assets/moon-cabin.webp")}
-span.miniature.moon-miniature{background-image:url("../../plugins/moon/godot/miniatures.png");background-size:800% 600%}
+span.miniature.moon-miniature{background-image:url("../../plugins/plugins/moon/godot/miniatures.png");background-size:800% 600%}
 .location-flight{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:100}
 .location-flight[data-transport=teleport]{position:absolute;z-index:auto}
 body:not([data-view=hud]) .location-flight{display:none}

@@ -67,7 +67,7 @@ GDSCRIPT_DATA = {
     "game/desktop/dock_items.gd": {"CONTROLS": "first"},
     "game/plugins/bundled/watch/watch_readings.gd": {"HUD_METRICS": ("caption", "label", "detail"), "LABELS": "values"},
     "game/plugins/bundled/watch/wristwatch.gd": {"STRAPS": "values"},
-    "plugins/tailscale/godot/panel.gd": {"TABS": "values"},
+    "plugins/plugins/tailscale/godot/panel.gd": {"TABS": "values"},
     "game/ui/options.gd": {"LIGHTS": "values", "WEATHER": "values", "DETAIL": "values", "SESSION_PROMPTS": "values", "DOCK_LABELS": "values"},
     "game/ui/catalog.gd": {"HOME_HELP": "values", "INSTRUCTIONS": "values", "NAMES": "values", "CATEGORIES": "values"},
     "game/ui/settings/guide.gd": {"CHAPTERS": "topics", "WORKSPACE": "topics", "LINUX_TOPICS": "topics"},
@@ -81,7 +81,7 @@ GDSCRIPT_DATA = {
 }
 JSON_DATA = (
     "platform/bridge/catalog.json",
-    "plugins/moon/godot/catalog.json", "plugins/moon/godot/areas.json",
+    "plugins/plugins/moon/godot/catalog.json", "plugins/plugins/moon/godot/areas.json",
 )
 
 
@@ -168,7 +168,7 @@ def literal(raw):
 
 
 def gd_sources():
-    for parent in (ROOT / "game", ROOT / "plugins"):
+    for parent in (ROOT / "game", ROOT / "plugins", ROOT / "extensions"):
         for path in sorted(parent.rglob("*.gd")):
             relative = path.relative_to(ROOT)
             if tuple(relative.parts[:2]) in {("game", "qa"), ("game", "addons")}:
@@ -265,11 +265,12 @@ def collect_sources():
     for path in (ROOT / name for name in JSON_DATA):
         for value in json_descriptors(json.loads(path.read_text(encoding="utf-8-sig"))):
             add(Message(value), "", path.relative_to(ROOT).as_posix())
-    for path in sorted((ROOT / "plugins").glob("*/manifest.json")):
+    manifests = (path for folder in ("plugins/plugins", "extensions") for path in (ROOT / folder).glob("*/manifest.json"))
+    for path in sorted(manifests):
         manifest = json.loads(path.read_text(encoding="utf-8-sig"))
         for value in [*json_descriptors(manifest), *manifest.get("access", [])]:
             add(Message(value), "", path.relative_to(ROOT).as_posix())
-    for path in sorted((ROOT / "plugins").glob("*/plugin.json")):
+    for path in sorted((ROOT / "plugins/plugins").glob("*/plugin.json")):
         manifest = json.loads(path.read_text(encoding="utf-8-sig"))
         context = manifest["id"]
         for value in json_descriptors(manifest):
@@ -288,7 +289,7 @@ def collect_sources():
     for _, field, _, comment, file in stock_entries():
         if comment.strip():
             add(Message(comment.strip()), "", f"game/{file}:{field}")
-    scenes = (path for parent in (ROOT / "game", ROOT / "plugins") for path in parent.rglob("*.tscn"))
+    scenes = (path for parent in (ROOT / "game", ROOT / "plugins", ROOT / "extensions") for path in parent.rglob("*.tscn"))
     for path in scenes:
         relative = path.relative_to(ROOT)
         if "qa" in relative.parts or ".godot" in relative.parts or relative.parts[:3] == ("game", "plugins", "external"):

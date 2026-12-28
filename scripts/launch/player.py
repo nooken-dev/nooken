@@ -293,8 +293,8 @@ def seed():
     else:
         commit = revision(subprocess.check_output(
             ["git", "-C", SOURCE, "rev-parse", "HEAD"], text=True).strip())
-    inputs = ("game", "platform/bridge", "platform/linux", "platform/window-manager", "plugins",
-              "scripts/launch", "scripts/stage-extras.sh", "tests/game/update_smoke.gd")
+    inputs = ("game", "extensions/snapmaker", "platform/bridge", "platform/linux", "platform/window-manager",
+              "plugins", "scripts/launch", "scripts/stage-extras.sh", "tests/game/update_smoke.gd")
     log = ROOT / "update.log"
     with lock("install.lock"), tempfile.TemporaryDirectory(prefix=".setup-", dir=ROOT) as work:
         if (ROOT / "releases" / commit).exists():
@@ -305,6 +305,8 @@ def seed():
         candidate.mkdir()
         if from_archive:
             for name in inputs:
+                if name == "plugins" and (SOURCE / ".gitmodules").is_file():
+                    continue
                 source = SOURCE / name
                 target = candidate / name
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -313,8 +315,11 @@ def seed():
                 else:
                     shutil.copy2(source, target)
         else:
-            subprocess.run(["git", "-C", SOURCE, "archive", "-o", archive, commit, *inputs], check=True)
+            tracked_inputs = [name for name in inputs if name != "plugins"]
+            subprocess.run(["git", "-C", SOURCE, "archive", "-o", archive, commit, *tracked_inputs], check=True)
             subprocess.run(["tar", "-xf", archive, "-C", candidate], check=True)
+        if not (candidate / "plugins").is_dir():
+            subprocess.run([sys.executable, SOURCE / "scripts/launch/archive_plugins.py", commit, candidate], check=True)
         (candidate / ".revision").write_text(commit + "\n")
         log.write_text(f"Preparing initial installation of {commit}\n")
         build(candidate, log)

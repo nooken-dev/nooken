@@ -62,7 +62,7 @@ Open the island before building. Read `nooken_area` and `nooken_build_catalog`, 
 
 > Design a low-poly city bicycle, add it to a new Harbor Cycles collection, and place one near my desk. Keep Nooken open.
 
-Call `nooken_authoring` to get the paths for the running profile. **Shared Objects** supplies persistent Builder pieces such as furniture, props, and static character figures. ZIP plugins add functionality through the game's commands, events, file viewers, interface recipes, and wearable sockets. Features requiring new engine or gameplay hooks belong in a first-party source plugin and use the game's build workflow. [ZIP package format](../../../docs/Plugins.md) · [Source plugins](../../../plugins/README.md)
+Call `nooken_authoring` to get the paths for the running profile. **Shared Objects** supplies persistent Builder pieces such as furniture, props, and static character figures. ZIP plugins add functionality through the game's commands, events, file viewers, interface recipes, and wearable sockets. Features requiring new engine or gameplay hooks belong in a first-party source plugin and use the game's build workflow. [ZIP package format](../../../docs/Plugins.md) · [Source plugins](https://github.com/nooken-dev/nooken-plugins/blob/main/README.md)
 
 #### Import models through MCP
 

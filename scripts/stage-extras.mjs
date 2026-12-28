@@ -3,10 +3,11 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)))
-const source = process.env.NOOKEN_PLUGIN_SOURCE || join(root, 'plugins')
+const source = process.env.NOOKEN_PLUGIN_SOURCE || join(root, 'plugins', 'plugins')
 const project = join(root, 'game')
 const known = ['christmas', 'office', 'moon', 'snapmaker', 'tailscale']
 const buildApi = 1
+const pluginDirectory = name => name === 'snapmaker' ? join(root, 'extensions', name) : join(source, name)
 
 function versionParts(value, gameVersion = false) {
     if (typeof value !== 'string') return null
@@ -18,7 +19,7 @@ function versionParts(value, gameVersion = false) {
 }
 
 function checkCompatibility(name) {
-    const path = join(source, name, 'manifest.json')
+    const path = join(pluginDirectory(name), 'manifest.json')
     const manifest = JSON.parse(readFileSync(path, 'utf8'))
     if (manifest?.id !== 'nooken.' + name || manifest?.build_api !== buildApi || !versionParts(manifest.version)) {
         throw Error(path + ' must declare its plugin ID, build_api ' + buildApi + ', and version')
@@ -46,14 +47,14 @@ function generatedFolder(path) {
 
 export function stageExtras(selection, qa) {
     const selected = selection === 'none' ? []
-        : selection === 'all' ? known.filter(name => existsSync(join(source, name, 'manifest.json')) || existsSync(join(source, name, name + '.zip')))
+        : selection === 'all' ? known.filter(name => existsSync(join(pluginDirectory(name), 'manifest.json')) || existsSync(join(pluginDirectory(name), name + '.zip')))
         : selection.split(',')
     for (const name of selected) {
         if (!known.includes(name)) throw Error('Unknown external plugin: ' + name)
-        if (existsSync(join(source, name, name + '.zip'))) continue
-        if (!existsSync(join(source, name, 'godot', 'plugin.gd')) ||
-            !existsSync(join(source, name, 'manifest.json'))) {
-            throw Error('Missing external plugin ' + name + ' under ' + source)
+        if (existsSync(join(pluginDirectory(name), name + '.zip'))) continue
+        if (!existsSync(join(pluginDirectory(name), 'godot', 'plugin.gd')) ||
+            !existsSync(join(pluginDirectory(name), 'manifest.json'))) {
+            throw Error('Missing plugin source at ' + pluginDirectory(name))
         }
         checkCompatibility(name)
     }
@@ -66,7 +67,7 @@ export function stageExtras(selection, qa) {
     for (const [name, target] of targets) {
         rmSync(target, { recursive: true, force: true })
         if (!selected.includes(name)) continue
-        const pluginSource = join(source, name)
+        const pluginSource = pluginDirectory(name)
         const archive = join(pluginSource, name + '.zip')
         if (existsSync(archive)) {
             mkdirSync(target, { recursive: true })

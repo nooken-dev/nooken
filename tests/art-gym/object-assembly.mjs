@@ -177,7 +177,7 @@ export async function assemble(item, style, scene, io) {
       geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new Sphere())
     }
     if (kind === 'snow_globe') {
-      const glass = await io.model('plugins/christmas/godot/meshes/snow_globe_glass.glb')
+      const glass = await io.model('plugins/plugins/christmas/godot/meshes/snow_globe_glass.glb')
       glass.scene.position.y = .308
       root.add(glass.scene)
     }

@@ -212,7 +212,7 @@ func catalog_plugin(item: Dictionary) -> Dictionary:
         if item.type == "zip" and _records[entry.id].has("package_path") and entry.id == item.manifest_id:
             return entry
         if item.type == "source" and entry.id == "nooken." + item.slug and entry.id == item.manifest_id \
-                and item.source_url == "https://github.com/nooken-dev/nooken/tree/main/plugins/" + item.slug:
+                and item.source_url == "https://github.com/nooken-dev/nooken-plugins/tree/main/plugins/" + item.slug:
             return entry
         var listing: Dictionary = _records[entry.id].manifest.get("catalog", {})
         if item.type == "external" and listing.get("manifest_id") == item.manifest_id \

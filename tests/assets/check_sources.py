@@ -9,11 +9,14 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 MASTERS = ROOT / "assets"
+PLUGINS = ROOT / "plugins"
 SAMPLES = ROOT / "game/assets/art/samples/addons"
 EXPORTERS = {
     path.parent.name: path for path in MASTERS.glob("*/export.py")
 }
 EXPORTERS.update({
+    "christmas": PLUGINS / "art/christmas/export.py",
+    "moon": PLUGINS / "art/moon/export.py",
     "people": MASTERS / "people/export_wearables.py",
     "studio": ROOT / "scripts/art/export_props.py",
 })

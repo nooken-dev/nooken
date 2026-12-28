@@ -188,9 +188,9 @@ test('reads interleaved position and normal streams without mixing their bounds'
 })
 
 test('allows distinct particle trajectories only in the shaders that displace them', () => {
-  const christmas = 'plugins/christmas/godot/meshes/snow_globe.glb'
-  const glass = 'plugins/christmas/godot/meshes/snow_globe_glass.glb'
-  const cocoa = 'plugins/christmas/godot/meshes/holiday_cocoa.glb'
+  const christmas = 'plugins/plugins/christmas/godot/meshes/snow_globe.glb'
+  const glass = 'plugins/plugins/christmas/godot/meshes/snow_globe_glass.glb'
+  const cocoa = 'plugins/plugins/christmas/godot/meshes/holiday_cocoa.glb'
   const garden = 'game/features/garden/koi_pond.glb'
   const repeated = (tag, phase) => glb([...face, ...face], { tags: [[tag, 0], [tag, phase]] })
   assert.equal(checkGlb(repeated(10, 0.5), christmas), 2)

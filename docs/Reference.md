@@ -7,7 +7,8 @@ Find platform setup, controls, configuration, and source build instructions here
 | Folder | Contents |
 | --- | --- |
 | [game/](../game/) | Godot project, game configuration, runtime, world, gameplay features, interface, and bundled plugins |
-| [plugins/](../plugins/) | Independently packaged Christmas, Office, Moon, Snapmaker U1, and Tailscale extensions, plus installable themes |
+| [plugins/](https://github.com/nooken-dev/nooken-plugins) | Pinned submodule with the official source extensions and installable add-ons |
+| [extensions/](../extensions/) | Game-owned printer integration used by the personal Snapmaker U1 listing |
 | [platform/](../platform/) | Native bridge and Linux, Windows, and macOS integrations |
 | [scripts/](../scripts/) | Launchers, builds, releases, and asset generation |
 | [tests/](../tests/) | Game and platform suites, UI checks, and plugin fixtures |
@@ -127,6 +128,8 @@ The Windows save lives at `%APPDATA%\GameOS\Nooken`. Keep this directory private
 | Design and publish a plugin interface | [Browser UI guide](ui-preview.html#guide-plugins) and [publishing checklist](ui-preview/README.md#publish-a-ui-plugin-guide) |
 
 ## Build and verify from source
+
+Initialize the official plugin checkout with `git submodule update --init plugins`. Use `git clone --recurse-submodules` for new development checkouts.
 
 Use an x64 Windows development environment with Rust 1.94 or later targeting MSVC, the Visual Studio C++ tools and Windows SDK, Node.js 22.18 or later and npm. The full test suites also use FFmpeg on PATH. Existing game assets are ready to use. Blender is needed only to regenerate the modeled assets.
 
