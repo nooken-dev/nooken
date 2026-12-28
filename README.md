@@ -1,8 +1,6 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="game/assets/art/nooken-logo-white.svg">
-    <img src="game/assets/art/nooken-logo.svg" width="144" height="144" alt="Nooken">
-  </picture>
+  <a href="docs/assets/nooken-logo.svg#gh-light-mode-only"><img src="docs/assets/nooken-logo.svg#gh-light-mode-only" width="144" height="144" alt="Nooken"></a>
+  <a href="docs/assets/nooken-logo.svg#gh-dark-mode-only"><img src="docs/assets/nooken-logo.svg#gh-dark-mode-only" width="144" height="144" alt="Nooken"></a>
 </p>
 
 <h1 align="center">A cozy island for real work</h1>
@@ -16,7 +14,7 @@
   · <a href="https://nooken.dev/play/">Try Nooken</a>
 </p>
 
-![A character beside an outdoor desk, with cottages and a waterfall in the evening light](docs/ui-preview/assets/bay-sunset.webp)
+![A character beside an outdoor computer desk, with cottages along a garden path and a lighthouse in the distance](docs/assets/nooken-island.webp)
 
 ## Life on the island
 
@@ -27,3 +25,10 @@
 ## Guides
 
 [Island guide](docs/IslandGuide.md) · [Linux installation](docs/LinuxInstall.md) · [Technical reference](docs/Reference.md)
+
+<br>
+
+<p align="center">
+  <a href="docs/assets/nooken-wordmark.svg#gh-light-mode-only"><img src="docs/assets/nooken-wordmark.svg#gh-light-mode-only" width="100%" alt="Nooken wordmark"></a>
+  <a href="docs/assets/nooken-wordmark.svg#gh-dark-mode-only"><img src="docs/assets/nooken-wordmark.svg#gh-dark-mode-only" width="100%" alt="Nooken wordmark"></a>
+</p>
