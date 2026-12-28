@@ -90,3 +90,26 @@ nooken_export_engine_features() {
     fi
   fi
 }
+
+nooken_software_virtio_only() {
+  local drm=${1:-/sys/class/drm} node device features
+  local found_device=false
+  for node in "$drm"/renderD*/device; do
+    [[ -d $node ]] || continue
+    local found_virtio=false
+    # DRM can expose the VirtIO transport as a child of its PCI device.
+    for device in "$node" "$node"/virtio[0-9]*; do
+      [[ -L $device/driver && $(readlink -- "$device/driver") == */virtio_gpu ]] || continue
+      [[ -r $device/features ]] || return 1
+      IFS= read -r features < "$device/features" || return 1
+      # The kernel lists bits in ascending order. Keep Vulkan if VirGL
+      # (bit 0) or accelerated context initialization (bit 4) is available.
+      [[ $features =~ ^0[01]{3}0[01]*$ ]] || return 1
+      found_virtio=true
+      break
+    done
+    $found_virtio || return 1
+    found_device=true
+  done
+  $found_device
+}
