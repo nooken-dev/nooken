@@ -45,8 +45,7 @@ func render_all():
     var christmas_only:="--christmas" in OS.get_cmdline_user_args()
     var office_only:="--office" in OS.get_cmdline_user_args()
     var moon_only:="--moon" in OS.get_cmdline_user_args()
-    var single:="printer" if "--printer" in OS.get_cmdline_user_args() else ""
-    if "--console" in OS.get_cmdline_user_args(): single="debug_console"
+    var single:="debug_console" if "--console" in OS.get_cmdline_user_args() else ""
     var ids:=Art.BASE
     var kit:GDScript
     var collection:Image
@@ -69,6 +68,7 @@ func render_all():
         var sheet:=extras if furniture_only else Image.create_empty(8*Art.CELL,ceili(ids.size()/8.)*Art.CELL,false,Image.FORMAT_RGBA8)
         for i in ids.size():
             var kind:String=ids[i]
+            if kind.is_empty():continue
             var obj:Node3D
             if kind in arrangements:
                 obj=arrangement(arrangements.find(kind),style)
@@ -123,7 +123,7 @@ func render_all():
             if collection:
                 cell=Vector2i(i%kit.COLUMNS,floori(float(i)/kit.COLUMNS)+style*kit.ROWS)
                 collection.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),cell*Art.CELL)
-            elif kind in ["printer","debug_console"]:
+            elif kind=="debug_console":
                 single_art.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),Vector2i(style*Art.CELL,0))
             else:
                 sheet.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),cell*Art.CELL)
@@ -138,7 +138,6 @@ func render_all():
         if not save_sheet(extras,"res://features/objects/furniture/miniatures.png"):return
     elif single=="debug_console":
         if not save_sheet(single_art,"res://ui/debug_console/miniatures.png"):return
-    elif not save_sheet(single_art,"res://features/objects/assets/printer-miniatures.png"):return
     print("Finished ",total," portraits")
     quit()
 

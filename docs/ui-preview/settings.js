@@ -492,12 +492,12 @@ const dockRoutes={workspace:'projects',applications:'applications',new:'launcher
 const dockStatus={wifi:'Wi-Fi',bluetooth:'Bluetooth',volume:'Device volume',brightness:previewWsl?'Display':'Screen brightness',battery:'Battery',clock:'Clock'}
 if(previewWsl)delete dockStatus.battery
 const dockIds=gameData.dock.items.map(id=>dockStatus[id]?id:dockRoutes[id]).filter(id=>id&&!(previewWsl&&id==='system_panel'))
-const widgetIds={printer:'printer_camera',watch:'watch',clock:'environment',tailscale:'tailscale'}
+const widgetIds={watch:'watch',clock:'environment',tailscale:'tailscale'}
 const sampleWidgets=gameData.widgetDefaults.order.filter(id=>!gameData.widgetDefaults.hidden.includes(id)).map(id=>widgetIds[id])
 const originalLists={top:gameData.shortcuts.top,bottom:gameData.shortcuts.bottom_wayland,widgets:sampleWidgets,dock:[...dockIds]}
 const lists=Object.fromEntries(Object.entries(originalLists).map(([k,ids])=>[k,[...ids]]))
-const widgetLabels={printer_camera:'Printer',watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',divider:'Divider'}
-const shortcutIds=['bag','build','help','islands','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','watch','printer_camera','system_panel','browser','selected_agent','drawer','editor','board','style','media','desktop']
+const widgetLabels={watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',divider:'Divider'}
+const shortcutIds=['bag','build','help','islands','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','watch','system_panel','browser','selected_agent','drawer','editor','board','style','media','desktop']
 const dockNames={...dockStatus,projects:'Workspaces',applications:'Applications',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Location',divider:'Divider',splitter:'Splitter'}
 const dockItemTips={projects:'Shows workspaces with open apps.',applications:'Shows every app window in the active workspace.',launcher:'Appears when this computer has no open apps.',sound_sources:'Appears when an app has a sound source.',stats:'Appears while wearing the Nooken Watch.',focus_mode:'Appears in Focus mode.',divider:'Shows one line between visible controls in the same dock group.',splitter:'Starts a separate outlined dock group.'}
 const hudShortcutNames={browser:'Browser',build:'Build',help:'Controls',watch:'Watch',visor:'VR Headset',
@@ -632,7 +632,7 @@ const hudCorners=['top','bottom','widgets']
 const hudCornerTitles=()=>[body.dataset.hudTop==='top_left'?'Top left':'Top right',
   body.dataset.hudBottom==='bottom_center'?'Bottom center':'Bottom right','Widgets']
 const hudCapacity={top:16,bottom:24},hudCatalogSize=9
-const hudDeviceIds=['devices','connections','tailscale','watch','printer_camera','visor']
+const hudDeviceIds=['devices','connections','tailscale','watch','visor']
 const hudManaged='Managed in the game configuration.'
 const iconCirclesHelp='Add a background to custom app icons.'
 let hudQuery='',hudPage=0,hudEditorFocus=''
@@ -698,7 +698,7 @@ function hudWidgets(){
         ${editorAction(`moveWidget:${id}:-1`,'Move '+label+' up','up',index===0||managed)}
         ${editorAction(`moveWidget:${id}:1`,'Move '+label+' down','down',index+1===ids.length||managed)}
         ${widgetSwitch(id,'Show '+label,managed)}</div>`
-    }))+hint('Wear a device or pair a printer to see its widget on the island.')
+    }))+hint('Wear a device or enable a plugin to see its widget on the island.')
 }
 register('hud_shortcuts','Edit HUD','grid',()=>{
   const corner=hudCorners[values.corner]
@@ -1196,10 +1196,6 @@ const plugins=[
     summary:'Wear the headset to see, use, and arrange live app screens on the island.',reading:'Ready for Work Focus',
     options:()=>card('Headset',set('visor','Wear headset','Equip the headset when you enter the island.'))},
   hermesPlugin,
-  {id:'printer_settings',key:'printerPlugin',label:'Snapmaker U1',startup:'snapmaker',ico:'snapmaker_u1',device:'printer_camera',
-    pages:['device_detail','device_preview','printer_camera'],
-    summary:'See live print status in the HUD and on linked printer props.',reading:'Pair a printer',
-    access:'Connect to saved local IP addresses and ports',options:()=>printerPluginOptions()},
   {id:'tailscale_settings',key:'tailscalePlugin',label:'Tailscale',startup:'tailscale',ico:'link',art:'tailscale',device:'tailscale',
     summary:'See which devices are online, copy your Tailscale IP, and manage your connection from the island.',reading:'Connected',
     access:'Read and control the local Tailscale client, use Taildrop, and open SSH sessions',
@@ -1244,7 +1240,7 @@ register('plugins','Plugins','group',()=>search('Find an installed plugin')+
   actions(to('plugin_catalog','Browse plugins','find','primary'),act('Install from ZIP','chooseSampleZip','plus')),'plugin configuration preferences')
 const catalogSamples=[
   {id:'office_settings',slug:'office',publisher:'Nooken',version:gameData.office.version,description:gameData.office.description},
-  {id:'printer_settings',slug:'nooken-snapmaker-u1-plugin',publisher:'milewski',version:'1.0.2',
+  {name:'Snapmaker U1',slug:'nooken-snapmaker-u1-plugin',publisher:'milewski',version:'1.0.8',
     description:'See print progress, temperatures, and camera previews from a paired Snapmaker U1 in Nooken.'}
 ]
 let reviewing=catalogSamples[1]
@@ -1253,14 +1249,18 @@ register('plugin_catalog','Browse plugins','find',()=>search('Search plugins or 
   '<div class="directory-list">'+catalogSamples.map(item=>{
     const p=pluginForPage(item.id)
     return `<button class="entry bay-entry plugin-row" data-act="reviewPlugin:${item.slug}" data-search="${item.slug}">
-      ${pluginBadge(p)}<span><b>${esc(p.label)}</b><small>${esc(item.publisher+' · '+item.description)}</small></span>${icon('right')}</button>`
+      ${p?pluginBadge(p):badge('group')}<span><b>${esc(p?.label||item.name)}</b><small>${esc(item.publisher+' · '+item.description)}</small></span>${icon('right')}</button>`
   }).join('')+'</div>'+empty+actions(pluginWeb()),'install catalog publisher')
 commands.reviewPlugin=slug=>{
   reviewing=catalogSamples.find(item=>item.slug===slug)
   go('plugin_install')
 }
 register('plugin_install','Review plugin','group',()=>{
-  const p=pluginForPage(reviewing.id),enabled=values[p.key]
+  const p=pluginForPage(reviewing.id)
+  if(!p)return card('',`<h3>${esc(reviewing.name)}</h3>`,hint(reviewing.publisher+' · v'+reviewing.version),
+    hint(reviewing.description),hint('The publisher hasn’t provided an installable ZIP.'),
+    decisions(act('Cancel','back','','cancel'),pluginWeb()))
+  const enabled=values[p.key]
   const detail=[reviewing.publisher+' · v'+reviewing.version,reviewing.description,
     'Included in this game · v'+gameData.buildPluginReleases[p.startup].version,p.access?'Access · '+p.access:''].filter(Boolean)
   return card('',`<h3>${esc(enabled?p.label:'Enable '+p.label+'?')}</h3><p>${detail.map(esc).join('<br>')}</p>`,

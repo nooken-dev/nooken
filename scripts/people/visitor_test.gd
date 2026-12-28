@@ -46,7 +46,7 @@ func fixture() -> bool:
 	db.tiles = saved.tiles
 	db.settings = {"focus": false}
 	db.projects = {"studio": {"name": "Studio"}, "paper": {"name": "Notes"}}
-	db.devices = {"printers": []}
+	db.devices = {"hubs": []}
 	area = "bay_" + db.native.uid()
 	var patch := Seed.make(db)
 	patch.islands = {area: {"name": "Courtyard", "style": "coral"}}

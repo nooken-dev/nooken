@@ -52,8 +52,7 @@ function materials(){
     ['hover-fill','Hover'],['hud-shortcut-hover','HUD hover'],['hud-shortcut-pressed','HUD press'],['fold-press','Accordion press'],
     ['table-header','Table header'],['tag-ready','Ready tag'],['shade','Drop shadow']]
   return actions(to('guide-composition','Screen patterns','tiled','primary'),to('kitchen','Kitchen sink','build'),find('Variables'),to('guide-plugins','Try a theme','paint'))+
-    text('Card edges','Use card_outline around raised panels and tiles. Keep at least 3:1 contrast against both the paper and the fill. Save the softer divider for lines inside a card.',
-      `<div class="guide-tiles" aria-label="Printer temperatures">${temperatureTiles()}</div>`)+
+    text('Card edges','Use card_outline around raised panels and tiles. Keep at least 3:1 contrast against both the paper and the fill. Save the softer divider for lines inside a card.')+
     inspector()+
     text('Paint roles','Try an accent in Appearance to see how it colors the menu paper, raised surfaces, headings and focus rings in Light and Dark. Use paper behind a dialog and white for raised surfaces.',
       `<div class="guide-colors">${palette.map(([key,label])=>`<div>${dot(token(key))}<div>${label}<small>${esc(token(key))}</small></div></div>`).join('')}</div>`)+
@@ -349,7 +348,6 @@ function hud(){
     text('Place furniture along walls','In Builder, put a Panel wall on open ground. Pick Oak shelves and point at the ground on either side of the wall. The shelves line up with the wall and face away from it. Hold Alt for free placement or press R to choose the current piece’s angle.',
       actions(to('builder','Open Builder','build')))+
     text('HUD widgets','Reserve the lower left for widgets. Hover to reveal the collapse button and use the shortcut tile to bring the widgets back. Drag the edge to resize or use its arrow keys. Drag a widget to reorder it or use Alt + Up and Alt + Down. Right-click a widget or press Shift + F10 while it has focus to edit the widget column.')+
-    text('Printer readings','The Snapmaker U1 widget shows the current job, status and reported progress. Widen the column for the printer illustration and job details. Hover or focus the widget for filament colors, or open the camera with the camera button.')+
     text('Watch readings','Choose readings in the Watch plugin settings. The bars and gauge glide to each new reading. Reduce motion updates them instantly. The gauge follows up to four selected readings and moves out of the way on narrow cards.',
       actions(to('watch_settings','Watch settings','clock'),find('Widget sizes','Metrics','widget_')))+
     text('Feedback',`Toasts look for clear space above the numbered pockets or beside open panels. A notification waits for room on the screen. A short toast stays for ${stock('ui.motion.toast_seconds')} s and a long one for ${stock('ui.motion.long_toast_seconds')} s. Both fade in place. Keep decisions and recovery actions on screen. Return focus after dismissal.`,

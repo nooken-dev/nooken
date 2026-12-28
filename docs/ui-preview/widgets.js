@@ -1,62 +1,6 @@
 // The host owns the column width and order. Each widget lays itself out in its own container.
 const widgetDefault=gameData.widgetDefaults.width_px,[widgetMin,widgetMax]=gameData.widgetBounds
 Object.assign(values,{widgetWidth:widgetDefault,gameWidgets:gameData.widgetDefaults.game_style,showWidgets:gameData.widgetDefaults.show_widgets})
-const printerSample={
-  state:'Printing',file:'Toadstool cottage.gcode',progress:68,detail:'Layer 582 of 811',active:1,
-  spools:[
-    {material:'PLA',colors:['#FFF2BF']},{material:'PETG',colors:['#27B4E2']},
-    {material:'PLA+',colors:['#2B9686']},{material:'PLA',colors:['#EE5A64','#F5B453']}
-  ]
-}
-function printerReel(spool,index,position){
-  const active=index===printerSample.active, {colors}=spool
-  const flange='var(--printer-spool-flange)', hub='var(--printer-widget-chamber)', rim='var(--printer-spool-rim)'
-  const edge=active?'var(--printer-accent)':rim
-  return `<svg class="printer-spool${active?' is-feeding':''}" viewBox="0 0 32 48" ${position} aria-hidden="true">
-    <ellipse cx="20" cy="24" rx="11" ry="20" fill="${flange}" stroke="${hub}"/>
-    <path d="M12 7h8a9 17 0 0 1 0 34h-8Z" fill="${colors[0]}"/>
-    ${colors.length>1?`<path d="M17 7h3a9 17 0 0 1 0 34h-3a9 17 0 0 0 0-34Z" fill="${colors[1]}"/>`:''}
-    <g transform="translate(12 24) scale(.53 1)">
-      <circle r="20" fill="${flange}" stroke="${edge}" stroke-opacity="${active?1:.52}" stroke-width="1.5"/>
-      <circle r="17" fill="${hub}"/>
-      <g class="printer-winding">
-        ${[0,120,240].map((angle,i)=>`<path d="M-4-7l-5-7a16 16 0 0 1 18 0L4-7a8 8 0 0 0-8 0Z"
-          fill="${colors[i%colors.length]}" transform="rotate(${angle})"/>`).join('')}
-      </g>
-      <circle r="5" fill="${hub}" stroke="${rim}" stroke-width="2"/>
-    </g>
-  </svg>`
-}
-function printerArt(){
-  const mounts=[[48,220],[58,324],[276,198],[278,300]]
-  const reel=i=>{
-    const [x,y]=mounts[i], radius=i>=2?47:50
-    return printerReel(printerSample.spools[i],i,`x="${x-.6*radius}" y="${y-1.2*radius}" width="${1.6*radius}" height="${2.4*radius}"`)
-  }
-  return `<svg class="u1-art" viewBox="0 0 360 432" aria-hidden="true">
-    ${reel(2)}${reel(3)}
-    <image href="${badges.snapmaker_u1}" width="360" height="432"/>
-    ${reel(1)}${reel(0)}
-    ${printerSample.spools.map(({colors},i)=>`<circle cx="${94+i*36}" cy="${147-i*5}" r="7" fill="${colors[0]}" stroke="var(--printer-widget-trim)" stroke-width="2"/>`).join('')}
-    <circle cx="216" cy="253" r="4" fill="var(--printer-accent)"/></svg>`
-}
-function printerMarkup(printer){
-  const {state,file,progress,detail}=printerSample
-  return `${printerArt()}<span class="printer-body">
-    <span class="machine-header"><span class="machine-name" data-name="${esc(printer.label)}">${esc(printer.label)}</span></span>
-    <span class="printer-summary">
-      <span class="printer-job">${esc(file.replace(/\.[^.]+$/,''))}</span>
-      <span class="printer-reading"><span class="machine-state">${state}</span><span class="printer-percent">${progress}%</span></span>
-      <span class="printer-track" aria-hidden="true"><span style="width:${progress}%"></span></span>
-      <small class="machine-extra">${detail}</small>
-    </span></span>`
-}
-function printerReadout(printer){
-  const {state,file,progress,detail,active,spools}=printerSample
-  return [printer.label,state,file,progress+'% complete',detail,
-    ...spools.map(({material,colors},i)=>`Spool ${i+1} · ${material} · ${colors.join(' / ')}${i===active?' · In use':''}`),
-    'Open in Devices'].join('\n')
-}
 const watchMetrics=gameData.watchMetrics
 let savedWatchMetrics
 const watchSamples={
@@ -149,38 +93,29 @@ function monitorMarkup(){
   return `${gauge}${gauge?'<span class="watch-divider" aria-hidden="true"></span>':''}<span class="metrics-values">${readings}</span>`
 }
 const widgetMarkup={
-  printer_camera:printerMarkup,
   watch:monitorMarkup,
   environment:()=>`<span class="clock-readout"><span><b data-clock></b>${values.weather?weather(values.weather):glyph(body.classList.contains('night')?'moon':'sun')}</span>
     <span data-dayline></span></span><span class="clock-details">${['Clear','Rain','Snow'][values.weather]}<small>${['Seaside Studio','Harbor Landing','Lighthouse Lookout'][values.spot]}</small></span>`,
   tailscale:()=>`${badge('tailscale')}<span class="network-id"><b>Tailscale${values.tailscale?'<span class="network-host"> · '+esc(tailnetPeers[0].name)+'</span>':''}</b>${values.tailscale?`<code>${tailnetPeers[0].ip4}</code>`:''}</span>
     <span class="network-status" data-online="${values.tailscale}"><span>${tailnetStatus()}</span>${values.tailscale?'<small>1 of 2 online</small>':''}</span>`
 }
-const widgetPrinter=()=>worldPrinter()||localPrinters()[0]
-commands.openWidgetPrinter=id=>{go('devices');commands.selectDevice(id)}
-const activeWidgets=()=>lists.widgets.filter(id=>available(id)&&({printer_camera:values.printer&&widgetPrinter(),watch:values.watch&&values.watchMetricIds.length,environment:true,tailscale:values.tailscalePlugin})[id])
+const activeWidgets=()=>lists.widgets.filter(id=>available(id)&&({watch:values.watch&&values.watchMetricIds.length,environment:true,tailscale:values.tailscalePlugin})[id])
 let widgetsCollapsed=false
 function widgetColumn(){
   const ids=activeWidgets()
   if(!values.showWidgets||!ids.length)return ''
   const items=ids.map(id=>{
-    const printer=id==='printer_camera'?widgetPrinter():null
     const tip={
-      printer_camera:printer?printerReadout(printer):'',
       watch:watchReadout(),
       environment:'Clock and weather\nOpen Environment settings\nRight-click or Shift + F10 to edit widgets',
       tailscale:'Tailscale · '+tailnetStatus()+(values.tailscale?' · '+tailnetPeers[0].ip4+' · 1 of 2 online':'')
     }[id]||widgetLabels[id]
-    const route=printer?`data-act="openWidgetPrinter:${esc(printer.id)}"`:`data-go="${id}"`
-    const camera=printer?'View camera on '+printer.label:''
     return `<div class="widget-shell w-${id}" data-widget="${id}">
       <button class="widget-face" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Shift+F10" aria-label="${esc(tip.replaceAll('\n',', '))}"
-        aria-description="Drag or press Alt + Up or Down to reorder. Right-click or Shift + F10 to edit widgets." ${tooltipAttr(tip)} ${route}>${widgetMarkup[id](printer)}</button>
+        aria-description="Drag or press Alt + Up or Down to reorder. Right-click or Shift + F10 to edit widgets." ${tooltipAttr(tip)} data-go="${id}">${widgetMarkup[id]()}</button>
       ${id==='tailscale'?`<div class="network-actions">
         ${values.tailscale?button('Copy IP','data-act="copyTailnetIP"'):''}
         ${button(values.tailscale?'Disconnect':'Connect','data-act="toggleTailnet"')}</div>`:''}
-      ${printer?`<button class="round printer-video" aria-label="${esc(camera)}" ${tooltipAttr(camera)}
-        data-act="openPrinterCamera:${esc(printer.id)}">${glyph('video_camera')}</button>`:''}
     </div>`
   }).join('')
   const collapsed=widgetsCollapsed
@@ -245,8 +180,6 @@ function sizeWidgetColumn(){
     network.toggleAttribute('data-narrow',w<paintMetric('WIDGET_WIDTH'))
     network.toggleAttribute('data-quick',w>=paintMetric('PICKER')&&!col.classList.contains('widget-compact'))
   }
-  const printer=col.querySelector('.w-printer_camera')
-  if(printer)fitPrinterWidget(printer,w,col.classList.contains('widget-compact'))
   edge.setAttribute('aria-valuenow',w);edge.setAttribute('aria-valuetext',w+' pixels')
   edge.setAttribute('aria-valuemin',min);edge.setAttribute('aria-valuemax',limit)
   edge.hidden=limit<=widgetMin||appliedStock('profile.override_saved_preferences')
@@ -254,15 +187,6 @@ function sizeWidgetColumn(){
   const rect=edge.getBoundingClientRect(),readout=edge.querySelector('output')
   edge.classList.toggle('flip',rect.right+readout.offsetWidth+16>innerWidth)
   edge.classList.toggle('low',rect.top<readout.offsetHeight+16)
-}
-function fitPrinterWidget(printer,width,compact){
-  const illustratedWidth=paintMetric('WIDGET_ILLUSTRATED_WIDTH'), tool=paintMetric('TOOL')
-  printer.toggleAttribute('data-illustrated',!compact&&width>=illustratedWidth)
-  printer.toggleAttribute('data-wide',!compact&&width>=illustratedWidth+tool)
-  printer.toggleAttribute('data-camera',width>=paintMetric('NORMAL'))
-  const name=printer.querySelector('.machine-name')
-  name.textContent=name.dataset.name
-  if(name.clientWidth&&name.scrollWidth>name.clientWidth&&name.dataset.name.toLowerCase()==='snapmaker u1')name.textContent='U1'
 }
 function fitWatchMonitor(monitor,width,compact){
   const style=getComputedStyle(monitor)
@@ -304,13 +228,6 @@ let dragWidget=null
 document.addEventListener('keydown',e=>{
   if(dragWidget&&e.key==='Escape'){
     dragWidget.cancel();e.stopImmediatePropagation();e.preventDefault();return
-  }
-  const camera=e.target.closest('.printer-video')
-  if(camera&&(e.key==='Enter'||e.key===' ')&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
-    e.preventDefault()
-    e.stopImmediatePropagation()
-    if(!e.repeat)camera.click()
-    return
   }
   const edge=e.target.closest('.widget-edge'),el=e.target.closest('.widget-shell')
   if(edge){

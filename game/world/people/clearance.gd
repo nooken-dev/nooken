@@ -11,7 +11,7 @@ const LEAF_OPEN := .827
 # Allow room for a lifted chin and swaying accessories below a shelf.
 const KITT_CROWN := 1.85
 const PANELS := ["wall", "window", "arch", "door", "fence", "gate", "rose_arch"]
-const TALL := ["house", "shop", "board", "book_divider", "shelf", "cabinet", "printer", "tv", "display_rack"]
+const TALL := ["house", "shop", "board", "book_divider", "shelf", "cabinet", "tv", "display_rack"]
 
 # The scene shares one index, even when there are several residents. The
 # bounds come from room coordinates, including the support of a wall fitting.

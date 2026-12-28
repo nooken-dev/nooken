@@ -30,31 +30,6 @@ function balloons(root) {
 }
 
 function workshop(kind, part, rest) {
-  if (kind === 'printer') {
-    const carriage = part('Carriage')
-    const rails = part('Rails')
-    const dock = part('Dock0')
-    const offset = dock.position.clone().sub(carriage.position)
-    carriage.add(dock)
-    dock.position.set(0, 0, 0)
-    const tube = part('Tube0').geometry
-    const { position, uv } = tube.attributes
-    const home = position.clone()
-    return t => {
-      const dx = .18 * sin(t * 3.2)
-      const dz = .15 * sin(t * 1.6)
-      carriage.position.x = rest.Carriage.x + dx
-      carriage.position.z = rest.Carriage.z + dz
-      rails.position.z = rest.Rails.z + dz
-      part('Bed').position.y = .31 - .12 * cos(t)
-      for (let i = 0; i < home.count; i++) {
-        const weight = 1 - smoothstep(uv.getX(i) % 1, .125, .875)
-        position.setXYZ(i, home.getX(i) + (dx - offset.x) * weight, home.getY(i),
-          home.getZ(i) + (dz - offset.z) * weight)
-      }
-      position.needsUpdate = true
-    }
-  }
   return seconds => {
     const t = seconds / (kind === 'nas' ? 1.04 : 1.38) % 1
     const spin = tau * smoothstep(t, .083, .827)
@@ -89,7 +64,7 @@ function mechanism(kind, root) {
   })
   const part = key => nodes.get(key)
   if (kind === 'balloons') return balloons(root)
-  if (['nas','sorter','plotter','printer'].includes(kind)) return workshop(kind, part, rest)
+  if (['nas','sorter','plotter'].includes(kind)) return workshop(kind, part, rest)
   const lens = part('GlassLens')?.material
   const screen = part('Screen')?.material
   const glow = part(kind)?.material ?? root.children[0]?.material

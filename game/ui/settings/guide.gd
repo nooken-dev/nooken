@@ -176,7 +176,7 @@ const CHAPTERS := [
         ]
     },
     {
-        "name": "Workshop", "badge": "devices", "icon": "printer", "title": "Make an inbox that sorts",
+        "name": "Workshop", "badge": "devices", "icon": "plotter", "title": "Make an inbox that sorts",
         "tip": "Place a sorter from Studio, then choose Receive here. Connect each file type to its destination.",
         "action": ["Place a sorter", "build", {"kind": "sorter"}],
         "also": ["Find devices", "search", {"category": "Devices"}],
@@ -186,7 +186,6 @@ const CHAPTERS := [
             ["Sort on arrival", "Route new files as they come in."],
             ["Photo printer", "Choose a photograph and make a new print."],
             ["3D model", "Open a model to rotate it and check dimensions."],
-            ["3D printer", "Pair a printer to view its job and temperatures."],
             ["Back up", "Use a NAS to save a new ZIP in a chosen folder."]
         ]
     },

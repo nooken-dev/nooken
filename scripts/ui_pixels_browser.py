@@ -718,8 +718,6 @@ def capture_case(case, cdp, preview_options, inventory, viewport, appearance, ou
         with open_preview(cdp, *preview_options) as page:
             if "enable_plugin" in spec:
                 enable_plugin(page, spec["enable_plugin"], inventory)
-            if spec.get("sample_printer"):
-                page.run("() => preparePrinterSample()")
             if spec.get("enable_plugin") != spec["route"]:
                 navigate(page, spec["route"], inventory)
             actions = Input(page)

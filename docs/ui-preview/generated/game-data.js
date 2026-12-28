@@ -624,7 +624,7 @@ const gameData = {
         320,
         400,
         "",
-        "Standard width reference for illustrated layouts such as the printer"
+        "Standard width reference for illustrated layouts"
       ],
       "WIDGET_HEIGHT": [
         "widget_height",
@@ -805,11 +805,6 @@ const gameData = {
       "version": "1.1.2",
       "min_game_version": "0.1.0-beta"
     },
-    "snapmaker": {
-      "id": "nooken.snapmaker",
-      "version": "1.0.5",
-      "min_game_version": "0.1.0-beta"
-    },
     "tailscale": {
       "id": "nooken.tailscale",
       "version": "1.1.2",
@@ -903,7 +898,6 @@ const gameData = {
     "watch": true,
     "visor": true,
     "christmas": false,
-    "snapmaker": false,
     "tailscale": false
   },
   "launchStages": [
@@ -1004,7 +998,6 @@ const gameData = {
     "phone": "../game/assets/badges/phone.svg",
     "radio": "../game/assets/badges/radio.svg",
     "settings": "../game/assets/badges/settings.svg",
-    "snapmaker_u1": "../game/assets/badges/snapmaker_u1.svg",
     "style": "../game/assets/badges/style.svg",
     "t3": "../game/assets/badges/t3.svg",
     "tailscale": "../game/assets/badges/tailscale.svg",
@@ -2294,7 +2287,7 @@ const gameData = {
       [
         "OpenDevices",
         "Devices",
-        "3D printer paired devices",
+        "paired devices",
         "devices"
       ]
     ],
@@ -2641,8 +2634,6 @@ const gameData = {
     "ferry": "ui-preview/assets/ferry-favicon.png"
   },
   "conferenceIdle": "../game/features/cinema/cove.png",
-  "printerCamera": "ui-preview/assets/printer-camera.webp",
-  "printerPortrait": "ui-preview/assets/printer-portrait.webp",
   "hermes": {
     "id": "nooken.hermes",
     "api": 1,
@@ -2996,23 +2987,9 @@ const gameData = {
     ],
     [
       "plugins",
-      "snapmaker_enabled",
-      "false",
-      "Offer Snapmaker U1 when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
-      "game.toml"
-    ],
-    [
-      "plugins",
       "tailscale_enabled",
       "false",
       "Offer Tailscale when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately.",
-      "game.toml"
-    ],
-    [
-      "plugins.snapmaker.camera",
-      "poll_fps",
-      "5",
-      "JPEG checks per second while the camera is open (default 5, from 1 to 10). Applies on save. The feed displays new frames as the printer supplies them.",
       "game.toml"
     ],
     [
@@ -3096,7 +3073,7 @@ const gameData = {
       "preferences.display",
       "reduced_motion",
       "false",
-      "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible.",
+      "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible.",
       "game.toml"
     ],
     [
@@ -3173,7 +3150,7 @@ const gameData = {
       "preferences.sound",
       "directional",
       "true",
-      "Pan water, printers and garden sounds based on their position around the camera.",
+      "Pan water, machinery and garden sounds based on their position around the camera.",
       "game.toml"
     ],
     [
@@ -3249,8 +3226,8 @@ const gameData = {
     [
       "preferences.hud_widgets",
       "order",
-      "[\"tailscale\",\"printer\",\"watch\",\"clock\"]",
-      "HUD widgets from top to bottom. Each of tailscale, printer, watch and clock can appear once. Missing IDs keep their default order. Drag a widget or press Alt+Up or Alt+Down to reorder. The clock is built in. The watch appears when worn and the printer appears when paired. Managed preferences update on save.",
+      "[\"tailscale\",\"watch\",\"clock\"]",
+      "HUD widgets from top to bottom. Each of tailscale, watch and clock can appear once. Missing IDs keep their default order. Drag a widget or press Alt+Up or Alt+Down to reorder. The clock is built in. The watch appears when worn. Managed preferences update on save.",
       "game.toml"
     ],
     [
@@ -3460,7 +3437,7 @@ const gameData = {
       "ui.motion",
       "duration_scale",
       "1.0",
-      "Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop layout changes, column scrolling, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save.",
+      "Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop layout changes, column scrolling, VR window transitions, app launch indicators, loading fades, and toast fades (0–4). Zero skips these animations. Changes apply on save.",
       "game.toml"
     ],
     [
@@ -6608,9 +6585,9 @@ const gameData = {
     ],
     [
       "audio.ambience",
-      "printer_gain",
+      "motor_gain",
       "0.61",
-      "Nearby printer volume relative to the ambience mixer, from 0 to 1.",
+      "Nearby machinery volume relative to the ambience mixer, from 0 to 1.",
       "game.toml"
     ],
     [
@@ -6688,13 +6665,6 @@ const gameData = {
       "pan_response",
       "10.0",
       "Panning response rate per second, from 0.1 to 40.",
-      "game.toml"
-    ],
-    [
-      "audio.spatial",
-      "printer_range_m",
-      "[1.55,6.0]",
-      "Full-volume and silent distances for an active printer, in meters from 0 to 10.",
       "game.toml"
     ],
     [
@@ -12161,7 +12131,7 @@ const gameData = {
       "ui.colors",
       "device_warning_surface_dark",
       "\"#432d30\"",
-      "Background of the printer warning card in Dark.",
+      "Background of warning cards in Dark.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -12847,7 +12817,7 @@ const gameData = {
       "ui.colors",
       "table_ribbon_surface",
       "\"#f6f3e6\"",
-      "Temperature tile and Snapmaker preview surface.",
+      "Surface for raised panels.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -13085,7 +13055,7 @@ const gameData = {
       "ui.colors",
       "workshop_surface_dark",
       "\"#293b38\"",
-      "Dark printer icon placeholder and workshop guide banner.",
+      "Dark workshop guide banner.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -13429,132 +13399,6 @@ const gameData = {
       "cursor_app_mark",
       "\"#1c2626\"",
       "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_display_ready",
-      "\"#5cf0bd\"",
-      "Printer LCD when ready, printing, or complete.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_display_paused",
-      "\"#ffd361\"",
-      "Printer LCD when paused or waiting for attention.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_display_error",
-      "\"#fe8758\"",
-      "Printer LCD after a failed reading.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_reel_1",
-      "\"#ff8652\"",
-      "Default filament colors when a slicer supplies no swatches.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_reel_2",
-      "\"#42b8be\"",
-      "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_reel_3",
-      "\"#f5ce55\"",
-      "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_reel_4",
-      "\"#d77aae\"",
-      "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_widget_surface",
-      "\"#111523f2\"",
-      "Smoked glass behind the U1 and its print readout.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_widget_edge",
-      "\"#ffffff29\"",
-      "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_widget_track",
-      "\"#3b4355\"",
-      "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_widget_secondary",
-      "\"#c6cede\"",
-      "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_widget_shell",
-      "\"#dfe7f4\"",
-      "Pearl enclosure, bevels and blue glass on the U1 illustration.",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_widget_shell_shadow",
-      "\"#8d9bb7\"",
-      "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_widget_chamber",
-      "\"#172538\"",
-      "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_widget_graphite",
-      "\"#343e56\"",
-      "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_widget_shadow",
-      "\"#0d1322\"",
-      "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_plate_edge",
-      "\"#ca8b57\"",
-      "",
-      "config.d/ui-colors.toml"
-    ],
-    [
-      "ui.colors",
-      "snapmaker_widget_spool_unknown",
-      "\"#778098\"",
-      "Winding when the printer does not report a color.",
       "config.d/ui-colors.toml"
     ],
     [
@@ -17226,48 +17070,6 @@ const gameData = {
       "config.d/ui-icons.toml"
     ],
     [
-      "ui.palette.shared.native_icons",
-      "printer_shell",
-      "\"$snapmaker_widget_shell\"",
-      "Pearl panels, brushed metal, glass and recesses of the illustrated U1.",
-      "config.d/ui-icons.toml"
-    ],
-    [
-      "ui.palette.shared.native_icons",
-      "printer_trim",
-      "\"$snapmaker_widget_shell_shadow\"",
-      "",
-      "config.d/ui-icons.toml"
-    ],
-    [
-      "ui.palette.shared.native_icons",
-      "printer_chamber",
-      "\"$snapmaker_widget_chamber\"",
-      "",
-      "config.d/ui-icons.toml"
-    ],
-    [
-      "ui.palette.shared.native_icons",
-      "printer_graphite",
-      "\"$snapmaker_widget_graphite\"",
-      "",
-      "config.d/ui-icons.toml"
-    ],
-    [
-      "ui.palette.shared.native_icons",
-      "printer_shadow",
-      "\"$snapmaker_widget_shadow\"",
-      "",
-      "config.d/ui-icons.toml"
-    ],
-    [
-      "ui.palette.shared.native_icons",
-      "printer_plate_edge",
-      "\"$snapmaker_plate_edge\"",
-      "",
-      "config.d/ui-icons.toml"
-    ],
-    [
       "ui.palette.light",
       "button_hover_accent",
       "\"$action_hover_accent\"",
@@ -19560,7 +19362,7 @@ const gameData = {
       "ui.metrics",
       "widget_illustrated_width",
       "360",
-      "Standard width reference for illustrated layouts such as the printer (320 to 400).",
+      "Standard width reference for illustrated layouts (320 to 400).",
       "config.d/ui-metrics.toml"
     ],
     [
@@ -22231,251 +22033,6 @@ const gameData = {
       "config.d/ui-shared.toml"
     ],
     [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "cream",
-      "\"$table_ribbon_surface\"",
-      "Accent used by the printer’s status and pairing controls.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "pale",
-      "\"#eaf5ef\"",
-      "Accent used by the printer’s status and pairing controls.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "pink",
-      "\"#ffe0d4\"",
-      "Accent used by the printer’s status and pairing controls.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "rust",
-      "\"#963c2e\"",
-      "Accent used by the printer’s status and pairing controls.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "temperature_panel",
-      "\"#48231420\"",
-      "Border around a filament color swatch.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "glaze_lagoon",
-      "\"#1ca58c\"",
-      "Lagoon glaze on model file props.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "glaze_papaya",
-      "\"#ef7057\"",
-      "Papaya glaze on model file props.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "glaze_marigold",
-      "\"#eeaa31\"",
-      "Marigold glaze on model file props.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "glaze_periwinkle",
-      "\"#5683c4\"",
-      "Periwinkle glaze on model file props.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "glaze_orchid",
-      "\"#ae76b6\"",
-      "Orchid glaze on model file props.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "glaze_porcelain",
-      "\"#f4ecdb\"",
-      "Porcelain glaze on model file props.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "display_ready",
-      "\"$snapmaker_display_ready\"",
-      "Accent on the printer display when ready, printing, or complete.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "display_paused",
-      "\"$snapmaker_display_paused\"",
-      "Accent on the printer display when paused or waiting for attention.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "display_error",
-      "\"$snapmaker_display_error\"",
-      "Accent on the printer display when a reading fails.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "reel_1",
-      "\"$snapmaker_reel_1\"",
-      "Filament swatches when the slicer supplies no color metadata.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "reel_2",
-      "\"$snapmaker_reel_2\"",
-      "",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "reel_3",
-      "\"$snapmaker_reel_3\"",
-      "",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "reel_4",
-      "\"$snapmaker_reel_4\"",
-      "",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "widget_surface",
-      "\"$snapmaker_widget_surface\"",
-      "Smoked glass, edge reflection, labels and empty part of the progress track.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "widget_edge",
-      "\"$snapmaker_widget_edge\"",
-      "",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "widget_ink",
-      "\"$native_icon_highlight\"",
-      "",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "widget_muted",
-      "\"$snapmaker_widget_secondary\"",
-      "",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "widget_track",
-      "\"$snapmaker_widget_track\"",
-      "",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "widget_progress",
-      "\"$snapmaker_display_ready\"",
-      "Printer HUD progress, active spool outline and job status on the dark widget surface.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "widget_paused",
-      "\"$selection_accent\"",
-      "Printer HUD progress, active spool outline and status while paused.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "widget_error",
-      "\"$snapmaker_display_error\"",
-      "Printer HUD status when it needs attention or is offline.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "widget_shell",
-      "\"$snapmaker_widget_shell\"",
-      "The enclosure, trim and build chamber in the printer illustration.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "widget_trim",
-      "\"$snapmaker_widget_shell_shadow\"",
-      "",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "widget_chamber",
-      "\"$snapmaker_widget_chamber\"",
-      "",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "widget_spool_flange",
-      "\"$snapmaker_widget_graphite\"",
-      "The spool flanges, their highlight, and windings with no reported color.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "widget_spool_rim",
-      "\"$native_icon_highlight\"",
-      "",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.shared.plugin_defaults.nooken.snapmaker",
-      "widget_spool_unknown",
-      "\"$snapmaker_widget_spool_unknown\"",
-      "",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.nooken.snapmaker",
-      "cream",
-      "\"$raised_surface_dark\"",
-      "Inactive bed and nozzle readings use the raised surface behind light text.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.nooken.snapmaker",
-      "pale",
-      "\"$selected_surface_dark\"",
-      "Surface behind the paired printer location action.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
-      "ui.palette.dark.plugin_defaults.nooken.snapmaker",
-      "temperature_panel_text",
-      "\"#a08d8520\"",
-      "Text color for devices temperature.",
-      "config.d/ui-snapmaker.toml"
-    ],
-    [
       "ui.palette.shared.tailscale",
       "surface",
       "\"$dialog_surface\"",
@@ -23988,7 +23545,7 @@ const gameData = {
     {
       "name": "Workshop",
       "badge": "devices",
-      "icon": "printer",
+      "icon": "plotter",
       "title": "Make an inbox that sorts",
       "tip": "Place a sorter from Studio, then choose Receive here. Connect each file type to its destination.",
       "action": [
@@ -24025,10 +23582,6 @@ const gameData = {
         [
           "3D model",
           "Open a model to rotate it and check dimensions."
-        ],
-        [
-          "3D printer",
-          "Pair a printer to view its job and temperatures."
         ],
         [
           "Back up",
@@ -24162,7 +23715,6 @@ const gameData = {
     "garden_flag": "flag banner sign logo pixel design pattern",
     "board": "notes pins research references cork board website bookmark",
     "computer": "laptop desktop pc browser codex",
-    "printer": "3d machine",
     "usb": "storage flash stick drive",
     "frame": "photo picture image portrait",
     "wall_frame": "photo picture image portrait",
@@ -24199,7 +23751,7 @@ const gameData = {
     ],
     [
       "Workshop",
-      "Coding desk, 3D printer, file sorter, storage and photo press.",
+      "Coding desk, file sorter, storage and photo press.",
       "../game/assets/art/plans/1.jpg"
     ],
     [
@@ -24239,7 +23791,7 @@ const gameData = {
     "desk",
     "computer",
     "keyboard",
-    "printer",
+    "",
     "usb",
     "lamp_desk",
     "link",
@@ -24364,7 +23916,7 @@ const gameData = {
       "desk",
       "computer",
       "keyboard",
-      "printer",
+      "",
       "usb",
       "lamp_desk",
       "link",
@@ -24541,11 +24093,6 @@ const gameData = {
     [
       "keyboard",
       "Custom keys",
-      "Studio"
-    ],
-    [
-      "printer",
-      "3D printer",
       "Studio"
     ],
     [
@@ -25465,18 +25012,6 @@ const gameData = {
         0.84,
         0.29,
         0.085
-      ]
-    },
-    "printer": {
-      "placement": {
-        "allow": [
-          "dry"
-        ]
-      },
-      "size": [
-        1.17,
-        1.05,
-        1.36
       ]
     },
     "usb": {
@@ -27307,7 +26842,6 @@ const gameData = {
   "widgetDefaults": {
     "order": [
       "tailscale",
-      "printer",
       "watch",
       "clock"
     ],
@@ -27585,8 +27119,6 @@ const gameData = {
     "route": "workshop",
     "wire": "workshop",
     "worker_menu": "crew",
-    "tailscale": "plugin",
-    "device_preview": "plugin",
-    "printer_camera": "plugin"
+    "tailscale": "plugin"
   }
 };

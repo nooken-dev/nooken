@@ -5,19 +5,16 @@ extends SceneTree
 const Kit := preload("res://features/objects/kit.gd")
 const TYPES := [
 	"wall", "window", "door", "arch", "gate", "roof", "desk", "computer",
-	"keyboard", "tv", "frame", "wall_frame", "printer", "usb", "lamp_desk",
+	"keyboard", "tv", "frame", "wall_frame", "usb", "lamp_desk",
 	"link", "radio", "case", "basket", "shelf", "plant", "sofa", "chair",
 	"bed", "table", "rug", "photo", "tape", "disc", "paper", "code", "archive",
 	"fan", "hub",
 ]
-const SCREENS := ["tv", "computer", "photo", "frame", "wall_frame", "hub", "printer"]
+const SCREENS := ["tv", "computer", "photo", "frame", "wall_frame", "hub"]
 const PARTS := {
 	"case": ["Lid"], "disc": ["Record"], "fan": ["Rotor"], "hub": ["Indicator"],
-	"printer": ["Carriage", "Bed", "Rails", "Glass", "Dock0", "Dock1", "Dock2", "Dock3",
-		"Tube0", "Tube1", "Tube2", "Tube3", "Spool0", "Spool1", "Spool2", "Spool3"],
 }
 const SLOP := .003
-const U1_SCALE := 1.36 / 1.46
 var failures := 0
 var checks := 0
 var triangles := 0
@@ -45,9 +42,6 @@ func _initialize() -> void:
 				_clearance(kind, obj)
 			"roof":
 				_roofs(obj)
-			"printer":
-				_print_travel(obj)
-				_printer_faces(obj.get_node("Craft"))
 			"keyboard":
 				_caps(obj)
 			"case":
@@ -82,21 +76,13 @@ func _dimensions(kind: String, obj: Node3D, dims: Array) -> void:
 		_check(m.mesh.get_surface_count() == 1, kind + " has unbatched surfaces")
 		if m.name != &"Screen":
 			var valid := true
-			var winding := false
-			var reel := kind == "printer" and m.name.begins_with("Spool")
 			for uv: Vector2 in data[Mesh.ARRAY_TEX_UV]:
-				if reel and uv.y >= 20. and uv.y < 21. and uv.x >= 0. and uv.x < 1.:
-					winding = true
-				elif not uv.is_finite() or uv.x < 0. or uv.y < 0. or uv.x >= 21. or uv.y >= 20.:
+				if not uv.is_finite() or uv.x < 0. or uv.y < 0. or uv.x >= 21. or uv.y >= 20.:
 					valid = false
-			_check(valid and (not reel or winding) and data[Mesh.ARRAY_COLOR] != null,
+			_check(valid and data[Mesh.ARRAY_COLOR] != null,
 				"Invalid material data on %s/%s" % [kind, m.name])
 	var centre := Vector3(0.,dims[2]*.5,0.)
 	var extent := Vector3(dims[0],dims[2],dims[1])*.5
-	if kind == "printer":
-		_check(AABB(centre-extent,extent*2.).grow(SLOP).encloses(bounds), "U1 exceeds its furniture reservation")
-		# Visible clearances of 587 × 499 × 730 mm. The catalogue also allows room for placement.
-		extent = Vector3(1.174, 1.46, .998) * U1_SCALE * .5
 	var err := (bounds.position-(centre-extent)).abs().max((bounds.end-(centre+extent)).abs())
 	_check(err[err.max_axis_index()] < SLOP, "%s bounds %s differ from %s" % [kind,bounds,dims])
 
@@ -183,60 +169,6 @@ func _roofs(obj: Node3D) -> void:
 			var exposed := (mask & (1<<edge)) != 0
 			_check(peak > .05 and ((peak < .38) == exposed), "Roof mask %d edge %d" % [mask,edge])
 	_check(shared.size()==6, "Roof variants are not shared")
-
-func _print_travel(obj: Node3D) -> void:
-	var head: MeshInstance3D = obj.get_node("Carriage")
-	var bed: MeshInstance3D = obj.get_node("Bed")
-	var docks: Array[MeshInstance3D] = []
-	for i in 4:
-		docks.append(obj.get_node("Dock%d" % i))
-	bed.position.y = .655 * U1_SCALE
-	var plate_top := (bed.transform * bed.get_aabb()).end.y
-	for x in [-.27,.27]:
-		for z in [-.27,.27]:
-			head.position.x = bed.position.x + x * U1_SCALE
-			head.position.z = bed.position.z + z * U1_SCALE
-			for tool in docks:
-				var head_box := head.transform * head.get_aabb().merge(tool.get_aabb())
-				for neighbour in docks:
-					if neighbour != tool:
-						_check(not head_box.intersects(neighbour.transform * neighbour.get_aabb()), "Carriage strikes dock")
-				_check(head_box.end.z < .4195 * U1_SCALE, "Carriage strikes the front bezel")
-				_check(head_box.position.y > plate_top, "Head strikes build plate")
-				_check(absf(head_box.position.y - .668 * U1_SCALE) < .001, "Printer nozzle height changed")
-
-func _printer_faces(body: MeshInstance3D) -> void:
-	var data := body.mesh.surface_get_arrays(0)
-	var points := body.transform * (data[Mesh.ARRAY_VERTEX] as PackedVector3Array)
-	var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
-	var probes := [
-		[Vector3(.065, 2., .440 * U1_SCALE), Vector3.DOWN, 2. - .894 * U1_SCALE, "top rim"],
-	]
-	for side in [-1., 1.]:
-		var inward := Vector3(-side, 0., 0.)
-		probes.append([Vector3(side, .563 * U1_SCALE, .4285 * U1_SCALE),
-			inward, 1. - .411 * U1_SCALE, "front and side seam"])
-		for spool in 2:
-			for offset in [Vector2(.003, .005), Vector2(.014, -.007), Vector2(.028, .010)]:
-				var origin := Vector3(side, (.232 + spool*.410 + offset.x) * U1_SCALE,
-					(.014 + spool*.054 + offset.y) * U1_SCALE)
-				probes.append([origin, inward, 1. - .58 * U1_SCALE, "spool holder"])
-	for probe: Array in probes:
-		var origin: Vector3 = probe[0]
-		var direction: Vector3 = probe[1]
-		var nearest := INF
-		var hits := 0
-		for i in range(0, indices.size(), 3):
-			var hit: Variant = Geometry3D.ray_intersects_triangle(origin, direction,
-				points[indices[i]], points[indices[i+1]], points[indices[i+2]])
-			if hit == null: continue
-			var depth: float = (hit - origin).dot(direction)
-			if depth < nearest - .00002:
-				nearest = depth
-				hits = 1
-			elif absf(depth - nearest) < .00002:
-				hits += 1
-		_check(nearest < probe[2] and hits == 1, "Printer must have one exposed face at the %s" % probe[3])
 
 func _caps(obj: Node3D) -> void:
 	Kit.set_style(obj,0)

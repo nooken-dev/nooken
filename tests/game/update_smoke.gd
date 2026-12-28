@@ -36,16 +36,6 @@ func _verify() -> void:
                 push_error("The installed version did not open System settings.")
                 quit(1)
                 return
-            if OS.get_environment("NOOKEN_QA_REQUIRE_SNAPMAKER") == "1":
-                app.open("plugins")
-                await process_frame
-                var plugin_id := "nooken.snapmaker"
-                var row := app.ui.overlay.find_child("Plugin_" + plugin_id.validate_node_name(), true, false) as Button
-                if row == null or not row.is_visible_in_tree() or not app.plugins.plugin(plugin_id):
-                    push_error("Snapmaker U1 did not load and appear in the Plugins list.")
-                    quit(1)
-                    return
-                print("Snapmaker U1 is enabled and visible in the Plugins list.")
             if OS.get_environment("NOOKEN_QA_REQUIRE_OFFICE") == "1":
                 var office = app.plugins.plugin("nooken.office")
                 if not office or app.locations.current() != "island" or app.db.build_kind_enabled("office_desk"):

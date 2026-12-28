@@ -12,19 +12,19 @@ const cats=Object.keys(nativeTabs)
 const defaults={
   ...gameData.settingsDefaults,fps:Math.max(0,limits.indexOf(`${gameData.settingsDefaults.frame_limit} FPS`)),
   motion:systemMotion.matches||gameData.settingsDefaults.motion,fullscreen:true,preview:false,
-  side:0,watch:true,printer:true,watchPlugin:true,tailscalePlugin:true,visorPlugin:true,printerPlugin:true,christmas:true,visor:false,
+  side:0,watch:true,watchPlugin:true,tailscalePlugin:true,visorPlugin:true,christmas:true,visor:false,
   hermesPlugin:false,officePlugin:gameData.office.enabled,moonPlugin:gameData.moon.enabled,lunar:'landing',location:'island',officeFloor:1,
   officeCurtains1:true,officeCurtains2:true,locationInstance:'island-0',
   watch_band:0,pocket_slots:6,
   defaultLayout:0,deskLayout:0,dockposition:0,dockvisibility:0,iconSize:100,topDirection:2,bottomDirection:2,
   hudStyle:['slide','center','edges','fade','instant'].indexOf(gameData.animation.style),exitMs:gameData.animation.exit_ms,returnMs:gameData.animation.return_ms,staggerMs:gameData.animation.stagger_ms,typingSound:2,brightness:78,systemVolume:65,micVolume:60,
   power:1,autoTime:true,wifi:true,bluetooth:true,tailscale:true,dns:true,routes:true,updates:true,
-  agentTools:true,panelAccess:true,engineLogs:false,permission:1,printerProgress:68,pattern:0,snap:1,roofs:true,grid:true,
+  agentTools:true,panelAccess:true,engineLogs:false,permission:1,pattern:0,snap:1,roofs:true,grid:true,
   desk:3,showDock:true,showWidgets:true
 }
 Object.assign(values,defaults)
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const lineIcons={travel:'location',game:'island',all_apps:'grid',radio:'note',watch:'clock',snapmaker_u1:'cube',devices:'desktop',tailscale:'link',find:'find',drawer:'folder',album:'photos',editor:'file',t3:'terminal',claude:'spark'}
+const lineIcons={travel:'location',game:'island',all_apps:'grid',radio:'note',watch:'clock',devices:'desktop',tailscale:'link',find:'find',drawer:'folder',album:'photos',editor:'file',t3:'terminal',claude:'spark'}
 const glyph=k=>icon(paths[k]?k:lineIcons[k]||'grid')
 const categoryBookmark=()=>`<span class="category-bookmark" aria-hidden="true">${glyph('bookmark')}</span>`
 const badge=(k,alt='')=>badges[k]?`<img class="badge" data-badge="${esc(k)}" src="${badges[k]}" alt="${esc(alt)}">`:glyph(k)
@@ -56,7 +56,7 @@ function artTile(id,finish=0){
     if(lunar>=0)return `<span class="miniature moon-miniature" aria-hidden="true" style="background-position:${lunar%8*100/7}% ${finish%6*20}%"></span>`
     const slot=gameData.office.kinds.indexOf(id)
     if(slot>=0)return `<span class="miniature office-miniature" aria-hidden="true" style="background-position:${slot%8*100/7}% ${(Math.floor(slot/8)+2*(finish%6))*100/11}%"></span>`
-    if(id==='printer')return `<img class="miniature" src="${gameData.printerPortrait}" alt="">`
+
     const furniture=gameData.furnitureKinds.indexOf(id)
     if(furniture>=0)return `<span class="miniature" aria-hidden="true" style="background-image:url(${gameData.furniturePortraits});background-size:${gameData.furnitureKinds.length*100}% 600%;background-position:${100*furniture/(gameData.furnitureKinds.length-1)}% ${finish%6*20}%"></span>`
     const n=tiles.indexOf(id)
@@ -198,7 +198,7 @@ function go(id,replace=false,keyboardActivation=false,destination=''){
     }
   }
   const entering=closed||guide||view==='index'||replace
-  const fromSettings=isSettings()||settingsDetail()||printerPairBook()
+  const fromSettings=isSettings()||settingsDetail()
   if(id==='hud_shortcuts'&&view!=='hud_shortcuts'&&view!=='hud_animation'){
     hudLocations.clear()
     hudQuery='';hudPage=0
@@ -223,7 +223,6 @@ function go(id,replace=false,keyboardActivation=false,destination=''){
   view=guide?'settings':screens.has(id)?id:'settings'
   detail='';closed=fieldModes.includes(view)&&!guide
   if(entering||closed||guide||isSettings()||id==='index'||(!fromSettings&&settingsDetail()))beginMenu()
-  if(printerPairBook())cat=cats.indexOf(settingOwners.devices)
   render(true)
   if(id==='motion-states')jumpTo('sink-motion')
   if(id==='remove_layout'||id==='plugin_install')content.querySelector('.cancel')?.focus({preventScroll:true})
@@ -238,7 +237,7 @@ function settingsDetail(){
   return !guide&&!closed&&!!(settingOwners[view]||pluginForPage(view))
 }
 function defaultParent(){
-  if(['launcher','app_library','device_detail','printer_camera'].includes(view))return 'hud'
+  if(['launcher','app_library','device_detail'].includes(view))return 'hud'
   if(view==='archive')return ''
   if(view==='device_edit'||view==='device_link')return 'device_detail'
   if(guide||closed||isSettings()||view==='index')return ''
@@ -257,7 +256,7 @@ function back(keyboard=false){
   if((view==='devices'||view==='device_edit')&&confirmDeviceRemove){commands.keepDevice();return}
   if(view==='devices'&&(deviceTask||book.classList.contains('device-only'))){commands.returnDevice();return}
   if(view==='device_edit'||view==='device_link'){
-    deviceTask=formDevice='';pairHere=confirmDeviceRemove=false
+    deviceTask=formDevice='';confirmDeviceRemove=false
     delete values.deviceName;delete values.deviceHost
   }
   if(setupViews.includes(view)){
@@ -308,7 +307,7 @@ function showTrail(){
   const trail=$('#trail')
   trail.replaceChildren()
   trail.hidden=true
-  const singleParent=settingsDetail()||printerPairBook()
+  const singleParent=settingsDetail()
   trail.toggleAttribute('data-settings-parent',singleParent)
   if(closed||guide)return
   const labelFor=state=>state.guide?chapters[state.page]:state.view==='settings'?categories[state.cat]:name(state.view)
@@ -429,14 +428,13 @@ function layout(){
   const rail=$('.rail')
   rail.setAttribute('aria-label',guide?'Guide chapters':'Settings categories')
   const layoutDialog=['name_layout','remove_layout'].includes(id)
-  const pairBook=printerPairBook()
-  const settingsNavigation=guide||isSettings()||settingsDetail()||pairBook
+  const settingsNavigation=guide||isSettings()||settingsDetail()
   const itemDetails=id==='item'
   const conferencePanel=['conference_tv','conference_tv_sources'].includes(id)
   const inventoryWindow=conferencePanel||['bag','storage','pocket_slots','import_issues','send_to'].includes(id)
   const computerWindow=['computer','computer_transfer'].includes(id)
   const gameWindow=['build','my_layouts','remove_layout','archive','organize','search','customize','rename'].includes(id)
-  const deviceWindow=gameWindow||travelWindow||computerWindow||itemDetails||inventoryWindow||!pairBook&&['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
+  const deviceWindow=gameWindow||travelWindow||computerWindow||itemDetails||inventoryWindow||['device_detail','device_edit','device_link','watch',
     'tailscale','plugin_file_viewer','display','machine','route'].includes(id)
   body.toggleAttribute('data-device-window',deviceWindow)
   body.toggleAttribute('data-item-details',itemDetails)
@@ -460,8 +458,6 @@ function layout(){
     book.style.setProperty('--panel-width',`${width}px`)
     book.style.setProperty('--panel-height',`${height}px`)
   }
-  book.toggleAttribute('data-printer-pair-book',pairBook)
-  book.toggleAttribute('data-device-unlinked',id==='device_detail'&&!worldPrinter())
   const backToBuilder=id==='my_layouts'&&history.at(-1)?.view==='builder'
   $('#device-back').hidden=!(deviceWindow||layoutDialog)||!history.length||(!layoutDialog&&!backToBuilder&&fieldModes.includes(history.at(-1).view))
   rail.hidden=!settingsNavigation||deviceWindow||layoutDialog
@@ -475,18 +471,15 @@ function layout(){
       const label=id==='index'?'Nooken':'Settings'
       $('.ribbon').innerHTML=glyph(id==='index'?'island':'settings')+'<span>'+label+'</span>'
     }
-    const title=pairBook?'Pair printer':typeof selected()?.title==='function'?selected().title():selected()?.title||selected()?.name
+    const title=typeof selected()?.title==='function'?selected().title():selected()?.title||selected()?.name
     $('.sheet').setAttribute('aria-label',isSettings()?categories[cat]:title)
     $('#close').setAttribute('aria-label',settingsNavigation?'Close settings':'Close')
     if(!isSettings())heading.innerHTML=esc(title)+(rail.hidden?'':icon('down'))
   }
   if(deviceWindow){
-    const record=id==='printer_camera'?currentDevice(cameraDevice)||worldPrinter()||localPrinters()[0]:
-      id==='device_detail'?worldPrinter():editedDevice()||currentDevice(formDevice)
-    const title=id==='device_detail'?record?.label||'3D printer':id==='device_edit'&&deviceTask==='printer'?'Pair printer':
-      id==='route'?deliveryTitle():
+    const title=id==='route'?deliveryTitle():
       typeof selected().title==='function'?selected().title():selected().name
-    const subtitle={device_detail:printerSubtitle,device_edit:printerSubtitle,device_link:record?.label,printer_camera:record?.label,
+    const subtitle={device_detail:'Web dashboard',device_edit:'Web dashboard',device_link:editedDevice()?.label,
       plugin_file_viewer:importedFiles.get(selectedItem)||'Island notes.puffnote',display:rackIntro,
       machine:'Connect each kind of delivery to a place on your island.',route:'A full destination leaves deliveries in the tray.',
       organize:'Select prints, tapes, documents and bookmarks. Hold Shift to include a range.',
@@ -556,7 +549,7 @@ function fitNativeBook(){
   if(['display','machine','route','wire'].includes(view))body.style.setProperty('--workshop-scale',scale||1)
   const ownedSettings=settingsDetail()&&!['keys','screens'].includes(view)
   const native=!closed&&!body.matches('[data-device-window]')&&
-    (guide||isSettings()||ownedSettings||!!desktopStockScopes[view]||printerPairBook())&&!!scale
+    (guide||isSettings()||ownedSettings||!!desktopStockScopes[view])&&!!scale
   book.toggleAttribute('data-native-book',native)
   const sidebar=native&&!body.dataset.menuNavigation&&!$('.rail').hidden&&
     innerWidth/scale>=paintMetric('BOOK_WIDTH')+paintMetric('BOOK_NAV_WIDTH')+3*paintMetric('LG')

@@ -422,7 +422,7 @@ func run(game):
     verify(app.stage.nodes.has("shore") and app.stage.nodes.has("daylight"),L10n.text("3D workbench and picture frame"))
     check_scenery()
     verify(app.modules.has("devices") and app.modules.has("options"),L10n.text("Device and world controls"))
-    verify(db.devices.printers.is_empty() and db.devices.hubs.is_empty(),L10n.text("New profile waits for explicit device pairing"))
+    verify(db.devices.hubs.is_empty(),L10n.text("New profile waits for explicit device pairing"))
     app.open("computer",{"id":"shore"})
     await get_tree().process_frame
     var work_apps := app.ui.overlay.find_child("DeskApps", true, false) as Control

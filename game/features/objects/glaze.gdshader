@@ -11,12 +11,6 @@ uniform vec4 dyes[21];
 uniform sampler2D board_cork : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 instance uniform float underpaint_floor = 0.;
 instance uniform int first_leaf_dye = -1;
-instance uniform vec3 printer_tether_shift = vec3(0.);
-instance uniform int printer_filament_bands = 0;
-instance uniform vec3 printer_filament_band_1;
-instance uniform vec3 printer_filament_band_2;
-instance uniform vec3 printer_filament_band_3;
-instance uniform vec3 printer_filament_band_4;
 varying vec3 local;
 varying vec3 pigment;
 varying flat int tint;
@@ -27,14 +21,6 @@ void vertex() {
 	tint = clamp(int(UV.x), 0, 20);
 	finish = int(UV.y);
 	pigment = dyes[tint].rgb * COLOR.rgb;
-	if (dot(printer_tether_shift, printer_tether_shift) > 0.) {
-		// Each ring and clip stores one position along the cable. Move the whole
-		// cross section together so the umbilical keeps its gauge as it flexes.
-		float t = clamp((fract(UV.x) - .125) / .75, 0., 1.);
-		VERTEX += printer_tether_shift * (1. - t * t * (3. - 2. * t));
-		float arch = sin(PI * t);
-		VERTEX.y -= length(printer_tether_shift.xz) * .16 * arch * arch;
-	}
 }
 
 // Integrate a periodic stripe over the pixel instead of widening a single
@@ -159,17 +145,6 @@ void fragment() {
 		ink *= texture(board_cork, UV - vec2(0., 21.)).rgb;
 		shine = .94;
 		polish = .12;
-	} else if (finish == 20) {
-		// This finish uses UV.x for the position across the winding.
-		shine = .435;
-		if (printer_filament_bands > 0) {
-			vec3 bands[4] = {printer_filament_band_1, printer_filament_band_2,
-				printer_filament_band_3, printer_filament_band_4};
-			int band = min(int(UV.x * float(printer_filament_bands)), printer_filament_bands - 1);
-			ink *= bands[band];
-		} else {
-			ink *= .36;
-		}
 	}
 	if (OUTPUT_IS_SRGB) {
 		ink = pow(max(ink, vec3(.0)), vec3(1.0 / 2.2));

@@ -5,7 +5,7 @@ const U := preload("res://ui/paint.gd")
 const AppKeys := preload("res://desktop/app_key_shortcuts.gd")
 const Config := U.Config
 const PREFERENCES := "preferences.hud_widgets"
-const DEFAULT_ORDER := ["tailscale", "printer", "watch", "clock"]
+const DEFAULT_ORDER := ["tailscale", "watch", "clock"]
 const DEFAULT_WIDTH := 360
 const WIDTH_LIMITS := Vector2i(168, 544)
 const RESIZE := preload("res://ui/widget_resize.gd")
@@ -210,7 +210,7 @@ func set_hidden_card(id: String, hide_card: bool) -> void:
 
 
 func _skin(id: String) -> void:
-    if id in ["printer", "watch", "tailscale"]: return # These cards bind their own artwork and surface roles.
+    if id in ["watch", "tailscale"]: return # These cards bind their own artwork and surface roles.
     var card := _cards[id]
     if game_style:
         U.style_button(card, U.FACE, U.INK, U.R_GROUP)

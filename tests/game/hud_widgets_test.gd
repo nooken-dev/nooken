@@ -1,23 +1,24 @@
 extends "res://qa/devices_test.gd"
 ## Real HUD, plugin registrations, pointer gestures and persisted profile.
-## Reuse only the loopback printer fixture. No hardware, camera or live profile.
 var widgets
 
 
 func run() -> void:
-    actual = false
     root.size = Vector2i(1920,1080)
     DirAccess.make_dir_recursive_absolute(path)
     await boot()
     game.modules.options.set_theme_index(1)
     check(not U.Palette.dark,"Start in light appearance")
     widgets = game.ui.widgets
-    fixture = fake_reading()
-    game.service.answer = fixture
-    simulate(fixture)
+    var card: Button = widgets.create_card("fixture", "Test status", func(): pass,
+        func(_width, _compact): return U.px(U.WIDGET_HEIGHT))
+    card.text = "Test status"
+    widgets.show_card("fixture", true)
+    db.settings["hud_widget_order"] = ["tailscale", "fixture", "watch", "clock"]
+    widgets._read_preferences()
     game.plugins.plugin("nooken.watch").equip(true)
     await settle()
-    check(widgets._visible_ids() == ["printer","watch","clock"],"Paired printer, worn watch and stock clock appear together")
+    check(widgets._visible_ids() == ["fixture","watch","clock"],"A contributed card, worn watch and stock clock appear together")
     check(not widgets.find_child("WidgetGrip",true,false),"Widget faces have no drag icons")
     var monitor: Button = widgets._cards.watch
     var stock_metrics := {"cpu": "CPU", "gpu": "GPU", "ram": "MEMORY"}
@@ -40,11 +41,6 @@ func run() -> void:
     check(U.Palette.dark,"Switch the same column to dark appearance")
     await settle()
     _verify_column("dark game theme")
-    var printer_state := widgets.find_child("PrinterWidgetState",true,false) as Label
-    var printer_meter := widgets.find_child("PrinterWidgetProgressBar",true,false) as ProgressBar
-    var printer_fill := printer_meter.get_theme_stylebox("fill") as StyleBoxFlat
-    check(printer_fill.bg_color == printer_state.get_theme_color("font_color"),
-        "The print progress fill stays as legible as the status in the dark game theme")
     await _snap("dark")
     await _collapse("desktop-dark", true)
     await _compact()
@@ -149,19 +145,6 @@ func _sizes() -> void:
             check(monitor.get_global_rect().grow(-U.px(U.SM)).encloses(dial.get_global_rect()),
                 "The circular gauge has padding on every side")
         await _snap(str(width))
-        var extra: Control = widgets.find_child("PrinterWidgetDetail",true,false)
-        var camera: Control = widgets.find_child("PrinterWidgetCamera",true,false)
-        var art: Control = widgets.find_child("PrinterDiagram",true,false)
-        var job: Control = widgets.find_child("PrinterWidgetJob",true,false)
-        var meter: ProgressBar = widgets.find_child("PrinterWidgetProgressBar",true,false)
-        var printer: Button = widgets._cards.printer
-        check(extra.is_visible_in_tree() == (width == 544) and camera.is_visible_in_tree()
-            and art.is_visible_in_tree() == (width >= 360),
-            "The camera stays available as the printer illustration and details adapt")
-        check(job.is_visible_in_tree() and meter.is_visible_in_tree()
-            and printer.get_global_rect().encloses(job.get_global_rect())
-            and printer.get_global_rect().encloses(meter.get_global_rect()),
-            "The job name and progress bar fit at width %d" % width)
     widgets.set_width(360)
     await settle()
 
@@ -200,7 +183,7 @@ func _drag(from: Vector2, to: Vector2, reorder := false) -> void:
     elif reorder:
         check(widgets._dragged == "watch" and widgets._ghost.position.y == 0.,
             "Dragging the face shows its ghost at the destination")
-        check(widgets._cards.printer.position.y > 0.,"Printer slides away before release")
+        check(widgets._cards.fixture.position.y > 0.,"The adjacent card slides away before release")
         await _snap("reorder")
     var up := InputEventMouseButton.new()
     up.button_index = MOUSE_BUTTON_LEFT
@@ -245,19 +228,19 @@ func _gestures() -> void:
     await settle()
     _verify_column("after resize")
     var watch: Button = widgets._cards.watch
-    var printer: Button = widgets._cards.printer
-    await _drag(watch.get_global_rect().get_center(),printer.get_global_rect().get_center(),true)
-    check(widgets._visible_ids() == ["watch","printer","clock"] and not game.mode and widgets._dragged.is_empty(),
+    var status: Button = widgets._cards.fixture
+    await _drag(watch.get_global_rect().get_center(),status.get_global_rect().get_center(),true)
+    check(widgets._visible_ids() == ["watch","fixture","clock"] and not game.mode and widgets._dragged.is_empty(),
         "Release reorders the column without opening the device")
-    check(db.prefs("settings").get("hud_widget_order") == ["tailscale","watch","printer","clock"],
+    check(db.prefs("settings").get("hud_widget_order") == ["tailscale","watch","fixture","clock"],
         "Saved order keeps unavailable devices in their slots")
     watch.grab_focus()
     await _key(KEY_DOWN,true)
     await settle()
-    check(widgets._visible_ids() == ["printer","watch","clock"],"Alt + Down reorders the focused widget")
+    check(widgets._visible_ids() == ["fixture","watch","clock"],"Alt + Down reorders the focused widget")
     var start := watch.get_global_rect().get_center()
     await _drag(start,start + Vector2(widgets.size.x,-watch.size.y))
-    check(widgets._dragged.is_empty() and widgets._visible_ids() == ["printer","watch","clock"]
+    check(widgets._dragged.is_empty() and widgets._visible_ids() == ["fixture","watch","clock"]
         and watch.position.x == 0., "Dropping outside the column cancels the drag")
     await press(watch)
     await settle()
@@ -397,7 +380,7 @@ func _edit_hud() -> void:
     await _action("HudDone")
     widgets._read_preferences()
     await settle()
-    check(widgets._visible_ids() == ["watch","printer"] and widgets.game_style,
+    check(widgets._visible_ids() == ["watch","fixture"] and widgets.game_style,
         "Reloading preferences restores order, hidden cards and theme")
     widgets.set_hidden_card("clock",false)
     await settle()
@@ -429,7 +412,8 @@ func _compact() -> void:
 
 func _clock_without_plugins() -> void:
     var clock: Button = game.ui.clock
-    for id in ["nooken.watch", "nooken.snapmaker", "nooken.tailscale"]:
+    widgets._cards.fixture.queue_free()
+    for id in ["nooken.watch", "nooken.tailscale"]:
         check(game.plugins.set_enabled(id, false).is_empty(), "Disable widget provider " + id)
     await settle()
     check(widgets._visible_ids() == ["clock"] and clock == game.ui.clock and clock.is_visible_in_tree(),

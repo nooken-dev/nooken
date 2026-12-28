@@ -749,7 +749,7 @@
       "web": {
         "route": "plugin_catalog",
         "steps": [{"action": "type", "target": "#content .bay-search input", "value": "snapmaker"}],
-        "expect": {"visible": [".plugin-row[data-act^='reviewPlugin:milewski']"]}
+        "expect": {"visible": [".plugin-row[data-act^='reviewPlugin:nooken-snapmaker-u1-plugin']"]}
       }
     },
     {
@@ -758,9 +758,9 @@
       "native": {
         "page": "plugin_install",
         "args": {"slug": "nooken-snapmaker-u1-plugin"},
-        "assertions": [{"target": "ConfirmPluginInstall", "expect": {"visible": true}}]
+        "assertions": [{"target": "PluginWebsite", "expect": {"visible": true}}]
       },
-      "web": {"route": "plugin_install", "expect": {"visible": ["[data-act='confirmPlugin']"]}}
+      "web": {"route": "plugin_install", "expect": {"visible": ["[data-go='browser']"]}}
     },
     {
       "id": "settings-plugins-filtered",
@@ -1978,57 +1978,6 @@
       }
     },
     {
-      "id": "pair-printer",
-      "category": "Devices",
-      "native": {
-        "page": "settings",
-        "args": {"category": "integrations"},
-        "expected_page": "device_edit",
-        "steps": [
-          {"action": "click", "target": "OpenDevices"},
-          {"action": "click", "target": "text:Pair printer"}
-        ],
-        "assertions": [
-          {"target": "text:Device name", "expect": {"visible": true, "focused": true}}
-        ]
-      },
-      "web": {
-        "route": "printer_settings",
-        "steps": [
-          {"action": "click", "target": "[data-key='printerPlugin']"},
-          {"action": "click", "target": ".rail [data-nav][aria-label='Integrations']"},
-          {"action": "click", "target": "#content [data-go='devices']"},
-          {"action": "click", "target": "[data-act='connection:printer']"}
-        ],
-        "expect": {"view": "devices", "visible": ["[data-store='deviceName']", "[data-act='saveDevice']"]}
-      }
-    },
-    {
-      "id": "device-printer-unlinked",
-      "category": "Devices",
-      "native": {
-        "page": "device_detail",
-        "args": {"id": "u1"},
-        "assertions": [
-          {"target": "StandaloneDevice", "expect": {"visible": true}}
-        ]
-      },
-      "web": {
-        "route": "device_detail",
-        "enable_plugin": "printer_settings",
-        "steps": [
-          {"action": "click", "target": "[data-act='connection:edit']"},
-          {"action": "click", "target": "[data-act='askForgetDevice']"},
-          {"action": "click", "target": "[data-act='forgetDevice']"},
-          {"action": "click", "target": "[data-act='linkWorldPrinter']"},
-          {"action": "click", "target": "[data-act='connection:edit']"},
-          {"action": "click", "target": "[data-act='askForgetDevice']"},
-          {"action": "click", "target": "[data-act='forgetDevice']"}
-        ],
-        "expect": {"view": "device_detail", "visible": [".device-unlinked"], "hidden": ["[data-pick='savedPrinter']"]}
-      }
-    },
-    {
       "id": "nooken-watch",
       "category": "Plugins",
       "native": {"page": "watch"},
@@ -2058,18 +2007,6 @@
         ]
       },
       "web": {"route": "visor_settings"}
-    },
-    {
-      "id": "plugin-printer-settings",
-      "category": "Plugins",
-      "native": {
-        "page": "plugin_details",
-        "args": {"plugin": "nooken.snapmaker", "title": "Snapmaker U1 settings"},
-        "assertions": [
-          {"target": "TogglePlugin", "expect": {"visible": true}}
-        ]
-      },
-      "web": {"route": "printer_settings", "enable_plugin": "printer_settings"}
     },
     {
       "id": "plugin-tailscale-settings",
@@ -2824,100 +2761,6 @@
       "category": "Plugins",
       "web": {"route": "visor"},
       "boundary": "The dedicated headset screen is an offline example. The game equips the headset through Devices, its plugin settings or the island shortcut."
-    },
-    {
-      "id": "printer-edit-saved",
-      "title": "Edit a saved printer from Devices",
-      "category": "Devices",
-      "native": {
-        "page": "devices",
-        "args": {"sample_printer": true, "device": "ui-audit-printer"},
-        "steps": [{"action": "click", "target": "text:Edit printer"}],
-        "expected_page": "device_edit",
-        "assertions": [
-          {"target": "text:Device name", "expect": {"visible": true, "text": "Harbor printer", "args": {"device": "ui-audit-printer", "kind": "printer"}}},
-          {"target": "text:Printer address", "expect": {"visible": true, "text": "127.0.0.1"}},
-          {"target": "text:Save", "expect": {"visible": true, "disabled": false}}
-        ]
-      },
-      "web": {
-        "route": "devices",
-        "enable_plugin": "printer_settings",
-        "sample_printer": true,
-        "steps": [
-          {"action": "key", "target": ".device-row[aria-label='Harbor printer']", "value": "Enter"},
-          {"action": "key", "target": ".device-panel [data-act='connection:edit']", "value": "Enter"}
-        ],
-        "expect": {
-          "view": "devices",
-          "text": {".device-row[aria-pressed=true] b": "Harbor printer", ".device-title h2": "Edit printer"},
-          "visible": [
-            ".device-panel [data-store='deviceName'][value='Harbor printer']:focus",
-            ".device-panel [data-store='deviceHost'][value='127.0.0.1']",
-            ".device-panel [data-act='saveDevice']:enabled"
-          ]
-        }
-      }
-    },
-    {
-      "id": "printer-link-saved",
-      "title": "Choose an island object for a saved printer",
-      "category": "Devices",
-      "native": {
-        "page": "devices",
-        "args": {"sample_printer": true, "device": "ui-audit-printer"},
-        "steps": [{"action": "click", "target": "text:Link object"}],
-        "expected_page": "device_link",
-        "assertions": [
-          {"target": "text:Link", "expect": {"visible": true, "disabled": false, "args": {"device": "ui-audit-printer", "kind": "printer"}}},
-          {"target": "text:Build another", "expect": {"visible": true, "disabled": false}},
-          {"target": "text:Done", "expect": {"visible": true, "disabled": false}}
-        ]
-      },
-      "web": {
-        "route": "devices",
-        "enable_plugin": "printer_settings",
-        "sample_printer": true,
-        "steps": [
-          {"action": "key", "target": ".device-row[aria-label='Harbor printer']", "value": "Enter"},
-          {"action": "click", "target": ".device-panel [data-act='connection:link']"}
-        ],
-        "expect": {
-          "view": "devices",
-          "text": {
-            ".device-row[aria-pressed=true] b": "Harbor printer",
-            ".device-title h2": "Link a printer",
-            ".device-title p": "Harbor printer",
-            ".device-target h3": "3D printer",
-            ".device-target [data-act='toggleDeviceLink']": "Link"
-          },
-          "visible": [
-            ".device-target [data-act='toggleDeviceLink']:enabled",
-            ".device-link-actions [data-act='buildDevice:printer']:enabled",
-            ".device-link-actions [data-act='returnDevice']:enabled"
-          ]
-        }
-      }
-    },
-    {
-      "id": "printer-camera",
-      "category": "Devices",
-      "native": {
-        "page": "printer_camera",
-        "skip_reason": "The native panel streams from a paired Snapmaker printer with a working camera endpoint. The offline example bundles a model render."
-      },
-      "web": {"route": "printer_camera", "enable_plugin": "printer_settings", "expect": {"visible": [".printer-camera-frame img"]}},
-      "boundary": "The native panel streams from a paired Snapmaker printer with a working camera endpoint. The offline example bundles a model render."
-    },
-    {
-      "id": "slicer-preview",
-      "category": "Devices",
-      "native": {
-        "page": "device_preview",
-        "skip_reason": "The native panel requires a print preview from a paired Moonraker device. The offline example embeds a sample job."
-      },
-      "web": {"route": "device_preview", "enable_plugin": "printer_settings", "expect": {"view": "device_preview"}},
-      "boundary": "The native panel requires a print preview from a paired Moonraker device. The offline example embeds a sample job."
     },
     {
       "id": "cinema-player",

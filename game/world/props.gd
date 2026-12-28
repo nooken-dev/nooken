@@ -116,9 +116,6 @@ static func update_model(db,node:Node3D,o:Dictionary):
     match o.kind:
         "board": Boards.update_model(db,node,o)
         "photo": screen(node,image(db.image_path(o)))
-        "model":
-            var miniature := Optional.script("snapmaker/miniature.gd")
-            if miniature: miniature.apply(db,node,o)
         "wall_light":Interiors.set_lit(node,o.get("lit",true))
         "book_divider","workbench","tea_table":Interiors.set_contents(node,db.inside(o.id).size())
         "plotter":
@@ -144,7 +141,7 @@ static func update_model(db,node:Node3D,o:Dictionary):
                 var stored:Dictionary=slots[i]
                 var prop:=make_item(db,stored)
                 prop.set_meta(&"stored_id",stored.id)
-                if stored.kind in ["photo","keyboard","model","pdf"]:update_model(db,prop,stored)
+                if stored.kind in ["photo","keyboard","pdf"]:update_model(db,prop,stored)
                 var dims:Array=db.catalog[stored.kind].size
                 var factor:=minf(1.,minf(.37/dims[0],minf(.50/dims[2],.365/dims[1])))
                 prop.scale=Vector3.ONE*factor

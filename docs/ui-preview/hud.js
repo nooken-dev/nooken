@@ -3,7 +3,7 @@ const points=[
   [25,37,21,27,'islands','Enter Seaside Studio','house'],[18,61,14,15,'cinema','Tape deck TV','tv'],
   [34,64,8,11,'storage','Open chest','trunk'],[40,51,6,15,'worker_menu','View agent'],
   [61,56,8,19,'hermes','Open Hermes dashboard'],
-  [63,50,15,19,'computer','Use desk','shore'],[75,50,7,13,'device_detail','Snapmaker U1','printer'],
+  [63,50,15,19,'computer','Use desk','shore'],
   [75,62,6,10,'help','Nooken · Island guide'],[82,64,7,10,'storage','Open basket','basket'],
   [50,32,9,11,'build','Build'],[7,55,8,13,'browser','Browser','link']
 ]
@@ -910,7 +910,7 @@ function buildPlacement(angle){
   return `<aside class="builder-panel placement-panel" ${home?'data-home-plan':''}>${only?buildArt(piece):''}<h3 title="${esc(name)}">${esc(name)}</h3>
     ${['place','move','room'].includes(mode)?buildAdjust('Rotation',angle+'°','buildAngle:-90','buildAngle:90','Rotate left',rotationTip,['left','rotate']):''}
     ${room?buildAdjust('Width','W '+width+' m','buildSize:width:-2','buildSize:width:2')+buildAdjust('Depth','D '+depth+' m','buildSize:depth:-2','buildSize:depth:2')+(awayFromIsland()?'':act(roof?'Roof included':'Open top','buildRoomRoof','home')):''}
-    ${!room&&['usb','link','photo','paper','lamp_desk','printer','frame','tuner'].includes(piece)?buildAdjust('Height',lift.toFixed(2)+' m','buildLift:-5','buildLift:5',buildHint('Lower','lower'),buildHint('Raise','raise'),['down','up']):''}
+    ${!room&&['usb','link','photo','paper','lamp_desk','frame','tuner'].includes(piece)?buildAdjust('Height',lift.toFixed(2)+' m','buildLift:-5','buildLift:5',buildHint('Lower','lower'),buildHint('Raise','raise'),['down','up']):''}
     ${brushMode?act([1,3,5][brush]+' × '+[1,3,5][brush]+' brush','buildBrush','paint'):''}
     ${planOptions}${plan?hint(plan.pieces.length+' pieces')+act('Original finishes','originalFinishes','paint'):''}${mode==='scrub'||piece.startsWith('shared.')?'':finishSwatches('Finish',plan?planFinish:finish,'buildFinish',home||room,true)}
     ${findPlot}${only?'':act('Cancel','buildCancel','close','cancel')}</aside>`

@@ -26,7 +26,7 @@ func _run() -> void:
 		material.shader = MEDIA
 		material.set_shader_parameter("artwork", live)
 		material.set_shader_parameter("ratio", 1.)
-		material.set_shader_parameter("display", kind in ["tv","computer","hub","printer"])
+		material.set_shader_parameter("display", kind in ["tv","computer","hub"])
 		screen.material_override = material
 		var target := screen.global_position
 		var span := maxf(size.y,size.x/root.size.aspect())

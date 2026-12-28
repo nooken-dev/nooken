@@ -1387,7 +1387,7 @@ func nearby()->String:
                 var dist := pt.distance_to(pt.clamp(-ext,ext))
                 score=dist+.23*(1.-toward.normalized().dot(ahead))
                 if k in ["desk","table","chair","desk_chair","plant","floor_plant","keyboard"]:score+=.53
-                if k in ["computer","tv","wall_cinema","printer","case","usb","frame","radio"]:score-=.21
+                if k in ["computer","tv","wall_cinema","case","usb","frame","radio"]:score-=.21
                 if hand and db.accepts(id,hand):score-=.48
             var order: int = data.pick_order
             if score<best or (score==best and order<best_order):

@@ -2,7 +2,7 @@ extends RefCounted
 ## Optional first-party extensions are staged by the build with their assets.
 ## Trusted local extensions use `local.<name>` IDs. Installed profile ZIPs use Package.
 const ROOT := "res://plugins/external/"
-const NAMES := ["christmas", "office", "moon", "snapmaker", "tailscale"]
+const NAMES := ["christmas", "office", "moon", "tailscale"]
 const LOCAL_PREFIX := "local."
 const Package := preload("res://plugins/host/package.gd")
 const BUILD_API := Package.API

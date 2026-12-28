@@ -380,14 +380,7 @@ static func _template(db, args: Dictionary, at: Vector2, yaw: float, style: int)
         if not db.outdoors(db.area): return {"error":"Build a project home outdoors."}
         var plan := PLANS.find(args.get("plan", "study"))
         var shell := Homes.outside(db, db.native.uid(), at, yaw, style, plan)
-        var home := Homes.new().furnish(db, shell, plan)
-        # The workshop recipe includes a legacy device index. Leaving it on a
-        # new printer would pair it to the player's first printer on next load.
-        for piece: Dictionary in home.put:
-            if piece.kind == "printer":
-                piece.erase("printer")
-                piece.name = ""
-        return home
+        return Homes.new().furnish(db, shell, plan)
     if args.kind == "room" and not is_zero_approx(fmod(args.get("yaw", 0.), 90.)):
         return {"error":"Use a multiple of 90 degrees for a quick room."}
     # Generate the same atomic plan as the builder without opening it, moving

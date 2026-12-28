@@ -6,28 +6,21 @@ project=$(cd -- "$1" && pwd -P)
 selection=$2
 qa=$3
 source=${NOOKEN_PLUGIN_SOURCE:-$repo/plugins/plugins}
-known=(christmas office moon snapmaker tailscale)
+known=(christmas office moon tailscale)
 selected=()
-plugin_directory() {
-  if [[ $1 == snapmaker ]]; then
-    printf '%s\n' "$repo/extensions/snapmaker"
-  else
-    printf '%s\n' "$source/$1"
-  fi
-}
 test -f "$project/project.godot"
 case "$selection" in
   none) ;;
   all)
     for name in "${known[@]}"; do
-      plugin_source=$(plugin_directory "$name")
+      plugin_source=$source/$name
       if [[ -f "$plugin_source/manifest.json" || -f "$plugin_source/$name.zip" ]]; then selected+=("$name"); fi
     done
     ;;
   *)
     IFS=, read -r -a selected <<<"$selection"
     for name in "${selected[@]}"; do
-      case "$name" in christmas|office|moon|snapmaker|tailscale) ;; *) echo "Unknown external plugin: $name" >&2; exit 2;; esac
+      case "$name" in christmas|office|moon|tailscale) ;; *) echo "Unknown external plugin: $name" >&2; exit 2;; esac
     done
     ;;
 esac
@@ -51,7 +44,7 @@ if [[ "$selection" != none && ( "$qa" != 1 || -n "${NOOKEN_LOCAL_PLUGINS:-}" ) &
   done
 fi
 for name in "${selected[@]}"; do
-  plugin_source=$(plugin_directory "$name")
+  plugin_source=$source/$name
   if [[ -f "$plugin_source/$name.zip" ]]; then continue; fi
   test -f "$plugin_source/godot/plugin.gd" && test -f "$plugin_source/manifest.json" || {
     echo "Missing plugin source at $plugin_source" >&2
@@ -67,7 +60,7 @@ changed=0
 for name in "${known[@]}"; do
   [[ ! -L "$external/$name" ]] || { echo "Unexpected plugin link: $name" >&2; exit 1; }
   if [[ " ${selected[*]} " == *" $name "* ]]; then
-    plugin_source=$(plugin_directory "$name")
+    plugin_source=$source/$name
     mkdir -p "$external/$name"
     if [[ -f "$plugin_source/$name.zip" ]]; then
       changes=$(rsync -ti "$plugin_source/$name.zip" "$external/$name/package.zip")

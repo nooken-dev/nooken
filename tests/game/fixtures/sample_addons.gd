@@ -15,7 +15,7 @@ var _pick := Callable()
 
 
 static func enable_capture_widgets(manager: Node) -> String:
-    for id in ["nooken.snapmaker", "nooken.tailscale"]:
+    for id in ["nooken.tailscale"]:
         if manager.list_plugins().any(func(entry): return entry.id == id and not entry.enabled):
             var problem: String = manager.set_enabled(id,true)
             if problem: return problem

@@ -30,6 +30,7 @@ func _tiles() -> void:
     var sources := {}
     for slot in ids.size():
         var id: String = ids[slot]
+        if id.is_empty(): continue
         var icon := Art.icon(id)
         if not icon:
             check(false,"Missing miniature for "+id)
@@ -43,7 +44,6 @@ func _tiles() -> void:
         if image.get_used_rect().size.x<18 or image.get_size()!=Vector2i.ONE*Art.CELL:
             check(false,"Empty or missized miniature for "+id)
             return
-        if id=="printer": _save(image,"printer-portrait")
         image.resize(CELL,CELL,Image.INTERPOLATE_LANCZOS)
         var cell := Vector2i(slot%COLUMNS,floori(float(slot)/COLUMNS))
         sheet.blit_rect(image,Rect2i(Vector2i.ZERO,image.get_size()),cell*CELL)

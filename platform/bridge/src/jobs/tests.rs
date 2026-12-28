@@ -9,21 +9,6 @@ fn finish_job(queue: &mut Jobs) -> Value {
 }
 
 #[test]
-fn printer_suggestions_use_the_original_job_and_complete_phase() {
-    let mut queue = Jobs::default();
-    let started = queue.start(Path::new(""), "printer_suggestions".into(), Value::Null).unwrap();
-    let printers = crate::plugins::snapmaker::printer::known();
-
-    assert_eq!(
-        finish_job(&mut queue),
-        json!([{
-            "id":started["id"], "job":"printer_suggestions", "phase":"complete",
-            "data":{"printers":printers},
-        }]),
-    );
-}
-
-#[test]
 fn delegated_file_commands_keep_their_wire_names() {
     let mut queue = Jobs::default();
     let root = tempfile::tempdir().unwrap();

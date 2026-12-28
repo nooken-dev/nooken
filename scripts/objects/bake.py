@@ -5,10 +5,9 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from clay import shop
-import devices, media, storage, interior, network, cottage, roof, u1
+import devices, media, storage, interior, network, cottage, roof
 
-recipes = {**devices.RECIPES, **media.RECIPES, **storage.RECIPES, **interior.RECIPES, **network.RECIPES, **cottage.RECIPES, **roof.RECIPES,
-           'printer': (u1.printer, u1.SIZE)}
+recipes = {**devices.RECIPES, **media.RECIPES, **storage.RECIPES, **interior.RECIPES, **network.RECIPES, **cottage.RECIPES, **roof.RECIPES}
 args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 names = [a for a in args if not a.startswith('-')] or recipes.keys()
 for name in names:

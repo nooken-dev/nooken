@@ -209,9 +209,6 @@ msgstr " · 备用"
 msgid " · Click to connect"
 msgstr " · 单击连接"
 
-msgid " · In use"
-msgstr " · 使用中"
-
 msgid " · Island map"
 msgstr " · 岛屿地图"
 
@@ -242,9 +239,6 @@ msgstr[0] "%d 个应用"
 
 msgid "%d archived"
 msgstr "已归档 %d 个文件"
-
-msgid "%d available"
-msgstr "%d个可用"
 
 msgid "%d character rules"
 msgstr "%d 条角色规则"
@@ -312,9 +306,6 @@ msgstr "已复制 %d / %d 个文件到 %s"
 msgid "%d of %d enabled"
 msgstr "已启用 %d / %d 个插件"
 
-msgid "%d of %d from slicer"
-msgstr "切片%d的%d"
-
 msgid "%d of %d peers online"
 msgstr "%d名同行中的%d名在线"
 
@@ -375,9 +366,6 @@ msgstr "第 %d – %d 项，共 %d 项"
 
 msgid "%d – %d of %d"
 msgstr "第 %d – %d 项，共 %d 项"
-
-msgid "%d%% speed"
-msgstr "%d %% 速度"
 
 msgid "%d+ files   ·   Refine search"
 msgstr "%d+ 个文件   ·   请缩小搜索范围"
@@ -520,9 +508,6 @@ msgstr "3D"
 msgid "3D model"
 msgstr "3D 模型"
 
-msgid "3D printer"
-msgstr "3D 打印机"
-
 msgid "3D render scale"
 msgstr "3D 渲染比例"
 
@@ -628,20 +613,8 @@ msgstr "当悬浮时, 乙烷被混合到光按钮中。"
 msgid "Accent keys"
 msgstr "强调色按键"
 
-msgid "Accent on the printer display when a reading fails."
-msgstr "当读取失败时, 打印机显示中的焦距。"
-
-msgid "Accent on the printer display when paused or waiting for attention."
-msgstr "暂停或等待注意时, 打印机显示的焦距。"
-
-msgid "Accent on the printer display when ready, printing, or complete."
-msgstr "打印或完成时在打印机上显示。"
-
 msgid "Accent on the spatial-view control's icon."
 msgstr "空间视图控件图标中的 Acent。"
-
-msgid "Accent used by the printer’s status and pairing controls."
-msgstr "打印机状态和配对控件使用的 Acent。"
 
 msgid "Access · "
 msgstr "权限 · "
@@ -654,9 +627,6 @@ msgstr "动画布和卡片插件(12至20)。"
 
 msgid "Active category background and leading marker."
 msgstr "活动类别背景和主要标记。"
-
-msgid "Active tool   ·   "
-msgstr "当前工具   ·   "
 
 msgid "Add "
 msgstr "添加 "
@@ -808,14 +778,14 @@ msgstr "杏色"
 msgid "Auto puts the numbered pockets opposite the dock."
 msgstr "自动模式会将带编号的口袋放在程序坞的对侧。"
 
-msgid "Background of the printer warning card in Dark."
-msgstr "深色外观中打印机警告卡片的背景。"
-
 msgid "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2, and both app and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy."
 msgstr "按钮高度和内边距预设。“standard”（默认）使用下方的尺寸。“compact” 在界面缩放前将按钮高度限制为 28 个画布像素，上下内边距为 4，间距为 2，应用和工具图标为 20。工作区显示为编号，悬停可查看名称。保存后重新加载，并遵循配置文件策略。"
 
 msgid "Choose the size, width and controls on the dock."
 msgstr "选择程序坞的大小、宽度和控件。"
+
+msgid "Classic light controls paired with yellow selections and slider handles. Repaints on save."
+msgstr "经典浅色控件搭配黄色选中项和滑块手柄。保存后重新绘制。"
 
 msgid "Compact"
 msgstr "紧凑"
@@ -972,9 +942,6 @@ msgstr "拖动或按 Alt + ↑ 或 Alt + ↓ 调整顺序。右键点击或按 S
 
 msgid "Duplicate selection"
 msgstr "复制选中物件"
-
-msgid "Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop layout changes, column scrolling, VR window transitions, app launch indicators, loading fades, toast fades and printer spool turns (0–4). Zero skips these animations. A turn takes three seconds at 1.0 and responds to changes on save."
-msgstr "调整弹窗、菜单翻页和宽度变化、悬停、按下、开关、HUD 显示、小组件切换、手表仪表、程序坞排序、桌面布局调整、列间滚动、VR 窗口过渡、应用启动指示、加载与通知淡入淡出以及打印机线轴转动的时长倍数（0–4）。设为 0 跳过这些动画。倍数为 1.0 时，线轴每三秒转一圈。保存时生效。"
 
 msgid "Edge for the numbered pockets and the held item. Use \"auto\", \"top\" or \"bottom\". \"auto\" (default) uses the edge opposite the dock: the top while the dock is at the bottom, otherwise the bottom. An auto-hidden dock still counts as being at its edge. Change this in Settings › Island HUD. Applies immediately."
 msgstr "编号口袋和手持物品所在的屏幕边缘。可选 \"auto\"、\"top\" 或 \"bottom\"。默认值 \"auto\" 将口袋放在程序坞的对侧。程序坞在底部时口袋在顶部，其他情况下口袋在底部。程序坞自动隐藏时仍按其所在位置计算。可在“设置 › 岛屿 HUD”中更改，立即生效。"
@@ -1327,9 +1294,6 @@ msgstr "选择当前建造区域中所有已摆放的物件。可设置组合键
 
 msgid "Shortcut group"
 msgstr "快捷键分组"
-
-msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly and stop the printer widget’s spool animation. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
-msgstr "立即显示菜单、页面切换以及悬停、按下和开关状态。保持应用启动指示静止，跳过展示架旋转。助手在雨中会撑伞或抬起爪子。停用闪电、敲门声、热气球火焰和精灵瓶（包括语音）。更改立即生效。手表读数即时更新，打印机小组件的线轴停止转动。移动桌面窗口、调整窗口大小或在各列之间滚动时跳过动画。圣诞玩具、灯光和火焰保持静止，隐藏烟花。港口渡轮、月球火箭和室内转场使用短暂的淡入淡出。隐藏月尘，暂停彗星和跟踪天线的运动。月球车的车辙仍然可见。"
 
 msgid "Sunflower"
 msgstr "向日葵"
@@ -1793,9 +1757,6 @@ msgstr "新对象和文件类型的美工"
 msgid "Ask this Linux app to quit"
 msgstr "请求此 Linux 应用退出"
 
-msgid "Asking Moonraker for the latest status."
-msgstr "正在问寻月者的最新状态。"
-
 msgid "At the next boot"
 msgstr "下次开机时"
 
@@ -2048,9 +2009,6 @@ msgstr "省电模式"
 msgid "Bay window"
 msgstr "凸窗"
 
-msgid "Bed"
-msgstr "热床"
-
 msgid "Bell reindeer"
 msgstr "铃铛驯鹿"
 
@@ -2089,9 +2047,6 @@ msgstr "在您的浏览器中将此页面标记为书签。"
 
 msgid "Boot into Nooken"
 msgstr "开机进入 Nooken"
-
-msgid "Border around a filament color swatch."
-msgstr "丝色表的边框。"
 
 msgid "Border around a hovered card."
 msgstr "悬浮的卡片周围的边界"
@@ -2441,9 +2396,6 @@ msgstr "计算器在此屏幕上打开"
 msgid "Calculator."
 msgstr "计算器"
 
-msgid "Camera"
-msgstr "相机"
-
 msgid "Camera button legends over the scene."
 msgstr "摄像头按钮的传说在现场。"
 
@@ -2479,9 +2431,6 @@ msgstr "拐杖糖"
 
 msgid "Candy cottage"
 msgstr "糖果别墅"
-
-msgid "Can’t reach this printer"
-msgstr "无法到达此打印机"
 
 msgid "Can’t safely edit %s. Review the file in this save’s folder."
 msgstr "无法安全编辑 %s。 查看此保存文件夹中的文件。"
@@ -2651,17 +2600,11 @@ msgstr "复制到磁盘前检查目标。"
 msgid "Check the highlighted value before applying."
 msgstr "在应用前检查突出显示的值。"
 
-msgid "Check the printer’s own display and refresh when it’s ready."
-msgstr "检查打印机本身的显示, 准备好后刷新。"
-
 msgid "Check these files"
 msgstr "检查这些文件"
 
 msgid "Check your levels"
 msgstr "试听音量"
-
-msgid "Checked "
-msgstr "检查 "
 
 msgid "Checking %s…"
 msgstr "正在检查 %s..."
@@ -2678,14 +2621,8 @@ msgstr "正在检查 GitHub 的 main 分支…"
 msgid "Checking sound output…"
 msgstr "正在检查声音输出..."
 
-msgid "Checking the printer"
-msgstr "正在检查打印机"
-
 msgid "Checking this computer…"
 msgstr "正在检查这台电脑..."
-
-msgid "Checking…"
-msgstr "正在检查..."
 
 msgid "Cherry tree"
 msgstr "樱桃树"
@@ -2791,9 +2728,6 @@ msgstr "选择一个无线电电源样本状态。"
 
 msgid "Choose a saved dashboard for this console."
 msgstr "为此控制台选择一个保存的仪表板。"
-
-msgid "Choose a saved printer to see its print progress and camera here."
-msgstr "在此选择一个已保存的打印机以查看其打印进度和相机。"
 
 msgid "Choose a shortcut to change it. Use ↑ ↓ to browse and Enter to edit."
 msgstr "按 ↑ ↓ 浏览快捷键，按 Enter 编辑所选快捷键。"
@@ -3186,9 +3120,6 @@ msgstr "内存环、 标签和图表线的颜色。"
 msgid "Color theme"
 msgstr "配色主题"
 
-msgid "Color unavailable"
-msgstr "颜色不可用"
-
 msgid "Color used by badges.color_fffdf2, capture.crop_handle."
 msgstr "徽章使用的颜色。 颜色_ fffdf2, 捕捉. crop_ handle。"
 
@@ -3530,9 +3461,6 @@ msgstr "已连接 · "
 
 msgid "Connecting the app display…"
 msgstr "正在连接应用程序显示..."
-
-msgid "Connecting to the printer camera…"
-msgstr "正在连接打印机相机..."
 
 msgid "Connecting to the window…"
 msgstr "正在连接到窗口..."
@@ -4107,9 +4035,6 @@ msgstr "守望玻璃周围的黑外海豹"
 msgid "Dark outline for labels drawn over the scenery."
 msgstr "画在景色上的标签的暗色轮廓。"
 
-msgid "Dark printer icon placeholder and workshop guide banner."
-msgstr "深色打印机图标占位符和车间指南横幅。"
-
 msgid "Dark surfaces for the colored work corner finishes."
 msgstr "彩色工作角的暗面完成。"
 
@@ -4199,9 +4124,6 @@ msgstr "默认的距离, 以米计, 夹在相机的缩放限度上。 对相机�
 
 msgid "Default distance outside, in metres, clamped to this camera’s zoom limits. Takes effect on camera reset or arrival outdoors."
 msgstr "离相机的缩放限制有一定的距离。 对摄像头重置或到室外有影响。"
-
-msgid "Default filament colors when a slicer supplies no swatches."
-msgstr "当切片机不提供显示器时, 默认的丝状颜色。"
 
 msgid "Default for the bundled Nooken Watch on profiles that haven't made a Plugins choice. Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins."
 msgstr "若当前玩家尚未在“插件”中选择是否启用内置的 Nooken 手表，则在进入岛屿时读取此默认值。在“设置 → 集成 → 插件”中启用或停用手表会立即生效。"
@@ -4674,9 +4596,6 @@ msgstr "编辑名称和景观"
 msgid "Edit note"
 msgstr "编辑注释"
 
-msgid "Edit printer"
-msgstr "编辑打印机"
-
 msgid "Edit rule"
 msgstr "编辑规则"
 
@@ -4736,9 +4655,6 @@ msgstr "引擎日志"
 
 msgid "Engraved turntable grooves. A supplied legacy media.turntable.groove_color overrides this role."
 msgstr "刻出可翻转的槽。 提供的传统介质. turnable. groove_ color 取代了此角色。"
-
-msgid "Enlarge slicer preview"
-msgstr "扩大切片预览"
 
 msgid "Enter"
 msgstr "Enter"
@@ -4934,9 +4850,6 @@ msgstr "观察笔记"
 
 msgid "Field Short multiline editors (88 to 136)."
 msgstr "多线短编(88至136)。"
-
-msgid "Filament swatches when the slicer supplies no color metadata."
-msgstr "当切片器不提供颜色元数据时, flaament swatchs。"
 
 msgid "File a photo in the archive"
 msgstr "将照片存档"
@@ -5484,9 +5397,6 @@ msgstr "花园拱门从0米到10米的完整无声距离"
 msgid "Full-volume and silent distances for a pond, in meters from 0 to 10."
 msgstr "池塘从0米到10米的完整无声距离。"
 
-msgid "Full-volume and silent distances for an active printer, in meters from 0 to 10."
-msgstr "活性打印机的全容量和静音距离,从0米到10米。"
-
 msgid "Full-volume and silent distances from a water tile, in meters from 0 to 10."
 msgstr "从零米到十米之间从一个水瓷砖的整体和无声的距离"
 
@@ -6009,9 +5919,6 @@ msgstr "HUD 间距 / 最右侧快捷键和设置的顶部布局, 以 UI 像素 (
 msgid "HUD tooltips and notices use the menu rim behind pale lettering."
 msgstr "HUD 工具提示和通知使用菜单边边的灰色字母。"
 
-msgid "HUD widgets from top to bottom. Each of tailscale, printer, watch and clock can appear once. Missing IDs keep their default order. Drag a widget or press Alt+Up or Alt+Down to reorder. The clock is built in. The watch appears when worn and the printer appears when paired. Managed preferences update on save."
-msgstr "HUD 部件从上到下。 每个尾号、 打印机、 手表和时钟都可以出现一次。 缺少 ID 将保持默认顺序。 拖曳一个部件或按 Alt +Up 或 Alt +Down 重新排序。 时钟正在构建中。 手表在磨损时会出现, 打印机在对齐时会出现。 保存时会管理偏好更新。"
-
 msgid "HUD widgets. The control multiplier can grow the height. Standard width reference for responsive watch and Tailscale layouts (304 to 400)."
 msgstr "HUD 部件。 控制乘数可以增高。 响应手表的标准宽度参考值和 Tailscale 版式( 304 到 400)。"
 
@@ -6095,9 +6002,6 @@ msgstr "游戏内更新可通过 Linux 启动器使用。"
 
 msgid "Inactive"
 msgstr "非活动"
-
-msgid "Inactive bed and nozzle readings use the raised surface behind light text."
-msgstr "不活跃的床和喷嘴读数使用光线文字后面的浮浮表面。"
 
 msgid "Inactive part of a slider, including its alpha channel."
 msgstr "滑块的无活动部分, 包括它的阿尔法频道。"
@@ -6335,9 +6239,6 @@ msgstr "要在不输入密码的情况下加入此网络吗？"
 
 msgid "JPEG"
 msgstr "JPEG"
-
-msgid "JPEG checks per second while the camera is open (default 5, from 1 to 10). Applies on save. The feed displays new frames as the printer supplies them."
-msgstr "JPEG 在相机打开时每秒检查一次( 默认值 5, 从 1 到 10)。 在保存时应用。 种子会显示打印机所提供的新框架。"
 
 msgid "Jul"
 msgstr "7月"
@@ -6771,17 +6672,11 @@ msgstr "将文件类型关联到收纳盒、驱动器或设备。"
 msgid "Link a network console"
 msgstr "链接网络控制台"
 
-msgid "Link a printer"
-msgstr "链接打印机"
-
 msgid "Link dashboard"
 msgstr "链接仪表板"
 
 msgid "Link object"
 msgstr "链接对象"
-
-msgid "Link printer"
-msgstr "链接打印机"
 
 msgid "Linked to "
 msgstr "链接到 "
@@ -6842,9 +6737,6 @@ msgstr "活边缘拖曳跟随光标并保持键盘焦点"
 
 msgid "Live preview"
 msgstr "实时预览"
-
-msgid "Live printer camera image"
-msgstr "现场打印机相机图像"
 
 msgid "Loading failure Close button in its disabled state."
 msgstr "装入失败关闭按钮已禁用。"
@@ -7320,9 +7212,6 @@ msgstr "月亮徽章、灰色位置按钮和匹配的菜单选择。"
 msgid "Moon ribbon in the dock and location list. Repaints on save."
 msgstr "月光丝带在码头和位置列表中重新油漆在保存中"
 
-msgid "Moonraker  ·  Read only"
-msgstr "采集月球者 : 只读"
-
 msgid "More"
 msgstr "更多"
 
@@ -7543,9 +7432,6 @@ msgstr "导航(28至40)。"
 msgid "Near-white mint text for saturated green controls in Light."
 msgstr "光线中饱和绿色控件的近白薄荷文字。"
 
-msgid "Nearby printer volume relative to the ambience mixer, from 0 to 1."
-msgstr "打印机的音量与音响混音器相对,从0到1。"
-
 msgid "Nearby water volume relative to the ambience mixer, from 0 to 1."
 msgstr "水量接近混合器,从0到1"
 
@@ -7627,9 +7513,6 @@ msgstr "下一页    Page Down"
 msgid "Next plot"
 msgstr "下一块空地"
 
-msgid "Next saved printer"
-msgstr "下个保存的打印机"
-
 msgid "Next sheet"
 msgstr "下一个工作表"
 
@@ -7659,9 +7542,6 @@ msgstr "夜晚"
 
 msgid "Night fraction at or beyond which birds stop calling, from 0 to 1."
 msgstr "鸟儿停止呼唤的夜分数从0到1"
-
-msgid "No active print"
-msgstr "无活动打印"
 
 msgid "No app registered for "
 msgstr "没有注册应用程序 "
@@ -7701,9 +7581,6 @@ msgstr "未选择目标"
 
 msgid "No devices found"
 msgstr "未找到设备"
-
-msgid "No filament"
-msgstr "无丝状"
 
 msgid "No free destination"
 msgstr "没有自由的目的地"
@@ -7789,17 +7666,8 @@ msgstr "没有其它窗口打开。"
 msgid "No photos here yet. Import a picture or take a camera shot."
 msgstr "这里还没有照片, 输入照片或拍摄相机。"
 
-msgid "No printer linked"
-msgstr "没有连接打印机"
-
 msgid "No program selected"
 msgstr "未选择程序"
-
-msgid "No reading"
-msgstr "没有读取"
-
-msgid "No reading yet"
-msgstr "还没读呢"
 
 msgid "No transfers this session."
 msgstr "本次会话没有转移。"
@@ -7899,9 +7767,6 @@ msgstr "在支持的本地 Linux 的便携式播放器和桌面设置中提供�
 
 msgid "Offer Moon, its rocket flights and Builder collection (true or false, default true). Read at startup if no choice is saved. Plugins applies changes immediately. Switching it off returns you to Island and keeps your lunar buildings and furniture."
 msgstr "提供月球、 其火箭飞行和构建器收藏( 真实或错误, 默认为真实 )。 启动时如果没有选择, 将会读取。 插件会立即应用更改。 切换后您返回岛并保留您的月球建筑和家具。"
-
-msgid "Offer Snapmaker U1 when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
-msgstr "包含 Snapmaker U1 扩展时可启用该插件，默认关闭。进入岛屿时读取此设置。在“设置 → 集成 → 插件”中更改会立即生效。"
 
 msgid "Offer Tailscale when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
 msgstr "包含 Tailscale 扩展时可启用该插件，默认关闭。进入岛屿时读取此设置。在“设置 → 集成 → 插件”中更改会立即生效。"
@@ -8506,26 +8371,17 @@ msgstr "油漆家具和建筑物"
 msgid "Pair"
 msgstr "配对"
 
-msgid "Pair a printer to view its job and temperatures."
-msgstr "配对打印机以查看打印任务和温度。"
-
 msgid "Pair and manage nearby devices."
 msgstr "配对并管理附近的设备。"
 
 msgid "Pair only if your accessory shows the same code."
 msgstr "仅当设备上显示的配对码与此处一致时才进行配对。"
 
-msgid "Pair printer"
-msgstr "配对打印机"
-
 msgid "Pair with "
 msgstr "配对设备 "
 
 msgid "Pair with this sample accessory before connecting."
 msgstr "请先与此示例设备配对，再进行连接。"
-
-msgid "Pair your Snapmaker U1 to see print progress, temperatures, and the camera."
-msgstr "配对 Snapmaker U1 即可查看打印进度、温度和摄像头画面。"
 
 msgid "Paired and nearby devices"
 msgstr "已配对和附近的设备"
@@ -8541,9 +8397,6 @@ msgstr "可与示例蓝牙设备配对。"
 
 msgid "Pairing PIN"
 msgstr "配对 PIN"
-
-msgid "Pan water, printers and garden sounds based on their position around the camera."
-msgstr "泛水、打印机和花园的声音都以摄像头周围的位置为依据"
 
 msgid "Panel and button corner radius multiplier (0–1.5). Updates open bound surfaces and new drawings."
 msgstr "面板和按钮角半径乘数( 0- 1. 5)。 更新开放框面和新绘图。"
@@ -8616,12 +8469,6 @@ msgstr "峰值"
 
 msgid "Pear tree"
 msgstr "梨树"
-
-msgid "Pearl enclosure, bevels and blue glass on the U1 illustration."
-msgstr "U1插图上的珍珠封套、贝丝和蓝色玻璃。"
-
-msgid "Pearl panels, brushed metal, glass and recesses of the illustrated U1."
-msgstr "珍珠面板、刷过的金属、玻璃和插图U1的休眠。"
 
 msgid "Performance"
 msgstr "性能"
@@ -9034,14 +8881,8 @@ msgstr "请求泡泡中的主要动作和晶体"
 msgid "Primary actions and fields (44 to 52)."
 msgstr "主要行动和领域(44至52)。"
 
-msgid "Print job"
-msgstr "打印作业"
-
 msgid "Print name"
 msgstr "打印名称"
-
-msgid "Print progress "
-msgstr "打印进度 "
 
 msgid "Print shop"
 msgstr "印刷厂"
@@ -9054,33 +8895,6 @@ msgstr "已打印 "
 
 msgid "Printed ring around the turntable record label."
 msgstr "环绕转身唱片标签打印"
-
-msgid "Printer"
-msgstr "打印机"
-
-msgid "Printer address"
-msgstr "打印机地址"
-
-msgid "Printer HUD progress, active spool outline and job status on the dark widget surface."
-msgstr "打印机 HUD 进度、 活动跳板大纲和暗部件表面的工作状态。"
-
-msgid "Printer HUD progress, active spool outline and status while paused."
-msgstr "打印机 HUD 进度、 活动跳动大纲和状态, 暂停。"
-
-msgid "Printer HUD status when it needs attention or is offline."
-msgstr "当打印机 HUD 状态需要关注或离线时。"
-
-msgid "Printer LCD after a failed reading."
-msgstr "读取失败后打印机 LCD。"
-
-msgid "Printer LCD when paused or waiting for attention."
-msgstr "暂停或等待注意时打印机 LCD。"
-
-msgid "Printer LCD when ready, printing, or complete."
-msgstr "打印机 LCD 准备、打印或完成。"
-
-msgid "Printer needs attention"
-msgstr "打印机需要注意"
 
 msgid "Printing…"
 msgstr "打印..."
@@ -9550,9 +9364,6 @@ msgstr "重放窗口布局"
 msgid "Request bubble and pointer while waiting, hovered and pressed."
 msgstr "要求泡泡和指针同时等待,悬浮和按下。"
 
-msgid "Requesting a new reading"
-msgstr "请求新读取"
-
 msgid "Research board"
 msgstr "研究板"
 
@@ -9974,9 +9785,6 @@ msgstr "保存在 "
 
 msgid "Saved in the island archive."
 msgstr "已存入岛屿档案。"
-
-msgid "Saved printer"
-msgstr "保存的打印机"
 
 msgid "Saves"
 msgstr "存档"
@@ -10935,9 +10743,6 @@ msgstr "仅显示所选驱动器上存储的文件"
 msgid "Show or hide password"
 msgstr "显示或隐藏密码"
 
-msgid "Show printer widget"
-msgstr "显示打印机部件"
-
 msgid "Show project files"
 msgstr "显示项目文件"
 
@@ -10964,9 +10769,6 @@ msgstr "显示此工作表"
 
 msgid "Show widgets"
 msgstr "显示小组件"
-
-msgid "Show your current print and filament on the HUD."
-msgstr "在 HUD 上显示您当前的打印和丝状。"
 
 msgid "Showcase tiles (160 to 224)."
 msgstr "显示格瓦( 160 至 224 )。"
@@ -11052,9 +10854,6 @@ msgstr "已跳过的文件"
 msgid "Sleigh sofa"
 msgstr "雪橇沙发"
 
-msgid "Slicer "
-msgstr "剪刀 "
-
 msgid "Slot %d, %s"
 msgstr "第 %d 格，%s"
 
@@ -11079,17 +10878,8 @@ msgstr "织物型式作物中照片的微小放大度,从1到12。"
 msgid "Smart hub"
 msgstr "智能枢纽"
 
-msgid "Smoked glass behind the U1 and its print readout."
-msgstr "U1后面的烟雾玻璃和它的打印读出。"
-
-msgid "Smoked glass, edge reflection, labels and empty part of the progress track."
-msgstr "烟雾玻璃、边缘反射、标签和进度轨道的空白部分。"
-
 msgid "Snap floating windows on drop at the edge of the workspace. Drag one away to restore its previous size. Changes apply on save."
 msgstr "将浮动窗口拖到工作区边缘并松开时自动贴靠。拖离边缘可恢复原先的大小。保存后生效。"
-
-msgid "Snapmaker U1"
-msgstr "Snapmaker U1号"
 
 msgid "Snapped to wall   ·   Hold Alt for free placement"
 msgstr "已贴墙对齐   ·   按住 Alt 自由摆放"
@@ -11238,9 +11028,6 @@ msgstr "在可建筑的溪流砖上漆的海流速度乘数, 0 - 4。"
 msgid "Speed multiplier of the animated water surface in the koi pond prop, 0–4."
 msgstr "科伊池塘道具动画水面速度乘数0 -4"
 
-msgid "Spool %d"
-msgstr "资源库 %d"
-
 msgid "SSH username, optional"
 msgstr "SSH 用户名, 可选"
 
@@ -11264,9 +11051,6 @@ msgstr "标准固定行动(96至144)。"
 
 msgid "Standard symbols (20 to 28)."
 msgstr "标准符号(20至28)。"
-
-msgid "Standard width reference for illustrated layouts such as the printer (320 to 400)."
-msgstr "打印机等插图布局的标准宽度参考( 320至400)。"
 
 msgid "Starry spruce"
 msgstr "星光云杉"
@@ -11535,9 +11319,6 @@ msgstr "最多提供32千B中的可读collection.json。"
 msgid "Surface and outline of the island system monitor."
 msgstr "岛屿系统的表面和轮廓监测器。"
 
-msgid "Surface behind the paired printer location action."
-msgstr "配对打印机位置动作后面的表面。"
-
 msgid "Surface fill for board popup."
 msgstr "板面弹出填充。"
 
@@ -11757,12 +11538,6 @@ msgstr "茶叶篱笆"
 msgid "Tea table"
 msgstr "茶桌"
 
-msgid "Temperature %.1f °C"
-msgstr "温度 %.1f °C"
-
-msgid "Temperatures"
-msgstr "温度"
-
 msgid "Terminal"
 msgstr "终端"
 
@@ -11807,9 +11582,6 @@ msgstr "选择目录时的文本颜色。"
 
 msgid "Text color for catalog tile."
 msgstr "目录牌的文字颜色。"
-
-msgid "Text color for devices temperature."
-msgstr "设备温度的文字颜色。"
 
 msgid "Text color for display describe."
 msgstr "显示描述的文本颜色。"
@@ -11985,9 +11757,6 @@ msgstr "地图线下面的DISK阴影下"
 msgid "The DISK soft halo around the latest point on the chart."
 msgstr "离图表最近的点离DISK软光环"
 
-msgid "The enclosure, trim and build chamber in the printer illustration."
-msgstr "打印机插图中的插件、剪接和构建室。"
-
 msgid "The file could not be previewed."
 msgstr "无法预览文件。"
 
@@ -12119,9 +11888,6 @@ msgstr "快捷方式文件夹必须是本地目录。"
 
 msgid "The sorting rules will run."
 msgstr "将按分拣规则处理文件。"
-
-msgid "The spool flanges, their highlight, and windings with no reported color."
-msgstr "悬浮法兰他们的亮点和没有报告颜色的挡风玻璃"
 
 msgid "The stock editor needs a writable game profile."
 msgstr "默认设置编辑器需要有权写入当前玩家的存档。"
@@ -12302,9 +12068,6 @@ msgstr "此插件需要一个不同的 Nooken 插件 API。"
 
 msgid "This plugin returned no preview."
 msgstr "此插件没有返回预览。"
-
-msgid "This printer couldn’t start its local camera."
-msgstr "这台打印机无法启动本地相机。"
 
 msgid "This project is empty"
 msgstr "此工程为空"
@@ -12491,9 +12254,6 @@ msgstr "切换屋顶显示   H"
 
 msgid "Toilet"
 msgstr "厕所"
-
-msgid "Tool "
-msgstr "工具 "
 
 msgid "Toolbar controls (36 to 44)."
 msgstr "工具栏控件 (36至44)。"
@@ -12909,9 +12669,6 @@ msgstr "使用油漆组件 ID 和配方对象。"
 msgid "Use a plugin ID such as author.plugin-name. The nooken namespace is reserved."
 msgstr "使用像作者. plugin name 这样的插件 ID。 浮雕命名空间被保留。"
 
-msgid "Use a private IPv4 address and optional port."
-msgstr "使用私人 IPv4 地址和可选端口。"
-
 msgid "Use a self-contained GLB. Remove extensions, custom properties, and unsupported geometry."
 msgstr "使用自成一体的 GLB。 删除扩展、 自定义属性和不支持的几何。"
 
@@ -13020,12 +12777,6 @@ msgstr "使用最多%d个三角形和%d个顶点的一个场景。"
 msgid "Use pockets"
 msgstr "使用口袋"
 
-msgid "Use Refresh to request printer status."
-msgstr "使用刷新请求打印机状态。"
-
-msgid "Use saved printer from slicer"
-msgstr "使用切片机中保存的打印机"
-
 msgid "Use separate GLBs for playable characters and static assets. Both entries reference %s."
 msgstr "对可播放字符和静态资产使用单独的 GLBs。两个条目都参考了 %s。"
 
@@ -13056,8 +12807,8 @@ msgstr "按头显快捷键摘下头显，或选择“继续”。"
 msgid "Use the network settings on your computer."
 msgstr "使用计算机上的网络设置。"
 
-msgid "Nooken connects to the local IPv4 address and port you save here. The default port is 7125."
-msgstr "Nooken 会连接到你在此保存的本地 IPv4 地址和端口。默认端口为 7125。"
+msgid "Use the stronger contrast shade when the dark role is used for text."
+msgstr "当深色样式用于文本时，使用对比度更高的色调。"
 
 msgid "Use the Windows logo key for Super"
 msgstr "使用 Windows 徽标键作为 Super 键"
@@ -13296,9 +13047,6 @@ msgstr "查看"
 msgid "View "
 msgstr "查看 "
 
-msgid "View camera on "
-msgstr "查看相机 "
-
 msgid "View card"
 msgstr "查看卡片"
 
@@ -13316,9 +13064,6 @@ msgstr "在岛上查看"
 
 msgid "View photo"
 msgstr "查看照片"
-
-msgid "View printer camera"
-msgstr "查看打印机相机"
 
 msgid "View this screen on the island"
 msgstr "在岛上查看此屏幕"
@@ -13376,12 +13121,6 @@ msgstr "VSync 在常规投影器中。 使用“ 开 ”、 “ 关闭” 或“
 
 msgid "VSync in the Windows high-refresh presenter. Use \"on\", \"off\" or \"auto\" for the platform default."
 msgstr "Windows 高更新显示器中的 VSync。 默认平台使用“ 开 ”、 “ 关闭” 或“ 自动 ”。"
-
-msgid "Waiting for a fresh image…"
-msgstr "正在等待新的图像..."
-
-msgid "Waiting for a reading"
-msgstr "等待读取"
 
 msgid "Waiting for your agent to place the cottage."
 msgstr "正在等待智能体放置小屋。"
@@ -13508,9 +13247,6 @@ msgstr "迷雾口袋地图卡上的水泡"
 
 msgid "Wave lines on the turntable record label."
 msgstr "转盘记录标签上的波纹线。"
-
-msgid "Wear a device or pair a printer to see its widget on the island."
-msgstr "佩戴设备或配对打印机后，即可在岛上看到相应的小组件。"
 
 msgid "Wear a watch that shows your CPU, memory, and free disk space."
 msgstr "戴上手表即可查看 CPU、内存和可用磁盘空间。"
@@ -13683,9 +13419,6 @@ msgstr "野生动物"
 msgid "Windchimes"
 msgstr "风琴"
 
-msgid "Winding when the printer does not report a color."
-msgstr "当打印机不报告颜色时正在旋转。"
-
 msgid "Windmill"
 msgstr "风车"
 
@@ -13779,9 +13512,6 @@ msgstr "在链接文件夹中工作"
 msgid "Workshop"
 msgstr "工作坊"
 
-msgid "Workshop printer"
-msgstr "车间打印机"
-
 msgid "Workspace name"
 msgstr "工作区名称"
 
@@ -13853,9 +13583,6 @@ msgstr "你的布局"
 
 msgid "Your manual overrides changed. Reload before editing."
 msgstr "您的手动操作已更改。 编辑前重新装入。"
-
-msgid "Your next print will appear here once it starts."
-msgstr "下一张指纹一开始就会出现在这里"
 
 msgid "Your notes"
 msgstr "你的笔记"
@@ -14117,12 +13844,6 @@ msgstr "打开 Nooken 手表"
 msgid "Open Tailscale"
 msgstr "打开 Tailscale"
 
-msgid "Open devices"
-msgstr "打开设备列表"
-
-msgid "Pair another printer"
-msgstr "配对其他打印机"
-
 msgid "Pairing…"
 msgstr "正在配对…"
 
@@ -14245,9 +13966,6 @@ msgstr "泻湖蓝"
 
 msgid "Mandarin"
 msgstr "橘橙色"
-
-msgid "Pair a printer"
-msgstr "配对打印机"
 
 msgid "Ready for Work Focus"
 msgstr "可进入工作专注模式"
@@ -14928,32 +14646,8 @@ msgstr "将岛屿文件集中存放，或导出为 ZIP 文件。"
 msgid "Open Project files on a computer to copy files to Pockets. Open Project files from a USB drive to copy files to the drive."
 msgstr "在电脑上打开“项目文件”，可以将文件复制到口袋。在 USB 闪存盘中打开“项目文件”，可以将文件复制到该闪存盘。"
 
-msgid "Temperature tile and Snapmaker preview surface."
-msgstr "温度卡片和 Snapmaker 预览的底色。"
-
-msgid "See live print status in the HUD and on linked printer props."
-msgstr "在 HUD 和已关联的岛上打印机道具上查看实时打印状态。"
-
 msgid "Color used by reply.render_panel_2."
 msgstr "用于 reply.render_panel_2 的颜色。"
-
-msgid "Lagoon glaze on model file props."
-msgstr "模型文件道具的 Lagoon 釉色。"
-
-msgid "Papaya glaze on model file props."
-msgstr "模型文件道具的 Papaya 釉色。"
-
-msgid "Marigold glaze on model file props."
-msgstr "模型文件道具的 Marigold 釉色。"
-
-msgid "Periwinkle glaze on model file props."
-msgstr "模型文件道具的 Periwinkle 釉色。"
-
-msgid "Orchid glaze on model file props."
-msgstr "模型文件道具的 Orchid 釉色。"
-
-msgid "Porcelain glaze on model file props."
-msgstr "模型文件道具的 Porcelain 釉色。"
 
 msgid "Choose location"
 msgstr "选择位置"
@@ -14966,8 +14660,6 @@ msgstr "右击或按 Shift + F10 键选择位置"
 
 msgid "Local controls"
 msgstr "位置控制"
-
-
 
 msgid "Declare min_game_version as a Nooken version such as 1.1.0."
 msgstr "请将 min_game_version 设为 Nooken 的版本号，例如 1.1.0。"
@@ -15432,3 +15124,33 @@ msgstr "已复制安装命令。"
 msgctxt "nooken.hermes"
 msgid "Nous Research"
 msgstr "Nous Research"
+
+msgid "Background of warning cards in Dark."
+msgstr "深色外观中警告卡片的背景。"
+
+msgid "Dark workshop guide banner."
+msgstr "工坊指南的深色横幅。"
+
+msgid "Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop layout changes, column scrolling, VR window transitions, app launch indicators, loading fades, and toast fades (0–4). Zero skips these animations. Changes apply on save."
+msgstr "调整弹窗、菜单翻页和宽度变化、悬停、按下、开关、HUD 显示、小组件切换、手表仪表、程序坞排序、桌面布局调整、列间滚动、VR 窗口过渡、应用启动指示、加载与通知淡入淡出的时长倍数（0–4）。设为 0 跳过这些动画。保存时生效。"
+
+msgid "HUD widgets from top to bottom. Each of tailscale, watch and clock can appear once. Missing IDs keep their default order. Drag a widget or press Alt+Up or Alt+Down to reorder. The clock is built in. The watch appears when worn. Managed preferences update on save."
+msgstr "HUD 小组件从上到下排列。Tailscale、手表和时钟各可显示一次。省略的 ID 保持默认顺序。拖动小组件或按 Alt + Up 或 Alt + Down 可重新排序。时钟为内置组件。佩戴手表后会显示相应的小组件。保存时更新受管理的偏好设置。"
+
+msgid "Nearby machinery volume relative to the ambience mixer, from 0 to 1."
+msgstr "附近机器相对于环境音混音的音量，范围为 0 到 1。"
+
+msgid "Pan water, machinery and garden sounds based on their position around the camera."
+msgstr "根据水声、机器声和花园声源相对于镜头的位置调整声像。"
+
+msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
+msgstr "立即显示菜单、页面切换以及悬停、按下和开关状态。保持应用启动指示静止，跳过展示架旋转。助手在雨中会撑伞或抬起爪子。停用闪电、敲门声、热气球火焰和精灵瓶（包括语音）。更改立即生效。手表读数即时更新。移动桌面窗口、调整窗口大小或在各列之间滚动时跳过动画。圣诞玩具、灯光和火焰保持静止，隐藏烟花。港口渡轮、月球火箭和室内转场使用短暂的淡入淡出。隐藏月尘，暂停彗星和跟踪天线的运动。月球车的车辙仍然可见。"
+
+msgid "Standard width reference for illustrated layouts (320 to 400)."
+msgstr "带插图布局的标准参考宽度（320 至 400）。"
+
+msgid "Surface for raised panels."
+msgstr "凸起面板的表面。"
+
+msgid "Wear a device or enable a plugin to see its widget on the island."
+msgstr "佩戴设备或启用插件，即可在岛上看到相应的小组件。"

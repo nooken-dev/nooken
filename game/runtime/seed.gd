@@ -65,7 +65,6 @@ func _outdoors() -> void:
     add("printshop","shop",7.4,-5.45,0,1,{"size":2,"name":"The Bindery","wall_style":2,"floor_style":1})
     add("harbour","lamp",-6.65,3.16)
     station("shore",4.16,1.45,-.32,0,"studio")
-    add("u1","printer",9.65,-1.75,-.26,0,{"name":db.devices.printers[0].name if db.devices.printers.size()>0 else "3D printer","printer":0})
     add("telly","tv",-8.88,5.37,.34,1)
     add("trunk","case",-4.42,5.16,.2,0)
     var deck:=add("deck","table",-6.49,5.36,.25,1)

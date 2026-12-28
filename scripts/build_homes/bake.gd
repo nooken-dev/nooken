@@ -95,7 +95,6 @@ func furnished(style: int, plan: int) -> void:
             prop("desk_chair", (style+1)%6, Vector3(-.173, .04, 1.501), 144., 1.13)
             prop("floor_plant", (style+3)%6, Vector3(1.844, .021, .49), -18., 1.24)
         1:
-            prop("printer", style, Vector3(-1.066, .045, .559), 7., 1.55)
             prop("cabinet", (style+2)%6, Vector3(1.351, .047, .395), -14., 1.32)
             prop("toolbox", style, Vector3(.743, .046, 1.379), -10., 1.6)
         2:
