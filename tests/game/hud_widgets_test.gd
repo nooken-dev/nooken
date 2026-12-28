@@ -376,7 +376,7 @@ func _edit_hud() -> void:
     await _action("HudShowWidgets")
     await _action("HudWidget_show_clock")
     check(widgets.hidden_ids == ["clock"],"Hide a single card")
-    await _action("HudWidget_up_fixture")
+    await _action("HudWidget_up_watch")
     await _action("HudDone")
     widgets._read_preferences()
     await settle()
