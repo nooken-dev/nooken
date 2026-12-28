@@ -62,7 +62,7 @@ Open the island before building. Read `nooken_area` and `nooken_build_catalog`, 
 
 > Design a low-poly city bicycle, add it to a new Harbor Cycles collection, and place one near my desk. Keep Nooken open.
 
-Call `nooken_authoring` to get the paths for the running profile. **Shared Objects** supplies persistent Builder pieces such as furniture, props, and static character figures. ZIP plugins add functionality through the game's commands, events, file viewers, interface recipes, and wearable sockets. Features requiring new engine or gameplay hooks belong in a first-party source plugin and use the game's build workflow. [ZIP package format](../../../docs/Plugins.md) · [Source plugins](../../../plugins/README.md)
+Call `nooken_authoring` to get the paths for the running profile. **Shared Objects** supplies persistent Builder pieces such as furniture, props, and static character figures. ZIP plugins add functionality through the game's commands, events, file viewers, interface recipes, and wearable sockets. Features requiring new engine or gameplay hooks belong in a first-party source plugin and use the game's build workflow. [ZIP package format](../../../docs/Plugins.md) · [Source plugins](https://github.com/nooken-dev/nooken-plugins/blob/main/README.md)
 
 #### Import models through MCP
 
@@ -119,7 +119,7 @@ To update a collection, write new GLB filenames and atomically replace the manif
 
 For a playable character, reference the animated GLB under `playable_characters` in `plugin.json`. Use the exact clip names and assembly instructions in the `playable_character_guide` returned by `nooken_authoring`. ZIP inspection lists missing required clips before returning an installation digest. [Playable character clips](skills/nooken/references/playable-character-clips.md)
 
-For a command, set `"wasm":"greeting.wasm"` and add a `commands` entry such as `{"id":"hello","name":"Say hello"}`. Wasm guests use exported `memory`, `nooken_alloc(i32) -> i32`, and `nooken_event(i32, i32) -> i64` with no imports or start function. The host writes a UTF-8 JSON event such as `{"api":1,"event":"command","data":{"command":"hello"}}` at the offset returned by `nooken_alloc` and passes that offset and byte length to `nooken_event`. A reply packs its pointer in the high 32 bits and length in the low 32 bits, or returns zero. Replies can use `notice`, `status`, and the built-in `star_chime` sound without a permission on Nooken 1.6.3 and later. File previews still require `file_preview`. Each event gets a fresh guest instance with 8 MiB of linear memory and 500,000 fuel units. Modules are limited to 1 MiB and payloads to 16 KiB.
+For a command, set `"wasm":"greeting.wasm"` and add a `commands` entry such as `{"id":"hello","name":"Say hello"}`. Wasm guests use exported `memory`, `nooken_alloc(i32) -> i32`, and `nooken_event(i32, i32) -> i64` with no imports or start function. The host writes a UTF-8 JSON event such as `{"api":1,"event":"command","data":{"command":"hello"}}` at the offset returned by `nooken_alloc` and passes that offset and byte length to `nooken_event`. A reply packs its pointer in the high 32 bits and length in the low 32 bits, or returns zero. Replies can use `notice`, `status`, and the built-in `star_chime` sound without a permission on Nooken 0.1.0-beta and later. File previews still require `file_preview`. Each event gets a fresh guest instance with 8 MiB of linear memory and 500,000 fuel units. Modules are limited to 1 MiB and payloads to 16 KiB.
 
 ### Clear an island or room
 

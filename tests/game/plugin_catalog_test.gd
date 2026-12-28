@@ -5,7 +5,7 @@ const Catalog := preload("res://plugins/host/catalog.gd")
 const Requests := preload("res://plugins/host/install_requests.gd")
 const Sample := preload("res://qa/fixtures/plugin_catalog.gd")
 const SNAP := "nooken.snapmaker"
-const NOTES := "example.harbor-notes"
+const Packages := preload("res://qa/fixtures/plugin_packages.gd")
 var app
 var failures := 0
 var opened := ""
@@ -53,11 +53,16 @@ func _capture(name: String) -> void:
 func _run() -> void:
     var command := "nooken plugin install " + Sample.SLUG
     var uri := "nooken://install/" + Sample.SLUG
-    var url := "https://plugins.nooken.dev/plugin/?slug=" + Sample.SLUG
-    for value: String in [command, uri, url, Catalog.SITE + "pt/plugin/?slug=" + Sample.SLUG]:
+    var url := Catalog.SITE + Sample.COMMUNITY_PATH
+    for value: String in [command, uri]:
         _check(Catalog.parse(value) == Sample.SLUG, value)
+    for value: String in [url, url + "/", url + "?lang=pt#install"]:
+        _check(Catalog.parse(value) == Sample.COMMUNITY_PATH, value)
+    _check(Catalog.detail_url(Sample.COMMUNITY_PATH) == Catalog.COMMUNITY_API + "/" + Sample.COMMUNITY_PATH,
+        "Resolve community links through the publisher-scoped API")
     for bad: String in ["office", command + "; echo bad", command + "\nother", uri + "?now", uri + "/file",
-            "https://plugins.nooken.dev.invalid/plugin/?slug=office", "nooken://install/../file", "nooken://install/" + "x".repeat(201)]:
+            "https://plugins.nooken.dev.invalid/plugin/?slug=office", "nooken://install/../file", "nooken://install/" + "x".repeat(201),
+            Catalog.SITE + "milewski/bad%2Fpath", Catalog.SITE + "milewski/too/many"]:
         _check(not Catalog.parse(bad), "Ignore invalid request")
     _check(Catalog.parse(Catalog.SITE + "zh/office/") == "office", "Localized built-in URL")
     var folder := ProjectSettings.globalize_path("user://catalog-qa-%d" % Time.get_ticks_usec())
@@ -77,7 +82,10 @@ func _run() -> void:
     app.add_child(requests)
     requests.start_listening(app)
     requests.stop()
-    var spoof := Sample.SNAPMAKER.duplicate()
+    var official := {"slug": "christmas", "manifest_id": "nooken.christmas", "type": "source",
+        "source_url": "https://github.com/nooken-dev/nooken-plugins/tree/main/plugins/christmas"}
+    _check(app.plugins.catalog_plugin(official).get("id") == "nooken.christmas", "The official repository identifies the build-time extension")
+    var spoof := official.duplicate()
     spoof.source_url = "https://github.com/example/unrelated"
     _check(app.plugins.catalog_plugin(spoof).is_empty(), "Unrelated repository cannot enable a built-in")
     _check(not Catalog.problem(spoof, {}).is_empty(), "No arbitrary source execution")
@@ -156,20 +164,20 @@ func _run() -> void:
     _press("ConfirmPluginInstall")
     _check(app.mode == "plugin_details" and app.plugins.plugin(SNAP) != null, "Confirm opens the active Snapmaker settings")
     await _capture("enabled")
-    var bytes := FileAccess.get_file_as_bytes("res://assets/art/samples/addons/harbor-notes.zip")
-    _check(not app.plugins.install_download(bytes, Sample.SNAPMAKER, "").is_empty() and not app.plugins.installed_package_digest(NOTES),
+    var bytes := FileAccess.get_file_as_bytes(Packages.PAINT_ZIP)
+    _check(not app.plugins.install_download(bytes, Sample.SNAPMAKER, "").is_empty() and not app.plugins.installed_package_digest(Packages.PAINT),
         "Reject ZIP identity mismatches without installing")
     if live:
         app.close_all()
         app.open("plugin_catalog")
         var paste := _find("DirectorySearch") as LineEdit
-        paste.text_changed.emit("nooken plugin install harbor-notes")
+        paste.text_changed.emit("nooken plugin install hermes")
         if await _wait_for("ConfirmPluginInstall"):
             await _capture("zip")
             _press("ConfirmPluginInstall")
             await _wait_for("TogglePlugin")
-            _check(app.plugins.installed_package_digest(NOTES) != "" and not _find("TogglePlugin").button_pressed,
-                "Install live Harbor Notes ZIP with activation pending")
+            _check(app.plugins.installed_package_digest("nooken.hermes") != "" and not _find("TogglePlugin").button_pressed,
+                "Install live Hermes ZIP with activation pending")
             await _capture("installed")
     _finish()
 

@@ -30,7 +30,7 @@ The sample ZIP in [Plugins](../ui-preview.html#plugins) lets you try host-render
 
 Choose **Preview Neutral UI** in the [Plugins chapter](../ui-preview.html#guide-plugins) to apply the chosen theme to the sample screens. Try Settings, the island HUD and Edit HUD at wide and narrow widths in both appearances. Select the active theme's preview button again to return to the stock interface.
 
-In **Game UI**, open **Settings → Integrations → Plugins → Install from ZIP** to choose Harbor Notes, Harbor Colors, Harbor Paint, Neutral UI, or Harbor Robot. Review and enable each sample in Plugins. Harbor Notes adds a placeable marker and a viewer for **Letter from Pip.txt** in Pockets. Harbor Colors repaints the sample through Paint. Harbor Paint updates shared colors and metrics. Neutral UI also changes the interface font, symbols and layout. Open **Harbor Robot** in Plugins and select **Preview**, then choose **Play as character**. Remove a sample from its plugin settings. Game UI stores its samples in a disposable profile.
+In **Game UI**, open **Settings → Integrations → Plugins → Install from ZIP** to choose Neutral UI. Enable it from its settings to try its palette, font, symbols, and layout. The guide uses a disposable profile.
 
 
 The demo opens on a furnished island with example printer, system monitor and clock widgets. Try Pockets with I, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.

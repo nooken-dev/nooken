@@ -342,7 +342,7 @@ mod tests {
 
     #[test]
     fn christmas_builder_contribution_fits_the_guest_budget() {
-        let guest = include_bytes!("../../../plugins/christmas/godot/builder.wasm");
+        let guest = include_bytes!("../../../plugins/plugins/christmas/godot/builder.wasm");
         let event = r#"{"event":"enabled","data":{},"api":1}"#;
         let result = Runtime::new()
             .run(guest, event)

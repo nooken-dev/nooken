@@ -1147,11 +1147,6 @@ function interfacePlugin(themeId,id,key){
 }
 const neutralUiPlugin=interfacePlugin('neutral-theme','neutral_ui_settings','neutralUiPlugin')
 const interfacePlugins=[neutralUiPlugin]
-const robotPlugin={id:'harbor_robot_settings',key:'harborRobotPlugin',label:gameData.harborRobot.name,ico:'group',
-  summary:gameData.harborRobot.description,version:gameData.harborRobot.version,
-  min_game_version:gameData.harborRobot.min_game_version,archive:'harbor-robot.zip',
-  actions:()=>addonEntry(robotPlugin.label,'Playable character','person','Preview','previewHarborRobot')}
-const robotActive=()=>installedSamples.has(robotPlugin.id)&&values[robotPlugin.key]
 const installedSamples=new Set([samplePlugin.id])
 const hermesPlugin={...gameData.hermes,id:'hermes_settings',key:'hermesPlugin',label:gameData.hermes.name,
   ico:'agent',archive:'hermes.zip',summary:gameData.hermes.description,
@@ -1217,7 +1212,7 @@ const plugins=[
     summary:gameData.office.description,version:gameData.office.version},
   {id:'moon_settings',key:'moonPlugin',label:gameData.moon.name,startup:'moon',ico:'moon',art:gameData.moon.badge,
     summary:gameData.moon.description,version:gameData.moon.version},
-  samplePlugin,...interfacePlugins,robotPlugin
+  samplePlugin,...interfacePlugins
 ]
 const pluginForPage=id=>plugins.find(p=>p.id===id)
 for(const plugin of plugins)if(plugin.startup)values[plugin.key]=gameData.setupPluginDefaults[plugin.startup]??false
@@ -1238,7 +1233,7 @@ const pluginBadge=p=>badge(p.art||p.ico)
 function pluginSearchTerms(p){
   if(p===hermesPlugin)return [p.label,p.summary,gameData.hermes.id].join(' ')
   const manifest=p.startup?gameData.buildPluginReleases[p.startup]:
-    p.themeId?interfaceThemes[p.themeId]:p===robotPlugin?gameData.harborRobot:gameData.samplePluginRelease
+    p.themeId?interfaceThemes[p.themeId]:gameData.samplePluginRelease
   return [p.label,p.summary,manifest.id,manifest.name].filter(Boolean).join(' ')
 }
 const installed=()=>plugins.filter(p=>!p.archive||installedSamples.has(p.id)).map(p=>`<button class="entry bay-entry plugin-row" data-go="${p.id}" data-search="${esc(pluginSearchTerms(p))}" aria-description="${values[p.key]?'Enabled':'Disabled'}">
@@ -1249,7 +1244,7 @@ register('plugins','Plugins','group',()=>search('Find an installed plugin')+
   actions(to('plugin_catalog','Browse plugins','find','primary'),act('Install from ZIP','chooseSampleZip','plus')),'plugin configuration preferences')
 const catalogSamples=[
   {id:'office_settings',slug:'office',publisher:'Nooken',version:gameData.office.version,description:gameData.office.description},
-  {id:'printer_settings',slug:'milewski-nooken-snapmaker-u1-plugin',publisher:'milewski',version:'1.0.2',
+  {id:'printer_settings',slug:'nooken-snapmaker-u1-plugin',publisher:'milewski',version:'1.0.2',
     description:'See print progress, temperatures, and camera previews from a paired Snapmaker U1 in Nooken.'}
 ]
 let reviewing=catalogSamples[1]
@@ -1298,8 +1293,7 @@ commands.chooseSampleZip=()=>openDialog('Choose a Nooken plugin package',
     sub(hermesPlugin.archive,'Agent plugin',
       button('Install','data-act="installSamplePlugin:hermes_settings" aria-label="Install Hermes Agent"','plus','primary')),
     ...interfacePlugins.map(plugin=>sub(plugin.archive,'Interface theme',
-      button('Install',`data-act="installSamplePlugin:${plugin.id}" aria-label="Install ${esc(plugin.label)}"`,'plus','primary'))),
-    sub(robotPlugin.archive,'Playable character',button('Install',`data-act="installSamplePlugin:${robotPlugin.id}" aria-label="Install Harbor Robot"`,'plus','primary'))),
+      button('Install',`data-act="installSamplePlugin:${plugin.id}" aria-label="Install ${esc(plugin.label)}"`,'plus','primary')))),
   '[data-act=installSamplePlugin]')
 commands.installSamplePlugin=(id=samplePlugin.id)=>{
   const plugin=pluginForPage(id)

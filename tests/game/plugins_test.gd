@@ -8,8 +8,8 @@ const SNAPMAKER := "nooken.snapmaker"
 const RETIRED := ["nooken.phone", "nooken.meetings", "nooken.work_corners", "example.breakwater", "nooken.star_chime", "nooken.home_assistant"]
 const THEME := "example.qa-theme"
 const U := preload("res://ui/paint.gd")
-const SampleAddons := preload("res://qa/fixtures/sample_addons.gd")
-const ROBOT := SampleAddons.ROBOT + ":robot"
+const Packages := preload("res://qa/fixtures/plugin_packages.gd")
+const ROBOT := Packages.ROBOT + ":robot"
 const LEGACY_CHARACTER := "example.qa-legacy-character"
 const Clips := preload("res://world/people/character_clips.gd")
 const Assets := preload("res://plugins/host/assets.gd")
@@ -151,7 +151,7 @@ func _run() -> void:
     _check(_entry(LEGACY_CHARACTER).get("active", false) and legacy.get("model") != null,
         "An already installed static character keeps its playable model across restart")
     _check(plugins.remove_plugin(LEGACY_CHARACTER).is_empty(), "Remove the legacy test package")
-    _check(plugins.remove_plugin(SampleAddons.ROBOT).is_empty() and _app.stage.player.playable_scene == null
+    _check(plugins.remove_plugin(Packages.ROBOT).is_empty() and _app.stage.player.playable_scene == null
         and plugins.player_characters.available().is_empty(), "Removing the selected character returns the player to Kitt")
     var kitt = _app.stage.player
     _check(kitt.style == 0 and kitt._part.HatPost.visible and not kitt._part.HatSprout.visible,
@@ -180,7 +180,7 @@ func _run() -> void:
 
 func _status_package(path: String, id: String, port: int, endpoint: String) -> bool:
     var manifest := {"id": id, "api": Package.API, "version": "1.0.0", "name": id,
-        "min_game_version": "1.7.1", "wasm": "guest.wasm", "permissions": ["loopback_http"],
+        "min_game_version": "0.1.0-beta", "wasm": "guest.wasm", "permissions": ["loopback_http"],
         "local_service": {"port": port, "status_path": endpoint}}
     return _zip(path, {"plugin.json": JSON.stringify(manifest).to_utf8_buffer(),
         "guest.wasm": FileAccess.get_file_as_bytes(QA_GUEST)}) and _app.plugins.install_package(path).is_empty()
@@ -301,8 +301,8 @@ func _cancel_removal() -> void:
 
 
 func _playable_characters(folder: String) -> void:
-    var plugin := SampleAddons.ROBOT
-    var source: String = SampleAddons.ARCHIVES[plugin].path
+    var plugin := Packages.ROBOT
+    var source: String = Packages.ROBOT_ZIP
     var plugins = _app.plugins
     var roster = plugins.player_characters
     var stage = _app.stage
@@ -440,7 +440,7 @@ func _playable_characters(folder: String) -> void:
     _check(_character_update(source, update, true, ["phone_sit"]) and plugins.install_package(update).is_empty()
         and roster.current.is_empty() and not _entry(plugin).active, "A valid replacement waits for fresh approval")
     _check(plugins.set_enabled(plugin, true).is_empty() and roster.current == ROBOT
-        and roster.available()[0].name == "Harbor Robot II", "Approval restores the stable character ID from the new package")
+        and roster.available()[0].name == "QA Playable Rig II", "Approval restores the stable character ID from the new package")
     player.pose(0., "phone", .06, true, 1.)
     _check(player._playable.animation.player.current_animation == &"sit",
         "An omitted seated variant uses the same model’s seated clip")
@@ -460,14 +460,14 @@ func _character_update(source: String, output: String, valid: bool, remove_clips
         if "run" in remove_clips:
             _check(Assets.model(model).has("error"), "Static models and wearables reject embedded character animations")
     manifest.version = "1.2.0"
-    manifest.playable_characters[0].name = "Harbor Robot II"
+    manifest.playable_characters[0].name = "QA Playable Rig II"
     var files := {"plugin.json": JSON.stringify(manifest).to_utf8_buffer()}
     if valid: files[manifest.playable_characters[0].asset] = model
     return _zip(output, files)
 
 
 func _character_import_validation(folder: String) -> void:
-    var manifest := {"api": Package.API, "min_game_version": "1.1.0", "id": LEGACY_CHARACTER,
+    var manifest := {"api": Package.API, "min_game_version": "0.1.0-beta", "id": LEGACY_CHARACTER,
         "name": "QA legacy character", "version": "1.0.0",
         "playable_characters": [{"id": "figure", "name": "QA figure", "asset": "figure.glb"}]}
     var model := _glb(.3)
@@ -501,7 +501,7 @@ func _character_import_validation(folder: String) -> void:
 
 
 func _walking_events() -> void:
-    var subscribed := Package._manifest({"id": "example.subscribed", "api": Package.API, "min_game_version": "1.1.0", "name": "Subscribed",
+    var subscribed := Package._manifest({"id": "example.subscribed", "api": Package.API, "min_game_version": "0.1.0-beta", "name": "Subscribed",
         "version": "1.0.0", "wasm": "plugin.wasm", "events": ["walking_path_drawn"]}, {}, false)
     _check(not subscribed.has("error") and subscribed.permissions.is_empty(), "Walking events need only an event subscription")
 
@@ -596,8 +596,8 @@ func _live_plugin_metrics(config: String) -> void:
 
 func _host_theme(folder: String, config: String) -> void:
     var plugins = _app.plugins
-    var id := SampleAddons.PAINT
-    var sample: String = SampleAddons.ARCHIVES[id].path
+    var id := Packages.PAINT
+    var sample: String = Packages.PAINT_ZIP
     var action := _app.ui.find_child(_action("hello"), true, false) as Button
     var back := _app.ui.find_child("MenuBack", true, false) as Button
     _check(action != null and back != null, "Host theme test finds the plugin command and Settings Back control")
@@ -615,7 +615,7 @@ func _host_theme(folder: String, config: String) -> void:
         await create_timer(.025).timeout
 
     _check(plugins.install_package(sample).is_empty() and not _entry(id).enabled
-        and _entry(id).permissions.is_empty(), "Install Harbor Paint without an access permission and wait for enablement")
+        and _entry(id).permissions.is_empty(), "Install QA Paint Metrics without an access permission and wait for enablement")
     for mode: String in ["light", "dark"]:
         U.apply_theme(mode)
         var stock_native := native_state.bg_color
@@ -688,7 +688,7 @@ func _host_theme(folder: String, config: String) -> void:
 func _reject_host_themes(folder: String, sample: String) -> void:
     var archive := ZIPReader.new()
     if archive.open(sample) != OK:
-        _check(false, "Read the Harbor Paint fixture")
+        _check(false, "Read the QA Paint Metrics fixture")
         return
     var base: Dictionary = JSON.parse_string(archive.read_file("plugin.json").get_string_from_utf8())
     archive.close()
@@ -721,7 +721,7 @@ func _reject_host_themes(folder: String, sample: String) -> void:
         var readability := label in ["unreadable menu text", "light text matching the bundled dialog background",
             "a dark dialog background matching its bundled text"]
         _check(not problem.is_empty() and (not readability or "too little contrast" in problem)
-            and _entry(SampleAddons.PAINT).is_empty(), "Reject a host theme with " + label + " " + problem)
+            and _entry(Packages.PAINT).is_empty(), "Reject a host theme with " + label + " " + problem)
 
 
 func _file_viewers(folder: String, config: String) -> void:
@@ -736,7 +736,7 @@ func _file_viewers(folder: String, config: String) -> void:
 
     var zip := ZIPPacker.new()
     var theme_path := folder.path_join("theme.zip")
-    var theme := {"id": THEME, "name": "QA colors", "version": "1.0.0", "api": Package.API, "min_game_version": "1.1.0",
+    var theme := {"id": THEME, "name": "QA colors", "version": "1.0.0", "api": Package.API, "min_game_version": "0.1.0-beta",
         "color_overrides": {ID: {"shared": {"paper": "#535ea9"}}}}
     zip.open(theme_path)
     zip.start_file("plugin.json")
@@ -883,7 +883,7 @@ func _retired_theme() -> void:
     var plugins = _app.plugins
     var id := "example.breakwater"
     var manifest := {"id": id, "name": "Retired theme fixture", "api": Package.API, "version": "1.0.0",
-        "min_game_version": "1.6.1",
+        "min_game_version": "0.1.0-beta",
         "host_theme": {"colors": {"shared": {"fog": "#f3f6fa"}}}}
     var path: String = plugins.plugins_directory().path_join("plugin-" + id + ".zip")
     _check(_zip(path, {"plugin.json": JSON.stringify(manifest).to_utf8_buffer()}), "Seed a retired ZIP in the profile")
@@ -1131,7 +1131,7 @@ func _package(path: String, version: String, api := Package.API) -> bool:
     if guest.is_empty(): return false
     var icon := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
     icon.fill(Color.WHITE)
-    var manifest := {"id": ID, "name": "Plugin QA", "version": version, "api": api, "min_game_version": "1.1.0",
+    var manifest := {"id": ID, "name": "Plugin QA", "version": version, "api": api, "min_game_version": "0.1.0-beta",
         "description": "A test plugin.",
         "translations": {
             "pt_BR": {"Plugin QA": "Plugin de teste", "A test plugin.": "Um plugin de teste.",

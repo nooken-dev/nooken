@@ -35,7 +35,7 @@ func _poll() -> void:
     if OS.get_name() == "Linux" and FileAccess.file_exists(INBOX):
         var file := FileAccess.open(INBOX, FileAccess.READ)
         if file:
-            var request := file.get_buffer(257).get_string_from_utf8()
+            var request := file.get_buffer(2049).get_string_from_utf8()
             file.close()
             var age := Time.get_unix_time_from_system() - FileAccess.get_modified_time(INBOX)
             DirAccess.remove_absolute(ProjectSettings.globalize_path(INBOX))

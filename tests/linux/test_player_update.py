@@ -34,7 +34,7 @@ class PlayerUpdateTest(unittest.TestCase):
 
     def test_install_from_tag_without_git_checkout(self):
         source = self.home / "nooken-1.7.0"
-        for folder in ("game", "platform/bridge", "platform/linux", "platform/window-manager", "plugins",
+        for folder in ("game", "extensions/snapmaker", "platform/bridge", "platform/linux", "platform/window-manager", "plugins",
                        "scripts/launch", "tests/game"):
             (source / folder).mkdir(parents=True)
         for name in ("scripts/stage-extras.sh", "tests/game/update_smoke.gd", "platform/linux/install.sh",
@@ -45,6 +45,7 @@ class PlayerUpdateTest(unittest.TestCase):
             installed = player.seed()
             self.assertEqual(installed, self.root / "releases" / NEW)
             self.assertTrue((installed / "platform/linux/install.sh").is_file())
+            self.assertTrue((installed / "extensions/snapmaker").is_dir())
             self.assertFalse((installed / "unrelated").exists())
             self.assertEqual(player.seed(), installed)
             build.assert_called_once()
@@ -89,8 +90,8 @@ class PlayerUpdateTest(unittest.TestCase):
                 player.request_plugin(["--plugin-link", "https://example.com/office"])
             self.assertFalse(inbox.exists())
             with player.lock("player.lock"):
-                self.assertEqual(player.request_plugin(["plugin", "install", "harbor-notes"]), 0)
-                self.assertEqual(inbox.read_text(), "nooken://install/harbor-notes")
+                self.assertEqual(player.request_plugin(["plugin", "install", "hermes"]), 0)
+                self.assertEqual(inbox.read_text(), "nooken://install/hermes")
                 launch.assert_not_called()
             player.request_plugin(["--plugin-link", "nooken://install/office"])
             self.assertEqual(inbox.read_text(), "nooken://install/office")

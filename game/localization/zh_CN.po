@@ -14068,35 +14068,11 @@ msgstr "GPU 温度"
 msgid "GPU usage"
 msgstr "GPU 使用率"
 
-msgctxt "example.harbor-paint"
-msgid "Give game and add-on controls a violet palette, larger labels, and clearer focus rings."
-msgstr "为游戏和插件控件应用紫色配色、更大的标签和更清晰的焦点边框。"
-
 msgid "Group plugin translations by language in plugin.json."
 msgstr "请在 plugin.json 中按语言分组填写插件翻译。"
 
 msgid "HUD readings"
 msgstr "HUD 指标"
-
-msgctxt "example.harbor-colors"
-msgid "Harbor Colors"
-msgstr "港湾色板"
-
-msgctxt "example.harbor-notes"
-msgid "Harbor Notes"
-msgstr "港湾笔记"
-
-msgctxt "example.harbor-paint"
-msgid "Harbor Paint"
-msgstr "港湾配色"
-
-msgctxt "example.harbor-robot"
-msgid "Harbor Robot"
-msgstr "港湾机器人"
-
-msgctxt "example.harbor-notes"
-msgid "Harbor marker"
-msgstr "港湾标记"
 
 msgid "Headset"
 msgstr "头显"
@@ -14150,14 +14126,6 @@ msgstr "配对其他打印机"
 msgid "Pairing…"
 msgstr "正在配对…"
 
-msgctxt "example.harbor-notes"
-msgid "Place a harbor marker on the sample island."
-msgstr "在示例岛屿上放置一个港湾标记。"
-
-msgctxt "example.harbor-robot"
-msgid "Play as a small harbor maintenance robot with its own animation clips."
-msgstr "扮演一个带有专属动画的小型港湾维修机器人。"
-
 msgid "Power saver"
 msgstr "节能"
 
@@ -14178,10 +14146,6 @@ msgstr "读取并控制本机的 Tailscale 客户端、使用 Taildrop 和打开
 
 msgid "Connect to saved local IP addresses and ports"
 msgstr "连接到已保存的本地 IP 地址和端口"
-
-msgctxt "example.harbor-colors"
-msgid "Recolor Harbor Notes when enabled."
-msgstr "启用后可更换“港湾笔记”的配色。"
 
 msgid "Reduce energy use to extend battery life."
 msgstr "降低能耗，延长电池续航。"

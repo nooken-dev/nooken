@@ -2052,33 +2052,21 @@ frame.onload = async () => {
     get('#trail [data-act=back]').click()
     check(doc.body.dataset.view==='plugins' && !doc.querySelector('#content [data-act=runSamplePlugin]'),
           'Back returns to the plugin directory')
-    get('[data-act=chooseSampleZip]').click()
-    get('dialog[open] [data-act="installSamplePlugin:harbor_robot_settings"]').click()
-    get('#content [data-go=harbor_robot_settings]').click()
-    const enableRobot = '#content [data-key=harborRobotPlugin]'
-    check(get(enableRobot).getAttribute('aria-checked')==='false' && !doc.querySelector('[data-act=previewHarborRobot]'),
-          'Harbor Robot requires approval before preview')
-    get(enableRobot).click()
-    get('#content [data-act=previewHarborRobot]').click()
-    check(doc.body.dataset.view==='player_characters' && get('.portrait-stage img').alt==='Harbor Robot',
-          'The plugin details open the Harbor Robot character preview')
-    get('#content [data-act=back]').click()
-    check(doc.body.dataset.view==='harbor_robot_settings' && get('#content [data-act=previewHarborRobot]'),
-          'Cancel returns to Harbor Robot details')
+    get('#content [data-go=hello_settings]').click()
     for (const exit of ['Escape','Back','Cancel']){
       const scroller=get('#content')
       scroller.scrollTop=scroller.scrollHeight
       const position=scroller.scrollTop
       get('[data-act=askSamplePluginRemoval]').click()
       const cancel=get('[data-act=cancelSamplePluginRemoval]')
-      check(doc.activeElement===cancel && !doc.querySelector(enableRobot) &&
+      check(doc.activeElement===cancel && !doc.querySelector(enablePackage) &&
         get('#remove-plugin-detail').textContent.includes('ZIP') && cancel.getAttribute('aria-describedby').includes('remove-plugin-title'),
         'The removal decision explains the consequence, hides plugin actions and starts on Cancel')
       if(exit==='Escape')keydown(cancel,'Escape')
       else if(exit==='Back')get('#trail [data-act=back]').click()
       else cancel.click()
       check(doc.activeElement===get('[data-act=askSamplePluginRemoval]') &&
-        get(enableRobot).getAttribute('aria-checked')==='true' && scroller.scrollTop===position,
+        get(enablePackage).getAttribute('aria-checked')==='true' && scroller.scrollTop===position,
         exit+' returns to the removal action and keeps the plugin enabled')
     }
     get('[data-act=askSamplePluginRemoval]').click()

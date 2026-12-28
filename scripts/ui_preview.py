@@ -476,7 +476,7 @@ def sizes_and_motion(stock):
 
 
 def interface_sample(stock, font_url, id):
-    folder = ROOT / "plugins" / id
+    folder = ROOT / "plugins/plugins" / id
     manifest = json.loads(source(folder / "plugin.json"))
     theme = manifest["host_theme"]
     interface = theme["interface"]
@@ -540,7 +540,7 @@ def page_ids(text):
 
 
 def office_directory():
-    with zipfile.ZipFile(ROOT / "plugins/office/office.zip") as package:
+    with zipfile.ZipFile(ROOT / "plugins/plugins/office/office.zip") as package:
         office = json.loads(package.read("locations/office.json"))
     return {
         floor["id"]: [floor["name"], floor["description"], icon]
@@ -554,8 +554,9 @@ def game_sources():
         if relative[0] in (".godot", "addons", "qa") or relative[:2] == ("plugins", "external"):
             continue
         yield path
-    for name in ("christmas", "office", "moon", "snapmaker", "tailscale"):
-        yield from sorted((ROOT / "plugins" / name / "godot").rglob("*.gd"))
+    for name in ("christmas", "office", "moon", "tailscale"):
+        yield from sorted((ROOT / "plugins/plugins" / name / "godot").rglob("*.gd"))
+    yield from sorted((ROOT / "extensions/snapmaker/godot").rglob("*.gd"))
 
 
 def game_screens():
@@ -611,7 +612,7 @@ def game_data(stock, asset, cursors):
     rules = source(ISLAND / "world/character_rules.gd")
     characters = gd_literal(rules, "CHARACTERS")
     catalog = json.loads(source(ROOT / "platform/bridge/catalog.json"))
-    moon = ROOT / "plugins/moon/godot"
+    moon = ROOT / "plugins/plugins/moon/godot"
     catalog.update(json.loads(source(moon / "catalog.json")))
     building = source(ISLAND / "ui/catalog.gd")
     plans = source(ISLAND / "runtime/project_home.gd")
@@ -695,10 +696,11 @@ def game_data(stock, asset, cursors):
     plugin_releases = gd_literal(plugin_host, "BUNDLED_RELEASES")
     for plugin, release in plugin_releases.items():
         release["id"] = gd_literal(plugin_host, plugin.upper())
-    for path in sorted((ROOT / "plugins").glob("*/manifest.json")):
+    manifests = (path for folder in ("plugins/plugins", "extensions") for path in (ROOT / folder).glob("*/manifest.json"))
+    for path in sorted(manifests, key=lambda path: path.parent.name):
         manifest = json.loads(source(path))
         plugin_releases[path.parent.name] = {key: manifest[key] for key in ("id", *release_fields)}
-    office_manifest = json.loads(source(ROOT / "plugins/office/plugin.json"))
+    office_manifest = json.loads(source(ROOT / "plugins/plugins/office/plugin.json"))
     plugin_releases["office"] = {key: office_manifest[key] for key in ("id", "name", *release_fields)}
     sample_plugin = json.loads(source(ROOT / "tests/plugins/fixtures/hello/plugin.json"))
     data = {
@@ -793,7 +795,7 @@ def game_data(stock, asset, cursors):
         "printerCamera": asset(SOURCE / "assets/printer-camera.webp"),
         "printerPortrait": asset(SOURCE / "assets/printer-portrait.webp"),
         "hermes": {
-            **json.loads(source(ROOT / "plugins/hermes/plugin.json")),
+            **json.loads(source(ROOT / "plugins/plugins/hermes/plugin.json")),
             "portraits": {state: asset(SOURCE / f"assets/hermes-{state}.webp")
                           for state in ("idle", "thinking", "working", "attention", "speaking")},
         },
@@ -816,10 +818,6 @@ def game_data(stock, asset, cursors):
         ],
         "finishes": gd_literal(source(ISLAND / "features/objects/kit.gd"), "STYLES"),
         "kittPortrait": asset(SOURCE / "assets/kitt-portrait.webp"),
-        "harborRobot": {
-            **json.loads(source(ROOT / "plugins/harbor-robot/plugin.json")),
-            "portrait": asset(SOURCE / "assets/harbor-robot.webp"),
-        },
         "tiles": json.loads(source(SOURCE / "assets/tiles.json")),
         "finishTiles": finish_tiles(),
         "catalog": [[key, value["name"], value["section"]] for key, value in catalog.items() if value.get("section")],

@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import zipfile
@@ -35,9 +36,7 @@ HUD_WIDTH_SAMPLE = Path("qa/ui_pixel_hud_width.gd")
 EXTERNAL_PLUGINS = ("christmas", "office", "moon", "snapmaker", "tailscale")
 AUDIT_FIXTURES = ("sample_addons.gd", "plugin_catalog.gd", "printer_capture_sample.gd", "tailscale_preview_service.gd",
                   "conference_tv_sample.gd", "window_capture_sample.gd")
-ADDON_SAMPLES = tuple(Path("assets/art/samples/addons") / name for name in (
-    "harbor-notes.zip", "harbor-colors.zip", "harbor-paint.zip", "neutral-theme.zip",
-))
+ADDON_SAMPLES = (Path("assets/art/samples/addons/neutral-theme.zip"),)
 RUNTIME_SCRIPTS = ("offline_audit.gd", "offline_sample.gd", "offline_window_texture.gd")
 INCLUDE = ("assets/art/samples/*.bin,assets/art/samples/addons/*.zip,offline_sample.dat,"
            "offline_objects.pack,game.toml,config.d/*.toml,plugins/external/*/manifest.json,plugins/external/*/builder.wasm,plugins/external/*/package.zip,plugins/external/*/areas.json,plugins/external/*/catalog.json,"
@@ -112,6 +111,10 @@ def resolve_commit(source: str) -> str:
 
 def archive_project(project: Path, commit: str) -> None:
     manifests = [f"plugins/{name}/manifest.json" for name in EXTERNAL_PLUGINS]
+    manifests.append("extensions/snapmaker/manifest.json")
+    gitlink = subprocess.check_output(
+        ["git", "ls-tree", commit, "--", "plugins"], cwd=ROOT, timeout=15, text=True,
+    ).startswith("160000 commit ")
     present = subprocess.check_output(
         ["git", "ls-tree", "--name-only", commit, "--", *manifests], cwd=ROOT, timeout=15, text=True,
     ).splitlines()
@@ -123,6 +126,14 @@ def archive_project(project: Path, commit: str) -> None:
         packed.seek(0)
         with tarfile.open(fileobj=packed) as archive:
             archive.extractall(staging, filter="data")
+        if gitlink:
+            subprocess.run(
+                [sys.executable, ROOT / "scripts/launch/archive_plugins.py", commit, staging],
+                check=True,
+            )
+            plugin_roots.extend(
+                path.parent.relative_to(staging) for path in sorted((staging / "plugins/plugins").glob("*/manifest.json"))
+            )
         (staging / "game").rename(project)
         (staging / "tests/game").rename(project / "qa")
         for path in plugin_roots:

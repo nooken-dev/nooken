@@ -22,8 +22,8 @@ const WATCH := "nooken.watch"
 const VISOR := "nooken.visor"
 const SNAPMAKER := "nooken.snapmaker"
 const BUNDLED_RELEASES := {
-    "watch": {"version": "1.0.1", "min_game_version": "1.1.0"},
-    "visor": {"version": "1.0.1", "min_game_version": "1.1.0"},
+    "watch": {"version": "1.0.1", "min_game_version": "0.1.0-beta"},
+    "visor": {"version": "1.0.1", "min_game_version": "0.1.0-beta"},
 }
 const RETIRED_PACKAGES := ["example.breakwater", "nooken.home_assistant", "nooken.star_chime"]
 const FILE_PREFIX := "plugin-"
@@ -212,10 +212,10 @@ func catalog_plugin(item: Dictionary) -> Dictionary:
         if item.type == "zip" and _records[entry.id].has("package_path") and entry.id == item.manifest_id:
             return entry
         if item.type == "source" and entry.id == "nooken." + item.slug and entry.id == item.manifest_id \
-                and item.source_url == "https://github.com/nooken-dev/nooken/tree/main/plugins/" + item.slug:
+                and item.source_url == "https://github.com/nooken-dev/nooken-plugins/tree/main/plugins/" + item.slug:
             return entry
         var listing: Dictionary = _records[entry.id].manifest.get("catalog", {})
-        if item.type == "external" and listing.get("slug") == item.slug and listing.get("manifest_id") == item.manifest_id \
+        if item.type == "external" and listing.get("manifest_id") == item.manifest_id \
                 and listing.get("source_url") == item.source_url:
             return entry
     return local

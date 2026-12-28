@@ -2,6 +2,7 @@ extends "res://qa/ui_test.gd"
 ## Exercise the Interface theme contract with the normal manager and a private island save.
 const U := preload("res://ui/paint.gd")
 const Settings := preload("res://ui/settings/settings_view.gd")
+const Packages := preload("res://qa/fixtures/plugin_packages.gd")
 const SampleAddons := preload("res://qa/fixtures/sample_addons.gd")
 const Package := preload("res://plugins/host/package.gd")
 const WindowAppearance := preload("res://desktop/window_appearance.gd")
@@ -207,7 +208,7 @@ func _hud(saved_pins: Dictionary) -> void:
 
 func _shared_controls(folder: String) -> void:
     var path := folder.path_join("guest.zip")
-    var manifest := {"api": Package.API, "min_game_version": "1.1.0", "id": GUEST, "name": "Interface QA guest", "version": "1.0.0",
+    var manifest := {"api": Package.API, "min_game_version": "0.1.0-beta", "id": GUEST, "name": "Interface QA guest", "version": "1.0.0",
         "wasm": "guest.wasm", "commands": [{"id": "status", "name": "Report status"}]}
     if not _write_zip(path, manifest, {"guest.wasm": GUEST_WASM.hex_decode()}):
         check(false, "Create a command and HUD status test guest")
@@ -377,14 +378,14 @@ func _restore_stock(package_path: String) -> void:
     check(game.plugins.install_package(package_path).is_empty() and not _entry(THEME).enabled and _stock_interface(),
         "Installing the removed ZIP again waits for a new approval")
 
-    var harbor := SampleAddons.PAINT
-    var issue: String = game.plugins.install_package(SampleAddons.ARCHIVES[harbor].path)
-    if issue.is_empty(): issue = game.plugins.set_enabled(harbor, true)
+    var paint := Packages.PAINT
+    var issue: String = game.plugins.install_package(Packages.PAINT_ZIP)
+    if issue.is_empty(): issue = game.plugins.set_enabled(paint, true)
     U.apply_theme("dark")
-    check(issue.is_empty() and _entry(harbor).active and _stock_interface()
+    check(issue.is_empty() and _entry(paint).active and _stock_interface()
         and U.px(U.CAPTION) == 15 and U.background(U.ACTIVE) == Color("483870"),
-        "Harbor Paint supplies Paint colors and metrics with stock fonts and layout")
-    if _entry(harbor).active: game.plugins.set_enabled(harbor, false)
+        "The metrics fixture supplies Paint colors and metrics with stock fonts and layout")
+    if _entry(paint).active: game.plugins.set_enabled(paint, false)
     game.open("settings", {"category": "environment"})
     await _settle()
     var sky := _choice_art("lighting0")
@@ -400,7 +401,7 @@ func _choice_art(name: String) -> Texture2D:
 
 
 func _optional_ids(folder: String) -> void:
-    var manifest := {"api": Package.API, "min_game_version": "1.1.0", "id": FORWARD, "name": "Optional interface IDs", "version": "1.0.0",
+    var manifest := {"api": Package.API, "min_game_version": "0.1.0-beta", "id": FORWARD, "name": "Optional interface IDs", "version": "1.0.0",
         "host_theme": {"metrics": {"future_tab_inset": 28},
             "interface": {"version": 1, "components": {"future_tool": {"radius": "radius_future"}},
                 "layout": {"menus": {"settings": ["future_tools", "system"],

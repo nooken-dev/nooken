@@ -14076,35 +14076,11 @@ msgstr "GPU temperature"
 msgid "GPU usage"
 msgstr "GPU usage"
 
-msgctxt "example.harbor-paint"
-msgid "Give game and add-on controls a violet palette, larger labels, and clearer focus rings."
-msgstr "Give game and add-on controls a violet palette, larger labels, and clearer focus rings."
-
 msgid "Group plugin translations by language in plugin.json."
 msgstr "Group plugin translations by language in plugin.json."
 
 msgid "HUD readings"
 msgstr "HUD readings"
-
-msgctxt "example.harbor-colors"
-msgid "Harbor Colors"
-msgstr "Harbor Colors"
-
-msgctxt "example.harbor-notes"
-msgid "Harbor Notes"
-msgstr "Harbor Notes"
-
-msgctxt "example.harbor-paint"
-msgid "Harbor Paint"
-msgstr "Harbor Paint"
-
-msgctxt "example.harbor-robot"
-msgid "Harbor Robot"
-msgstr "Harbor Robot"
-
-msgctxt "example.harbor-notes"
-msgid "Harbor marker"
-msgstr "Harbor marker"
 
 msgid "Headset"
 msgstr "Headset"
@@ -14158,14 +14134,6 @@ msgstr "Pair another printer"
 msgid "Pairing…"
 msgstr "Pairing…"
 
-msgctxt "example.harbor-notes"
-msgid "Place a harbor marker on the sample island."
-msgstr "Place a harbor marker on the sample island."
-
-msgctxt "example.harbor-robot"
-msgid "Play as a small harbor maintenance robot with its own animation clips."
-msgstr "Play as a small harbor maintenance robot with its own animation clips."
-
 msgid "Power saver"
 msgstr "Power saver"
 
@@ -14186,10 +14154,6 @@ msgstr "Read and control the local Tailscale client, use Taildrop, and open SSH 
 
 msgid "Connect to saved local IP addresses and ports"
 msgstr "Connect to saved local IP addresses and ports"
-
-msgctxt "example.harbor-colors"
-msgid "Recolor Harbor Notes when enabled."
-msgstr "Recolor Harbor Notes when enabled."
 
 msgid "Reduce energy use to extend battery life."
 msgstr "Reduce energy use to extend battery life."
