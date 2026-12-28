@@ -272,7 +272,6 @@ shelf('Regions', 'game/world/regions', [
 ])
 
 shelf('Samples', 'game/assets/art/samples/addons', [
-  ['harbor-notes', 'Harbor Notes · marker', 1, '', [29, 21], 'harbor-notes.zip#marker.glb'],
 ])
 
 shelf('Scenery', 'game/world/scenery', [
@@ -312,9 +311,6 @@ shelf('Streams', 'game/world/streams', [
   ['steps', 'Steps', 1, '', [27, 52]],
 ])
 
-shelf('Visitors', 'plugins/harbor-robot', [
-  ['harbor-robot', 'Harbor Robot', 1, 'Idle', [15, 12]],
-])
 
 shelf('Visitors', 'tests/game/fixtures/messenger_art', [
   ['messenger', 'Hermes', 1, '', [15, 12]],

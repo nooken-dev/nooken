@@ -10,7 +10,7 @@ Build a winter village with 24 seasonal pieces and three ready-to-place layouts.
 2. Enable **Christmas in Nooken** under **Settings → Integrations → Plugins**.
 3. Open **Builder → Christmas** to choose an individual piece or place a layout.
 
-Christmas 1.1.0 is included in Nooken 1.7.2+ builds that ship the extension. Placed pieces stay on your island when you turn the collection off.
+Christmas 1.1.0 is included in Nooken 0.1.0-beta builds that ship the extension. Placed pieces stay on your island when you turn the collection off.
 
 ## Start with a layout
 

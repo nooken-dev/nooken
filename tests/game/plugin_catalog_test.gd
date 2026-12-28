@@ -5,7 +5,7 @@ const Catalog := preload("res://plugins/host/catalog.gd")
 const Requests := preload("res://plugins/host/install_requests.gd")
 const Sample := preload("res://qa/fixtures/plugin_catalog.gd")
 const SNAP := "nooken.snapmaker"
-const NOTES := "example.harbor-notes"
+const Packages := preload("res://qa/fixtures/plugin_packages.gd")
 var app
 var failures := 0
 var opened := ""
@@ -161,20 +161,20 @@ func _run() -> void:
     _press("ConfirmPluginInstall")
     _check(app.mode == "plugin_details" and app.plugins.plugin(SNAP) != null, "Confirm opens the active Snapmaker settings")
     await _capture("enabled")
-    var bytes := FileAccess.get_file_as_bytes("res://assets/art/samples/addons/harbor-notes.zip")
-    _check(not app.plugins.install_download(bytes, Sample.SNAPMAKER, "").is_empty() and not app.plugins.installed_package_digest(NOTES),
+    var bytes := FileAccess.get_file_as_bytes(Packages.PAINT_ZIP)
+    _check(not app.plugins.install_download(bytes, Sample.SNAPMAKER, "").is_empty() and not app.plugins.installed_package_digest(Packages.PAINT),
         "Reject ZIP identity mismatches without installing")
     if live:
         app.close_all()
         app.open("plugin_catalog")
         var paste := _find("DirectorySearch") as LineEdit
-        paste.text_changed.emit("nooken plugin install harbor-notes")
+        paste.text_changed.emit("nooken plugin install hermes")
         if await _wait_for("ConfirmPluginInstall"):
             await _capture("zip")
             _press("ConfirmPluginInstall")
             await _wait_for("TogglePlugin")
-            _check(app.plugins.installed_package_digest(NOTES) != "" and not _find("TogglePlugin").button_pressed,
-                "Install live Harbor Notes ZIP with activation pending")
+            _check(app.plugins.installed_package_digest("nooken.hermes") != "" and not _find("TogglePlugin").button_pressed,
+                "Install live Hermes ZIP with activation pending")
             await _capture("installed")
     _finish()
 

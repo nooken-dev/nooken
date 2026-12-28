@@ -12,8 +12,7 @@ See the [plugin manual](../docs/Plugins.md) for installation, permissions and th
 | [Snapmaker U1](snapmaker/) | Printer pairing, status, and print-file viewers |
 | [Tailscale](tailscale/) | Resizable network widget, Tailscale devices, Taildrop and SSH |
 | [Neutral UI](neutral-theme/) | Installable shadcn/ui-inspired game theme with Geist and light and dark appearances |
-| [Neutral UI](neutral-theme/) and [Harbor Paint](harbor-paint/) | Examples of themes players can install from ZIP |
-| [Harbor Robot](harbor-robot/) | A playable character with a complete set of [named animation clips](../docs/CharacterAnimations.md) |
+| [Neutral UI](neutral-theme/) | An interface theme players can install from ZIP |
 
 Christmas, Moon, Snapmaker U1, and Tailscale are source extensions included in Linux development builds. Christmas uses the Rust SDK for its Builder collection. [Hermes Agent](hermes/) and [Office](office/) use the Rust SDK and ship as installable ZIPs. Core-only builds include Phone and the plugins in `game/plugins/bundled/`. Manage plugins in **Settings → Integrations → Plugins**. Test fixtures and the example Wasm guest live under [tests](../tests/).
 
@@ -58,4 +57,4 @@ The next `scripts/launch/linux.sh` build or **Build on this device** update stag
 
 Declare `local_network` in `manifest.json` when your extension connects to specific local IPv4 addresses and ports saved by the player. In Settings, explain where to enter, edit, or remove each address. The built-in [Snapmaker connection form](../docs/Connections.md#connect-a-printer) is an example. This declaration tells players what the trusted extension accesses. The extension implements the address restriction.
 
-Set `min_game_version` to at least `1.6.2` to use `local_network`. Installable ZIPs use the [Wasm permission list](../docs/Plugins.md#webassembly-events).
+Set `min_game_version` to at least `0.1.0-beta` to use `local_network`. Installable ZIPs use the [Wasm permission list](../docs/Plugins.md#webassembly-events).

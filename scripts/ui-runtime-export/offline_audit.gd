@@ -17,8 +17,8 @@ const KeyBindings := preload("res://desktop/keybindings.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
 const MATTE := Color("#35424a")
 
-var _game: Node
 var _addons: AddonSample
+var _game: Node
 var _printer := PrinterSample.new()
 var _options: Dictionary
 var _preferences: Dictionary
@@ -135,12 +135,6 @@ func _open(page: String, args := {}) -> void:
         var printer_issue := _printer.prepare(_game)
         if printer_issue:
             _last_action.merge({"status": "error", "reason": printer_issue}, true)
-            return
-    if _options.get("capture", false) and args.has("sample_addon"):
-        var issue := "The sample add-ons are unavailable."
-        if _addons and args.sample_addon is String: issue = _addons.prepare(args.sample_addon)
-        if issue:
-            _last_action.merge({"status": "error", "reason": issue}, true)
             return
     if page in ["", "build", "launcher"] or _game.pages.has(page):
         _game.open(page, args, false)

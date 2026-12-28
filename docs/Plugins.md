@@ -10,7 +10,7 @@ Trusted location extensions register a location type with Travel. Keep the type 
 
 Find the first-party source packages, supported builds and packaging commands in the [plugin source index](../plugins/README.md).
 
-**Hermes Agent** is an installable plugin for Nooken 1.7.1 or later. Download the ZIP from the [catalog](https://plugins.nooken.dev/plugin/?slug=hermes) and follow the [setup guide](../plugins/hermes/). Install and enable the ZIP, run the local companion, and select Hermes on the island or press **E** nearby to open the official Webapp.
+**Hermes Agent** is an installable plugin for Nooken 0.1.0-beta or later. Download the ZIP from the [catalog](https://plugins.nooken.dev/plugin/?slug=hermes) and follow the [setup guide](../plugins/hermes/). Install and enable the ZIP, run the local companion, and select Hermes on the island or press **E** nearby to open the official Webapp.
 
 **Moon** adds [rocket travel and a lunar outpost](IslandGuide.md#fly-to-the-moon). It starts enabled in builds that include it. Use `moon_enabled = false` under `[plugins]` to change the initial choice for new profiles. Disabling Moon in Settings returns you to Island and keeps your lunar rooms, furnishings and reserved pocket items in the save.
 
@@ -36,7 +36,7 @@ nooken plugin install nooken-snapmaker-u1-plugin
 
 The command and the matching `nooken://install/nooken-snapmaker-u1-plugin` link open the same confirmation. If the player is closed, the launcher starts it. The command lives in `~/.local/bin`.
 
-For a local ZIP with agent tools enabled and one running island, use `~/.local/bin/nooken-mcp --install-plugin ./harbor-notes.zip`. Review and enable the add-on in Plugins.
+For a local ZIP with agent tools enabled and one running island, use `~/.local/bin/nooken-mcp --install-plugin ./my-plugin.zip`. Review and enable the add-on in Plugins.
 
 ## Package format
 
@@ -48,7 +48,7 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
   "name": "Seaside pieces",
   "version": "1.0.0",
   "api": 1,
-  "min_game_version": "1.6.1",
+  "min_game_version": "0.1.0-beta",
   "description": "A small lighthouse for the island.",
   "models": [
     {
@@ -63,7 +63,7 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 
 - Give your package a unique, stable, dotted ID such as `yourname.seaside`. Use lowercase letters, digits, hyphens, and underscores, and begin each segment with a letter or digit. Nooken reserves the `nooken.` namespace for first-party plugins.
 - `name`, `version`, `api`, and `min_game_version` are required. Give each plugin release its own version and set `api` to `1`. `description` and a package-level `icon` are optional.
-- Set `min_game_version` to the earliest Nooken release that includes every base feature the plugin uses. Use three numbers such as `1.6.1`. Nooken compares them numerically and accepts that release and later releases that support the package API. Find the running version under **Settings → System → Game updates**.
+- Set `min_game_version` to the earliest Nooken release that includes every base feature the plugin uses. Use a version such as `0.1.0-beta` or `0.1.0`. Nooken compares the three numbers and orders the beta before the final release of the same version. Find the running version under **Settings → System → Game updates**.
 - The game checks the requirement before installing or replacing a ZIP, including installs through the terminal. After a game rollback, an incompatible ZIP stays in the profile with its approval and cannot activate. Updating to a compatible game restores the approval for the same ZIP.
 - When the game adds a plugin-facing feature, advance the base version in project.godot. Use `min_game_version` to declare the first release with the features a package uses.
 - Windows executables and macOS bundles use the version from project.godot for their release metadata. [Godot Windows exporter](https://docs.godotengine.org/en/stable/classes/class_editorexportplatformwindows.html#class-editorexportplatformwindows-property-application-product-version) · [Godot macOS exporter](https://docs.godotengine.org/en/stable/classes/class_editorexportplatformmacos.html#class-editorexportplatformmacos-property-application-short-version)
@@ -81,7 +81,7 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 
 ### Saved locations
 
-Set `locations` to an array with one JSON path in the package's `locations/` directory. Create the file using the Rust SDK's [location types](../sdk/rust/README.md#saved-locations). Location packages need Nooken 1.8.0 or later. The location contribution uses ordinary gameplay and needs no permission.
+Set `locations` to an array with one JSON path in the package's `locations/` directory. Create the file using the Rust SDK's [location types](../sdk/rust/README.md#saved-locations). Location packages need Nooken 0.1.0-beta or later. The location contribution uses ordinary gameplay and needs no permission.
 
 A location declares its stable ID, its name in Travel, an entrance floor, a host environment, and up to four floors. The host creates the first destination when the package is enabled. Players can create more copies from Travel. Each destination owns its floor layouts and saves. Keep the location and floor IDs stable in updates.
 
@@ -110,9 +110,7 @@ The game scales down placed models to fit within 2.4 m in height and 0.66 m in h
 
 ### Playable characters
 
-Try the [Harbor Robot ZIP](../game/assets/art/samples/addons/harbor-robot.zip). Install and enable it, open **Harbor Robot** in Plugins, choose **Preview**, then select **Play as character**. The choice is saved per island profile. Choose Kitt in the same preview to switch back. If a character becomes unavailable, Nooken uses Kitt until the character is enabled again or you select another one. Replacing a ZIP requires fresh approval. Keep the package and contribution IDs stable to carry the selection across versions.
-
-To make your own character, copy the [sample manifest and model](../plugins/harbor-robot/). Put `plugin.json` and the referenced GLB at the root of your ZIP. An optional `icon` uses the same PNG format as other contributions.
+To make your own character, put `plugin.json` and the referenced GLB at the root of your ZIP. An optional `icon` uses the same PNG format as other contributions.
 
 ```json
 {
@@ -120,7 +118,7 @@ To make your own character, copy the [sample manifest and model](../plugins/harb
   "name": "Shore Crew",
   "version": "1.0.0",
   "api": 1,
-  "min_game_version": "1.6.1",
+  "min_game_version": "0.1.0-beta",
   "playable_characters": [
     {"id": "moss", "name": "Moss", "asset": "moss.glb"}
   ]
@@ -139,7 +137,7 @@ Declare up to 16 lowercase extensions per viewer, without the leading dot. The g
   "name": "Print notes",
   "version": "1.0.0",
   "api": 1,
-  "min_game_version": "1.6.1",
+  "min_game_version": "0.1.0-beta",
   "wasm": "viewer.wasm",
   "permissions": ["file_preview"],
   "viewers": [{"id": "notes", "name": "Read print notes", "extensions": ["printnote"]}]
@@ -175,7 +173,7 @@ To recolor another plugin in a ZIP, declare `color_overrides` keyed by its full 
   "name": "Workshop theme",
   "version": "1.0.0",
   "api": 1,
-  "min_game_version": "1.6.3",
+  "min_game_version": "0.1.0-beta",
   "color_overrides": {
     "nooken.snapmaker": {
       "dark": {"widget_chamber": "#172a32", "widget_progress": "#ffe4a8"}
@@ -199,7 +197,7 @@ Use a suffix such as `_hover`, `_pressed`, or `_focus_border` to customize a con
 
 ### Shared host themes
 
-A code-free ZIP can style shared Paint controls across Nooken. Give `plugin.json` a `host_theme` object with `colors`, `metrics`, or both. The player enables the package in Settings → Integrations → Plugins. See the [Harbor Paint manifest](../plugins/harbor-paint/plugin.json) for a complete example.
+A code-free ZIP can style shared Paint controls across Nooken. Give `plugin.json` a `host_theme` object with `colors`, `metrics`, or both. The player enables the package in Settings → Integrations → Plugins. See the [Neutral UI manifest](../plugins/neutral-theme/plugin.json) for a complete example.
 
 Colors use `shared`, `light`, or `dark` tables of opaque `#RRGGBB` values. Use the bundled [shared](../game/config.d/ui-shared.toml), [light](../game/config.d/ui-light.toml), and [dark](../game/config.d/ui-dark.toml) Paint roles as keys. Use a dotted key for a scoped role such as `settings.navigation`. A theme can set `button_face` for the default button fill and `button_focus` for the keyboard focus outline. Plugin-specific palettes use `color_overrides`. Metrics accept every key in the [Paint catalog](../game/config.d/ui-metrics.toml) as a whole number within its documented bounds.
 
@@ -220,7 +218,7 @@ Add an `interface` object to `host_theme` with `version: 1` to lay out common UI
 | `layout.menu` | Set `anchor` to `left`, `center`, or `right`, and `align` to `top`, `center`, or `bottom`. `navigation` accepts `rail`, `leading`, `trailing`, `top`, or `picker`. The picker keeps all destinations accessible on compact screens. Set `chrome` to `stock` or `plain`. `width` accepts the `book_width` or `book_wide_width` metric. `slots` can order `trail`, `header`, `navigation`, `body`, and `footer`. Missing slots retain their order after the listed slots. |
 | `layout.pages` | Override `layout.menu` fields for specific host route IDs. For example, `build_catalog` can use `book_wide_width` while the rest use the standard width. Missing routes require no fallback declarations. |
 | `layout.hud` | Choose `top_anchor` from `top_left`, `top_center`, and `top_right`, and `bottom_anchor` from the corresponding bottom positions. Set `labels` to show shortcut names. Use `pocket_shape` with `round` or `control` for the quickbar. The host fits the result around occupied HUD space. |
-| `layout.menus` | Order host destinations in `settings`, `island`, `hud_top`, or `hud_bottom`. In Nooken 1.2.0, use `desktop` for window and dock preferences and `hud` for Island HUD. The host ignores unavailable IDs and appends new destinations in their usual order. Player-saved and managed HUD arrangements take precedence over the recipe's default order. |
+| `layout.menus` | Order host destinations in `settings`, `island`, `hud_top`, or `hud_bottom`. In Nooken 0.1.0-beta, use `desktop` for window and dock preferences and `hud` for Island HUD. The host ignores unavailable IDs and appends new destinations in their usual order. Player-saved and managed HUD arrangements take precedence over the recipe's default order. |
 | `layout.controls` | Set `bevels` and `shadows` to control depth, `icon_corners` to `round` or `square`, `icon_stroke` to 1–3 units on the icon grid, and `motion_scale` to 0–4. The player's reduced-motion and explicit duration settings still apply. |
 | `layout.window` | Style game-drawn desktop window decorations such as the title bar, frame, title and icon sizes, and shadow. Use the corresponding `[desktop.windows]` keys, physical units, and bounds. Set `action_side` to `leading` or `trailing` and `title_alignment` to `left`, `center`, or `right`. Explicit desktop window settings take precedence. |
 | `components` | Give shared controls their own geometry and state-specific palette roles. The game's controls and host-rendered add-on controls pick up the same recipes. |
@@ -284,7 +282,7 @@ The optional `publisher` entry displays the publisher name and HTTPS setup page.
 
 ## Loopback services and visitors
 
-Nooken 1.7.1 supports ZIPs that connect to a local companion. Declare `loopback_http` and a `local_service` with a port from 1024 to 65535. The host displays the exact URLs with the permission before the player enables the package.
+Nooken 0.1.0-beta supports ZIPs that connect to a local companion. Declare `loopback_http` and a `local_service` with a port from 1024 to 65535. The host displays the exact URLs with the permission before the player enables the package.
 
 ~~~json
 {

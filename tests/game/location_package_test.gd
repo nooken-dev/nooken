@@ -10,7 +10,7 @@ func _package(path: String, destination: String) -> void:
     zip.open(path)
     zip.start_file("plugin.json")
     zip.write_file(JSON.stringify({"id": ID, "name": "Field Office", "version": "1.0.0",
-        "api": 1, "min_game_version": "1.8.0", "locations": ["locations/rooms.json"]}).to_utf8_buffer())
+        "api": 1, "min_game_version": "0.1.0-beta", "locations": ["locations/rooms.json"]}).to_utf8_buffer())
     zip.close_file()
     zip.start_file("locations/rooms.json")
     zip.write_file(JSON.stringify({"id": LOCATION, "name": "Field Office", "environment": "waterfront",
