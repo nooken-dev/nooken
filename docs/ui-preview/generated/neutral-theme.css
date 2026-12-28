@@ -92,7 +92,7 @@ body[data-interface-theme="neutral-theme"]{
   --desktop-performance-surface:#fff7de;
   --desktop-dock-surface:#ffffff;
   --desktop-dock-divider:#e5e5e5;
-  --desktop-dock-playing-ink:#684714;
+  --desktop-dock-playing-ink:#105a4e;
   --dock-office:#584695;
   --dock-office-edge:#3c306c;
   --dock-moon:#596270;
@@ -158,10 +158,10 @@ body[data-interface-theme="neutral-theme"]{
   --native-tray-clock:#f5f5f5;
   --native-warning:#fef2f2;
   --native-range-track:#476b661f;
-  --native-range-fill:#80571e;
-  --native-range-hover:#80571e;
-  --native-range-thumb:#80571e;
-  --native-range-thumb-hover:#80571e;
+  --native-range-fill:#126456;
+  --native-range-hover:#126456;
+  --native-range-thumb:#126456;
+  --native-range-thumb-hover:#126456;
   --sharing-shade:#071f289e;
   --sharing-stop:#b13b3c;
   --sharing-indicator:#0a0a0a;
@@ -213,7 +213,7 @@ body[data-interface-theme="neutral-theme"]{
   --launch-close-pressed:#192c50;
   --launch-close-focus-border:#72e6ff;
   --watch-clock-background:#10363bf5;
-  --watch-foreground:#182635;
+  --watch-foreground:#273b3d;
   --watch-secondary:#4c6564;
   --watch-screen:#fffdf1;
   --watch-glass-edge:#afc5c0;
@@ -225,7 +225,7 @@ body[data-interface-theme="neutral-theme"]{
   --watch-chart-grid:#afc5c0;
   --watch-strap-weave:#00243118;
   --watch-cpu:#963f33;
-  --watch-memory:#684714;
+  --watch-memory:#105a4e;
   --watch-disk:#765013;
   --watch-gpu:#e9d4ff;
   --watch-cpu-track:#e8d6cf;
@@ -522,8 +522,8 @@ body[data-interface-theme="neutral-theme"].dark{
   --native-range-track:#476b661f;
   --native-range-fill:#274760;
   --native-range-hover:#274760;
-  --native-range-thumb:#80571e;
-  --native-range-thumb-hover:#80571e;
+  --native-range-thumb:#126456;
+  --native-range-thumb-hover:#126456;
   --sharing-shade:#071f289e;
   --sharing-stop:#b13b3c;
   --sharing-indicator:#0a0a0a;

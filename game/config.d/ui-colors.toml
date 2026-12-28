@@ -1,6 +1,6 @@
 # Reusable colors named by role. Palette entries accept "$name" references or hex values.
 # Set an override in [ui.colors.light] or [ui.colors.dark] to adjust one appearance.
-# The shared shades supply Yellow. Other accent tables below supply matching shades for both appearances.
+# Accent tables below supply matching shades for each preset. Unspecified shades use these shared defaults.
 # Hex values accept #RRGGBB or #RRGGBBAA. Saving repaints all roles that use the variable.
 
 [ui.colors]
@@ -132,9 +132,9 @@ switch_track_idle_dark = "#637779"
 switch_on_hover = "$primary"
 switch_on_hover_dark = "$selected_outline_dark"
 # Color used by pine, camera_overlay.tool_hover, hud.quickbar_selected_border, and related roles.
-primary = "#80571e"
+primary = "#126456"
 # Text and icons over Light surfaces, including when a button is pressed.
-primary_ink_on_light = "#684714"
+primary_ink_on_light = "#105a4e"
 # Color used by pine, camera_overlay.tool_hover.
 primary_dark = "#274760"
 # Color used by sea and secondary surfaces.
@@ -573,6 +573,15 @@ cursor_app_mark = "#1c2626"
 # A role added directly here overrides that role in both appearances.
 # Light and dark tables customize each mode. Shared roles supply defaults for both.
 # For example, set paper = "$dialog_surface" or paper = "#fff9e9" under [ui.palette.light].
+
+[ui.colors.yellow]
+# Classic light controls paired with yellow selections and slider handles. Repaints on save.
+action_bevel = "#ddcca4"
+book_caption = "#176857"
+book_caption_bevel = "#144a40"
+heading = "$primary"
+menu_rim = "#273b3d"
+switch_on_hover = "#187566"
 
 [ui.colors.orange]
 # Menu, control and selection shades. Repaints on save.

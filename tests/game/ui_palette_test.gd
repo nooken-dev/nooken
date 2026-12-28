@@ -398,7 +398,18 @@ func _accent_states(app, colors: Dictionary) -> void:
     var blue_swatch := U.background(&"accent_picker.blue")
     for mode: String in ["light", "dark"]:
         U.apply_theme(mode,U.Palette.DEFAULT_ACCENT)
-        if mode == "dark":
+        if mode == "light":
+            _check(U.background(&"slider_fill").is_equal_approx(Color("126456"))
+                and U.background(&"slider_track").is_equal_approx(Color("ddcca4"))
+                and U.background(&"slider_handle").is_equal_approx(Color("ffda68")),
+                "Light Yellow pairs the original slider rails with a yellow handle")
+            _check(U.background(U.HEADING_INK).is_equal_approx(Color("126456"))
+                and U.background(&"settings.switch_on_hover").is_equal_approx(Color("187566")),
+                "Light Yellow uses the original heading and enabled switch shades")
+            _check(U.background(&"ribbon").is_equal_approx(Color("176857"))
+                and U.background(&"ribbon_edge").is_equal_approx(Color("144a40")),
+                "Light Yellow uses the original Settings ribbon shades")
+        else:
             _check(U.background(U.PAPER).is_equal_approx(Color("182635")),
                 "Dark Yellow uses the original blue-gray menu background")
             _check(U.background(U.FACE).is_equal_approx(Color("273d50"))
@@ -416,7 +427,7 @@ func _accent_states(app, colors: Dictionary) -> void:
             U.apply_theme(mode,color)
             var label := "%s %s" % [mode,color]
             var key := "selection_accent_dark" if mode == "dark" else "selection_accent"
-            var expected := Color(colors.get(color, colors).get(key))
+            var expected := Color(colors.get(color, {}).get(key, colors[key]))
             var fill := U.background(U.ACTIVE)
             _check(fill.is_equal_approx(expected) and U.background(&"settings.navigation") == fill,
                 label + " uses the accent for both buttons and selected categories")

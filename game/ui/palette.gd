@@ -54,10 +54,7 @@ static func section() -> String:
 
 
 static func variable_tables() -> PackedStringArray:
-    var tables := PackedStringArray(["ui.colors.dark" if dark else "ui.colors.light"])
-    if accent != DEFAULT_ACCENT: tables.append("ui.colors." + accent)
-    tables.append("ui.colors")
-    return tables
+    return PackedStringArray(["ui.colors.dark" if dark else "ui.colors.light", "ui.colors." + accent, "ui.colors"])
 
 
 static func resolve(paint: Variant, usage := "surface") -> Color:
