@@ -138,8 +138,8 @@ prepare_rust() {
     rustup toolchain install 1.94.0 --profile minimal
   else
     local url=https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init
-    curl --fail --silent --show-error --location --retry 3 "$url" -o "$scratch/rustup-init"
-    curl --fail --silent --show-error --location --retry 3 "$url.sha256" -o "$scratch/rust-sha"
+    curl --fail --silent --show-error --location --retry 3 --retry-all-errors --connect-timeout 20 "$url" -o "$scratch/rustup-init"
+    curl --fail --silent --show-error --location --retry 3 --retry-all-errors --connect-timeout 20 "$url.sha256" -o "$scratch/rust-sha"
     read -r version _ < "$scratch/rust-sha"
     printf '%s  %s\n' "$version" "$scratch/rustup-init" | sha256sum -c -
     chmod u+x "$scratch/rustup-init"
@@ -159,7 +159,7 @@ prepare_godot() {
   else
     # Match the checked Godot build used in dev-player.yml.
     local asset=Godot_v4.8-stable_linux.x86_64
-    curl --fail --silent --show-error --location --retry 3 \
+    curl --fail --silent --show-error --location --retry 3 --retry-all-errors --connect-timeout 20 \
       "https://github.com/godotengine/godot/releases/download/4.8-stable/$asset.zip" -o "$scratch/godot.zip"
     printf '%s  %s\n' df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893 "$scratch/godot.zip" |
       sha256sum -c -
