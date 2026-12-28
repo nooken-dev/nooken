@@ -18,10 +18,10 @@ command = "/home/your-user/.local/bin/nooken-mcp"
 env_vars = ["XDG_RUNTIME_DIR", "NOOKEN_CLIENT_TOKEN"]
 ```
 
-For a Windows T3 Code client on the same machine, configure a stdio server that runs the adapter in the same WSL distribution and Linux account as the game. On the development machine the command is
+For a Windows T3 Code client on the same machine, configure a stdio server that runs the adapter in the same WSL distribution and Linux account as the game. For the default [WSL installation](https://nooken.dev/guides/wsl/), use this command. If you use a different distribution, substitute its name from `wsl.exe --list --quiet`.
 
 ```powershell
-wsl.exe -d Nooken --exec /bin/sh -c 'exec "$HOME/.local/bin/nooken-mcp"'
+wsl.exe -d Ubuntu-24.04 --exec /bin/sh -c 'exec "$HOME/.local/bin/nooken-mcp"'
 ```
 
 Set `WSL_UTF8=1` in that server's environment. The Windows client only carries tool requests and replies. Rendering and applications stay in Linux. The separate [host renderer](../../../docs/HighRefresh.md) also accepts `--high-refresh`.
@@ -112,7 +112,7 @@ To update a collection, write new GLB filenames and atomically replace the manif
 
 #### Install or update a ZIP
 
-1. Build the ZIP with `plugin.json` at its root. API 2 needs `id`, `name`, `version`, `api`, and `min_game_version`. Use your own dotted ID, such as `harbor.wayfinding`. Set the minimum to the earliest game release with the features you use. The `nooken_authoring` tool reports the running game version. Up to 20 contributions can reference model GLBs, PNG icons, commands, wearables, or file viewers. The ZIP limit is 16 MiB compressed, 24 MiB expanded and 64 entries.
+1. Build the ZIP with `plugin.json` at its root. [Plugin API 1](../../../docs/Plugins.md#package-format) requires `id`, `name`, `version`, `api`, and `min_game_version`. Use your own dotted ID, such as `harbor.wayfinding`. Set the minimum to the earliest game release with the features you use. The `nooken_authoring` tool reports the running game version. Up to 20 contributions can reference model GLBs, PNG icons, commands, wearables, or file viewers. The ZIP limit is 16 MiB compressed, 24 MiB expanded and 64 entries.
 2. Stage it in the `Plugins/Incoming` directory returned by `nooken_authoring`. Call `nooken_install_plugin` with `{"filename":"wayfinding.zip"}` to validate and inspect it. Review the ID, version, and requested permissions.
 3. Repeat the call with the returned `digest`. To replace an installed package, increment its version and also send the returned `installed_digest` as `replaces`. To activate a package with no permissions, add `"enable":true`. Packages requesting permissions can be installed by the agent and enabled by the player in **Settings → Integrations → Plugins**.
 4. Read `nooken_plugins` with the plugin ID to verify its version, activation, and errors. Run an enabled command through `nooken_run_plugin_command` or **Pockets → Add-ons**. The game keeps running during installation and replacement.

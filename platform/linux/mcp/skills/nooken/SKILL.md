@@ -28,7 +28,7 @@ Use the configured `nooken` MCP server. The installed Linux command is `~/.local
 
 ## Create or update functionality
 
-Use an available game tool when it already supports the requested behavior. Use a ZIP plugin for new commands, events, viewers, wearables, or themes covered by plugin API 2. The local authoring guide describes the Wasm ABI and supported host effects. For features that need new engine or gameplay hooks, work in the game's `plugins/` source and test that build using the repository instructions.
+Use an available game tool when it already supports the requested behavior. Use a ZIP plugin for new commands, events, viewers, wearables, or themes covered by plugin API 1. The local authoring guide describes the Wasm ABI and supported host effects. For features that need new engine or gameplay hooks, work in the game's `plugins/` source and test that build using the repository instructions.
 
 1. Build the ZIP with `plugin.json` at its root. Use a stable author-owned package ID and change its version for each update. Use `nooken_authoring` to get the Plugin API and running game version. Set `api` to the advertised value and declare `min_game_version` as the first game release with the features the ZIP uses. Use the Rust SDK for Wasm guests. [SDK guide](https://github.com/nooken-dev/nooken/tree/main/sdk/rust)
 2. Put the ZIP into the Incoming directory from `nooken_authoring`. Call `nooken_install_plugin` with its filename alone to inspect. Install by passing back the returned digest. For an update, also send the installed digest as `replaces`.

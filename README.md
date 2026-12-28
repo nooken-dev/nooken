@@ -11,7 +11,7 @@
 
 <p align="center">
   <strong><a href="https://nooken.dev/">Visit the Nooken website</a></strong>
-  · <a href="https://nooken.dev/play/">Try Nooken</a>
+  · <a href="https://nooken.dev/#try">Get Nooken</a>
 </p>
 
 ![A character beside an outdoor computer desk, with cottages along a garden path and a lighthouse in the distance](docs/assets/nooken-island.webp)

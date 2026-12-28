@@ -13,11 +13,11 @@ Find platform setup, controls, configuration, and source build instructions here
 | [tests/](../tests/) | Game and platform suites, UI checks, and plugin fixtures |
 | [docs/](./) and [assets/](../assets/README.md) | Guides, offline preview, and editable source artwork |
 
-The localized site, player guides and plugin marketplace live in the [Nooken website repository](https://github.com/nooken-dev/nooken-website).
+Visit the [Nooken website](https://nooken.dev/), read the [player and creator guides](https://nooken.dev/guides/), or browse the [plugin catalog](https://plugins.nooken.dev/).
 
 ## Play on Linux
 
-Install on **Omarchy, Ubuntu or Arch Linux** with `bash platform/linux/install.sh` from a Linux checkout. At first launch, choose whether to keep your desktop or boot into Nooken with its own lock screen. [Linux installation and recovery](LinuxInstall.md)
+Follow the [Linux installation and recovery guide](LinuxInstall.md#managed-linux-player) to install the prebuilt player or build from source. You can run Nooken alongside your desktop, add a login option, or boot directly into Nooken.
 
 Press **Ctrl + Alt + A** for **All apps** or **F8** on the island for the window picker. Launch installed Linux applications such as **T3 Code**, **Firefox** and **Google Chrome**. Click a window to work at full resolution and press **Ctrl + F8** to switch apps. **F9** on the island or **Super + F9** in an app shows live performance.
 
