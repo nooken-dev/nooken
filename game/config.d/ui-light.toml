@@ -7,6 +7,8 @@ button_hover_accent = "$action_hover_accent"
 coral = "$danger_text"
 # Dark background and heading color.
 dark = "$heading"
+# Use the stronger contrast shade when the dark role is used for text.
+dark_text = "$primary_ink_on_light"
 # Quiet background for secondary buttons and tabs.
 fog = "$muted_surface"
 # Gold fill for compact dock controls and status badges.

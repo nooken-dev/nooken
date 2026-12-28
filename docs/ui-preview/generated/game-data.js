@@ -11488,14 +11488,14 @@ const gameData = {
     [
       "ui.colors",
       "primary",
-      "\"#80571e\"",
+      "\"#126456\"",
       "Color used by pine, camera_overlay.tool_hover, hud.quickbar_selected_border, and related roles.",
       "config.d/ui-colors.toml"
     ],
     [
       "ui.colors",
       "primary_ink_on_light",
-      "\"#684714\"",
+      "\"#105a4e\"",
       "Text and icons over Light surfaces, including when a button is pressed.",
       "config.d/ui-colors.toml"
     ],
@@ -13555,6 +13555,48 @@ const gameData = {
       "snapmaker_widget_spool_unknown",
       "\"#778098\"",
       "Winding when the printer does not report a color.",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.yellow",
+      "action_bevel",
+      "\"#ddcca4\"",
+      "Classic light controls paired with yellow selections and slider handles. Repaints on save.",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.yellow",
+      "book_caption",
+      "\"#176857\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.yellow",
+      "book_caption_bevel",
+      "\"#144a40\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.yellow",
+      "heading",
+      "\"$primary\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.yellow",
+      "menu_rim",
+      "\"#273b3d\"",
+      "",
+      "config.d/ui-colors.toml"
+    ],
+    [
+      "ui.colors.yellow",
+      "switch_on_hover",
+      "\"#187566\"",
+      "",
       "config.d/ui-colors.toml"
     ],
     [
@@ -17244,6 +17286,13 @@ const gameData = {
       "dark",
       "\"$heading\"",
       "Dark background and heading color.",
+      "config.d/ui-light.toml"
+    ],
+    [
+      "ui.palette.light",
+      "dark_text",
+      "\"$primary_ink_on_light\"",
+      "Use the stronger contrast shade when the dark role is used for text.",
       "config.d/ui-light.toml"
     ],
     [
