@@ -168,7 +168,7 @@ def literal(raw):
 
 
 def gd_sources():
-    for parent in (ROOT / "game", ROOT / "plugins"):
+    for parent in (ROOT / "game", ROOT / "plugins", ROOT / "extensions"):
         for path in sorted(parent.rglob("*.gd")):
             relative = path.relative_to(ROOT)
             if tuple(relative.parts[:2]) in {("game", "qa"), ("game", "addons")}:
@@ -265,7 +265,8 @@ def collect_sources():
     for path in (ROOT / name for name in JSON_DATA):
         for value in json_descriptors(json.loads(path.read_text(encoding="utf-8-sig"))):
             add(Message(value), "", path.relative_to(ROOT).as_posix())
-    for path in sorted((ROOT / "plugins").glob("*/manifest.json")):
+    manifests = (path for folder in ("plugins", "extensions") for path in (ROOT / folder).glob("*/manifest.json"))
+    for path in sorted(manifests):
         manifest = json.loads(path.read_text(encoding="utf-8-sig"))
         for value in [*json_descriptors(manifest), *manifest.get("access", [])]:
             add(Message(value), "", path.relative_to(ROOT).as_posix())
@@ -288,7 +289,7 @@ def collect_sources():
     for _, field, _, comment, file in stock_entries():
         if comment.strip():
             add(Message(comment.strip()), "", f"game/{file}:{field}")
-    scenes = (path for parent in (ROOT / "game", ROOT / "plugins") for path in parent.rglob("*.tscn"))
+    scenes = (path for parent in (ROOT / "game", ROOT / "plugins", ROOT / "extensions") for path in parent.rglob("*.tscn"))
     for path in scenes:
         relative = path.relative_to(ROOT)
         if "qa" in relative.parts or ".godot" in relative.parts or relative.parts[:3] == ("game", "plugins", "external"):

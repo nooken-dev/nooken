@@ -554,8 +554,9 @@ def game_sources():
         if relative[0] in (".godot", "addons", "qa") or relative[:2] == ("plugins", "external"):
             continue
         yield path
-    for name in ("christmas", "office", "moon", "snapmaker", "tailscale"):
+    for name in ("christmas", "office", "moon", "tailscale"):
         yield from sorted((ROOT / "plugins" / name / "godot").rglob("*.gd"))
+    yield from sorted((ROOT / "extensions/snapmaker/godot").rglob("*.gd"))
 
 
 def game_screens():
@@ -695,7 +696,8 @@ def game_data(stock, asset, cursors):
     plugin_releases = gd_literal(plugin_host, "BUNDLED_RELEASES")
     for plugin, release in plugin_releases.items():
         release["id"] = gd_literal(plugin_host, plugin.upper())
-    for path in sorted((ROOT / "plugins").glob("*/manifest.json")):
+    manifests = (path for folder in ("plugins", "extensions") for path in (ROOT / folder).glob("*/manifest.json"))
+    for path in sorted(manifests, key=lambda path: path.parent.name):
         manifest = json.loads(source(path))
         plugin_releases[path.parent.name] = {key: manifest[key] for key in ("id", *release_fields)}
     office_manifest = json.loads(source(ROOT / "plugins/office/plugin.json"))

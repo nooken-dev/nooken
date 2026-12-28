@@ -18,7 +18,6 @@ EXPORTERS.update({
     "christmas": PLUGINS / "art/christmas/export.py",
     "harbor-notes": PLUGINS / "harbor-notes/pack.py",
     "moon": PLUGINS / "art/moon/export.py",
-    "snapmaker": PLUGINS / "art/snapmaker/export.py",
     "people": MASTERS / "people/export_wearables.py",
     "studio": ROOT / "scripts/art/export_props.py",
 })

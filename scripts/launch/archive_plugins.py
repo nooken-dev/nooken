@@ -12,7 +12,7 @@ from urllib.request import urlopen
 GAME = Path(__file__).resolve().parents[2]
 OFFICIAL_PLUGINS = "https://github.com/nooken-dev/nooken-plugins.git"
 GAME_TREES = "https://api.github.com/repos/nooken-dev/nooken/git/trees/"
-BUILD_INPUTS = ("christmas", "moon", "office", "snapmaker", "tailscale")
+BUILD_INPUTS = ("christmas", "moon", "office", "tailscale")
 
 
 def main() -> None:

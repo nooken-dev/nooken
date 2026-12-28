@@ -8,6 +8,7 @@ Find platform setup, controls, configuration, and source build instructions here
 | --- | --- |
 | [game/](../game/) | Godot project, game configuration, runtime, world, gameplay features, interface, and bundled plugins |
 | [plugins/](https://github.com/nooken-dev/nooken-plugins) | Pinned submodule with the official source extensions and installable add-ons |
+| [extensions/](../extensions/) | Game-owned printer integration used by the personal Snapmaker U1 listing |
 | [platform/](../platform/) | Native bridge and Linux, Windows, and macOS integrations |
 | [scripts/](../scripts/) | Launchers, builds, releases, and asset generation |
 | [tests/](../tests/) | Game and platform suites, UI checks, and plugin fixtures |

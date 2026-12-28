@@ -27552,8 +27552,8 @@ const gameData = {
     "route": "workshop",
     "wire": "workshop",
     "worker_menu": "crew",
+    "tailscale": "plugin",
     "device_preview": "plugin",
-    "printer_camera": "plugin",
-    "tailscale": "plugin"
+    "printer_camera": "plugin"
   }
 };

@@ -8,12 +8,20 @@ qa=$3
 source=${NOOKEN_PLUGIN_SOURCE:-$repo/plugins}
 known=(christmas office moon snapmaker tailscale)
 selected=()
+plugin_directory() {
+  if [[ $1 == snapmaker ]]; then
+    printf '%s\n' "$repo/extensions/snapmaker"
+  else
+    printf '%s\n' "$source/$1"
+  fi
+}
 test -f "$project/project.godot"
 case "$selection" in
   none) ;;
   all)
     for name in "${known[@]}"; do
-      if [[ -f "$source/$name/manifest.json" || -f "$source/$name/$name.zip" ]]; then selected+=("$name"); fi
+      plugin_source=$(plugin_directory "$name")
+      if [[ -f "$plugin_source/manifest.json" || -f "$plugin_source/$name.zip" ]]; then selected+=("$name"); fi
     done
     ;;
   *)
@@ -43,12 +51,13 @@ if [[ "$selection" != none && ( "$qa" != 1 || -n "${NOOKEN_LOCAL_PLUGINS:-}" ) &
   done
 fi
 for name in "${selected[@]}"; do
-  if [[ -f "$source/$name/$name.zip" ]]; then continue; fi
-  test -f "$source/$name/godot/plugin.gd" && test -f "$source/$name/manifest.json" || {
-    echo "Missing external plugin $name under $source" >&2
+  plugin_source=$(plugin_directory "$name")
+  if [[ -f "$plugin_source/$name.zip" ]]; then continue; fi
+  test -f "$plugin_source/godot/plugin.gd" && test -f "$plugin_source/manifest.json" || {
+    echo "Missing plugin source at $plugin_source" >&2
     exit 2
   }
-  python3 "$repo/scripts/launch/plugin_versions.py" "$project/project.godot" "$source/$name/manifest.json" "nooken.$name"
+  python3 "$repo/scripts/launch/plugin_versions.py" "$project/project.godot" "$plugin_source/manifest.json" "nooken.$name"
 done
 
 external="$project/plugins/external"
@@ -58,7 +67,7 @@ changed=0
 for name in "${known[@]}"; do
   [[ ! -L "$external/$name" ]] || { echo "Unexpected plugin link: $name" >&2; exit 1; }
   if [[ " ${selected[*]} " == *" $name "* ]]; then
-    plugin_source="$source/$name"
+    plugin_source=$(plugin_directory "$name")
     mkdir -p "$external/$name"
     if [[ -f "$plugin_source/$name.zip" ]]; then
       changes=$(rsync -ti "$plugin_source/$name.zip" "$external/$name/package.zip")

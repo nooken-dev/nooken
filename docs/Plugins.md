@@ -2,15 +2,15 @@
 
 Open **Settings → Integrations → Plugins → Browse plugins**. Search by name, publisher or ID and press Enter to review a result. **View on web** opens its [catalog listing](https://plugins.nooken.dev/). You can also paste a listing URL or install command into the search field.
 
-On the website, choose **Install in Nooken** to open a review in the desktop player. If Nooken is running, copy the install command and return to the game. You can cancel without changing your plugins. To turn off automatic clipboard detection, set `detect_install_commands = false` under `[plugins]` in your local configuration.
+Use the plugin name on the website to search in Nooken, or run the listing’s install command in a terminal. If Nooken is running, copy the install command and return to the game. You can cancel without changing your plugins. To turn off automatic clipboard detection, set `detect_install_commands = false` under `[plugins]` in your local configuration.
 
-For extensions included in your build, review the included version and choose **Enable** or **Open settings**. For a download, choose **Install**, review the installed package’s permissions and select **Enable**. To use a ZIP you already have, choose **Install from ZIP** in Plugins.
+For extensions included in your build, review the included version and choose **Enable** or **Open settings**. For a catalog package, choose **Install**, review its permissions and select **Enable**. To use a ZIP you already have, choose **Install from ZIP** in Plugins.
 
 Trusted location extensions register a location type with Travel. Keep the type ID and floor template IDs stable across releases. Set `default_instance` to `false` for a new type that starts empty, and use `starter_layout(areas)` to furnish each saved destination. The host supplies a map from floor templates to that destination's saved area IDs and commits the returned layout together with the location. Use those area IDs for furnishing, navigation, and per-floor preferences. See the [Moon extension](https://github.com/nooken-dev/nooken-plugins/blob/main/moon/godot/plugin.gd).
 
 Find the first-party source packages, supported builds and packaging commands in the [plugin source index](https://github.com/nooken-dev/nooken-plugins/blob/main/README.md).
 
-**Hermes Agent** is an installable plugin for Nooken 1.7.1 or later. Download the ZIP from the [catalog](https://plugins.nooken.dev/plugin/?slug=hermes) and follow the [setup guide](https://github.com/nooken-dev/nooken-plugins/tree/main/hermes/). Install and enable the ZIP, run the local companion, and select Hermes on the island or press **E** nearby to open the official Webapp.
+**Hermes Agent** is an installable plugin for Nooken 1.7.1 or later. Find Hermes Agent in Browse plugins or run `nooken plugin install hermes`, then follow the [setup guide](https://github.com/nooken-dev/nooken-plugins/tree/main/hermes/). Install and enable the ZIP, run the local companion, and select Hermes on the island or press **E** nearby to open the official Webapp.
 
 **Moon** adds [rocket travel and a lunar outpost](IslandGuide.md#fly-to-the-moon). It starts enabled in builds that include it. Use `moon_enabled = false` under `[plugins]` to change the initial choice for new profiles. Disabling Moon in Settings returns you to Island and keeps your lunar rooms, furnishings and reserved pocket items in the save.
 

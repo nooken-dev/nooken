@@ -293,8 +293,8 @@ def seed():
     else:
         commit = revision(subprocess.check_output(
             ["git", "-C", SOURCE, "rev-parse", "HEAD"], text=True).strip())
-    inputs = ("game", "platform/bridge", "platform/linux", "platform/window-manager", "plugins",
-              "scripts/launch", "scripts/stage-extras.sh", "tests/game/update_smoke.gd")
+    inputs = ("game", "extensions/snapmaker", "platform/bridge", "platform/linux", "platform/window-manager",
+              "plugins", "scripts/launch", "scripts/stage-extras.sh", "tests/game/update_smoke.gd")
     log = ROOT / "update.log"
     with lock("install.lock"), tempfile.TemporaryDirectory(prefix=".setup-", dir=ROOT) as work:
         if (ROOT / "releases" / commit).exists():

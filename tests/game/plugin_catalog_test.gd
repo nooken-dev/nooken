@@ -77,9 +77,9 @@ func _run() -> void:
     app.add_child(requests)
     requests.start_listening(app)
     requests.stop()
-    var official := {"slug": "snapmaker", "manifest_id": SNAP, "type": "source",
-        "source_url": "https://github.com/nooken-dev/nooken-plugins/tree/main/snapmaker"}
-    _check(app.plugins.catalog_plugin(official).get("id") == SNAP, "The official repository identifies the build-time extension")
+    var official := {"slug": "christmas", "manifest_id": "nooken.christmas", "type": "source",
+        "source_url": "https://github.com/nooken-dev/nooken-plugins/tree/main/christmas"}
+    _check(app.plugins.catalog_plugin(official).get("id") == "nooken.christmas", "The official repository identifies the build-time extension")
     var spoof := official.duplicate()
     spoof.source_url = "https://github.com/example/unrelated"
     _check(app.plugins.catalog_plugin(spoof).is_empty(), "Unrelated repository cannot enable a built-in")

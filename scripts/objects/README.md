@@ -24,4 +24,4 @@ Run the isolated Godot checks with `node scripts/objects/verify.mjs`. Pass the G
 
 `Kit.set_roof_edges(instance, mask)` accepts a bit mask for exposed local edges. +Z uses 1, +X uses 2, -Z uses 4 and -X uses 8. Six base meshes and quarter-turn rotations cover every combination.
 
-The [Snapmaker instrument](https://github.com/nooken-dev/nooken-plugins/blob/main/snapmaker/godot/instrument.gd) maps the printer's 270 mm build volume to local travel. The build surface sits about 0.0065 m above the `Bed` pivot. `Rails` follows `Carriage` on Z while `Bed` moves on Y. Individual docked heads are `Dock0` to `Dock3`.
+The [Snapmaker instrument](../../extensions/snapmaker/godot/instrument.gd) maps the printer's 270 mm build volume to local travel. The build surface sits about 0.0065 m above the `Bed` pivot. `Rails` follows `Carriage` on Z while `Bed` moves on Y. Individual docked heads are `Dock0` to `Dock3`.

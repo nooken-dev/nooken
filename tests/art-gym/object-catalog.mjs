@@ -378,7 +378,7 @@ shelf('Workshop', 'game/features/workshop/meshes', [
   ['toolbox', 'Toolbox', 6, '', [29, 21]],
 ])
 
-shelf('Workshop', 'plugins/snapmaker/godot', [
+shelf('Workshop', 'extensions/snapmaker/godot', [
   ['print_bed', 'Snapmaker print bed', 1, '', [27, 52]],
 ])
 

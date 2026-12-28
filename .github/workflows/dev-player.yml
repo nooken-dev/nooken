@@ -22,11 +22,11 @@ jobs:
         run: |
           python3 -m unittest tests.linux.test_player_update tests.linux.test_wayland_engine
           stage=$(mktemp -d)
-          git archive HEAD game platform/bridge platform/linux platform/window-manager \
+          git archive HEAD game extensions/snapmaker platform/bridge platform/linux platform/window-manager \
             scripts/launch scripts/stage-extras.sh tests/game/update_smoke.gd | tar -x -C "$stage"
           python3 scripts/launch/archive_plugins.py "$GITHUB_SHA" "$stage"
           printf '%s\n' "$GITHUB_SHA" > "$stage/.revision"
-          (cd "$stage" && zip -qr "$GITHUB_WORKSPACE/nooken-source.zip" .revision game platform plugins scripts tests)
+          (cd "$stage" && zip -qr "$GITHUB_WORKSPACE/nooken-source.zip" .revision game extensions platform plugins scripts tests)
       - name: Publish the source ZIP
         env:
           GH_TOKEN: ${{ github.token }}
