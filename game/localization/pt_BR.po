@@ -789,6 +789,9 @@ msgstr "Altura dos botões e espaçamento. \"standard\" (padrão) usa as dimens�
 msgid "Choose the size, width and controls on the dock."
 msgstr "Escolha o tamanho, a largura e os controles do dock."
 
+msgid "Classic light controls paired with yellow selections and slider handles. Repaints on save."
+msgstr "Controles claros clássicos com seleções e alças dos controles deslizantes em amarelo. Atualiza ao salvar."
+
 msgid "Compact"
 msgstr "Compacto"
 
@@ -12811,6 +12814,9 @@ msgstr "Use o atalho dos óculos de RV para tirá-los ou escolha Continuar."
 
 msgid "Use the network settings on your computer."
 msgstr "Use as configurações de rede no seu computador."
+
+msgid "Use the stronger contrast shade when the dark role is used for text."
+msgstr "Use o tom de maior contraste quando a cor escura for usada no texto."
 
 msgid "Use the Windows logo key for Super"
 msgstr "Usar a tecla com o logotipo do Windows como Super"

@@ -784,6 +784,9 @@ msgstr "按钮高度和内边距预设。“standard”（默认）使用下方�
 msgid "Choose the size, width and controls on the dock."
 msgstr "选择程序坞的大小、宽度和控件。"
 
+msgid "Classic light controls paired with yellow selections and slider handles. Repaints on save."
+msgstr "经典浅色控件搭配黄色选中项和滑块手柄。保存后重新绘制。"
+
 msgid "Compact"
 msgstr "紧凑"
 
@@ -12803,6 +12806,9 @@ msgstr "按头显快捷键摘下头显，或选择“继续”。"
 
 msgid "Use the network settings on your computer."
 msgstr "使用计算机上的网络设置。"
+
+msgid "Use the stronger contrast shade when the dark role is used for text."
+msgstr "当深色样式用于文本时，使用对比度更高的色调。"
 
 msgid "Use the Windows logo key for Super"
 msgstr "使用 Windows 徽标键作为 Super 键"

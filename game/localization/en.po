@@ -789,6 +789,9 @@ msgstr "Cell height and padding preset. \"standard\" (default) uses the dimensio
 msgid "Choose the size, width and controls on the dock."
 msgstr "Choose the size, width and controls on the dock."
 
+msgid "Classic light controls paired with yellow selections and slider handles. Repaints on save."
+msgstr "Classic light controls paired with yellow selections and slider handles. Repaints on save."
+
 msgid "Compact"
 msgstr "Compact"
 
@@ -12811,6 +12814,9 @@ msgstr "Use the headset shortcut to take it off, or choose Continue."
 
 msgid "Use the network settings on your computer."
 msgstr "Use the network settings on your computer."
+
+msgid "Use the stronger contrast shade when the dark role is used for text."
+msgstr "Use the stronger contrast shade when the dark role is used for text."
 
 msgid "Use the Windows logo key for Super"
 msgstr "Use the Windows logo key for Super"
