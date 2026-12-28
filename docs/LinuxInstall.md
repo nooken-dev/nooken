@@ -33,7 +33,7 @@ curl -fsS https://sh.nooken.dev | bash
 For a development build, clone to your Linux home directory and run the installer from the checkout.
 
 ```sh
-git clone https://github.com/nooken-dev/nooken.git nooken
+git clone --recurse-submodules https://github.com/nooken-dev/nooken.git nooken
 cd nooken
 bash platform/linux/install.sh
 ```

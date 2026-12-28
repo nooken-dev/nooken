@@ -67,7 +67,7 @@ Use `FileOpen::sample_prefix` to bound file preview work and `WalkingPath::point
 
 Use the SDK's `location` types to author a saved Travel destination for Nooken 0.1.0-beta or later. Serialize the `Location` with Serde in your package build and include it in your ZIP as `locations/example.json`. Reference that path from `"locations": ["locations/example.json"]` in `plugin.json`. A data-driven location works with or without a Wasm guest and requires no sensitive permissions.
 
-A package can supply one location with up to four floors. Give each floor a stable ID, name, size, lobby spawn and up to 200 editable stock Builder pieces. Choose a normal room or a waterfront environment. Waterfront floors can declare an elevator destination on another floor of the same location. Nooken owns travel, placement checks and saved furnishings. [Office example](https://github.com/nooken-dev/nooken/tree/main/plugins/office)
+A package can supply one location with up to four floors. Give each floor a stable ID, name, size, lobby spawn and up to 200 editable stock Builder pieces. Choose a normal room or a waterfront environment. Waterfront floors can declare an elevator destination on another floor of the same location. Nooken owns travel, placement checks and saved furnishings. [Office example](https://github.com/nooken-dev/nooken-plugins/tree/main/plugins/office)
 
 ## Develop the SDK
 

@@ -124,7 +124,7 @@ if(!flags.has('--publish-only')){
         if (!process.env.NOOKEN_PLUGIN_SOURCE) for (const plugin of ['christmas','office','moon']) {
             if (!staged.includes(plugin)) continue
             godot(plugin+'-portraits',[...portraits,'--','--'+plugin])
-            copyFileSync(join(root,'game','plugins','external',plugin,'miniatures.png'),join(root,'plugins',plugin,'godot','miniatures.png'))
+            copyFileSync(join(root,'game','plugins','external',plugin,'miniatures.png'),join(root,'plugins','plugins',plugin,'godot','miniatures.png'))
         }
         godot('home-tiles',['--path','game','--position','4300,200','--audio-driver','Dummy','--script',join(root,'scripts','build_homes','bake.gd')])
         godot('floor-plans',['--path','game','--position','4300,200','--resolution','1440x906','--audio-driver','Dummy','--script','res://qa/home_art.gd','--','bake'])

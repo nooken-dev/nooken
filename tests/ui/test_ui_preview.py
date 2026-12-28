@@ -80,7 +80,7 @@ app.pages[dynamic_id] = _plugin
             (root / "ui").mkdir(parents=True)
             screen = root / "ui/desktop.gd"
             screen.write_bytes(b'app.pages.desktop = _desktop\n')
-            plugin = Path(folder) / "plugins/snapmaker/godot/plugin.gd"
+            plugin = Path(folder) / "extensions/snapmaker/godot/plugin.gd"
             plugin.parent.mkdir(parents=True)
             plugin.write_bytes(b'host.register_page(ID,"printer",_printer)\n')
             pages, stock = ui_preview.game_screens()

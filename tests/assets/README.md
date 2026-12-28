@@ -50,7 +50,7 @@ act as opaque blockers from either side.
 
 The test applies each mesh's default position morphs, including the player's
 mouth shapes. The [garden shader](../../game/features/garden/garden_vertex.gdshaderinc)
-and [Christmas shader](../../plugins/christmas/godot/motion.gdshaderinc)
+and [Christmas shader](https://github.com/nooken-dev/nooken-plugins/blob/main/plugins/christmas/godot/motion.gdshaderinc)
 move particles from shared launch positions. For the five emitters listed
 in [the reader](glb.mjs), tags 25–26 and 9–11 respectively group particles by
 motion seed. Duplicates within a trajectory still fail, as do duplicate

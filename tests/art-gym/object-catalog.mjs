@@ -47,7 +47,7 @@ shelf('Building', 'game/world/props', [
   ['parcel', 'Parcel', 1, '', [27, 52]],
 ])
 
-shelf('Christmas', 'plugins/christmas/godot/meshes', [
+shelf('Christmas', 'plugins/plugins/christmas/godot/meshes', [
   ['bauble_stand', 'Bauble Stand', 6, 'Swing baubles', [29, 21]],
   ['candy_canes', 'Candy Canes', 6, '', [29, 21]],
   ['christmas_tree', 'Christmas Tree', 6, 'Twinkle', [29, 21]],
@@ -158,7 +158,7 @@ shelf('Interiors', 'game/features/interiors', [
   ['workbench', 'Workbench', 6, 'Slide drawer', [29, 21]],
 ])
 
-shelf('Moon', 'plugins/moon/godot', [
+shelf('Moon', 'plugins/plugins/moon/godot', [
   ['basalt', 'Basalt', 1, '', [29, 21], 'lunar.glb'],
   ['moon_beacon', 'Beacon', 6, '', [29, 21], 'lunar.glb'],
   ['cabin_base', 'Cabin Base', 6, '', [27, 52], 'lunar.glb'],
@@ -374,7 +374,7 @@ shelf('Workshop', 'game/features/workshop/meshes', [
   ['toolbox', 'Toolbox', 6, '', [29, 21]],
 ])
 
-shelf('Workshop', 'plugins/snapmaker/godot', [
+shelf('Workshop', 'extensions/snapmaker/godot', [
   ['print_bed', 'Snapmaker print bed', 1, '', [27, 52]],
 ])
 

@@ -102,9 +102,9 @@ export function openGlb(data) {
 const emitters = new Map([
   ['game/features/garden/koi_pond.glb', 25],
   ['game/features/garden/cherry_tree.glb', 26],
-  ['plugins/christmas/godot/meshes/holiday_cocoa.glb', 9],
-  ['plugins/christmas/godot/meshes/snow_globe.glb', 10],
-  ['plugins/christmas/godot/meshes/new_year_stars.glb', 11]
+  ['plugins/plugins/christmas/godot/meshes/holiday_cocoa.glb', 9],
+  ['plugins/plugins/christmas/godot/meshes/snow_globe.glb', 10],
+  ['plugins/plugins/christmas/godot/meshes/new_year_stars.glb', 11]
 ])
 
 function trajectory(tag, uv, ids) {

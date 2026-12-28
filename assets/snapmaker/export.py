@@ -50,7 +50,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="check the model without writing game files")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
-    target = Path(__file__).resolve().parents[2] / "plugins/snapmaker/godot/print_bed.glb"
+    target = Path(__file__).resolve().parents[2] / "extensions/snapmaker/godot/print_bed.glb"
     with TemporaryDirectory() as directory:
         candidate = Path(directory) / target.name
         export(candidate)
