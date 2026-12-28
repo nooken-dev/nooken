@@ -174,6 +174,9 @@ elif [[ -e /dev/dxg && -d /mnt/wslg ]]; then
     echo "Using WSLg OpenGL. For Forward+ run bash platform/linux/build-dzn.sh." >&2
     renderer=gl
   fi
+elif [[ $renderer == auto ]] && nooken_software_virtio_only; then
+  echo "Using OpenGL for unaccelerated VirtIO graphics." >&2
+  renderer=gl
 fi
 nooken_export_engine_features "$godot"
 case "$renderer" in
