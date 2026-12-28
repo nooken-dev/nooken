@@ -2,16 +2,14 @@
 """Stage the game's pinned official plugin build inputs in a source release."""
 
 import argparse
-import json
 from pathlib import Path
 import re
 import subprocess
 from tempfile import TemporaryDirectory
-from urllib.request import urlopen
 
 GAME = Path(__file__).resolve().parents[2]
 OFFICIAL_PLUGINS = "https://github.com/nooken-dev/nooken-plugins.git"
-GAME_TREES = "https://api.github.com/repos/nooken-dev/nooken/git/trees/"
+GAME_REPOSITORY = "https://github.com/nooken-dev/nooken.git"
 BUILD_INPUTS = ("christmas", "moon", "office", "tailscale")
 
 
@@ -29,14 +27,18 @@ def main() -> None:
     with TemporaryDirectory() as folder:
         temporary = Path(folder)
         if (GAME / ".git").exists():
-            commit = local_pin(args.revision)
+            commit = plugin_pin(GAME, args.revision)
             if not (checkout / ".git").exists():
                 parser.error("Initialize the official plugins with git submodule update --init plugins.")
             git = ["git", "-C", checkout]
         else:
-            commit = published_pin(args.revision)
             git = ["git", "-C", temporary]
             subprocess.run([*git, "init", "--bare", "--quiet"], check=True)
+            subprocess.run(
+                [*git, "fetch", "--depth=1", "--filter=blob:none", GAME_REPOSITORY, args.revision],
+                check=True,
+            )
+            commit = plugin_pin(temporary, args.revision)
             subprocess.run([*git, "fetch", "--depth=1", OFFICIAL_PLUGINS, commit], check=True)
 
         archive = temporary / "plugins.tar"
@@ -44,24 +46,13 @@ def main() -> None:
         subprocess.run(["tar", "-xf", archive, "-C", destination], check=True)
 
 
-def local_pin(revision: str) -> str:
+def plugin_pin(checkout: Path, revision: str) -> str:
     gitlink = subprocess.check_output(
-        ["git", "ls-tree", revision, "--", "plugins"], cwd=GAME, text=True,
+        ["git", "ls-tree", revision, "--", "plugins"], cwd=checkout, text=True,
     ).split()
     if len(gitlink) == 4 and gitlink[:2] == ["160000", "commit"]:
         return gitlink[2]
     raise ValueError("The game revision must pin the official plugins submodule.")
-
-
-def published_pin(revision: str) -> str:
-    with urlopen(GAME_TREES + revision, timeout=30) as response:
-        tree = json.load(response)["tree"]
-    for entry in tree:
-        if entry["path"] == "plugins" and entry["type"] == "commit":
-            commit = entry["sha"]
-            if re.fullmatch(r"[a-f0-9]{40}", commit):
-                return commit
-    raise ValueError("The published game revision has no official plugin pin.")
 
 
 if __name__ == "__main__":
