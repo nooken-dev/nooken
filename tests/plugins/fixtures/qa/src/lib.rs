@@ -1,8 +1,6 @@
 //! SDK guest exercised by the native plugin suite.
 
-use nooken_plugin_sdk::{
-    Event, Input, Plugin, Preview, Reply, SoundEffect, contribution_ids, export_plugin,
-};
+use nooken::{Event, Input, Plugin, Preview, Reply, SoundEffect, contribution_ids, export_plugin};
 
 contribution_ids! {
     /// Commands declared by the game's QA package.

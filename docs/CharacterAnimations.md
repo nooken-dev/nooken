@@ -1,6 +1,6 @@
 # Playable character animations
 
-A playable character ZIP embeds its animation set in the character GLB. Nooken selects clips when the player walks, interacts with objects, changes poses, or travels. The game owns position, heading, collisions, interaction timing, and the camera. The Harbor Robot builder shows how to name and bake every clip and package the result without an editor. [ZIP format](Plugins.md#playable-characters) · [Harbor Robot model](https://github.com/nooken-dev/nooken-plugins/tree/main/harbor-robot/harbor-robot.glb) · [Builder source](https://github.com/nooken-dev/nooken-plugins/tree/main/harbor-robot/build.py)
+A playable character ZIP embeds its animation set in the character GLB. Nooken selects clips when the player walks, interacts with objects, changes poses, or travels. The game owns position, heading, collisions, interaction timing, and the camera. The Harbor Robot builder shows how to name and bake every clip and package the result without an editor. [ZIP format](Plugins.md#playable-characters) · [Harbor Robot model](https://github.com/nooken-dev/nooken-plugins/blob/main/harbor-robot/harbor-robot.glb) · [Builder source](https://github.com/nooken-dev/nooken-plugins/blob/main/harbor-robot/build.py)
 
 ## Required clips
 
@@ -26,7 +26,7 @@ When a marker is absent, the game uses its standard attachment point. Preview th
 
 - Export one self-contained binary glTF 2.0 scene with embedded PNG textures and the actions baked as node or bone translation, rotation, and positive scale. Use linear or step interpolation. Rigid hierarchies and one skinned armature are supported. Use up to four weights per vertex in `JOINTS_0` and `WEIGHTS_0`. [glTF 2.0 specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)
 - Animated GLBs keep the 8 MiB file, 24 mesh, 40 surface, 30,000 triangle, and [texture limits](Plugins.md#models-and-wearables). They allow up to 128 nodes, 96 skin joints, 4,096 tracks in total, 180,000 keys in total, and 12 seconds per clip. Export baked transforms with custom properties, external assets, extensions, cameras, and morph targets disabled.
-- Use the playable contribution’s `asset` path to reference the GLB and include it in the ZIP. Install from **Settings → Integrations → Plugins** to get validation messages for missing or invalid clips. [Harbor Robot manifest](https://github.com/nooken-dev/nooken-plugins/tree/main/harbor-robot/plugin.json) · [Installable ZIP](https://github.com/nooken-dev/nooken-plugins/releases/download/harbor-robot-v1.1.3/harbor-robot.zip)
+- Use the playable contribution’s `asset` path to reference the GLB and include it in the ZIP. Install from **Settings → Integrations → Plugins** to get validation messages for missing or invalid clips. [Harbor Robot manifest](https://github.com/nooken-dev/nooken-plugins/blob/main/harbor-robot/plugin.json) · [Installable ZIP](https://github.com/nooken-dev/nooken-plugins/releases/download/harbor-robot-v1.1.3/harbor-robot.zip)
 - To regenerate the sample from source, run `python3 plugins/harbor-robot/build.py`. It writes the sample ZIP in `plugins/samples/`. Change the manifest ID before publishing your own character.
 
 ## Previously installed static characters

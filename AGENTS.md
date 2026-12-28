@@ -1,6 +1,6 @@
 # Nooken
 
-Keep production Godot code under `game/`, first-party optional extensions in the `plugins/` submodule, native integrations under `platform/`, and automated QA under `tests/`. [The repository layout](README.md#repository-layout) and [test guide](tests/README.md) list the entry points.
+Keep production Godot code under `game/`, first-party optional extensions in the `plugins/` submodule, native integrations under `platform/`, and automated QA under `tests/`. [The repository layout](docs/Reference.md#repository-layout) and [test guide](tests/README.md) list the entry points.
 
 Follow the clip names, attachment markers, and export limits when authoring a playable character ZIP. [Animation guide](docs/CharacterAnimations.md) · [Harbor Robot source](https://github.com/nooken-dev/nooken-plugins/tree/main/harbor-robot/)
 

@@ -6,9 +6,9 @@ On the website, choose **Install in Nooken** to open a review in the desktop pla
 
 For extensions included in your build, review the included version and choose **Enable** or **Open settings**. For a download, choose **Install**, review the installed package’s permissions and select **Enable**. To use a ZIP you already have, choose **Install from ZIP** in Plugins.
 
-Trusted location extensions register a location type with Travel. Keep the type ID and floor template IDs stable across releases. Set `default_instance` to `false` for a new type that starts empty, and use `starter_layout(areas)` to furnish each saved destination. The host supplies a map from floor templates to that destination's saved area IDs and commits the returned layout together with the location. Use those area IDs for furnishing, navigation, and per-floor preferences. See the [Moon extension](https://github.com/nooken-dev/nooken-plugins/tree/main/moon/godot/plugin.gd).
+Trusted location extensions register a location type with Travel. Keep the type ID and floor template IDs stable across releases. Set `default_instance` to `false` for a new type that starts empty, and use `starter_layout(areas)` to furnish each saved destination. The host supplies a map from floor templates to that destination's saved area IDs and commits the returned layout together with the location. Use those area IDs for furnishing, navigation, and per-floor preferences. See the [Moon extension](https://github.com/nooken-dev/nooken-plugins/blob/main/moon/godot/plugin.gd).
 
-Find the first-party source packages, supported builds and packaging commands in the [plugin source index](https://github.com/nooken-dev/nooken-plugins/tree/main/README.md).
+Find the first-party source packages, supported builds and packaging commands in the [plugin source index](https://github.com/nooken-dev/nooken-plugins/blob/main/README.md).
 
 **Hermes Agent** is an installable plugin for Nooken 1.7.1 or later. Download the ZIP from the [catalog](https://plugins.nooken.dev/plugin/?slug=hermes) and follow the [setup guide](https://github.com/nooken-dev/nooken-plugins/tree/main/hermes/). Install and enable the ZIP, run the local companion, and select Hermes on the island or press **E** nearby to open the official Webapp.
 
@@ -24,7 +24,7 @@ The bundled **Nooken Watch** and **VR Headset** are enabled by default. You can 
 
 **Snapmaker U1** reads a paired Moonraker printer and shows job progress, temperatures and available camera frames. The linked printer prop and HUD reflect the reported printer status.
 
-[**Tailscale**](https://github.com/nooken-dev/nooken-plugins/tree/main/tailscale/README.md) shows this computer’s connection and online peer count on the HUD. Drag the widget column’s right edge to resize it. Open the card for addresses, Taildrop and SSH, or hide it in **Edit HUD**. The first-party extension declares `tailscale_client` for access to the installed client. Disconnecting can interrupt remote sessions. Profile ZIPs cannot request this permission.
+[**Tailscale**](https://github.com/nooken-dev/nooken-plugins/blob/main/tailscale/README.md) shows this computer’s connection and online peer count on the HUD. Drag the widget column’s right edge to resize it. Open the card for addresses, Taildrop and SSH, or hide it in **Edit HUD**. The first-party extension declares `tailscale_client` for access to the installed client. Disconnecting can interrupt remote sessions. Profile ZIPs cannot request this permission.
 
 ## Install from the terminal
 
@@ -81,7 +81,7 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 
 ### Saved locations
 
-Set `locations` to an array with one JSON path in the package's `locations/` directory. Create the file using the Rust SDK's [location types](https://github.com/nooken-dev/plugin-sdk#saved-locations). Location packages need Nooken 1.8.0 or later. The location contribution uses ordinary gameplay and needs no permission.
+Set `locations` to an array with one JSON path in the package's `locations/` directory. Create the file using the Rust SDK's [location types](../sdk/rust/README.md#saved-locations). Location packages need Nooken 1.8.0 or later. The location contribution uses ordinary gameplay and needs no permission.
 
 A location declares its stable ID, its name in Travel, an entrance floor, a host environment, and up to four floors. The host creates the first destination when the package is enabled. Players can create more copies from Travel. Each destination owns its floor layouts and saves. Keep the location and floor IDs stable in updates.
 
@@ -199,7 +199,7 @@ Use a suffix such as `_hover`, `_pressed`, or `_focus_border` to customize a con
 
 ### Shared host themes
 
-A code-free ZIP can style shared Paint controls across Nooken. Give `plugin.json` a `host_theme` object with `colors`, `metrics`, or both. The player enables the package in Settings → Integrations → Plugins. See the [Harbor Paint manifest](https://github.com/nooken-dev/nooken-plugins/tree/main/harbor-paint/plugin.json) for a complete example.
+A code-free ZIP can style shared Paint controls across Nooken. Give `plugin.json` a `host_theme` object with `colors`, `metrics`, or both. The player enables the package in Settings → Integrations → Plugins. See the [Harbor Paint manifest](https://github.com/nooken-dev/nooken-plugins/blob/main/harbor-paint/plugin.json) for a complete example.
 
 Colors use `shared`, `light`, or `dark` tables of opaque `#RRGGBB` values. Use the bundled [shared](../game/config.d/ui-shared.toml), [light](../game/config.d/ui-light.toml), and [dark](../game/config.d/ui-dark.toml) Paint roles as keys. Use a dotted key for a scoped role such as `settings.navigation`. A theme can set `button_face` for the default button fill and `button_focus` for the keyboard focus outline. Plugin-specific palettes use `color_overrides`. Metrics accept every key in the [Paint catalog](../game/config.d/ui-metrics.toml) as a whole number within its documented bounds.
 
@@ -211,7 +211,7 @@ New and replacement theme ZIPs must keep dialog text and button labels at 3:1 co
 
 [Neutral UI](https://github.com/nooken-dev/nooken-plugins/releases/download/neutral-theme-v1.0.4/neutral-theme.zip) maps shadcn/ui's Neutral tokens and component states to Paint. It uses Geist, a leading navigation list with the same categories in the compact picker, and outlined controls with a visible keyboard ring. Its `hud.shortcut_pressed` role keeps held HUD buttons in the neutral palette. Install and enable Neutral UI through Plugins on a game build that includes its Paint weight range, or try it in the [offline UI guide](ui-preview.html#guide-plugins). [shadcn/ui theming](https://ui.shadcn.com/docs/theming) · [Theme source](https://github.com/nooken-dev/nooken-plugins/tree/main/neutral-theme/)
 
-Add an `interface` object to `host_theme` with `version: 1` to lay out common UI surfaces and use your own typeface and symbols. The archive can contain the manifest, its declared fonts, one declared PNG package icon, and documentation. The host renders the controls and owns their actions, content, and keyboard behavior. Interface recipes carry no scripts, network permissions, or references to required add-ons. [Neutral UI manifest](https://github.com/nooken-dev/nooken-plugins/tree/main/neutral-theme/plugin.json)
+Add an `interface` object to `host_theme` with `version: 1` to lay out common UI surfaces and use your own typeface and symbols. The archive can contain the manifest, its declared fonts, one declared PNG package icon, and documentation. The host renders the controls and owns their actions, content, and keyboard behavior. Interface recipes carry no scripts, network permissions, or references to required add-ons. [Neutral UI manifest](https://github.com/nooken-dev/nooken-plugins/blob/main/neutral-theme/plugin.json)
 
 | Recipe field | Supported values |
 | --- | --- |
@@ -259,7 +259,7 @@ Place this object alongside `version` inside `host_theme.interface`. A local tab
 
 ## Rust plugin SDK
 
-Use the `nooken-plugin-sdk` crate to write a Wasm guest. Implement `Plugin::on_event`, match on typed `Event` variants, and return an optional `Reply`. The `contribution_ids!` macro ties command and viewer enums to stable manifest IDs. The `export_plugin!` macro supplies the Wasm entry points and JSON transport. [SDK setup and types](../sdk/rust/README.md) · [Field Kit template](https://github.com/nooken-dev/plugin-template)
+Use the `nooken` crate to write a Wasm guest. Implement `Plugin::on_event`, match on typed `Event` variants, and return an optional `Reply`. The `contribution_ids!` macro ties command and viewer enums to stable manifest IDs. The `export_plugin!` macro supplies the Wasm entry points and JSON transport. [SDK setup](../sdk/rust/README.md) · [API reference](https://docs.rs/nooken)
 
 ## Dependency setup
 

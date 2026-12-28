@@ -19,7 +19,7 @@ This compares each export with its game or plugin file byte for byte. Drop `--ch
 | `axolotl`, `fox`, `otter`, `owl`, `auk`, `rabbit`, `red_panda` | Resident meshes under `game/world/people`. Preserve the independent eyes, eyelids and hand props. Check the head with alternate hats. |
 | `ant`, `cricket`, `fritillary`, `hoverfly`, `ladybird`, `sanderling` | Wildlife under `game/world/ecology`. Each species uses one mesh. The shader reads paint and motion tags from UVs. `Shell preview` is for Blender shading only. |
 | [`messenger.blend`](https://github.com/nooken-dev/nooken-plugins/blob/main/hermes/art/messenger.blend) | Hermes character under `plugins/hermes/messenger.glb`. The host poses the named parts. |
-| [`harbor-robot.blend`](https://github.com/nooken-dev/nooken-plugins/blob/main/harbor-robot/art/harbor-robot.blend) | [Harbor Robot](../../plugins/harbor-robot/README.md) and its packed deck enamel. To repaint, rasterize [Breakwater.svg](https://github.com/nooken-dev/nooken-plugins/blob/main/harbor-robot/art/Breakwater.svg) to a 768 × 768 PNG and replace the packed image named `Breakwater / deck enamel`. Run the plugin packager after export. |
+| [`harbor-robot.blend`](https://github.com/nooken-dev/nooken-plugins/blob/main/harbor-robot/art/harbor-robot.blend) | [Harbor Robot](https://github.com/nooken-dev/nooken-plugins/blob/main/harbor-robot/README.md) and its packed deck enamel. To repaint, rasterize [Breakwater.svg](https://github.com/nooken-dev/nooken-plugins/blob/main/harbor-robot/art/Breakwater.svg) to a 768 × 768 PNG and replace the packed image named `Breakwater / deck enamel`. Run the plugin packager after export. |
 
 ## Edit Kitt
 
