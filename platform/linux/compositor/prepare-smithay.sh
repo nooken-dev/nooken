@@ -22,7 +22,7 @@ prepare_source() (
         scratch=$(mktemp -d "$cache/staging.XXXXXXXX")
         trap 'rm -rf -- "$scratch"' EXIT
         if [[ ! -f $archive ]]; then
-            curl --fail --silent --show-error --location --retry 3 "$url" -o "$scratch/source.tar.gz"
+            curl --fail --silent --show-error --location --retry 3 --retry-all-errors --connect-timeout 20 "$url" -o "$scratch/source.tar.gz"
             printf '%s  %s\n' "$digest" "$scratch/source.tar.gz" | sha256sum --check --status
             mv "$scratch/source.tar.gz" "$archive"
         fi
