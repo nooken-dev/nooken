@@ -6,7 +6,7 @@ Use the plugin name on the website to search in Nooken, or run the listing’s i
 
 For extensions included in your build, review the included version and choose **Enable** or **Open settings**. For a catalog package, choose **Install**, review its permissions and select **Enable**. To use a ZIP you already have, choose **Install from ZIP** in Plugins.
 
-Trusted location extensions register a location type with Travel. Keep the type ID and floor template IDs stable across releases. Set `default_instance` to `false` for a new type that starts empty, and use `starter_layout(areas)` to furnish each saved destination. The host supplies a map from floor templates to that destination's saved area IDs and commits the returned layout together with the location. Use those area IDs for furnishing, navigation, and per-floor preferences. See the [Moon extension](https://github.com/nooken-dev/nooken-plugins/blob/main/moon/godot/plugin.gd).
+Trusted location extensions register a location type with Travel. Keep the type ID and floor template IDs stable across releases. Set `default_instance` to `false` for a new type that starts empty, and use `starter_layout(areas)` to furnish each saved destination. The host supplies a map from floor templates to that destination's saved area IDs and commits the returned layout together with the location. Use those area IDs for furnishing, navigation, and per-floor preferences. See the [Moon extension](https://github.com/nooken-dev/nooken-plugins/blob/main/plugins/moon/godot/plugin.gd).
 
 Find the first-party source packages, supported builds and packaging commands in the [plugin source index](https://github.com/nooken-dev/nooken-plugins/blob/main/README.md).
 
@@ -24,7 +24,7 @@ The bundled **Nooken Watch** and **VR Headset** are enabled by default. You can 
 
 **Snapmaker U1** reads a paired Moonraker printer and shows job progress, temperatures and available camera frames. The linked printer prop and HUD reflect the reported printer status.
 
-[**Tailscale**](https://github.com/nooken-dev/nooken-plugins/blob/main/tailscale/README.md) shows this computer’s connection and online peer count on the HUD. Drag the widget column’s right edge to resize it. Open the card for addresses, Taildrop and SSH, or hide it in **Edit HUD**. The first-party extension declares `tailscale_client` for access to the installed client. Disconnecting can interrupt remote sessions. Profile ZIPs cannot request this permission.
+[**Tailscale**](https://github.com/nooken-dev/nooken-plugins/blob/main/plugins/tailscale/README.md) shows this computer’s connection and online peer count on the HUD. Drag the widget column’s right edge to resize it. Open the card for addresses, Taildrop and SSH, or hide it in **Edit HUD**. The first-party extension declares `tailscale_client` for access to the installed client. Disconnecting can interrupt remote sessions. Profile ZIPs cannot request this permission.
 
 ## Install from the terminal
 
@@ -209,7 +209,7 @@ New and replacement theme ZIPs must keep dialog text and button labels at 3:1 co
 
 [Neutral UI](https://github.com/nooken-dev/nooken-plugins/releases/download/neutral-theme-v1.0.4/neutral-theme.zip) maps shadcn/ui's Neutral tokens and component states to Paint. It uses Geist, a leading navigation list with the same categories in the compact picker, and outlined controls with a visible keyboard ring. Its `hud.shortcut_pressed` role keeps held HUD buttons in the neutral palette. Install and enable Neutral UI through Plugins on a game build that includes its Paint weight range, or try it in the [offline UI guide](ui-preview.html#guide-plugins). [shadcn/ui theming](https://ui.shadcn.com/docs/theming) · [Theme source](https://github.com/nooken-dev/nooken-plugins/tree/main/plugins/neutral-theme/)
 
-Add an `interface` object to `host_theme` with `version: 1` to lay out common UI surfaces and use your own typeface and symbols. The archive can contain the manifest, its declared fonts, one declared PNG package icon, and documentation. The host renders the controls and owns their actions, content, and keyboard behavior. Interface recipes carry no scripts, network permissions, or references to required add-ons. [Neutral UI manifest](https://github.com/nooken-dev/nooken-plugins/blob/main/neutral-theme/plugin.json)
+Add an `interface` object to `host_theme` with `version: 1` to lay out common UI surfaces and use your own typeface and symbols. The archive can contain the manifest, its declared fonts, one declared PNG package icon, and documentation. The host renders the controls and owns their actions, content, and keyboard behavior. Interface recipes carry no scripts, network permissions, or references to required add-ons. [Neutral UI manifest](https://github.com/nooken-dev/nooken-plugins/blob/main/plugins/neutral-theme/plugin.json)
 
 | Recipe field | Supported values |
 | --- | --- |
