@@ -318,7 +318,7 @@ bash platform/linux/build-dzn.sh
 bash scripts/launch/linux.sh
 ```
 
-[Dozen](../platform/linux/build-dzn.sh) is experimental and reports non-conformance. It translates Vulkan to Direct3D 12 on this WSLg host. The launcher selects the private Vulkan driver for the game only. It leaves system drivers untouched. `NOOKEN_GPU=0` selected the RTX 5090 here. Check the Godot startup log and use the GPU index shown by the build script if needed. `NOOKEN_RENDERER=system` uses the system Vulkan loader. `NOOKEN_RENDERER=gl` selects the OpenGL fallback. Without the private runtime, WSLg falls back to OpenGL automatically. Native Linux uses system Vulkan by default.
+[Dozen](../platform/linux/build-dzn.sh) is experimental and reports non-conformance. It translates Vulkan to Direct3D 12 on this WSLg host. The launcher selects the private Vulkan driver for the game only. It leaves system drivers untouched. `NOOKEN_GPU=0` selected the RTX 5090 here. Check the Godot startup log and use the GPU index shown by the build script if needed. `NOOKEN_RENDERER=system` uses the system Vulkan loader. `NOOKEN_RENDERER=gl` selects the OpenGL fallback. Without the private runtime, WSLg falls back to OpenGL automatically. Native Linux uses system Vulkan by default. If every render device is an unaccelerated VirtIO GPU, Nooken uses OpenGL automatically.
 
 On the private Dozen path the console summarizes the experimental driver status once. The unabridged driver output, including the Windows graphics probe, is in `${XDG_CACHE_HOME:-$HOME/.cache}/nooken/wslg-renderer.log`. Unexpected driver messages and errors still appear in the console.
 
