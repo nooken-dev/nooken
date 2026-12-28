@@ -57,4 +57,4 @@ The next `scripts/launch/linux.sh` build or **Build on this device** update stag
 
 Declare `local_network` in `manifest.json` when your extension connects to specific local IPv4 addresses and ports saved by the player. In Settings, explain where to enter, edit, or remove each address. The built-in [Snapmaker connection form](../docs/Connections.md#connect-a-printer) is an example. This declaration tells players what the trusted extension accesses. The extension implements the address restriction.
 
-Set `min_game_version` to at least `1.6.2` to use `local_network`. Installable ZIPs use the [Wasm permission list](../docs/Plugins.md#webassembly-events).
+Set `min_game_version` to at least `0.1.0-beta` to use `local_network`. Installable ZIPs use the [Wasm permission list](../docs/Plugins.md#webassembly-events).
