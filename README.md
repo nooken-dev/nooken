@@ -3,7 +3,7 @@
   <a href="docs/assets/nooken-logo.svg#gh-dark-mode-only"><img src="docs/assets/nooken-logo.svg#gh-dark-mode-only" width="144" height="144" alt="Nooken"></a>
 </p>
 
-<h1 align="center">A cozy island for real work</h1>
+<h1 align="center">Works like a desktop, feels like a game</h1>
 
 <p align="center">
   Build a seaside home, set up your ideal desk, and bring your real projects into a world of your own.
