@@ -14,9 +14,17 @@ if [[ $tag_commit != "$(git rev-parse HEAD)" ]]; then
   exit 1
 fi
 
-options=(--repo "$GITHUB_REPOSITORY" --verify-tag --title "Nooken $tag" --notes-from-tag)
+# A shallow Actions checkout can store the tag ref as the commit, without its annotation.
+annotation=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq 'select(.object.type == "tag") | .object.sha')
+if [[ -n $annotation ]]; then
+  notes=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$annotation" --jq .message)
+else
+  notes=$(git log -1 --format=%B HEAD)
+fi
+
+options=(--repo "$GITHUB_REPOSITORY" --verify-tag --title "Nooken $tag" --notes-file -)
 if [[ $tag == *-* ]]; then
   options+=(--prerelease)
 fi
 
-gh release create "$tag" dist/LICENSE dist/nooken-linux-x86_64.zip dist/nooken-source.zip "${options[@]}"
+printf '%s\n' "$notes" | gh release create "$tag" dist/LICENSE dist/nooken-linux-x86_64.zip dist/nooken-source.zip "${options[@]}"
