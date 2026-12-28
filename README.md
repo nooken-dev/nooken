@@ -22,9 +22,17 @@
 - **Sit down and get to work.** Open your real Linux apps at an island computer. Come back to the same desk to pick up where you left off.
 - **Give your projects a place.** Pin a reference to a board, put a photo on a shelf, or carry files on an in-game USB drive.
 
+## Install on Linux
+
+```sh
+curl -fsS https://sh.nooken.dev | bash
+```
+
+[Supported distributions and setup options](docs/LinuxInstall.md#managed-linux-player)
+
 ## Guides
 
-[Island guide](docs/IslandGuide.md) · [Linux installation](docs/LinuxInstall.md) · [Technical reference](docs/Reference.md)
+[Island guide](docs/IslandGuide.md) · [Technical reference](docs/Reference.md)
 
 <br>
 
