@@ -18,12 +18,18 @@ jobs:
         with:
           persist-credentials: false
           submodules: true
+        env:
+          GIT_LFS_SKIP_SMUDGE: '1'
       - name: Package the source ZIP
+        shell: bash
         run: |
+          git lfs install --local
+          git lfs pull --include='game/**,extensions/**,platform/**,scripts/**,tests/**'
           python3 -m unittest tests.linux.test_player_update tests.linux.test_wayland_engine
           stage=$(mktemp -d)
-          git archive HEAD game extensions/snapmaker platform/bridge platform/linux platform/window-manager \
-            scripts/launch scripts/stage-extras.sh tests/game/update_smoke.gd | tar -x -C "$stage"
+          git ls-files -z -- game extensions/snapmaker platform/bridge platform/linux platform/window-manager \
+            scripts/launch scripts/stage-extras.sh tests/game/update_smoke.gd \
+            | tar -cf - --null -T - | tar -xf - -C "$stage"
           python3 scripts/launch/archive_plugins.py "$GITHUB_SHA" "$stage"
           printf '%s\n' "$GITHUB_SHA" > "$stage/.revision"
           (cd "$stage" && zip -qr "$GITHUB_WORKSPACE/nooken-source.zip" .revision game extensions platform plugins scripts tests)
@@ -58,6 +64,12 @@ jobs:
         with:
           persist-credentials: false
           submodules: true
+        env:
+          GIT_LFS_SKIP_SMUDGE: '1'
+      - name: Download player assets
+        run: |
+          git lfs install --local
+          git lfs pull --include='game/**,extensions/**,platform/**,tests/**'
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update

@@ -20,6 +20,12 @@ jobs:
         with:
           persist-credentials: false
           submodules: true
+        env:
+          GIT_LFS_SKIP_SMUDGE: '1'
+      - name: Download native and test assets
+        run: |
+          git lfs install --local
+          git lfs pull --include='platform/**,tests/**'
       - name: Install native and GTK client dependencies
         run: |
           sudo apt-get update

@@ -129,7 +129,7 @@ The Windows save lives at `%APPDATA%\GameOS\Nooken`. Keep this directory private
 
 ## Build and verify from source
 
-Initialize the official plugin checkout with `git submodule update --init plugins`. Use `git clone --recurse-submodules` for new development checkouts.
+Install [Git LFS](https://git-lfs.com/) and run `git lfs install` before cloning a development checkout with `git clone --single-branch --no-tags --recurse-submodules`. In an existing checkout, run `git lfs pull` to download game assets and `git submodule update --init plugins` to initialize the official plugins.
 
 Use an x64 Windows development environment with Rust 1.94 or later targeting MSVC, the Visual Studio C++ tools and Windows SDK, Node.js 22.18 or later and npm. The full test suites also use FFmpeg on PATH. Existing game assets are ready to use. Blender is needed only to regenerate the modeled assets.
 
