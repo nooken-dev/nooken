@@ -213,6 +213,7 @@ func exercise() -> void:
         if not "--film-rover" in args: await _rover_highlands()
         await done()
         return
+    await _crew_grounding()
     var entry: Dictionary = game.locations.current_entry()
     check(U.badge_texture(entry.badge_path)!=null and entry.ribbon==&"desktop.dock_moon","Repaintable Moon dock badge and gray ribbon")
     var globe = stage.surface
@@ -328,6 +329,49 @@ func _screens() -> void:
     U.apply_theme(original)
     root.size=size
     await create_timer(.4).timeout
+
+
+func _crew_grounding() -> void:
+    var stage = game.stage
+    var crew = game.modules.crew
+    var original: Vector2 = db.player
+    var heading: float = db.heading
+    var start := Vector2(25., 17.8)
+    stage.arrive(db.area, start, 0.)
+    game.feeds.agent_snapshot.disconnect(crew._native_events)
+    var info := {"token":"moon-crew-fixture", "kind":"t3", "state":"live", "computer":""}
+    check(crew.external(info, "think", true), "Report live agent activity on the Moon")
+    var name := ""
+    var deadline := Time.get_ticks_msec() + 2500
+    while name.is_empty() and Time.get_ticks_msec() < deadline:
+        await process_frame
+        name = crew.for_app(info.token)
+    var guest: Dictionary = stage.visitors.get(name, {})
+    check(not guest.is_empty() and guest.actor.visible, "Spawn an agent on the lunar highlands")
+    if not guest.is_empty() and guest.actor.visible:
+        var actor: Node3D = guest.actor
+        var spawn := actor.position
+        crew._follow(guest.work, true)
+        check(stage.footpath.go(start + Vector2(-6., 1.), true), "Set a walking route for the player to lead the agent")
+        var max_error := .0
+        var moved := .0
+        var walkable := true
+        var elapsed := .0
+        while elapsed < 4.:
+            var map := actor.position
+            var point := Vector3(map.x, .0, map.z)
+            var lunar: Vector3 = stage.surface.to_local(actor.global_position)
+            var soil: Vector3 = stage.surface.frame(point) * point
+            max_error = maxf(max_error, lunar.distance_to(soil))
+            walkable = walkable and db.native.can_stand(db.area, Vector2(map.x, map.z), .315)
+            moved = maxf(moved, spawn.distance_to(map))
+            await process_frame
+            elapsed += root.get_process_delta_time()
+        check(moved > 2. and walkable, "Agent walks %.2f m along open ground in the lunar highlands" % moved)
+        check(max_error < .025, "Agent stays on the curved terrain from spawn through the walk (%.3f m)" % max_error)
+    if not guest.is_empty(): crew._release(guest.work.identity)
+    game.feeds.agent_snapshot.connect(crew._native_events)
+    stage.arrive(db.area, original, heading)
 
 
 func _walk() -> void:

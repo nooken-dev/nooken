@@ -188,7 +188,7 @@ func _room_changed() -> void:
             # A visitor can still be visible partway through a doorway.
             guest.actor.hide()
         var following: bool = work.follows_player() or work.wants_attention() or work.work_area!=db.area
-        work.entry = Runner.Entry.OUTSIDE if following and not db.outdoors(db.area) else Runner.Entry.LOCAL
+        work.entry = Runner.Entry.OUTSIDE if following and not db.outdoors(db.area) and not world.surface else Runner.Entry.LOCAL
 
 func _park(work: Runner, guest: Dictionary) -> void:
     if guest.get("parked",false): return
@@ -213,7 +213,7 @@ func _place(work: Runner, guest: Dictionary, dt: float, island: bool, space: Att
         return false
     if work.work_area and work.work_area!=db.area and not work.wants_attention() and not work.follows_player():
         _park(work,guest)
-        if not db.outdoors(db.area) and work.entry==Runner.Entry.LOCAL: work.entry = Runner.Entry.OUTSIDE
+        if not db.outdoors(db.area) and not world.surface and work.entry==Runner.Entry.LOCAL: work.entry = Runner.Entry.OUTSIDE
         return false
     if work.work_area and work.area==db.area and not guest.get("parked",false): return true
     if guest.get("parked",false) and guest.get("place_in",0.)>0. and guest.get("place_area","")==db.area:
@@ -419,7 +419,7 @@ func _chat_title(work: Runner) -> String:
 func _face(actor) -> Rect2:
     var head: Vector3 = actor.head_center()
     var camera: Camera3D = world.camera
-    if camera.is_position_behind(head): return Rect2()
+    if camera.is_position_behind(head) or world.surface_hides(camera, head): return Rect2()
     var center := camera.unproject_position(head)
     var width: float = actor.head_radius()
     var radius := center.distance_to(camera.unproject_position(head+camera.global_basis.x*width))
@@ -470,12 +470,13 @@ func render() -> void:
         if not guest.actor.visible or not guest.passing.selectable() or not worker.selectable() or worker.live=="stopping":
             worker.badge.hide()
             continue
-        if _window_rects.any(func(rect: Rect2): return rect.intersects(heads[worker.name])):
+        var face: Rect2 = heads[worker.name]
+        if not face.has_area() or _window_rects.any(func(rect: Rect2): return rect.intersects(face)):
             worker.badge.hide()
             continue
         worker.badge.refresh(worker,_title(worker),_chat_title(worker),target==id,_can_open(worker))
         var anchor: Vector2 = world.screen_anchor(id)
-        worker.badge.project(anchor,heads[worker.name],_occupied,app.ui.screen.size,world.clock)
+        worker.badge.project(anchor,face,_occupied,app.ui.screen.size,world.clock)
         worker.badge.offer(worker,guest.actor,world.camera,app.ui.screen.size,_accept)
 
 func _request_window(work: Runner) -> Dictionary:

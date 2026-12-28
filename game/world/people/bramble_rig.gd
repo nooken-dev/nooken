@@ -178,7 +178,7 @@ func _stride(gait: Gait, side: float, front: bool) -> Vector3:
 # Only swing rotates the paw. A change in terrain raises the whole leg.
 func _grounded(actor, point: Vector3) -> Vector3:
 	if actor.floor_height.is_valid():
-		var frame: Transform3D = actor._frame
+		var frame: Transform3D = actor._floor_frame
 		var world := frame * point
 		var ground: float = actor.floor_height.call(Vector2(world.x, world.z))
 		point.y += clampf((ground - frame.origin.y) / frame.basis.y.length(), -.14, .14)

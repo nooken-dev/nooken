@@ -86,6 +86,7 @@ var floor_height: Callable:
 		flat_floor_height = Callable()
 ## Optional shared height for the three sole probes. Return NAN to sample each.
 var flat_floor_height: Callable
+var floor_in_parent_space := false
 var footfall := false
 ## Width, height and depth in metres. Mount held props centered on hand_socket.
 var held_size := Vector3(.222, .224, .18)
@@ -121,6 +122,7 @@ var _resident_lids := Vector3.INF
 var _resident_jaw := Vector3.INF
 var _fright := .0
 var _frame: Transform3D
+var _floor_frame: Transform3D
 var _look_point := Vector3.INF
 var _lean := .0
 var _focus := .0
@@ -563,13 +565,19 @@ func pick_height() -> float:
 func pick_bounds() -> AABB:
 	if _knockout > .0:
 		return global_transform * _knockout_bounds
-	return AABB(global_position + attention_offset + Vector3(-.406, .0, -.37), Vector3(.812, pick_height(), .74))
+	var bounds := AABB(Vector3(-.406, .0, -.37), Vector3(.812, pick_height(), .74))
+	var origin := global_position + attention_offset
+	if floor_in_parent_space:
+		return Transform3D(get_parent_node_3d().global_basis, origin) * bounds
+	bounds.position += origin
+	return bounds
 
 
 func caption_anchor() -> Vector3:
+	var up := global_basis.y.normalized() if floor_in_parent_space else Vector3.UP
 	if _knockout > .0:
-		return head_center() + Vector3.UP * .18
-	return global_position + attention_offset + Vector3.UP * (pick_height() + .12)
+		return head_center() + up * .18
+	return global_position + attention_offset + up * (pick_height() + .12)
 
 
 func set_interest(world_point: Vector3 = Vector3.INF) -> void:
@@ -687,8 +695,8 @@ func _bank() -> float:
 	var rise := .0
 	var heel := .0
 	for side in [-.205, .205]:
-		var front := _frame * Vector3(side, .0, .48)
-		var back := _frame * Vector3(side, .0, -.17)
+		var front := _floor_frame * Vector3(side, .0, .48)
+		var back := _floor_frame * Vector3(side, .0, -.17)
 		rise = maxf(rise, floor_height.call(Vector2(front.x, front.z)) - front.y)
 		heel = maxf(heel, back.y - floor_height.call(Vector2(back.x, back.z)))
 	return smoothstep(.028, .185, rise + minf(.092, heel))
@@ -717,8 +725,11 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	_actions(action, seated, pose_dt, seat_weight)
 	_desk.update(self, pose_dt, _seated, _work, _POSE_RATE)
 	_frame = (global_transform if is_inside_tree() else transform) * _model.transform
+	_floor_frame = transform * _model.transform if floor_in_parent_space else _frame
 	if _walls:
-		_frame.origin += _walls.begin(self, dt)
+		var offset := _walls.begin(self, dt)
+		_floor_frame.origin += offset
+		_frame.origin += get_parent_node_3d().global_basis * offset if floor_in_parent_space else offset
 	if _daily.active:
 		_daily.update(self, action, pose_dt)
 	_attend(pose_dt)
@@ -736,7 +747,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		dip -= _field.crouch
 	if _walls:
 		dip -= _walls.duck
-	var pelvis := _gait.update(_frame, floor_height, speed, dt, _sit, dip, toe, _age, flat_floor_height)
+	var pelvis := _gait.update(_floor_frame, floor_height, speed, dt, _sit, dip, toe, _age, flat_floor_height)
 	if on_assignment and _field.dangle > .0:
 		_gait.dangle(_field.dangle, _field.elapsed)
 	footfall = _gait.landed
@@ -821,12 +832,13 @@ func _lie_down() -> void:
 	for piece: Node3D in _part.values():
 		if piece is MeshInstance3D and piece.is_visible_in_tree():
 			bounds = bounds.merge((inv * piece.global_transform) * piece.get_aabb())
-	var floor_y := global_position.y
+	var floor_pose := transform if floor_in_parent_space else global_transform
+	var floor_y := floor_pose.origin.y
 	if floor_height.is_valid():
 		for edge in [bounds.position.z, bounds.end.z]:
-			var point := to_global(Vector3(bounds.get_center().x, .0, edge))
+			var point := floor_pose * Vector3(bounds.get_center().x, .0, edge)
 			floor_y = maxf(floor_y, float(floor_height.call(Vector2(point.x, point.z))))
-	var lift := (floor_y - global_position.y - bounds.position.y + .009) * fall
+	var lift := (floor_y - floor_pose.origin.y - bounds.position.y + .009) * fall
 	_model.position.y += lift
 	bounds.position.y += lift
 	_knockout_bounds = bounds

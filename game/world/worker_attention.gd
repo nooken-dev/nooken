@@ -36,14 +36,20 @@ func allows(routine: Routine) -> bool:
         Routine.WAVE: return true
         _: return routine in GROUND and not reduced_motion
 
+func _foot_pose(world, at: Vector2) -> Transform3D:
+    var point := Vector3(at.x, world.altitude(at), at.y)
+    var frame: Transform3D = world.surface_frame(point)
+    return frame.translated_local(point)
+
 func fits(world, actor, at: Vector2, routine: Routine, hand: int, margin := .0) -> bool:
     if not at.is_finite(): return false
     var height: float = actor.pick_height()
-    var feet := Vector3(at.x, world.altitude(at), at.y)
+    var pose := _foot_pose(world, at)
+    var feet := pose.origin
     var half_width := .60 if actor.kind == "axolotl" else .55
     var width := 2. * half_width
-    var bottom := feet if routine in GROUND else feet + Vector3.UP * height * .44
-    var top := feet + Vector3.UP * (height + .12)
+    var bottom := feet if routine in GROUND else feet + pose.basis.y * height * .44
+    var top := feet + pose.basis.y * (height + .12)
     if camera.is_position_behind(top) or camera.is_position_behind(bottom): return false
     if routine in GROUND and camera.unproject_position(feet).y < viewport.position.y + .56 * viewport.size.y:
         return false
@@ -75,9 +81,10 @@ func _uncovered(frame: Rect2) -> bool:
     return true
 
 func clear_sight(world, actor, at: Vector2, routine: Routine, hand: int) -> bool:
-    var feet := Vector3(at.x, world.altitude(at), at.y)
+    var pose := _foot_pose(world, at)
+    var feet := pose.origin
     var height: float = actor.pick_height()
-    var head := feet + Vector3.UP * height * .86
+    var head := feet + pose.basis.y * height * .86
     if not _clear_ray(world, head): return false
     var cheek := camera.global_basis.x * .29
     if not _clear_ray(world, head - cheek) or not _clear_ray(world, head + cheek): return false
@@ -98,6 +105,7 @@ func available_hand(world, actor, at: Vector2, routine: Routine, preferred: int,
     return -1
 
 func _clear_ray(world, target: Vector3) -> bool:
+    if world.surface_hides(camera, target): return false
     var screen := camera.unproject_position(target)
     var eye := camera.project_ray_origin(screen)
     if world.player.visible and world.player.pick_bounds().grow(.065).intersects_segment(eye, target) != null:
@@ -116,6 +124,9 @@ func _clear_ray(world, target: Vector3) -> bool:
     var id: String = world.pick(screen, "solid", [], camera)
     if id.is_empty(): return true
     var box: Dictionary = world.boxes[id]
+    if world.surface:
+        var inverse: Transform3D = world.nodes[id].global_transform.affine_inverse()
+        return box.box.intersects_segment(inverse * eye, inverse * target) == null
     if box.has("passage"): return is_inf(box.passage.distance(eye, target))
     return box.box.intersects_segment(box.inv * eye, box.inv * target) == null
 
@@ -153,7 +164,7 @@ func spots(world, actor, start: Vector2, routine: Routine) -> Array[Vector2]:
         for y: float in (FOREGROUND_Y if foreground else SAMPLES):
             for x: float in (FOREGROUND_X if foreground else SAMPLES):
                 var screen := area.position + area.size * Vector2(x, y)
-                var hit: Variant = plane.intersects_ray(camera.project_ray_origin(screen), camera.project_ray_normal(screen))
+                var hit: Variant = world.point(screen, height) if world.surface else plane.intersects_ray(camera.project_ray_origin(screen), camera.project_ray_normal(screen))
                 if hit == null: continue
                 var at := Vector2(hit.x, hit.z)
                 candidates.append(at)
@@ -162,9 +173,9 @@ func spots(world, actor, start: Vector2, routine: Routine) -> Array[Vector2]:
         candidates.sort_custom(func(a: Vector2, b: Vector2): return a.distance_squared_to(start) < b.distance_squared_to(start))
         return candidates
     var scores: Dictionary[Vector2, float] = {}
-    var origin := camera.unproject_position(Vector3(start.x, world.altitude(start), start.y))
+    var origin := camera.unproject_position(_foot_pose(world, start).origin)
     for at: Vector2 in candidates:
-        var feet := Vector3(at.x, world.altitude(at), at.y)
+        var feet := _foot_pose(world, at).origin
         var screen := camera.unproject_position(feet)
         var travel := start.distance_to(at)
         var foreground_y := (screen.y - viewport.position.y) / viewport.size.y
