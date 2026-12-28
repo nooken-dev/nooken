@@ -9,7 +9,10 @@ permissions:
 
 jobs:
   source:
-    if: github.repository == 'nooken-dev/nooken' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'nooken-dev/nooken' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
