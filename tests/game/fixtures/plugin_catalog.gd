@@ -3,7 +3,7 @@ extends RefCounted
 const SLUG := "milewski-nooken-snapmaker-u1-plugin"
 const SNAPMAKER := {
     "slug": SLUG, "name": "Snapmaker U1", "manifest_id": "milewski.nooken-snapmaker-u1-plugin",
-    "publisher": "milewski", "version": "1.0.2", "type": "external", "minimum_game_version": "0.1.0-beta",
+    "publisher": "milewski", "version": "1.0.2", "type": "external", "minimum_game_version": "1.1.0",
     "description": "See print progress, temperatures, and camera previews from a paired Snapmaker U1 in Nooken.",
     "source_url": "https://github.com/milewski/nooken-snapmaker-u1-plugin", "permissions": ["printer_status", "hud"],
     "download_url": null,

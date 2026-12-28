@@ -45,11 +45,11 @@ static func valid_entry(item: Variant) -> bool:
 
 
 static func problem(item: Dictionary, installed: Dictionary) -> String:
+    if installed.get("blocked", false): return installed.error
+    if installed.get("bundled", false): return ""
     if item.get("minimum_game_version") != null:
         var error := Release.minimum_error(item.minimum_game_version)
         if error: return error
-    if installed.get("blocked", false): return installed.error
-    if installed.get("bundled", false): return ""
     if item.type == "source":
         return L10n.text("This extension isn’t included in this build of Nooken.")
     var url: Variant = item.get("download_url")
