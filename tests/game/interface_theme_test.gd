@@ -208,7 +208,7 @@ func _hud(saved_pins: Dictionary) -> void:
 
 func _shared_controls(folder: String) -> void:
     var path := folder.path_join("guest.zip")
-    var manifest := {"api": Package.API, "min_game_version": "1.1.0", "id": GUEST, "name": "Interface QA guest", "version": "1.0.0",
+    var manifest := {"api": Package.API, "min_game_version": "0.1.0-beta", "id": GUEST, "name": "Interface QA guest", "version": "1.0.0",
         "wasm": "guest.wasm", "commands": [{"id": "status", "name": "Report status"}]}
     if not _write_zip(path, manifest, {"guest.wasm": GUEST_WASM.hex_decode()}):
         check(false, "Create a command and HUD status test guest")
@@ -401,7 +401,7 @@ func _choice_art(name: String) -> Texture2D:
 
 
 func _optional_ids(folder: String) -> void:
-    var manifest := {"api": Package.API, "min_game_version": "1.1.0", "id": FORWARD, "name": "Optional interface IDs", "version": "1.0.0",
+    var manifest := {"api": Package.API, "min_game_version": "0.1.0-beta", "id": FORWARD, "name": "Optional interface IDs", "version": "1.0.0",
         "host_theme": {"metrics": {"future_tab_inset": 28},
             "interface": {"version": 1, "components": {"future_tool": {"radius": "radius_future"}},
                 "layout": {"menus": {"settings": ["future_tools", "system"],

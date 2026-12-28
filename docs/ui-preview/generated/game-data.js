@@ -783,50 +783,50 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "1.8.1",
+  "gameVersion": "0.1.0-beta",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
-      "min_game_version": "1.1.0",
+      "min_game_version": "0.1.0-beta",
       "id": "nooken.watch"
     },
     "visor": {
       "version": "1.0.1",
-      "min_game_version": "1.1.0",
+      "min_game_version": "0.1.0-beta",
       "id": "nooken.visor"
     },
     "christmas": {
       "id": "nooken.christmas",
-      "version": "1.1.1",
-      "min_game_version": "1.7.2"
+      "version": "1.1.2",
+      "min_game_version": "0.1.0-beta"
     },
     "moon": {
       "id": "nooken.moon",
-      "version": "1.1.1",
-      "min_game_version": "1.6.1"
+      "version": "1.1.2",
+      "min_game_version": "0.1.0-beta"
     },
     "snapmaker": {
       "id": "nooken.snapmaker",
       "version": "1.0.5",
-      "min_game_version": "1.6.2"
+      "min_game_version": "0.1.0-beta"
     },
     "tailscale": {
       "id": "nooken.tailscale",
-      "version": "1.1.1",
-      "min_game_version": "1.8.1"
+      "version": "1.1.2",
+      "min_game_version": "0.1.0-beta"
     },
     "office": {
       "id": "nooken.office",
       "name": "Office",
-      "version": "2.0.0",
-      "min_game_version": "1.8.0"
+      "version": "2.0.1",
+      "min_game_version": "0.1.0-beta"
     }
   },
   "samplePluginRelease": {
     "id": "example.hello",
     "name": "Hello Island",
     "version": "1.1.3",
-    "min_game_version": "1.6.3"
+    "min_game_version": "0.1.0-beta"
   },
   "menu": {
     "owners": {
@@ -2647,8 +2647,8 @@ const gameData = {
     "id": "nooken.hermes",
     "api": 1,
     "name": "Hermes Agent",
-    "version": "1.4.0",
-    "min_game_version": "1.7.1",
+    "version": "1.4.1",
+    "min_game_version": "0.1.0-beta",
     "description": "Meet Hermes on the island, follow her activity, and open the official Hermes Webapp.",
     "category": "agents",
     "icon": "media/hermes.png",
@@ -2674,7 +2674,7 @@ const gameData = {
         "name": "Open Hermes dashboard"
       }
     ],
-    "package_url": "https://github.com/nooken-dev/nooken-plugins/releases/download/hermes-v1.4.0/hermes.zip",
+    "package_url": "https://github.com/nooken-dev/nooken-plugins/releases/download/hermes-v1.4.1/hermes.zip",
     "media": [
       {
         "type": "image",
@@ -27389,9 +27389,9 @@ const gameData = {
   "moon": {
     "id": "nooken.moon",
     "name": "Moon",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "build_api": 1,
-    "min_game_version": "1.6.1",
+    "min_game_version": "0.1.0-beta",
     "description": "Fly to a tiny moon, furnish a lunar habitat and explore the far side.",
     "permissions": [],
     "badge": "dock_moon",
@@ -27422,9 +27422,9 @@ const gameData = {
   "office": {
     "id": "nooken.office",
     "name": "Office",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "api": 1,
-    "min_game_version": "1.8.0",
+    "min_game_version": "0.1.0-beta",
     "description": "Explore a furnished waterfront workplace with two editable floors, working elevators, and an Office collection in Builder.",
     "category": "places",
     "locations": [

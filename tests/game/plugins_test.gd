@@ -180,7 +180,7 @@ func _run() -> void:
 
 func _status_package(path: String, id: String, port: int, endpoint: String) -> bool:
     var manifest := {"id": id, "api": Package.API, "version": "1.0.0", "name": id,
-        "min_game_version": "1.7.1", "wasm": "guest.wasm", "permissions": ["loopback_http"],
+        "min_game_version": "0.1.0-beta", "wasm": "guest.wasm", "permissions": ["loopback_http"],
         "local_service": {"port": port, "status_path": endpoint}}
     return _zip(path, {"plugin.json": JSON.stringify(manifest).to_utf8_buffer(),
         "guest.wasm": FileAccess.get_file_as_bytes(QA_GUEST)}) and _app.plugins.install_package(path).is_empty()
@@ -467,7 +467,7 @@ func _character_update(source: String, output: String, valid: bool, remove_clips
 
 
 func _character_import_validation(folder: String) -> void:
-    var manifest := {"api": Package.API, "min_game_version": "1.1.0", "id": LEGACY_CHARACTER,
+    var manifest := {"api": Package.API, "min_game_version": "0.1.0-beta", "id": LEGACY_CHARACTER,
         "name": "QA legacy character", "version": "1.0.0",
         "playable_characters": [{"id": "figure", "name": "QA figure", "asset": "figure.glb"}]}
     var model := _glb(.3)
@@ -501,7 +501,7 @@ func _character_import_validation(folder: String) -> void:
 
 
 func _walking_events() -> void:
-    var subscribed := Package._manifest({"id": "example.subscribed", "api": Package.API, "min_game_version": "1.1.0", "name": "Subscribed",
+    var subscribed := Package._manifest({"id": "example.subscribed", "api": Package.API, "min_game_version": "0.1.0-beta", "name": "Subscribed",
         "version": "1.0.0", "wasm": "plugin.wasm", "events": ["walking_path_drawn"]}, {}, false)
     _check(not subscribed.has("error") and subscribed.permissions.is_empty(), "Walking events need only an event subscription")
 
@@ -736,7 +736,7 @@ func _file_viewers(folder: String, config: String) -> void:
 
     var zip := ZIPPacker.new()
     var theme_path := folder.path_join("theme.zip")
-    var theme := {"id": THEME, "name": "QA colors", "version": "1.0.0", "api": Package.API, "min_game_version": "1.1.0",
+    var theme := {"id": THEME, "name": "QA colors", "version": "1.0.0", "api": Package.API, "min_game_version": "0.1.0-beta",
         "color_overrides": {ID: {"shared": {"paper": "#535ea9"}}}}
     zip.open(theme_path)
     zip.start_file("plugin.json")
@@ -883,7 +883,7 @@ func _retired_theme() -> void:
     var plugins = _app.plugins
     var id := "example.breakwater"
     var manifest := {"id": id, "name": "Retired theme fixture", "api": Package.API, "version": "1.0.0",
-        "min_game_version": "1.6.1",
+        "min_game_version": "0.1.0-beta",
         "host_theme": {"colors": {"shared": {"fog": "#f3f6fa"}}}}
     var path: String = plugins.plugins_directory().path_join("plugin-" + id + ".zip")
     _check(_zip(path, {"plugin.json": JSON.stringify(manifest).to_utf8_buffer()}), "Seed a retired ZIP in the profile")
@@ -1131,7 +1131,7 @@ func _package(path: String, version: String, api := Package.API) -> bool:
     if guest.is_empty(): return false
     var icon := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
     icon.fill(Color.WHITE)
-    var manifest := {"id": ID, "name": "Plugin QA", "version": version, "api": api, "min_game_version": "1.1.0",
+    var manifest := {"id": ID, "name": "Plugin QA", "version": version, "api": api, "min_game_version": "0.1.0-beta",
         "description": "A test plugin.",
         "translations": {
             "pt_BR": {"Plugin QA": "Plugin de teste", "A test plugin.": "Um plugin de teste.",

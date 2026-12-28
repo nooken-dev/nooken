@@ -86,7 +86,7 @@ func exercise() -> void:
 func _validate_manifest() -> void:
     var manifest := {
         "id": "example.service", "api": 1, "name": "Local service test", "version": "1.0.0",
-        "min_game_version": "1.7.1", "wasm": "fixture.wasm", "permissions": ["loopback_http"],
+        "min_game_version": "0.1.0-beta", "wasm": "fixture.wasm", "permissions": ["loopback_http"],
         "local_service": {"port": 37453, "status_path": "/activity"},
     }
     check(not Package._manifest(manifest, {}, false).has("error"), "Any package can declare the loopback capability")

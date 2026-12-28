@@ -22,8 +22,8 @@ const WATCH := "nooken.watch"
 const VISOR := "nooken.visor"
 const SNAPMAKER := "nooken.snapmaker"
 const BUNDLED_RELEASES := {
-    "watch": {"version": "1.0.1", "min_game_version": "1.1.0"},
-    "visor": {"version": "1.0.1", "min_game_version": "1.1.0"},
+    "watch": {"version": "1.0.1", "min_game_version": "0.1.0-beta"},
+    "visor": {"version": "1.0.1", "min_game_version": "0.1.0-beta"},
 }
 const RETIRED_PACKAGES := ["example.breakwater", "nooken.home_assistant", "nooken.star_chime"]
 const FILE_PREFIX := "plugin-"

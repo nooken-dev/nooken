@@ -9,10 +9,13 @@ const known = ['christmas', 'office', 'moon', 'snapmaker', 'tailscale']
 const buildApi = 1
 const pluginDirectory = name => name === 'snapmaker' ? join(root, 'extensions', name) : join(source, name)
 
-function versionParts(value) {
+function versionParts(value, gameVersion = false) {
     if (typeof value !== 'string') return null
-    const match = /^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$/.exec(value)
-    return match?.[0] === value ? match.slice(1).map(Number) : null
+    const beta = value.endsWith("-beta")
+    if (beta && !gameVersion) return null
+    const core = beta ? value.slice(0, -5) : value
+    const match = /^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$/.exec(core)
+    return match?.[0] === core ? [...match.slice(1).map(Number), Number(!beta)] : null
 }
 
 function checkCompatibility(name) {
@@ -21,10 +24,10 @@ function checkCompatibility(name) {
     if (manifest?.id !== 'nooken.' + name || manifest?.build_api !== buildApi || !versionParts(manifest.version)) {
         throw Error(path + ' must declare its plugin ID, build_api ' + buildApi + ', and version')
     }
-    const minimum = versionParts(manifest.min_game_version)
+    const minimum = versionParts(manifest.min_game_version, true)
     if (!minimum) throw Error(path + ' must declare min_game_version as a version such as 1.1.0')
     const version = /^config\/version="([^"]+)"$/m.exec(readFileSync(join(project, 'project.godot'), 'utf8'))?.[1]
-    const current = versionParts(version)
+    const current = versionParts(version, true)
     if (!current) throw Error('project.godot must declare a valid Nooken version')
     for (let index = 0; index < current.length; index += 1) {
         if (current[index] > minimum[index]) return
