@@ -16,7 +16,7 @@ func available(id: String) -> bool:
 
 
 func poll_service(id: String, service: Dictionary) -> void:
-    if _stopped or not is_inside_tree() or OS.has_feature("web") or service.status_path.is_empty(): return
+    if _stopped or not is_inside_tree() or service.status_path.is_empty(): return
     if _requests.has(id) or _pending.has(id): return
     # The active plugin set bounds this queue. A fixed cutoff would starve later IDs every interval.
     _pending[id] = service.origin + service.status_path

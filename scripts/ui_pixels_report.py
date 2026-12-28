@@ -447,7 +447,6 @@ def collect_results(manifest, root, sizes=(), review_path=None, baseline_path=No
     result = {
         "schema": 1,
         "matte": matte,
-        "guide_capture": manifest.get("guide_capture", "html"),
         "viewports": [list(viewport) for viewport in viewports],
         "capture_sets": capture_sets,
         "cases": rows,
@@ -817,10 +816,6 @@ def render_report(result):
     result_options = "".join(f'<option value="{key}">{label}</option>' for key, label in STATUSES.items() if result["summary"][key])
     measurements = '<li><a href="style-metrics.json">Control states, geometry and typography</a></li>' if result.get("control_measurements") else ''
     baseline = result.get("baseline")
-    capture_note = ""
-    if result.get("guide_capture") == "godot-web":
-        capture_note = ("<p>The offline guide runs the game's UI scene in a Godot Web export. "
-                        "The browser and native game use separate renderers and isolated sample states.</p>")
     baseline_note = ""
     if baseline is not None:
         baseline_note = (f'<p>Baseline coverage · {baseline.get("native_pairs", 0):,} game pairs · '
@@ -835,7 +830,6 @@ def render_report(result):
   <header>
     <h1>Nooken UI pixel report</h1>
     <p>Game screenshots and the standalone guide captured at the same viewport and appearance.</p>
-    {capture_note}
     <ul class="summary" aria-label="Comparison results">{summary}</ul>
     {baseline_note}
     {''.join(f'<p class="warning">{warning}</p>' for warning in warnings)}

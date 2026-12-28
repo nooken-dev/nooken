@@ -354,7 +354,7 @@ function hud(){
       actions(to('watch_settings','Watch settings','clock'),find('Widget sizes','Metrics','widget_')))+
     text('Feedback',`Toasts look for clear space above the numbered pockets or beside open panels. A notification waits for room on the screen. A short toast stays for ${stock('ui.motion.toast_seconds')} s and a long one for ${stock('ui.motion.long_toast_seconds')} s. Both fade in place. Keep decisions and recovery actions on screen. Return focus after dismissal.`,
       actions(action('Try a message','try','bell'),jump('Popups','popups','more')))+
-    text('Trial app notice','In the Mac, Windows and Web demos, choosing an app or pressing F8 opens a dialog explaining which apps the Linux edition can manage. Dismiss it to return to the island or the same computer.',
+    text('Trial app notice','In the Mac and Windows demos, choosing an app or pressing F8 opens a dialog explaining which apps the Linux edition can manage. Dismiss it to return to the island or the same computer.',
       actions(action('Apps and windows','trial_apps','desktop')))+
     block(toggle('motion','Reduce motion','Respect zero duration in U.seconds. Keep a still weather cue.'))+
     attentionExample()+
@@ -382,7 +382,7 @@ function pluginGuide(){
     actions(...interfacePlugins.map(({themeId,label})=>button('Preview '+label,
       `data-act="previewInterface:${themeId}" aria-pressed="${activeInterfaceId()===themeId}"`,'paint',activeInterfaceId()===themeId?'primary':'')),
       to('settings','Settings','settings'),to('hud','Island HUD','island')))+
-    hint('In Game UI, choose Settings → Integrations → Plugins → Install from ZIP. Select the theme, then enable it. The installer checks dialog and button contrast in both appearances.')
+    hint('In Nooken, choose Settings → Integrations → Plugins → Install from ZIP. Select the theme, then enable it. The installer checks dialog and button contrast in both appearances.')
   return text('Browse plugins','Search by name, publisher or ID. Paste a catalog link or install command to review it. View on web opens the listing. Check the included version and access before enabling an extension. Downloaded ZIPs stay disabled until you approve them in Settings.',
       actions(to('plugin_catalog','Browse plugins','find','primary')))+
     interfaces+text('One settings page per plugin','Open Integrations, then Plugins. Search by the name you see, the original package name or its ID. Press Enter to open the first match. Each plugin lists its version and the earliest compatible game version. Nooken blocks incompatible installs and keeps existing packages disabled until their requirements are met. The host draws plugin controls with Paint.',

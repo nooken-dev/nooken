@@ -91,7 +91,7 @@ func setup(controller) -> void:
             if _app.catalog.has(kind): _app.catalog[kind].plugin = id
     _apply_startup_choices()
     _discover()
-    if _archive and not OS.has_feature("web"):
+    if _archive:
         DirAccess.make_dir_recursive_absolute(Platform.host_path(plugin_uploads_directory()))
     add_child(_content)
     _content.setup(_app, self)
@@ -190,12 +190,6 @@ func run_command(id: String, command: String) -> String:
         if entry.id == command:
             return "" if _enqueue(id, "command", {"command": command}) else L10n.text("The plugin is busy. Try again shortly.")
     return L10n.text("This plugin has no such command.")
-
-
-func use_offline_sample_archive(reader: RefCounted) -> bool:
-    if not OS.has_feature("web") or _app.qa_path != "user://offline-preview" or _archive: return false
-    _archive = reader
-    return _archive != null
 
 
 func installed_package_digest(id: String) -> String:
@@ -712,7 +706,7 @@ func _open_runner() -> bool:
 
 func _on_started() -> void:
     _running = true
-    if _app.qa_path.is_empty() and not OS.has_feature("web"):
+    if _app.qa_path.is_empty():
         install_requests = InstallRequests.new()
         add_child(install_requests)
         install_requests.start_listening(_app)

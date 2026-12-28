@@ -8,7 +8,6 @@ const Palette=preload("res://ui/palette.gd")
 const Widgets=preload("res://ui/widget_paint.gd")
 const BASE_FONT=preload("res://assets/art/fonts/Nunito.ttf")
 const HEADING_FONT=preload("res://assets/art/fonts/LilitaOne-Regular.ttf")
-const ARROW_FONT=preload("res://assets/art/fonts/NookenArrows.ttf")
 const FACE := &"button_face"
 const ACTIVE := &"active"
 const ACTIVE_INK := &"active_ink"
@@ -355,7 +354,6 @@ static func font(face: Variant = STRONG) -> Font:
         local.font_names=PackedStringArray(["Microsoft YaHei UI","Segoe UI","Yu Gothic UI"])
         # Web cannot resolve the system fonts used for these hints on desktop.
         var fallbacks: Array[Font] = [local]
-        if OS.has_feature("web"): fallbacks.assign([ARROW_FONT,load("res://assets/art/fonts/NookenReturn.ttf"),local])
         fallbacks.insert(fallbacks.size() - 1, L10n.cjk_font(weight))
         if custom: fallbacks.push_front(BASE_FONT)
         v.fallbacks = fallbacks

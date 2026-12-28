@@ -30,7 +30,7 @@ The sample ZIP in [Plugins](../ui-preview.html#plugins) lets you try host-render
 
 Choose **Preview Neutral UI** in the [Plugins chapter](../ui-preview.html#guide-plugins) to apply the chosen theme to the sample screens. Try Settings, the island HUD and Edit HUD at wide and narrow widths in both appearances. Select the active theme's preview button again to return to the stock interface.
 
-In **Game UI**, open **Settings → Integrations → Plugins → Install from ZIP** to choose Neutral UI. Enable it from its settings to try its palette, font, symbols, and layout. The guide uses a disposable profile.
+In Nooken, open **Settings → Integrations → Plugins → Install from ZIP** to choose Neutral UI. Enable it from its settings to try its palette, font, symbols, and layout.
 
 
 The demo opens on a furnished island with example printer, system monitor and clock widgets. Try Pockets with I, Settings with Esc and the screen directory with /. The preview keeps edits in memory and resets on reload. Its example devices, accounts and apps never connect to external services.
@@ -59,7 +59,7 @@ Click the location badge to choose a destination while walking. In an app view, 
 
 [Window appearance](../ui-preview.html#window_appearance_stock) opens the game’s field groups with a live preview beside them. Open **Windows** to show several windows inside one desktop. Choose running apps on this workspace, the island map or a view from the island camera. Hide the title bar and hover the upper corner of the focused window to reveal its controls. The layout picker here affects only the preview. Drag a floating window to an edge to see it settle into place, and pull it away to restore its previous size. With focus in the preview desktop, **Super + Shift + Esc** also restores a maximized window. Scroll through Niri columns with the mouse wheel. App content starts at actual pixel size. Use **Fit entire window** to see all of a large app. Your open apps keep their size and position.
 
-With no running apps, the game shows the island map and camera together. The component guide starts with the same pair and uses an offline camera image. In **Game UI**, the island camera keeps updating while its tile is visible. Resize the browser window to switch between the stacked and side-by-side previews. In supported browsers, use **Windows → Add window** once per app you want to show in the component guide. Each window needs your permission. Its image stays local. Turning it off in **Windows** or leaving Window appearance ends sharing.
+With no running apps, the game shows the island map and camera together. The component guide starts with the same pair and uses an offline camera image. Resize the browser window to switch between the stacked and side-by-side previews. In supported browsers, use **Windows → Add window** once per app you want to show in the component guide. Each window needs your permission. Its image stays local. Turning it off in **Windows** or leaving Window appearance ends sharing.
 
 The [Launcher](../ui-preview.html#launcher) opens from the dock, Super + Space or Ctrl + Alt + K. It suggests frequently used apps and searches across windows, files and game actions. Use Tab or Shift + Tab to cycle filters and keep focus in Search. Enter on an **App** result opens a new window each time. Enter on a **Windows** result focuses that window. Press Shift + Enter on a window result to open another window of that app. The preview starts with sample usage and updates suggestions as you choose apps. Use **Agents** to find installed agent apps and their open windows. The preview’s sample history resets on reload.
 
@@ -119,9 +119,9 @@ python3 scripts/ui_guide.py --standalone target/ui-preview-standalone.html
 
 ## Capture game and guide pixels together
 
-Tailscale always uses an isolated sample client during pixel capture, including the connection switch. Use `--sample-host` with the HTML preview to give the native test session offline Linux devices, computer settings and the same app listing as the Omarchy Web fixture. This keeps the app IDs in a hover index reproducible. Native app launch cases still use real local clients. This also enables the native shortcut editor on a private Sway output under WSL. The actual WSL player uses Windows for these controls. Leave this flag off to exercise the host configuration.
+Tailscale always uses an isolated sample client during pixel capture, including the connection switch. Use `--sample-host` with the HTML preview to give the native test session offline Linux devices, computer settings and a fixed app listing. This keeps the app IDs in a hover index reproducible. Native app launch cases still use real local clients. This also enables the native shortcut editor on a private Sway output under WSL. The actual WSL player uses Windows for these controls. Leave this flag off to exercise the host configuration.
 
-The [pixel audit](../../scripts/ui_pixels.py) runs the live game UI and the offline preview at the same physical resolution. It uses a private Sway output with scale 1, disposable island profiles, and temporary Chromium contexts with network access disabled. The capture hides the island camera and its vignette, leaving game controls, HUD, in-panel artwork, focus and motion active. Live Web comparisons feed the desktop settings and radios the same fictional data on both sides. The HTML component comparison can read native computer controls with host changes disabled and personal labels replaced.
+The [pixel audit](../../scripts/ui_pixels.py) runs the live game UI and the offline preview at the same physical resolution. It uses a private Sway output with scale 1, disposable island profiles, and temporary Chromium contexts with network access disabled. The capture hides the island camera and its vignette, leaving game controls, HUD, in-panel artwork, focus and motion active. The HTML component comparison can read native computer controls with host changes disabled and personal labels replaced.
 
 On Linux, prepare an isolated copy of the playable game project with its imported assets and native extension. The combined audit also needs Sway, `swaymsg`, `dbus-run-session`, Chrome or Chromium, Python 3.11 or newer, and Pillow. Use the Godot executable and Wayland library from that build.
 
@@ -146,24 +146,16 @@ For a preview that needs an optional plugin, set `web.enable_plugin` to its sett
 
 Godot comparisons also measure the text and hints in visible fields. Repeated labels can be compared when their control type and physical bounds identify one counterpart on each side. Password values are redacted.
 
-The live comparison converts the manifest’s native wheel units to the browser’s pixel units. Both drivers send real wheel input with the same scroll factor.
-
 Edit HUD width samples right-click the Browser shortcut. Both Godot and the offline guide hold their own width animation at the time specified by `native.hud_width_phase`. The independent panel entrance finishes before capture. Compare the recorded elapsed time and physical bounds at 0 ms and 65 ms with the settled case, which lets both animations finish normally. Opening Widgets through Settings search also waits for the width to settle. The hover generator includes these completed states and skips the partial frames.
 
 Use [the hover case generator](../../scripts/ui_hover_cases.py) to extend a completed native capture. It replays the original case and its assertions before moving the pointer to each eligible button. Inspect `coverage.json` for unavailable cases, clipped or disabled buttons, repeated names and unstable control IDs. Fresh indexes also record when a focused modal shields controls on a lower layer or a preview disables input for its descendants. Ordinary overlaps still get a pointer test.
 
 For a broad first pass, use `--one-per-target` without a case filter or limit. Each size and appearance keeps the shortest eligible setup for each node name. The report counts other occurrences as `already_sampled`. A name can identify different actions on different pages. Repeat with a case filter and omit this flag to exercise every eligible occurrence on the pages you changed.
 
-Run the generated `cases.json` through the live Web audit for that configuration. The native and Web capture profiles both enable the bundled printer and Tailscale widgets when available, so the same controls appear in Edit HUD. Use `--hover-ms` when the interaction needs time to show a tooltip.
+Pass the generated `cases.json` to the audit for that configuration. The hover cases exercise the native game controls by name. Use `--hover-ms` when the interaction needs time to show a tooltip.
 
 ```sh
 python3 scripts/ui_hover_cases.py --manifest target/ui-pixels/run/cases.json \
   --index target/ui-pixels/run/1000x654/dark/native/results.json \
   --case 'settings-*' --limit 50 --hover-ms 900 --out target/ui-pixels/settings-hover
 ```
-
-## Run the game's UI in the offline guide
-
-The [Web export workflow](../../scripts/ui-runtime-export/README.md) packages the Godot game scene and the interactive guide in one HTML file. Open **Game UI** to use the game's live controls. The exported scene uses the same Paint, Ink, font resources and game UI scripts as the native build. It starts with a disposable sample island, and its WebGL renderer and host capabilities are recorded separately in the comparison.
-
-Add `--live-web --preview /path/to/bundled/ui-preview.html` to the combined audit command above to compare native and Web captures. The [Web capture tool](../../scripts/ui_runtime_capture.py) can also record only the browser side using the same game routes and input cases. It hides the scenery for the screenshot, checks the physical viewport and recorded interaction state, and writes screenshots and capture indexes into the report's `guide` folders. Both inputs keep their original pixels, including renderer and sample-data differences.

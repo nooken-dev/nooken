@@ -109,7 +109,7 @@ def make_variant(case, control, hover_ms):
     label = control.get("semantic_text") or control.get("text") or name
     return {"id": identifier, "category": case.get("category", "Hover"),
             "title": f"{case.get('title', case['id'])} · Hover {label}",
-            "native": native, "web": {"route": native["page"], "fixture": "godot-web"}}
+            "native": native, "boundary": "The hover target is a named native game control."}
 
 
 def build(manifest, index, args):
@@ -202,7 +202,7 @@ def main():
         if key in pending:
             parser.error(f"More than one index selected for {size} {appearance}.")
         variants, coverage = build(manifest, index, args)
-        variants.update(viewports=[size], appearances=[appearance], guide_capture="godot-web")
+        variants.update(viewports=[size], appearances=[appearance])
         coverage.update(index=str(path.resolve()), index_sha256=digest(path),
                         native_revision=index.get("native_reference_revision"))
         pending[key] = variants, coverage

@@ -1,5 +1,5 @@
 extends RefCounted
-## Stable, offline pages for the Settings tests, pixel audit and Web preview.
+## Stable, offline pages for the Settings tests and pixel audit.
 const SLUG := "nooken-snapmaker-u1-plugin"
 const COMMUNITY_PATH := "milewski/" + SLUG
 const SNAPMAKER := {

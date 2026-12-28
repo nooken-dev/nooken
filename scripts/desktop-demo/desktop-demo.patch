@@ -1,12 +1,13 @@
 --- a/project.godot
 +++ b/project.godot
-@@ -5,5 +5,3 @@
+@@ -4,13 +4,11 @@
+
  [application]
  config/name="Nooken"
 -; Keep the Wayland app ID recognized by already installed dedicated Sway sessions.
 -config/name.linux="GameOS"
  config/icon="res://assets/art/nooken-mark.png"
-@@ -11,12 +9,15 @@
+ config/version="0.1.0-beta"
  config/description="A living island for files, tools and devices"
  run/main_scene="res://world.tscn"
 -config/features=PackedStringArray("4.8", "Forward Plus")
@@ -14,16 +15,7 @@
  config/use_custom_user_dir=true
  ; Share the island profile with the backup tool and the managed player.
  config/custom_user_dir_name="GameOS/Nooken"
- boot_splash/show_image=false
- ; Match the in-game backdrop while the engine prepares the loading screen.
- boot_splash/bg_color=Color(0.027451,0.070588,0.172549,1)
-+
-+[autoload]
-+OfflineAudit="*res://offline_audit.gd"
-
- [display]
- display_server/driver.linuxbsd="wayland"
-@@ -34,10 +37,10 @@
+@@ -43,10 +41,10 @@
  [physics]
  common/physics_ticks_per_second=120
  common/physics_interpolation=true
@@ -43,7 +35,7 @@
  const PaletteNames := preload("res://config/palette_names.gd")
  const Platform := preload("res://desktop/platform.gd")
 +const OfflineSample := preload("res://offline_sample.gd")
-+const OFFLINE_AUDIT_SESSION := {"agent_tools_enabled":false, "tutorial_enabled":false}
++const TRIAL_SESSION := {"agent_tools_enabled":false, "tutorial_enabled":false}
  static var _active: GameConfig
  static var revision := 0
  static var _sections: Dictionary = {}
@@ -55,44 +47,26 @@
 
  signal changed(sections: Array)
 
-@@ -37,6 +40,12 @@
+@@ -37,6 +40,10 @@
  func _ready() -> void:
      _active = self
      _replace_sections({}, {})
 +    if OfflineSample.enabled():
-+        # Use the same managed session settings as native audit.toml.
-+        var local := _offline_local_sections()
-+        if not local.is_empty(): paths.append("audit.toml")
-+        _replace_sections(_offline_sections(), local)
++        var local := {"game.session":TRIAL_SESSION.duplicate()}
++        _replace_sections(_offline_sections(local), local)
 +        return
      if not ClassDB.class_exists("GameConfigParser"): return
      _parser = ClassDB.instantiate("GameConfigParser")
      if ClassDB.class_exists("GameConfigWatch") and OS.get_environment("NOOKEN_WSLG") != "1" \
-@@ -173,6 +182,67 @@
+@@ -173,6 +180,51 @@
      revision += 1
 
 
-+func _offline_capture() -> bool:
-+    return OfflineSample.browser_options().get("capture", false)
-+
-+
-+func _offline_local_sections() -> Dictionary:
-+    return {"game.session":OFFLINE_AUDIT_SESSION.duplicate()} if Platform.trial() or _offline_capture() else {}
-+
-+
-+func _offline_sections() -> Dictionary:
++func _offline_sections(local: Dictionary) -> Dictionary:
 +    var sections := {}
 +    _index_sections(bundled_values(), "", sections)
-+    _merge_tables(sections, _offline_local_sections())
++    _merge_tables(sections, local)
 +    return sections
-+
-+
-+func offline_stock_manual() -> Dictionary:
-+    var manual := {}
-+    if _offline_capture():
-+        for key: String in OFFLINE_AUDIT_SESSION:
-+            manual["game.session."+key] = OFFLINE_AUDIT_SESSION[key]
-+    return manual
 +
 +
 +func offline_stock_profile() -> bool:
@@ -111,8 +85,8 @@
 +    if not offline_stock_profile(): return "Reopen the settings for this preview."
 +    if before != _offline_stock: return "The preview settings changed. Reload before editing."
 +    var stock: Dictionary = OfflineSample.sample().get("stock", {}).get("fields", {})
-+    var sections := _offline_sections()
-+    var local_sections := _offline_local_sections()
++    var local_sections := {"game.session":TRIAL_SESSION.duplicate()}
++    var sections := _offline_sections(local_sections)
 +    var next := edits.duplicate(true)
 +    for path: String in next:
 +        var field: Dictionary = stock.get(path, {})
@@ -136,7 +110,7 @@
  static func _read_sources(files: PackedStringArray, watch: Variant = null) -> Array:
      var sources: Array = []
      for path in files:
-@@ -230,6 +300,7 @@
+@@ -230,6 +282,7 @@
 
 
  static func bundled_values() -> Dictionary:
@@ -144,7 +118,7 @@
      if not ClassDB.class_exists("GameConfigParser"): return {}
      var parser: RefCounted = ClassDB.instantiate("GameConfigParser")
      var values: Variant = _merge_sources(stock_sources(), parser)
-@@ -358,7 +429,7 @@
+@@ -358,7 +411,7 @@
 
  static func _color_setting(section: String, key: String, bundled: bool) -> Variant:
      if not bundled: return _value(section, key)
@@ -155,7 +129,7 @@
      var entries: Dictionary = _bundled.get(section, {})
 --- a/ui/settings/stock_data.gd
 +++ b/ui/settings/stock_data.gd
-@@ -53,6 +53,17 @@
+@@ -54,6 +54,16 @@
          problem = L10n.text("The stock editor needs a writable game profile.")
          return
      _file = config.profile_patch
@@ -166,14 +140,13 @@
 +        if fields.is_empty():
 +            problem = "Couldn’t read the bundled settings."
 +            return
-+        manual = config.offline_stock_manual()
 +        applied = config.offline_stock_changes()
 +        draft = applied.duplicate(true)
 +        return
      for source: Array in Config.stock_sources():
          if source[1] is String: _catalog(source[0],source[1],config)
      if fields.is_empty():
-@@ -84,6 +95,7 @@
+@@ -85,6 +95,7 @@
  func current_profile() -> bool:
      var config := Config.active()
      if not config or config.profile_patch != _file: return false
@@ -181,7 +154,7 @@
      if draft!=applied: return true
      return _same_source(_file,_source) and _same_source(config.paths[-1],_manual_source)
 
-@@ -240,7 +252,8 @@
+@@ -242,7 +253,8 @@
      var config := Config.active()
      if not config or config.profile_patch != _file or problem:
          return problem if problem else "Reopen the settings for this save."
@@ -191,7 +164,7 @@
          return L10n.text("Your manual overrides changed. Reload before editing.")
      var next := applied.duplicate(true)
      for path: String in paths:
-@@ -254,6 +267,16 @@
+@@ -256,6 +268,16 @@
              entry = entry.filter(func(item: String): return not item.strip_edges().is_empty())
          if entry==fields[path].initial: next.erase(path)
          else: next[path] = entry
@@ -208,7 +181,7 @@
      var source := _encode(next)
      var parsed: Variant = config.patch_sections(source)
      if parsed == null or _flat(parsed) != next:
-@@ -274,9 +297,5 @@
+@@ -276,9 +298,5 @@
      if error != OK:
          DirAccess.remove_absolute(temp)
          return L10n.text("Couldn’t update settings. %s.") % error_string(error)
@@ -220,15 +193,15 @@
      return ""
 --- a/runtime/state.gd
 +++ b/runtime/state.gd
-@@ -17,6 +17,7 @@
+@@ -16,6 +16,7 @@
+ # The parcel mesh and native placement use the same physical dimensions in metres.
  const PACKED_PROP := {"name":"Packed item","size":[.48,.38,.26],"small":true}
  const Config := preload("res://config/game_config.gd")
 +const OfflineSample := preload("res://offline_sample.gd")
  const StartupChoices := preload("res://plugins/host/startup_choices.gd")
  const SharedObjects := preload("res://features/objects/shared_objects.gd")
  var shared_objects := SharedObjects.new()
- var link_icons := preload("res://features/objects/link_icons.gd").new()
-@@ -53,7 +54,9 @@
+@@ -66,7 +67,9 @@
  var redo_stack: Array = []
 
  func setup(folder: String, practice := false) -> String:
@@ -239,87 +212,50 @@
          native = load("res://desktop/presenter.gd").new()
      elif ClassDB.class_exists("IslandBridge"):
          native = ClassDB.instantiate("IslandBridge")
---- a/runtime/window_layout.gd
-+++ b/runtime/window_layout.gd
-@@ -158,7 +158,7 @@
-     # frame callbacks when synchronized. Both modes keep the same swapchain.
-     var intel := _wayland and OS.get_environment("NOOKEN_WSLG") != "1" and \
-         RenderingServer.get_current_rendering_driver_name().to_lower() == "vulkan" and \
--        RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU and \
-+        RenderingServer.get_video_adapter_type() == ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_INTEGRATED_GPU") and \
-         RenderingServer.get_video_adapter_vendor() == "Intel"
-     var mailbox := intel or OS.get_environment("NOOKEN_DOZEN") == "1"
-     var fast := DisplayServer.VSYNC_MAILBOX if mailbox else DisplayServer.VSYNC_DISABLED
---- a/world/light.gd
-+++ b/world/light.gd
-@@ -59,14 +59,15 @@
- # GPU the desktop compositor and the island compete for memory bandwidth.
- static func compact_gpu() -> bool:
-     return OS.get_name()=="Linux" and RenderingServer.get_video_adapter_type() in [
--        RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_CPU]
-+        ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_INTEGRATED_GPU"),
-+        ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_CPU")]
-
-
- # A software renderer stays on its original, smaller target. The new
- # shader and antialiasing path is for hardware running Forward+.
- func integrated_scene() -> bool:
-     return OS.get_name()=="Linux" and RenderingServer.get_current_rendering_method()=="forward_plus" and \
--        RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
-+        RenderingServer.get_video_adapter_type()==ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_INTEGRATED_GPU")
-
-
- func integrated_high(preset: int) -> bool:
-@@ -76,6 +77,6 @@
- func _discrete_high() -> bool:
-     return quality == 2 and OS.get_name() == "Linux" and cinematic_supported and (
--        RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU)
-+        RenderingServer.get_video_adapter_type() == ClassDB.class_get_integer_constant("RenderingDevice", "DEVICE_TYPE_DISCRETE_GPU"))
-
-
- func distance_blur_available(preset: int) -> bool:
 --- a/desktop/feeds.gd
 +++ b/desktop/feeds.gd
-@@ -1,7 +1,7 @@
+@@ -1,7 +1,8 @@
  extends Node
  ## A player-approved window lives only in this game session. Geometry and
  ## input are in the cropped client coordinate system, independent of DPI.
 -const WindowTexture = preload("res://desktop/window_texture.gd")
++const Platform := preload("res://desktop/platform.gd")
 +const WindowTexture = preload("res://offline_window_texture.gd")
  const Stats=preload("res://desktop/stats.gd")
  # Extra information for the nested Wayland keyboard (platform/linux/bridge/src/desktop.rs).
  const VK_KP_ENTER := 0x10d
-@@ -49,7 +49,7 @@
+@@ -60,7 +61,7 @@
          var hz := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
          if is_finite(hz) and hz >= 30.:
              OS.set_environment("NOOKEN_APP_HZ",str(clampi(roundi(hz),30,240)))
 -    host=0 if nested else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
-+    host=0 if nested or OS.has_feature("web") else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
++    host=0 if nested or Platform.trial() else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
      add_child(stats)
      add_child(cursor)
      if nested: cursor.setup(native)
 --- a/desktop/platform.gd
 +++ b/desktop/platform.gd
-@@ -11,8 +11,9 @@
+@@ -18,7 +18,7 @@
      return OS.get_name() == "Windows" and ClassDB.class_exists("NookenLink")
 
  static func wayland() -> bool:
 -    return OS.get_name() == "Linux" or hosted()
-+    return not trial() and (OS.get_name() == "Linux" or hosted() or load("res://offline_sample.gd").omarchy_enabled())
++    return not trial() and (OS.get_name() == "Linux" or hosted())
 
  static func computer_settings() -> bool:
-+    if load("res://offline_sample.gd").omarchy_enabled(): return true
      return OS.get_name() == "Windows" or (OS.get_name() == "Linux"
-         and OS.get_environment("NOOKEN_WSLG") != "1"
 --- a/desktop/flat_window.gd
 +++ b/desktop/flat_window.gd
-@@ -5,4 +5,5 @@
+@@ -6,6 +6,7 @@
+ const U = preload("res://ui/paint.gd")
  const HudMotion = preload("res://ui/hud_motion.gd")
  const Config = preload("res://config/game_config.gd")
 +const Platform = preload("res://desktop/platform.gd")
  const Appearance = preload("res://desktop/window_appearance.gd")
  const Layout = preload("res://desktop/window_layout.gd")
-@@ -62,7 +63,8 @@
+ const Apps = preload("res://desktop/linux_apps.gd")
+@@ -63,9 +64,10 @@
+ var _ink: Variant = U.config_color(Appearance.SECTION, "active_frame_color", &"desktop.window_active_frame")
  var _inactive: Variant = U.config_color(Appearance.SECTION, "inactive_frame_color", &"desktop.window_inactive_frame")
  var _glyph: Variant = U.config_color(Appearance.SECTION, "button_icon_color", &"desktop.window_icon")
 -var _interaction = ClassDB.instantiate("NookenWindowInteraction")
@@ -330,28 +266,36 @@
 +    get: return _interaction != null and _interaction.dragging()
  var _edge: Vector2:
      get: return _interaction.edge()
-@@ -74,5 +76,5 @@
+ var _preview: Rect2:
+@@ -75,7 +77,7 @@
+ var _warn_until := 0
  var _warning := ""
  var _requested: Vector2i:
 -    get: return _interaction.requested()
 +    get: return _interaction.requested() if _interaction else Vector2i.ZERO
  var _mac := OS.get_name() == "macOS"
  var _resize_timer: Timer
-@@ -86,5 +88,5 @@
+ # In a workspace the layout owns the frame, the application owns its buffer.
+@@ -87,7 +89,7 @@
+ var _restore_float := {}
  var pending_place := {}
  var _selected := true
 -var _frame_motion = ClassDB.instantiate("NookenWindowMotion")
 +var _frame_motion = null if Platform.trial() else ClassDB.instantiate("NookenWindowMotion")
  var _presented := Rect2()
  var _presented_client := Rect2()
-@@ -163,5 +165,5 @@
+ var _texture_rect := Rect2()
+@@ -172,7 +174,7 @@
+         _edge_actions = U.panel(_visual,_ink,U.R_CHIP)
          _edge_actions.name = "WindowEdgeActions"
          _edge_actions.hide()
 -    _interaction.set_backend(_mac, not _read_only and desk.feeds.nested)
 +    if _interaction: _interaction.set_backend(_mac, not _read_only and desk.feeds.nested)
      if not _read_only and desk.feeds.nested:
          _resize_timer = Timer.new()
-@@ -221,6 +223,7 @@
+         _resize_timer.one_shot = true
+@@ -230,8 +232,9 @@
+     _button_inset = _appearance.button_inset_px
      # A modal picker needs its own Close button even when app titles are hidden.
      var show_title: bool = _close_dialog.is_valid() or _appearance.show_title_bar
 -    _interaction.set_style(_grip, Vector2(_bar_min, _appearance.max_title_height_px), show_title,
@@ -361,49 +305,48 @@
 +            _appearance.border_width_px if _appearance.show_border else 0., _appearance.corner_radius_px, _appearance.corner_radius_fraction)
      _caption.add_theme_font_size_override("font_size", _appearance.title_text_px)
      _caption.horizontal_alignment = ["left", "center", "right"].find(_appearance.get("title_alignment", "left"))
-@@ -308,5 +311,5 @@
+     var icon_size: int = _appearance.button_icon_px
+@@ -317,7 +320,7 @@
+     _places.erase(slot)
      _restore.erase(slot)
      _restore_float.clear()
 -    _interaction.invalidate()
 +    if _interaction: _interaction.invalidate()
      allocated = Rect2()
 
+ func open(slot: int, screen, info: Dictionary) -> void:
 --- a/desktop/monitors.gd
 +++ b/desktop/monitors.gd
-@@ -409,4 +409,5 @@
+@@ -430,6 +430,7 @@
+     if workspace: workspace.launch(kind,computer)
 
  func cycle_app(direction: int) -> void:
 +    if not app.allow_host_apps(): return
      var order: Array[int] = []
      if workspace: order = workspace.dock.window_order()
---- a/ui/settings/window_feed.gd
-+++ b/ui/settings/window_feed.gd
-@@ -300,5 +300,7 @@
-         view.world_2d = World2D.new()
-         view.disable_3d = id==MAP
--        if id==CAMERA: view.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-+        # WebGL can miss the first use of a camera texture in a custom canvas draw.
-+        # Follow the parent viewport while the selected camera tile exists.
-+        if id==CAMERA: view.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
-         add_child(view)
-         if id==MAP:
+     if order.is_empty():
 --- a/ui/settings/window_preview.gd
 +++ b/ui/settings/window_preview.gd
-@@ -2,4 +2,5 @@
+@@ -1,6 +1,7 @@
+ extends Control
  ## Animated layout diagrams and a read-only view of the desktop window renderer.
  const Feed := preload("res://ui/settings/window_feed.gd")
 +const Platform := preload("res://desktop/platform.gd")
  const U := preload("res://ui/paint.gd")
  const Config := preload("res://config/game_config.gd")
-@@ -162,5 +163,6 @@
+ const Appearance := preload("res://desktop/window_appearance.gd")
+@@ -161,7 +162,8 @@
+             value = data.resolved(field,value)
              if not value is Color:continue
          style[key] = value
 -    if not _feed:
-+    # Draw the built-in diagrams in trials. The interactive guide still uses the live renderer.
++    # Desktop demos use the built-in diagrams without native window feeds.
 +    if not _feed and not Platform.trial():
          _feed = Feed.new()
          add_child(_feed)
-@@ -180,4 +182,7 @@
+         U.fill(_feed,U.FOCUS)
+@@ -181,6 +183,9 @@
+     _tile_size = Vector2(tile[0],tile[1]).clamp(Vector2(160,96),Vector2(640,480))
      var browser := str(data.value(data.fields["desktop.layout.default_browser"]))
      _browser = L10n.text("System default") if browser == "system" else browser.capitalize()
 +    if not _feed and changed == "default_window_layout":
@@ -411,206 +354,7 @@
 +        return
      var next := "frame"
      if changed in ["tile_gap_px","margin_px"]:next = "spacing"
---- a/desktop/desktop_keys.gd
-+++ b/desktop/desktop_keys.gd
-@@ -20,7 +20,8 @@
-     space = manager
-     desk = space.desk
-     game = desk.app
--    if OS.get_name() == "Linux" and OS.get_environment("NOOKEN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME"):
-+    if preload("res://offline_sample.gd").omarchy_enabled() or (OS.get_name() == "Linux"
-+        and OS.get_environment("NOOKEN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME")):
-         bindings = Bindings.new()
-         bindings.setup(game.db)
-     Config.watch(space,["input","input.shortcuts"],_reload_config)
---- a/ui/settings/system_panel.gd
-+++ b/ui/settings/system_panel.gd
-@@ -2,5 +2,6 @@
- ## All machine controls go through native jobs. QA must supply its own transport.
- const U := preload("res://ui/paint.gd")
-+const OfflineSample := preload("res://offline_sample.gd")
- const Platform := preload("res://desktop/platform.gd")
- const TABS := {
-     "tray":["Tray", "grid", "taskbar"], "sound":["Sound", "volume", "sound"],
-@@ -33,5 +34,9 @@
-     tray.setup(app, self)
-     if not Platform.computer_settings(): return
--    if not app.service.qa:
-+    if OfflineSample.omarchy_enabled():
-+        transport = app.service.request
-+        app.ui.clock_source = app.db.native.system_datetime
-+        app.ui._clock()
-+    elif not app.service.qa:
-         _windows = OS.get_name() == "Windows"
-         if not _windows:
-@@ -189,4 +194,7 @@
-
- func authorize(section: String, args: Dictionary) -> void:
-+    if OfflineSample.omarchy_enabled():
-+        app.toast("Account authorization requires the native computer.", "help")
-+        return
-     if app.service.qa or _windows or not app.feeds.nested: return
-     var space = app.monitors.workspace
---- a/desktop/app_library.gd
-+++ b/desktop/app_library.gd
-@@ -3,6 +3,7 @@
- ## database off the main thread and keeps launch commands on the Linux side.
- const U = preload("res://ui/paint.gd")
- const Apps = preload("res://desktop/linux_apps.gd")
-+const Offline := preload("res://offline_sample.gd")
- const COLS := 4
- const GRID_ROWS := 4
- const LIST_ROWS := 7
-@@ -43,7 +44,7 @@
-     app = controller
-     space = app.monitors.workspace
-     app.pages.app_library = present
--    if OS.get_name()=="Linux": shortcuts.setup(app)
-+    if OS.get_name()=="Linux" or Offline.omarchy_enabled(): shortcuts.setup(app)
-     set_process(false)
-     refresh()
-
---- a/desktop/app_shortcuts.gd
-+++ b/desktop/app_shortcuts.gd
-@@ -2,6 +2,7 @@
- ## Optional shortcuts for GUI programs without a Linux menu entry. The user
- ## selects one executable locally. No arguments, shell or executable copy.
- const U = preload("res://ui/paint.gd")
-+const Offline := preload("res://offline_sample.gd")
- const EXECUTE := FileAccess.UNIX_EXECUTE_OWNER | FileAccess.UNIX_EXECUTE_GROUP | FileAccess.UNIX_EXECUTE_OTHER
- const PRIVATE := FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER | FileAccess.UNIX_EXECUTE_OWNER
- var app
-@@ -26,11 +27,15 @@
- func present(_args: Dictionary) -> void:
-     path = ""
-     var body = app.ui.window(L10n.text("App shortcuts"),716,630,L10n.text("Add a Linux program that has no menu entry."))
--    U.wrap(U.txt(body,L10n.text("Choose a trusted graphical program. It will run with your Linux account’s file access when you open it from All apps.")))
-+    var offline := Offline.omarchy_enabled()
-+    U.wrap(U.txt(body,"Choose a sample program to add it to All apps. Shortcuts created in this preview use sample paths and last for this session." if offline else
-+        "Choose a trusted graphical program. It will run with your Linux account’s file access when you open it from All apps."))
-     var card := U.col(U.sheet(body,U.WHITE,U.R_CARD,U.LG,U.MD))
-     var line := U.row(card,U.GAP)
-     target = U.trim(U.txt(line,L10n.text("No program selected"),U.SMALL,U.SOFT))
--    U.button(line,L10n.text("Choose program"),_pick,U.MINT,U.PINE,"folder", U.TOOL).name = "SelectProgram"
-+    var choose := U.button(line,"Choose program",Callable() if offline else _pick,U.MINT,U.PINE,"folder", U.TOOL)
-+    choose.name = "SelectProgram"
-+    if offline: choose.pressed.connect(_pick_sample.bind(choose))
-     var footer := U.row(card,U.GAP)
-     label = U.input(footer,L10n.text("Name in All apps"))
-     label.max_length = 60
-@@ -40,29 +45,53 @@
-     add.disabled = true
-     U.txt(body,L10n.text("My shortcuts"),U.BODY,U.INK,U.HEAVY)
-     var list := U.stretch(U.col(U.scroll(body,128),U.SNUG))
--    var folder := DirAccess.open(_folder()) if _local_folder() else null
--    if folder:
--        for file in folder.get_files():
--            if file.begins_with(".") or not file.ends_with(".app") or not folder.is_link(file): continue
--            var row := U.row(U.sheet(list,U.WHITE,U.R_CONTROL,U.MD,U.SM),U.GAP)
--            var info := U.stretch(U.col(row,0))
--            var program := folder.read_link(file)
--            U.trim(U.txt(info,file.trim_suffix(".app"),U.SMALL,U.INK,U.HEAVY))
--            U.trim(U.txt(info,program if FileAccess.file_exists(program) else L10n.text("Program unavailable"),U.CAPTION,U.SOFT,U.REGULAR)).tooltip_text = program
--            U.round_btn(row,"minus",L10n.text("Remove this shortcut only"),_remove.bind(file),U.TOOL,U.FOG,U.PINE).name = "RemoveShortcut"
-+    if offline:
-+        var entries: Dictionary = app.db.native.shortcut_entries()
-+        var files := entries.keys()
-+        files.sort()
-+        for file: String in files:
-+            _shortcut_row(list,file,entries[file],true)
-+    else:
-+        var folder := DirAccess.open(_folder()) if _local_folder() else null
-+        if folder:
-+            for file in folder.get_files():
-+                if file.begins_with(".") or not file.ends_with(".app") or not folder.is_link(file): continue
-+                var program := folder.read_link(file)
-+                _shortcut_row(list,file,program,FileAccess.file_exists(program))
-     if not list.get_child_count():
-         U.txt(list,L10n.text("Shortcuts you add will appear here."),U.SMALL,U.SOFT,U.REGULAR)
-+
-+func _shortcut_row(list: Control,file: String,program: String,available: bool) -> void:
-+    var row := U.row(U.sheet(list,U.WHITE,U.R_CONTROL,U.MD,U.SM),U.GAP)
-+    var info := U.stretch(U.col(row,0))
-+    U.trim(U.txt(info,file.trim_suffix(".app"),U.SMALL,U.INK,U.HEAVY))
-+    U.trim(U.txt(info,program if available else "Program unavailable",U.CAPTION,U.SOFT,U.REGULAR)).tooltip_text = program
-+    U.round_btn(row,"minus","Remove this shortcut only",_remove.bind(file),U.TOOL,U.FOG,U.PINE).name = "RemoveShortcut"
-
- func _pick() -> void:
-     app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE,L10n.text("Choose a trusted Linux program"),_choose,
-         "",PackedStringArray(),app.picker_home())
-
-+func _pick_sample(button: Button) -> void:
-+    var popup := PopupMenu.new()
-+    popup.name = "SampleProgramPicker"
-+    popup.theme = U.theme()
-+    for program: String in Offline.SHORTCUT_PROGRAMS:
-+        popup.add_item(program.get_file())
-+    popup.index_pressed.connect(func(index: int): _choose(Offline.SHORTCUT_PROGRAMS[index]))
-+    popup.popup_hide.connect(popup.queue_free,CONNECT_ONE_SHOT)
-+    button.add_child(popup)
-+    var anchor := button.get_global_rect()
-+    popup.popup_on_parent(Rect2i(Vector2i(anchor.position.x,anchor.end.y + U.px(U.XS)),Vector2i(anchor.size.x,0)))
-+
- func _choose(program: String) -> void:
-     if app.mode!="app_shortcuts": return
-     path = ""
-     add.disabled = true
--    if not program.begins_with("/") or not FileAccess.file_exists(program) or program!=program.strip_escapes() \
--            or program.get_extension().to_lower() in ["exe","desktop"] or not (FileAccess.get_unix_permissions(program)&EXECUTE):
-+    var valid := program in Offline.SHORTCUT_PROGRAMS if Offline.omarchy_enabled() else (
-+        program.begins_with("/") and FileAccess.file_exists(program) and program==program.strip_escapes()
-+        and program.get_extension().to_lower() not in ["exe","desktop"] and bool(FileAccess.get_unix_permissions(program)&EXECUTE))
-+    if not valid:
-         app.toast(L10n.text("Choose a Linux executable with permission to run."),"help")
-         return
-     path = program
-@@ -75,6 +104,13 @@
-     var title := label.text.strip_edges()
-     if not title or title.begins_with(".") or not title.is_valid_filename() or title != title.strip_escapes():
-         app.toast(L10n.text("Give this shortcut a name without slashes or special characters."),"help")
-+        return
-+    if Offline.omarchy_enabled():
-+        if not app.db.native.add_shortcut(title + ".app",path):
-+            app.toast("Could not add that shortcut. Choose another name.","help")
-+            return
-+        app.modules.app_library.refresh(true)
-+        app.back()
-         return
-     if not path or not FileAccess.file_exists(path): return
-     if not _local_folder():
-@@ -94,6 +130,11 @@
-     app.back()
-
- func _remove(file: String) -> void:
-+    if Offline.omarchy_enabled():
-+        if app.db.native.remove_shortcut(file):
-+            app.modules.app_library.refresh(true)
-+            app.redraw()
-+        return
-     var folder := DirAccess.open(_folder()) if _local_folder() else null
-     if not folder or file.get_file()!=file or not file.ends_with(".app") or not folder.is_link(file):return
-     if folder.remove(file)!=OK:
---- a/desktop/agent_access.gd
-+++ b/desktop/agent_access.gd
-@@ -3,7 +3,8 @@
- ## dialogs, device actions, account screens and this page stay out of reach.
- const U = preload("res://ui/paint.gd")
- const Config = preload("res://config/game_config.gd")
-+const Offline := preload("res://offline_sample.gd")
- const TutorialAgents := preload("res://ui/tutorial_agents.gd")
- const PANELS := ["app_library","settings","sound_detail","help",
-     "islands","computer"]
- const EXCLUDED := ["QuitGame","Backups","AgentAccess","ManageShortcuts","CloseOptions","Collectrecord","Collectart",
-@@ -25,7 +26,8 @@
-     engine_logs = false
-
- func present(_params: Dictionary) -> void:
--    var tools: bool = Config.flag("game.session","agent_tools_enabled",true)
-+    var offline := Offline.omarchy_enabled()
-+    var tools := not offline and Config.flag("game.session","agent_tools_enabled",true)
-     var book := Book.new()
-     book.setup(app,L10n.text("Agent access"))
-     var root := book.scroll_page()
+     if changed in ["snap_windows","snap_distance_px"]:next = "snap"
 --- a/ui/settings/player_update.gd
 +++ b/ui/settings/player_update.gd
 @@ -3,6 +3,7 @@
@@ -716,7 +460,9 @@
              problem = L10n.text("The updater stopped before completing. Check the player log.")
 --- a/ui/options.gd
 +++ b/ui/options.gd
-@@ -972,5 +972,9 @@
+@@ -1026,6 +1026,10 @@
+
+
  func _leave_session() -> void:
 +    if player_update.offline() and app.args.get("update_restart", false):
 +        app.back()
@@ -725,4 +471,14 @@
      if app.args.has("language_choice"):
          _change_language(app.args.language_choice)
          return
-     var action: String = app.args.get("session_action", "")
+--- a/runtime/launch.gd
++++ b/runtime/launch.gd
+@@ -16,7 +16,7 @@
+     "res://world/scenery/headland.glb","res://audio/meadow.ogg","res://audio/shore.ogg",
+     "res://assets/art/miniatures0.png"
+ ]
+-var qa_path := ""
++var qa_path := "user://offline-preview" if Platform.trial() else ""
+ var session_profile := ""
+ var onboarding_profile := ""
+ var reopen_system_settings := false

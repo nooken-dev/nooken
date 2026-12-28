@@ -4,7 +4,6 @@
 import argparse
 import contextlib
 import fnmatch
-from hashlib import file_digest
 import json
 import os
 from pathlib import Path
@@ -234,17 +233,12 @@ def capture_viewport(args, viewport, destination, manifest):
             ]
             native_ok = run_native_capture(native_cmd, native_env, native, f"Game {viewport} {appearance}",
                                            args.timeout, manifest)
-            if args.live_web:
-                dimensions = tuple(map(int, viewport.split("x")))
-                guide_ok = args.capture_web(args.preview, args.browser, dimensions, appearance, guide,
-                                           args.expected_cases, args.preview_digest, args.web_platform, args.timeout, env=env)
-            else:
-                guide_cmd = [sys.executable, str(ROOT / "scripts/ui_pixels_browser.py"), "--cases", str(manifest),
-                             "--out", str(guide), "--viewport", viewport, "--appearance", appearance,
-                             "--preview", str(args.preview)]
-                if args.browser:
-                    guide_cmd.extend(("--browser", args.browser))
-                guide_ok = run_capture(guide_cmd, env, guide, f"Guide {viewport} {appearance}", args.timeout)
+            guide_cmd = [sys.executable, str(ROOT / "scripts/ui_pixels_browser.py"), "--cases", str(manifest),
+                         "--out", str(guide), "--viewport", viewport, "--appearance", appearance,
+                         "--preview", str(args.preview)]
+            if args.browser:
+                guide_cmd.extend(("--browser", args.browser))
+            guide_ok = run_capture(guide_cmd, env, guide, f"Guide {viewport} {appearance}", args.timeout)
             yield native_ok and guide_ok
 
 
@@ -253,11 +247,8 @@ def main():
     parser.add_argument("--godot", type=Path, required=True, help="Game's Godot 4.8 executable")
     parser.add_argument("--project", type=Path, default=ROOT / "island", help="Prepared, isolated game project")
     parser.add_argument("--preview", type=Path, default=ROOT / "docs/ui-preview.html")
-    parser.add_argument("--live-web", action="store_true", help="Capture the Godot Web export embedded in --preview")
     parser.add_argument("--sample-host", action="store_true",
                         help="Sample Linux devices and app listings, keeping real app windows")
-    parser.add_argument("--web-platform", choices=("omarchy", "portable"), default="omarchy",
-                        help="Offline desktop fixture for --live-web")
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--out", type=Path, required=True, help="New directory for captures and report")
     parser.add_argument("--viewport", action="append", help="Physical WIDTHxHEIGHT. Repeat for multiple viewports.")
@@ -268,7 +259,7 @@ def main():
     parser.add_argument("--compositor-library", type=Path, help="Built Nooken Wayland library for hosted app routes")
     parser.add_argument("--vulkan-icd", type=Path, help="Optional Vulkan ICD JSON for choosing the game GPU")
     parser.add_argument("--drm-device", type=Path, help="Optional GPU render device for the isolated Sway output")
-    parser.add_argument("--timeout", type=int, default=600, help="Capture process limit and live Web response timeout in seconds")
+    parser.add_argument("--timeout", type=int, default=600, help="Capture process limit in seconds")
     parity_gate = parser.add_mutually_exclusive_group()
     parity_gate.add_argument("--report-only", action="store_true", help="Write the comparison without failing on pixel differences")
     parity_gate.add_argument("--require-counterparts", action="store_true",
@@ -291,17 +282,6 @@ def main():
     try:
         manifest = read_cases(args.cases, args.case)
         args.appearances = capture_appearances(manifest)
-        if args.live_web:
-            from ui_runtime_capture import capture, comparison_manifest, find_browser
-
-            args.browser = args.browser or find_browser()
-            if not args.browser:
-                parser.error("The live Web capture needs a Chrome or Chromium executable")
-            manifest = comparison_manifest(manifest, viewports)
-            with args.preview.open("rb") as preview:
-                args.preview_digest = file_digest(preview, "sha256").hexdigest()
-            args.capture_web = capture
-            args.expected_cases = manifest
         args.out.mkdir(parents=True)
     except (OSError, KeyError, ValueError) as error:
         parser.error(str(error))
