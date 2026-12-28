@@ -42,7 +42,8 @@ func setup(options, params: Dictionary, sample: Callable) -> void:
         _cancel_loading = U.cancel(_box, L10n.text("Cancel"), _app.back)
         _cancel_loading.grab_focus()
         var slug: String = params.get("slug", "")
-        if Catalog.valid_slug(slug): _fetch(Catalog.API + "/" + slug, _detail.bind(slug))
+        var url := Catalog.detail_url(slug)
+        if url: _fetch(url, _detail.bind(slug))
         else: _error(L10n.text("Invalid plugin link."))
 
 
@@ -120,7 +121,7 @@ func _list(response: Dictionary, page: int) -> void:
 func _detail(response: Dictionary, slug: String) -> void:
     if not _active(): return
     var item: Variant = response.get("data")
-    if not Catalog.valid_entry(item) or item.slug != slug:
+    if not Catalog.valid_entry(item) or (item.slug != slug and item.get("community_path") != slug):
         _unavailable()
         return
     _status.hide()

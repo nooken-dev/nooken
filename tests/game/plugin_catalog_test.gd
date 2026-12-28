@@ -53,11 +53,16 @@ func _capture(name: String) -> void:
 func _run() -> void:
     var command := "nooken plugin install " + Sample.SLUG
     var uri := "nooken://install/" + Sample.SLUG
-    var url := "https://plugins.nooken.dev/plugin/?slug=" + Sample.SLUG
-    for value: String in [command, uri, url, Catalog.SITE + "pt/plugin/?slug=" + Sample.SLUG]:
+    var url := Catalog.SITE + Sample.COMMUNITY_PATH
+    for value: String in [command, uri]:
         _check(Catalog.parse(value) == Sample.SLUG, value)
+    for value: String in [url, url + "/", url + "?lang=pt#install"]:
+        _check(Catalog.parse(value) == Sample.COMMUNITY_PATH, value)
+    _check(Catalog.detail_url(Sample.COMMUNITY_PATH) == Catalog.COMMUNITY_API + "/" + Sample.COMMUNITY_PATH,
+        "Resolve community links through the publisher-scoped API")
     for bad: String in ["office", command + "; echo bad", command + "\nother", uri + "?now", uri + "/file",
-            "https://plugins.nooken.dev.invalid/plugin/?slug=office", "nooken://install/../file", "nooken://install/" + "x".repeat(201)]:
+            "https://plugins.nooken.dev.invalid/plugin/?slug=office", "nooken://install/../file", "nooken://install/" + "x".repeat(201),
+            Catalog.SITE + "milewski/bad%2Fpath", Catalog.SITE + "milewski/too/many"]:
         _check(not Catalog.parse(bad), "Ignore invalid request")
     _check(Catalog.parse(Catalog.SITE + "zh/office/") == "office", "Localized built-in URL")
     var folder := ProjectSettings.globalize_path("user://catalog-qa-%d" % Time.get_ticks_usec())
