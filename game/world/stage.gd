@@ -306,11 +306,12 @@ func prepare_travel() -> Node3D:
 
 func add_visitor(id:String,kind:String,start:Vector2,outfit:=0,actor:Actor=null) -> Dictionary:
     if not actor: actor=Actor.new()
-    add_child(actor)
+    var anchor := Node3D.new()
+    add_child(anchor)
+    anchor.add_child(actor)
     actor.setup(kind,outfit)
     actor.watch_walls(self)
-    actor.floor_height=altitude
-    actor.flat_floor_height=shared_altitude
+    _set_visitor_floor(actor)
     Props.shade(actor,.98,.83,.025)
     actor.position=Vector3(start.x,.012,start.y)
     actor.rotation.y=.52 if kind=="otter" else -.68
@@ -319,11 +320,11 @@ func add_visitor(id:String,kind:String,start:Vector2,outfit:=0,actor:Actor=null)
     return guest
 
 func remove_visitor(id:String) -> void:
-    var actor: Node3D=visitors[id].actor
+    var actor: Actor=visitors[id].actor
     _masked_actors.erase(actor)
     visitors.erase(id)
     actor.hide()
-    actor.queue_free()
+    actor.get_parent().queue_free()
 
 func interactive_character(id: String) -> Dictionary:
     var entry: Dictionary = interactive_characters.get(id, {})
@@ -475,6 +476,8 @@ func rebuild():
     ground.transform=Transform3D.IDENTITY
     footpath.transform=Transform3D.IDENTITY
     if not outside:_interior()
+    for entry: Dictionary in visitors.values():
+        _set_visitor_floor(entry.actor)
     ground.surface=surface
     if not floored: ground.rebuild(db)
     if furnished:
@@ -558,6 +561,28 @@ func project_pose(pose:Transform3D,on:="")->Transform3D:
     if not surface:return pose
     var anchor:Vector3=db.world_transform(db.objects[on]).origin if on else pose.origin
     return surface.frame(anchor)*pose
+
+func surface_frame(at: Vector3) -> Transform3D:
+    return table.transform * surface.frame(at) if surface else Transform3D.IDENTITY
+
+func surface_hides(view: Camera3D, point: Vector3) -> bool:
+    if not surface: return false
+    var origin := view.project_ray_origin(view.unproject_position(point))
+    var ray := origin.direction_to(point)
+    var local := table.transform.affine_inverse()
+    return surface.ground_distance(local * origin, local.basis * ray) < origin.distance_to(point)
+
+func _set_visitor_floor(actor: Actor) -> void:
+    actor.floor_in_parent_space = surface != null
+    actor.floor_height = _visitor_floor.bind(actor) if surface else altitude
+    if not surface:
+        actor.flat_floor_height = shared_altitude
+        actor.get_parent_node_3d().transform = Transform3D.IDENTITY
+
+func _visitor_floor(at: Vector2, actor: Actor) -> float:
+    var sample := Vector3(at.x, 0., at.y)
+    var anchor := actor.get_parent_node_3d().transform
+    return anchor.basis.y.dot(surface_frame(sample) * sample - anchor.origin)
 
 func _panel(kind:String,style:int,where:Vector2,rot:float,wide:=1.):
     var obj=Props.make(kind,style)
@@ -888,7 +913,14 @@ func place_camera(dt:float):
     var arm=Vector3(0.,sin(deg_to_rad(current_pitch)),cos(deg_to_rad(current_pitch))).rotated(Vector3.UP,yaw)
     camera.position=look+arm*distance
     camera.look_at(look)
-    if surface:surface.focus()
+    if surface:
+        surface.focus()
+        # Walking uses map coordinates. Render the visitor, their pose and
+        # carried gear in the local frame of the ground beneath them.
+        for guest: Dictionary in visitors.values():
+            var actor: Actor = guest.actor
+            if actor.visible:
+                actor.get_parent_node_3d().transform = surface_frame(actor.position)
     _update_focus()
     cut_faces.clear()
     if not db.outdoors(db.area) and not surface:
@@ -1104,8 +1136,8 @@ func tick(dt:float,move:Vector2,running:bool):
         move=Vector2.ZERO
     if ride: ride.advance(dt,move)
     else: walk(dt,move,running)
-    for id in visitors:_visit(id,dt)
     update_view(dt)
+    for id in visitors:_visit(id,dt)
 
 func _visit(id:String,dt:float):
     var v:Dictionary=visitors[id]
@@ -1116,15 +1148,17 @@ func _visit(id:String,dt:float):
     var interact:bool=toward.length()<1.73 and (not work or work.seeking)
     var facing:Vector2=toward if interact and v.passing.speed<.81 else v.vel
     var gaze:Vector3=player.position+Vector3.UP*1.06 if interact else Vector3.INF
+    var actor_frame: Transform3D = a.get_parent_node_3d().transform
     if work and v.passing.speed<.46 and work.look_at.is_finite():
-        gaze=work.look_at
-        facing=Vector2(gaze.x-a.position.x,gaze.z-a.position.z)
+        var aim: Vector3 = actor_frame.affine_inverse()*work.look_at if work.window_attention else work.look_at
+        facing=Vector2(aim.x-a.position.x,aim.z-a.position.z)
+        gaze=work.look_at if work.window_attention else surface_frame(aim)*aim
     if work and work.outing.wildlife and work.outing.wildlife.is_visible_in_tree():
         gaze=work.outing.wildlife.position
         if v.passing.speed<.46: facing=Vector2(gaze.x-a.position.x,gaze.z-a.position.z)
     if a.assignment=="confirm" and v.passing.speed<.46:
         # Present the request buttons to the viewer while keeping an eye on Kitt.
-        var view := camera.global_basis.z
+        var view := actor_frame.basis.inverse()*camera.global_basis.z
         facing=Vector2(view.x,view.z).normalized()+.18*toward.normalized()
     if facing.length()>.08 and (not work or not work.props.island_seat):
         a.rotation.y=lerp_angle(a.rotation.y,atan2(facing.x,facing.y),1.-exp(-10.*dt))
