@@ -56,6 +56,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          minimum=$(jq -er .min_game_version plugins/hermes/plugin.json)
           version=$(jq -er '.version | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' plugins/hermes/plugin.json)
           tag="hermes-v$version"
           guide="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/hermes-ui-guide.html#guide-hermes"
@@ -64,4 +65,4 @@ jobs:
           fi
           gh release create "$tag" release/hermes.zip release/hermes-observer.zip release/hermes-ui-guide.html \
             --target "$GITHUB_SHA" --latest=false --title "Hermes Agent $version" \
-            --notes "Install hermes.zip in Nooken 1.7.1 or later. Download [the UI guide]($guide) and open it offline. See the [setup guide](https://github.com/$GITHUB_REPOSITORY/tree/$tag/plugins/hermes) for installing the local observer."
+            --notes "Install hermes.zip in Nooken $minimum or later. Download [the UI guide]($guide) and open it offline. See the [setup guide](https://github.com/$GITHUB_REPOSITORY/tree/$tag/plugins/hermes) for installing the local observer."

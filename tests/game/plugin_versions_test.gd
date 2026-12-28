@@ -128,6 +128,11 @@ func _version_order(base: String) -> void:
     check(Release.minimum_error("1.10.1").is_empty(), "Accept an older patch")
     check(not Release.minimum_error("1.10.11").is_empty(), "Compare the patch version numerically")
     check(not Release.minimum_error("2.0.0").is_empty(), "Reject a newer major version")
+    ProjectSettings.set_setting(PROJECT_VERSION, "0.1.0-beta")
+    check(Release.minimum_error("0.1.0-beta").is_empty(), "A beta can load plugins for that beta")
+    check(not Release.minimum_error("0.1.0").is_empty(), "A beta cannot load plugins requiring its final release")
+    ProjectSettings.set_setting(PROJECT_VERSION, "0.1.0")
+    check(Release.minimum_error("0.1.0-beta").is_empty(), "The final release can load plugins for its beta")
     ProjectSettings.set_setting(PROJECT_VERSION, base)
 
 

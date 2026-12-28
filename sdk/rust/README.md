@@ -1,6 +1,6 @@
 # Nooken Rust plugin SDK
 
-The `nooken` crate builds Rust guests for Nooken Plugin API 1. Set `api` to `1` and `min_game_version` to the earliest Nooken release that supports the features your plugin uses. The Hello Island example runs on Nooken 1.6.3 and later. [Hello Island](https://github.com/nooken-dev/nooken/tree/main/tests/plugins/fixtures/hello)
+The `nooken` crate builds Rust guests for Nooken Plugin API 1. Set `api` to `1` and `min_game_version` to the earliest Nooken release that supports the features your plugin uses. The Hello Island example runs on Nooken 0.1.0-beta and later. [Hello Island](https://github.com/nooken-dev/nooken/tree/main/tests/plugins/fixtures/hello)
 
 ## Set up a guest crate
 
@@ -54,7 +54,7 @@ Build with `cargo build --release --target wasm32-unknown-unknown`. For a guest 
   "name": "Hello Island",
   "version": "0.1.0",
   "api": 1,
-  "min_game_version": "1.6.3",
+  "min_game_version": "0.1.0-beta",
   "wasm": "hello_island.wasm"
 }
 ```
@@ -65,13 +65,13 @@ Use `FileOpen::sample_prefix` to bound file preview work and `WalkingPath::point
 
 ## Saved locations
 
-Use the SDK's `location` types to author a saved Travel destination for Nooken 1.8.0 or later. Serialize the `Location` with Serde in your package build and include it in your ZIP as `locations/example.json`. Reference that path from `"locations": ["locations/example.json"]` in `plugin.json`. A data-driven location works with or without a Wasm guest and requires no sensitive permissions.
+Use the SDK's `location` types to author a saved Travel destination for Nooken 0.1.0-beta or later. Serialize the `Location` with Serde in your package build and include it in your ZIP as `locations/example.json`. Reference that path from `"locations": ["locations/example.json"]` in `plugin.json`. A data-driven location works with or without a Wasm guest and requires no sensitive permissions.
 
 A package can supply one location with up to four floors. Give each floor a stable ID, name, size, lobby spawn and up to 200 editable stock Builder pieces. Choose a normal room or a waterfront environment. Waterfront floors can declare an elevator destination on another floor of the same location. Nooken owns travel, placement checks and saved furnishings. [Office example](https://github.com/nooken-dev/nooken/tree/main/plugins/office)
 
 ## Develop the SDK
 
-On Nooken 1.7.1, ZIPs can declare `Permission::LoopbackHttp` for a local companion. Match `Event::LocalResponse` to read its status and return `Reply::open_local_page` from the matching player command. `Reply::visitors` renders session-only island visitors from a declared GLB. [Local companion and visitor manifest](https://github.com/nooken-dev/nooken/blob/main/docs/Plugins.md#loopback-services-and-visitors)
+On Nooken 0.1.0-beta, ZIPs can declare `Permission::LoopbackHttp` for a local companion. Match `Event::LocalResponse` to read its status and return `Reply::open_local_page` from the matching player command. `Reply::visitors` renders session-only island visitors from a declared GLB. [Local companion and visitor manifest](https://github.com/nooken-dev/nooken/blob/main/docs/Plugins.md#loopback-services-and-visitors)
 
 The first-party plugins and fixtures link this directory as a Cargo path dependency. Run the SDK checks from the Nooken checkout.
 

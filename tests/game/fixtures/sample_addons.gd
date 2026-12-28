@@ -6,7 +6,7 @@ const Package := preload("res://plugins/host/package.gd")
 const NEUTRAL_UI := "milewski.neutral-ui"
 const ARCHIVES := {
     NEUTRAL_UI: {"path": "res://assets/art/samples/addons/neutral-theme.zip", "title": "Neutral UI", "button": "InstallNeutralUiZip",
-        "digest": "2941220a0dba42f3639e4affe6df6ec9339056a729b278943f055f55d6acbb67"},
+        "digest": "f0e15259695d1843544569458b96c409cac7b29df82d2eaf3eeacc97645fd8cf"},
 }
 const PICKER := "addon_demo_packages"
 

@@ -10,7 +10,7 @@ static func current() -> String:
 
 static func components(value: Variant) -> PackedInt32Array:
     if not value is String: return []
-    var parts: PackedStringArray = value.split(".")
+    var parts: PackedStringArray = value.trim_suffix("-beta").split(".")
     if parts.size() != 3: return []
     var numbers := PackedInt32Array()
     for part: String in parts:
@@ -29,8 +29,8 @@ static func minimum_error(value: Variant) -> String:
     var installed := components(version)
     if installed.is_empty():
         return L10n.text("This build has no valid Nooken version for checking plugin requirements.")
+    var error := L10n.text("This plugin requires Nooken %s or later. This game is %s.") % [value, version]
     for index in 3:
         if installed[index] > required[index]: return ""
-        if installed[index] < required[index]:
-            return L10n.text("This plugin requires Nooken %s or later. This game is %s.") % [value, version]
-    return ""
+        if installed[index] < required[index]: return error
+    return error if version.ends_with("-beta") and not value.ends_with("-beta") else ""
