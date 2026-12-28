@@ -24168,22 +24168,6 @@ const gameData = {
     "Sunflower"
   ],
   "kittPortrait": "ui-preview/assets/kitt-portrait.webp",
-  "harborRobot": {
-    "id": "example.harbor-robot",
-    "name": "Harbor Robot",
-    "version": "1.1.3",
-    "api": 1,
-    "min_game_version": "1.6.1",
-    "description": "Play as a small harbor maintenance robot with its own animation clips.",
-    "playable_characters": [
-      {
-        "id": "robot",
-        "name": "Harbor Robot",
-        "asset": "harbor-robot.glb"
-      }
-    ],
-    "portrait": "ui-preview/assets/harbor-robot.webp"
-  },
   "tiles": [
     "house",
     "shop",

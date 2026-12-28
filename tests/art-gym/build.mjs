@@ -5,7 +5,6 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateRawSync } from 'node:zlib'
 import { build } from 'esbuild'
-import { unzipSync } from 'three/addons/libs/fflate.module.js'
 import { prepareObjects } from './objects-build.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -34,11 +33,6 @@ function collect(folder) {
 
 collect('game')
 collect('plugins')
-const marker = 'game/assets/art/samples/addons/harbor-notes.zip'
-const archive = unzipSync(source(marker), { filter: item => item.name.endsWith('marker.glb') })
-const entry = Object.keys(archive).find(name => name.split('/').pop() === 'marker.glb')
-if (!entry) throw Error('Harbor Notes is missing its marker')
-add(marker + '#marker.glb', archive[entry])
 for (const name of ['beacon', 'blossom', 'cove', 'harvest', 'regatta', 'stillwater']) add('game/features/cinema/' + name + '.png')
 add('game/features/board/cork.png')
 add('game/assets/art/nooken-coast.png')

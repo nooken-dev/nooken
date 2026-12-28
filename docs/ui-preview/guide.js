@@ -389,14 +389,14 @@ function pluginGuide(){
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+
     text('Tailscale widget','Enable Tailscale in Plugins. The widget shows your connection, IP and other devices online. Open it to search for a device, copy an address, use Taildrop or open SSH. Narrow layouts keep the connection state. Show widget and Edit HUD share one setting. The preview uses sample devices.',
       actions(to('tailscale_settings','Tailscale settings','link'),to('tailscale','Open Tailscale','eye')))+
-    text('Playable characters','Install and enable a character ZIP in Plugins. The installer checks all 26 required animation clips in each playable model and lists any missing clips. Open the installed plugin, select Preview next to its character and choose Play as character. Harbor Robot includes its own clips for walking, using items, posing, and travel. Nooken restores your saved character when its package is enabled again.',
-      actions(act('Try Harbor Robot','tryHarborRobot','person')))+
+    text('Playable characters','Install and enable a character ZIP in Plugins. The installer checks all 26 required animation clips in each playable model and lists any missing clips. Open the installed plugin, select Preview next to its character and choose Play as character. Nooken restores your saved character when its package is enabled again.',
+      actions(to('player_characters','Preview Kitt','person')))+
     text('Hermes Agent','Install the Hermes Agent ZIP to bring a Hermes visitor to the island.',
       actions(to('guide-hermes','Hermes Agent guide','agent')))+
     text('Shared Objects','Ask an agent to import a 3D piece or collection through Nooken MCP. New collections appear in the Build catalog and Builder while the island stays open. Search by the piece or collection name. The preview includes a sample Harbor Workshop collection.',
       actions(to('build','Build catalog','build')))+
     text('Walking paths','In the game, hold the left mouse button on open ground and drag to draw a walking line. Add-ons can request access to the completed pointer stroke and play a sound effect.')+
-    text('Shared theme ZIPs','Harbor Paint updates shared colors, type, spacing, corners and keyboard focus rings. Neutral UI also supplies fonts, symbols, layouts and individual Paint recipes for controls such as buttons and fields. Move the pointer over an action to see its hover state. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+
+    text('Shared theme ZIPs','Neutral UI supplies colors, fonts, symbols, layouts and Paint recipes for controls such as buttons and fields. Move the pointer over an action to see its hover state. Disable or remove a theme to restore the underlying appearance. Game configuration overrides take precedence.')+
     text('Devices','Open Devices from Settings → Integrations. The left panel lists devices and the right panel shows the selected device’s controls, pairing forms and links. The filter and scroll position stay in place when you switch devices. On narrow screens use Back or Esc to return to the list.')+
     card('Built-in controls',`<pre>const U = preload("res://ui/paint.gd")
 
@@ -417,12 +417,6 @@ pine = "$focus_accent_dark"</pre>`,
     text('Before shipping','Check both appearances, large type and compact windows. Bound controls refresh within about a second. Reopen views that cache text or layout. This preview uses sample data and resets on reload.',
       actions(to('config','Stock settings','list'),to('agents','Agents','agent')))
 }
-commands.tryHarborRobot=()=>{
-  installedSamples.add(robotPlugin.id)
-  values[robotPlugin.key]=true
-  go(robotPlugin.id)
-}
-
 // Build the search index on first use. Palette keys can have different sources
 // and values for light and dark, including a per-theme $color override.
 function buildIndex(){

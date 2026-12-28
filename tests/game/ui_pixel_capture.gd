@@ -32,7 +32,6 @@ var _held := false
 var _acted: Array[String] = []
 var _host := Host.new()
 var _hud_width := HudWidth.new()
-var _addons: AddonSample
 var _printer := PrinterSample.new()
 var _settings: Dictionary
 var _setup: CanvasLayer
@@ -289,14 +288,6 @@ func _capture_case(entry: Dictionary) -> Dictionary:
     if args.get("sample_printer", false):
         var printer_issue := _printer.prepare(game)
         if printer_issue: return _error(id, printer_issue)
-    if args.has("sample_addon"):
-        if not args.sample_addon is String: return _error(id, "Expected a sample add-on state name.")
-        var demo := AddonSample.new()
-        var issue := demo.attach(game)
-        if issue: return _error(id, issue)
-        _addons = demo
-        issue = _addons.prepare(args.sample_addon)
-        if issue: return _error(id, issue)
     if native.has("update_state"):
         var update_issue := _set_update_fixture(native.update_state)
         if update_issue: return _error(id, update_issue)
@@ -414,11 +405,6 @@ func _reset_case() -> String:
     _host.reset()
     game.ui.removable_drives.observe([])
     if _update and not _update.working(): _set_update_fixture("idle")
-    if _addons:
-        var issue := _addons.reset()
-        if issue: return issue
-        _addons.detach()
-        _addons = null
     var printer_issue := _printer.reset()
     if printer_issue: return printer_issue
     game.ui.dismiss_toast()
