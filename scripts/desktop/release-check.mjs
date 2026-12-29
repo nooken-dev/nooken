@@ -27,7 +27,7 @@ try{
   const env={...process.env,NOOKEN_EXPORT_CHECK:path,NOOKEN_MOTION_PID:String(w.pid)}
   for(const key of ['NOOKEN_QA_PROFILES','NOOKEN_DESKTOP_QA','NOOKEN_QA_T3_PID'])delete env[key]
   env.NOOKEN_TEST_CALCULATOR=calculator?'1':'0'
-  const payload=['Nooken.exe','Nooken.pck','gameos_bridge.release.dll','nooken_desk.exe']
+  const payload=['Nooken.exe','Nooken.pck','nooken-tutorial.zip','gameos_bridge.release.dll','nooken_desk.exe']
   for(const file of payload)await copyFile(join(base,staged?'target/godot/pack':'dist',file),join(path,file))
   // Release templates ignore --script. In this disposable copy only, load a
   // different main scene via the documented project overrides mechanism.

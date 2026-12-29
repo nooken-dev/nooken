@@ -36,10 +36,11 @@ class PlayerUpdateTest(unittest.TestCase):
     def test_install_from_tag_without_git_checkout(self):
         source = self.home / "nooken-1.7.0"
         for folder in ("game", "platform/bridge", "platform/linux", "platform/window-manager",
-                       "scripts/launch", "tests/game"):
+                       "scripts/launch", "tests/game", "plugins/scripts", "plugins/plugins/tutorial"):
             (source / folder).mkdir(parents=True)
         for name in ("scripts/stage-extras.sh", "tests/game/update_smoke.gd", "platform/linux/install.sh",
-                     "game/project.godot", ".revision", "unrelated"):
+                     "game/project.godot", "plugins/scripts/package_tutorial.py",
+                     "plugins/plugins/tutorial/manifest.json", ".revision", "unrelated"):
             (source / name).write_text(NEW)
         with patch.object(player, "SOURCE", source), patch.object(player, "build") as build, \
                 patch.object(player, "validate") as verify, patch.object(subprocess, "run") as run:
@@ -47,7 +48,8 @@ class PlayerUpdateTest(unittest.TestCase):
             self.assertEqual(installed, self.root / "releases" / NEW)
             self.assertTrue((installed / "platform/linux/install.sh").is_file())
             self.assertFalse((installed / "extensions").exists())
-            self.assertFalse((installed / "plugins").exists())
+            self.assertTrue((installed / "plugins/scripts/package_tutorial.py").is_file())
+            self.assertTrue((installed / "plugins/plugins/tutorial/manifest.json").is_file())
             self.assertFalse((installed / "unrelated").exists())
             self.assertEqual(player.seed(), installed)
             build.assert_called_once()

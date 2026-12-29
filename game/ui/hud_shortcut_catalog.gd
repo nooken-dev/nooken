@@ -1,7 +1,7 @@
 extends RefCounted
 ## Shortcut IDs can be saved. Device addresses stay in the device directory.
 const Apps := preload("res://desktop/linux_apps.gd")
-const Agents := preload("res://ui/tutorial_agents.gd")
+const Agents := preload("res://desktop/agent_providers.gd")
 const DEFAULT_TOP := ["bag", "visor", "devices"]
 const CONTROL_SYMBOLS := {"devices":"desktop", "settings":"settings", "sliders":"sliders", "more":"more"}
 const PAIRED_DEVICE := "paired_device_"

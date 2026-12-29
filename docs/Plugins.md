@@ -25,6 +25,14 @@ The bundled **Nooken Watch** and **VR Headset** are enabled by default. You can 
 
 [**Tailscale**](https://github.com/nooken-dev/nooken-plugins/blob/main/plugins/tailscale/README.md) shows this computer’s connection and online peer count on the HUD. Drag the widget column’s right edge to resize it. Open the card for addresses, Taildrop and SSH, or hide it in **Edit HUD**. The first-party extension declares `tailscale_client` for access to the installed client. Disconnecting can interrupt remote sessions. Profile ZIPs cannot request this permission.
 
+## Island Tutorial
+
+The first-run tutorial is a trusted native plugin. It is shipped as a separate `nooken-tutorial.zip` alongside the installed player. Download an official release of the [Island Tutorial](https://github.com/nooken-dev/nooken-plugins/tree/main/plugins/tutorial) to update it without rebuilding the game.
+
+With Nooken closed, put the archive in the `Nooken/SystemPlugins` folder of your operating system’s application data directory. On Linux that is `$XDG_DATA_HOME/Nooken/SystemPlugins`, which defaults to `~/.local/share/Nooken/SystemPlugins`. On Windows use `%APPDATA%\Nooken\SystemPlugins`. This copy takes precedence over the player’s bundled archive and persists across game updates. Remove it to return to the shipped version. For a managed install, set `NOOKEN_TUTORIAL_PACKAGE` to an absolute path to the archive. Start Nooken after changing the package.
+
+A missing or incompatible tutorial package leaves the island playable. Compatible updates retain the saved lesson and completion state.
+
 ## Install from the terminal
 
 After opening the managed Linux or Nooken WSL player once, run the command shown on a plugin’s page in the Linux terminal. For example, to review [Hermes Agent](https://plugins.nooken.dev/hermes), run

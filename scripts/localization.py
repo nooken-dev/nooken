@@ -73,7 +73,7 @@ GDSCRIPT_DATA = {
     "game/ui/settings/guide.gd": {"CHAPTERS": "topics", "WORKSPACE": "topics", "LINUX_TOPICS": "topics"},
     "game/ui/hud_shortcuts.gd": {"EDIT_HINT": "values", "TIPS": "values", "DIRECTIONS": "values", "PLACEMENTS": "values"},
     "game/ui/hud_motion.gd": {"STYLES": "values"},
-    "game/ui/tutorial_windows.gd": {"LESSONS": (0, 1, 2)},
+    "plugins/plugins/tutorial/godot/windows.gd": {"LESSONS": (0, 1, 2)},
     "game/plugins/host/package.gd": {"PERMISSIONS": "values"},
     "game/plugins/host/optional.gd": {"PERMISSIONS": "values"},
     "game/plugins/host/content.gd": {"GROUPS": "first", "ACTIONS": "values"},
