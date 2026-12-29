@@ -132,18 +132,10 @@ func list_plugins() -> Array[Dictionary]:
         var name := L10n.text(manifest.name) if source_extension else Package.localized(manifest, manifest.name, 60)
         var description := L10n.text(manifest.description) if source_extension else Package.localized(manifest, manifest.description)
         var has_interface: bool = not manifest.get("host_theme", {}).get("interface", {}).is_empty()
-        var permissions: Array[String] = []
-        if record.bundled: permissions.assign(manifest.get("access", []))
-        for permission: String in manifest.permissions:
-            permissions.append(Optional.PERMISSIONS.get(permission, Package.PERMISSIONS.get(permission)))
-        var service: Dictionary = manifest.get("local_service", {})
-        if not service.is_empty():
-            for path: String in [service.status_path, service.page_path]:
-                if not path.is_empty(): permissions.append(service.origin + path)
         entries.append({"id": id, "name": name, "version": manifest.version, "badge": record.get("badge", "group"),
             "min_game_version": manifest.get("min_game_version", ""), "blocked": record.get("blocked", false),
             "description": description, "bundled": record.bundled, "enabled": _enabled(id),
-            "active": _active.has(id), "error": record.error, "permissions": permissions.map(func(words): return L10n.text(words)),
+            "active": _active.has(id), "error": record.error, "permissions": Package.access(manifest, Optional.PERMISSIONS),
             "has_interface": has_interface, "setup": manifest.get("setup", {})})
     return entries
 
@@ -210,8 +202,8 @@ func catalog_plugin(item: Dictionary) -> Dictionary:
     return local
 
 
-func install_download(bytes: PackedByteArray, item: Dictionary, previous: String) -> String:
-    var data := _inspect_package(bytes)
+func install_download(bytes: PackedByteArray, item: Dictionary, previous: String, reviewed := {}) -> String:
+    var data := _inspect_package(bytes, reviewed)
     if data.has("error"): return data.error
     var id: String = data.manifest.id
     if id != item.manifest_id or data.manifest.version != item.version:
@@ -234,8 +226,8 @@ func _read_package(path: String) -> Dictionary:
     return _inspect_package(Package.bytes_at(path))
 
 
-func _inspect_package(bytes: PackedByteArray) -> Dictionary:
-    var data := Package.read(bytes, _archive, true)
+func _inspect_package(bytes: PackedByteArray, reviewed := {}) -> Dictionary:
+    var data := Package.read(bytes, _archive, true, reviewed)
     var manifest: Dictionary = data.get("manifest", {})
     if manifest.get("id") in RETIRED_PACKAGES:
         return {"error": L10n.text("This plugin has been retired.")}

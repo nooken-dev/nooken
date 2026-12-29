@@ -381,7 +381,7 @@ function pluginGuide(){
       `data-act="previewInterface:${themeId}" aria-pressed="${activeInterfaceId()===themeId}"`,'paint',activeInterfaceId()===themeId?'primary':'')),
       to('settings','Settings','settings'),to('hud','Island HUD','island')))+
     hint('In Nooken, choose Settings → Integrations → Plugins → Install from ZIP. Select the theme, then enable it. The installer checks dialog and button contrast in both appearances.')
-  return text('Browse plugins','Search by name, publisher or ID. Paste a catalog link or install command to review it. View on web opens the listing. Check the included version and access before enabling an extension. Downloaded ZIPs stay disabled until you approve them in Settings.',
+  return text('Browse plugins','Search by name, publisher or ID. Paste a GitHub repository URL, catalog link or install command in Plugins or Browse plugins. Press Enter if you type it. Review the source, version and access. Cancel or press Esc to go back. Installed ZIPs stay disabled until you enable them. Try https://github.com/milewski/nooken-snapmaker-u1-plugin in this offline preview.',
       actions(to('plugin_catalog','Browse plugins','find','primary')))+
     interfaces+text('One settings page per plugin','Open Integrations, then Plugins. Search by the name you see, the original package name or its ID. Press Enter to open the first match. Each plugin lists its version and the earliest compatible game version. Nooken blocks incompatible installs and keeps existing packages disabled until their requirements are met. The host draws plugin controls with Paint.',
       actions(to('plugins','Plugins','group','primary'),to('devices','Devices','desktop')))+

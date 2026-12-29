@@ -174,7 +174,7 @@ func _audit_views(locale: String) -> void:
                 caption.text.ends_with(FLOATING.get(locale, "")), "Translated the floating desk layout in " + locale)
         if view.page == "plugins":
             var search := _control("DirectorySearch") as LineEdit
-            var source := "Find an installed plugin"
+            var source := "Find an installed plugin or paste a GitHub URL"
             check(search != null and search.placeholder_text == L10n.text(source) and
                 (locale == "en" or search.placeholder_text != source), "Rendered the plugin search placeholder in " + locale)
         var text := _visible_text()

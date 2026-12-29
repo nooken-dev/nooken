@@ -1992,6 +1992,23 @@ frame.onload = async () => {
           'Returning through Travel restores the first office settings')
     bay.go('integrations',true)
     get('#content [data-go=plugins]').click()
+    const snapmakerRepo='https://github.com/milewski/nooken-snapmaker-u1-plugin'
+    input('#content .bay-search input',snapmakerRepo)
+    check(bay.currentView()==='plugin_install' && doc.activeElement.matches('#content .cancel') &&
+          get('#content').textContent.includes('127.0.0.1:37462/status'), 'A GitHub paste reviews access with Cancel focused')
+    get('#content .cancel').click()
+    check(bay.currentView()==='plugins' && !doc.querySelector('[data-go=snapmaker_settings]'), 'Cancel leaves the plugin uninstalled')
+    get('[data-go=plugin_catalog]').click()
+    input('#content .bay-search input',snapmakerRepo+'/tree/main')
+    check(!doc.querySelector('#content [data-act=confirmPlugin]'), 'A GitHub file link cannot install a package')
+    get('#content .cancel').click()
+    input('#content .bay-search input',snapmakerRepo+'.git/')
+    get('#content [data-act=confirmPlugin]').click()
+    check(get('#content [data-key=snapmakerPlugin]').getAttribute('aria-checked')==='false',
+          'GitHub installation opens the disabled plugin')
+    get('[data-act=askSamplePluginRemoval]').click()
+    get('[data-act=removeSamplePlugin]').click()
+    get('#trail [data-act=back]').click()
     get('[data-act=chooseSampleZip]').click()
     get('dialog[open] [data-act=installSamplePlugin]').click()
     for(const term of ['Island add-on','Hello Island','example.hello']){

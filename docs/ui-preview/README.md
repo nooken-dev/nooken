@@ -27,6 +27,8 @@ Open the [Conference TV](../ui-preview.html#conference_tv), choose **Share scree
 
 The sample ZIP in [Plugins](../ui-preview.html#plugins) lets you try host-rendered [commands and items](../ui-preview.html#hello_settings), a HUD status line and a [file preview](../ui-preview.html#plugin_file_viewer). Open the installed plugin and enable it to find its actions next to its settings. Use **Remove plugin** to try the confirmation and return to the Plugins list.
 
+Paste `https://github.com/milewski/nooken-snapmaker-u1-plugin` into [Plugins](../ui-preview.html#plugins) or [Browse plugins](../ui-preview.html#plugin_catalog). Press Enter if you type it. Check the repository, version and local service addresses. Try Esc to cancel, then paste again and choose **Install**. The sample starts disabled. This preview uses local data and never contacts GitHub or the printer.
+
 Choose **Preview Neutral UI** in the [Plugins chapter](../ui-preview.html#guide-plugins) to apply the chosen theme to the sample screens. Try Settings, the island HUD and Edit HUD at wide and narrow widths in both appearances. Select the active theme's preview button again to return to the stock interface.
 
 In Nooken, open **Settings → Integrations → Plugins → Install from ZIP** to choose Neutral UI. Enable it from its settings to try its palette, font, symbols, and layout.

@@ -2,6 +2,10 @@
 
 Open **Settings → Integrations → Plugins → Browse plugins**. Search by name, publisher or ID and press Enter to review a result. **View on web** opens its [catalog listing](https://plugins.nooken.dev/). You can also paste a listing URL or install command into the search field.
 
+To install directly from GitHub, paste a public repository URL into **Plugins** or **Browse plugins**. Try `https://github.com/milewski/nooken-snapmaker-u1-plugin`. Press Enter if you type the URL. Copying a GitHub URL by itself leaves the game alone.
+
+Check the repository, version and requested access. **View on web** opens the repository. **Cancel** or **Esc** returns without downloading the ZIP. Choose **Install** or **Replace** to download and check the package. It starts disabled. Use **Enable plugin** in its settings when you're ready. For [Snapmaker U1](https://github.com/milewski/nooken-snapmaker-u1-plugin), **Review dependency setup** links to separate instructions for the printer companion.
+
 Use the plugin name on the website to search in Nooken, or run the listing’s install command in a terminal. If Nooken is running, copy the install command and return to the game. You can cancel without changing your plugins. To turn off automatic clipboard detection, set `detect_install_commands = false` under `[plugins]` in your local configuration.
 
 For extensions included in your build, review the included version and choose **Enable** or **Open settings**. For a catalog package, choose **Install**, review its permissions and select **Enable**. To use a ZIP you already have, choose **Install from ZIP** in Plugins.
@@ -36,6 +40,12 @@ nooken plugin install hermes
 The command and the matching `nooken://install/hermes` link open the same confirmation. If the player is closed, the launcher starts it. The command lives in `~/.local/bin`.
 
 For a local ZIP with agent tools enabled and one running island, use `~/.local/bin/nooken-mcp --install-plugin ./my-plugin.zip`. Review and enable the add-on in Plugins.
+
+## Publish a GitHub plugin
+
+Put the same `plugin.json` at the root of the default branch and at the root of the [plugin ZIP](#package-format). Use the lowercase GitHub owner and repository name separated by a dot for `id`. For example, the repository `harbor/lighthouse` uses `harbor.lighthouse`. Add a `package_url` such as `https://github.com/harbor/lighthouse/releases/download/v1.0.0/lighthouse.zip` and attach the ZIP to that release.
+
+The game checks the repository manifest, API, minimum game version and release URL before offering installation. After confirmation it checks the ZIP and its files, including that the two manifests have the same JSON content. Publish each update with a new version. A repository with only source code needs a packaged release before players can use this flow.
 
 ## Package format
 

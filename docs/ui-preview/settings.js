@@ -1152,6 +1152,12 @@ const hermesPlugin={...gameData.hermes,id:'hermes_settings',key:'hermesPlugin',l
   ico:'agent',archive:'hermes.zip',summary:gameData.hermes.description,
   access:'Connect to a local HTTP service, http://127.0.0.1:37453/activity, http://127.0.0.1:37453/dashboard',
   actions:()=>card('Commands',sub('Open Hermes dashboard','',act('Run','openHermesDashboard','play')))}
+const snapmakerPlugin={id:'snapmaker_settings',key:'snapmakerPlugin',label:'Snapmaker U1',ico:'group',
+  repo:'milewski/nooken-snapmaker-u1-plugin',archive:'snapmaker-u1.zip',version:'1.1.0',min_game_version:'0.1.0-beta',
+  summary:'Follow your Snapmaker U1 print in the HUD and open its camera, temperatures, and spool information.',
+  access:'Connect to a local HTTP service, http://127.0.0.1:37462/status, http://127.0.0.1:37462/dashboard',
+  setup:{ubuntu_packages:[],publisher:{name:'Rafael Milewski',url:'https://github.com/milewski/nooken-snapmaker-u1-plugin#start-the-companion'}},
+  actions:()=>card('Commands',sub('Open printer dashboard','',to('browser','Run','play')))}
 let removingSamplePlugin=''
 let reviewingSampleSetup=''
 let pluginEditorScroll=0
@@ -1208,7 +1214,7 @@ const plugins=[
     summary:gameData.office.description,version:gameData.office.version},
   {id:'moon_settings',key:'moonPlugin',label:gameData.moon.name,startup:'moon',ico:'moon',art:gameData.moon.badge,
     summary:gameData.moon.description,version:gameData.moon.version},
-  samplePlugin,...interfacePlugins
+  samplePlugin,snapmakerPlugin,...interfacePlugins
 ]
 const pluginForPage=id=>plugins.find(p=>p.id===id)
 for(const plugin of plugins)if(plugin.startup)values[plugin.key]=gameData.setupPluginDefaults[plugin.startup]??false
@@ -1227,6 +1233,7 @@ const available=id=>{
 const pluginLink=id=>{const p=pluginForDevice(id);return entry(p.id,'',p.label+' settings','settings')}
 const pluginBadge=p=>badge(p.art||p.ico)
 function pluginSearchTerms(p){
+  if(p===snapmakerPlugin)return [p.label,p.summary,p.repo.replace('/','.')].join(' ')
   if(p===hermesPlugin)return [p.label,p.summary,gameData.hermes.id].join(' ')
   const manifest=p.startup?gameData.buildPluginReleases[p.startup]:
     p.themeId?interfaceThemes[p.themeId]:gameData.samplePluginRelease
@@ -1235,7 +1242,7 @@ function pluginSearchTerms(p){
 const installed=()=>plugins.filter(p=>!p.archive||installedSamples.has(p.id)).map(p=>`<button class="entry bay-entry plugin-row" data-go="${p.id}" data-search="${esc(pluginSearchTerms(p))}" aria-description="${values[p.key]?'Enabled':'Disabled'}">
     ${pluginBadge(p)}<span><b>${esc(p.label)}</b><small>${esc(p.summary)}</small></span>
     <b class="sink-tag ${values[p.key]?'ready':''}">${values[p.key]?'Enabled':'Disabled'}</b>${icon('right')}</button>`).join('')
-register('plugins','Plugins','group',()=>search('Find an installed plugin')+
+register('plugins','Plugins','group',()=>search('Find an installed plugin or paste a GitHub URL')+
   `<div class="directory-list">${installed()}</div>`+empty+
   actions(to('plugin_catalog','Browse plugins','find','primary'),act('Install from ZIP','chooseSampleZip','plus')),'plugin configuration preferences')
 const catalogSamples=[
@@ -1245,7 +1252,7 @@ const catalogSamples=[
 ]
 let reviewing=catalogSamples[1]
 const pluginWeb=()=>to('browser','View on web','browser')
-register('plugin_catalog','Browse plugins','find',()=>search('Search plugins or paste an install command','catalog')+
+register('plugin_catalog','Browse plugins','find',()=>search('Search plugins or paste a GitHub URL or install command','catalog')+
   '<div class="directory-list">'+catalogSamples.map(item=>{
     const p=pluginForPage(item.id)
     return `<button class="entry bay-entry plugin-row" data-act="reviewPlugin:${item.slug}" data-search="${item.slug}">
@@ -1255,8 +1262,32 @@ commands.reviewPlugin=slug=>{
   reviewing=catalogSamples.find(item=>item.slug===slug)
   go('plugin_install')
 }
+function submitPluginInput(field){
+  const value=field.value.trim()
+  const match=catalogSamples.find(item=>['nooken plugin install '+item.slug,'nooken://install/'+item.slug,
+    'https://plugins.nooken.dev/'+(item.slug==='office'?'office/':item.publisher+'/'+item.slug)].includes(value))
+  if(!match&&!/^https?:\/\//i.test(value))return false
+  field.value=''
+  if(match)commands.reviewPlugin(match.slug)
+  else{
+    const url=value.toLowerCase().split(/[?#]/)[0].replace(/\/$/,'').replace(/\.git$/,'')
+    reviewing=url==='https://github.com/'+snapmakerPlugin.repo?snapmakerPlugin:
+      {error:'Try the offline example at https://github.com/'+snapmakerPlugin.repo}
+    go('plugin_install')
+  }
+  return true
+}
 register('plugin_install','Review plugin','group',()=>{
+  if(reviewing.error)return hint(reviewing.error)+actions(act('Cancel','back','','cancel'))
   const p=pluginForPage(reviewing.id)
+  if(p===snapmakerPlugin){
+    const current=installedSamples.has(p.id)
+    const detail=['GitHub · '+p.repo+' · v'+p.version,p.summary,
+      current?'This version is already installed.':'Only install plugins from publishers you trust. This plugin will start disabled.',
+      'Access · '+p.access]
+    return card(current?p.label:'Install '+p.label+'?',`<p>${detail.map(esc).join('<br>')}</p>`,
+      decisions(act('Cancel','back','','cancel'),pluginWeb(),act(current?'Open settings':'Install','confirmPlugin',current?'right':'download','primary')))
+  }
   if(!p)return card('',`<h3>${esc(reviewing.name)}</h3>`,hint(reviewing.publisher+' · v'+reviewing.version),
     hint(reviewing.description),hint('The publisher hasn’t provided an installable ZIP.'),
     decisions(act('Cancel','back','','cancel'),pluginWeb()))
@@ -1268,7 +1299,10 @@ register('plugin_install','Review plugin','group',()=>{
 },'install plugin review permissions')
 commands.confirmPlugin=()=>{
   const p=pluginForPage(reviewing.id)
-  values[p.key]=true
+  if(p===snapmakerPlugin){
+    if(!installedSamples.has(p.id))values[p.key]=false
+    installedSamples.add(p.id)
+  }else values[p.key]=true
   go(p.id,true)
 }
 group('Plugin settings','group')

@@ -13785,8 +13785,8 @@ msgstr "Ativar %s"
 msgid "Enhanced open"
 msgstr "Aberta com criptografia"
 
-msgid "Find an installed plugin"
-msgstr "Buscar um plugin instalado"
+msgid "Find an installed plugin or paste a GitHub URL"
+msgstr "Busque um plugin instalado ou cole uma URL do GitHub"
 
 msgid "Forgetting…"
 msgstr "Removendo a conexão salva…"
@@ -14859,8 +14859,35 @@ msgstr "Explorar plugins"
 msgid "Review plugin"
 msgstr "Revisar plugin"
 
-msgid "Search plugins or paste an install command"
-msgstr "Busque plugins ou cole um comando de instalação"
+msgid "Search plugins or paste a GitHub URL or install command"
+msgstr "Busque plugins ou cole uma URL do GitHub ou um comando de instalação"
+
+msgid "Paste a repository URL like https://github.com/owner/repo."
+msgstr "Cole a URL de um repositório, como https://github.com/owner/repo."
+
+msgid "Checking plugin.json on GitHub…"
+msgstr "Verificando o plugin.json no GitHub…"
+
+msgid "No plugin.json found. Check that the repository is public and has the file at its root."
+msgstr "Não encontramos o plugin.json. Confira se o repositório é público e se o arquivo está na raiz."
+
+msgid "The plugin ID in plugin.json must match the GitHub owner and repository."
+msgstr "O ID do plugin em plugin.json deve corresponder ao proprietário e ao repositório no GitHub."
+
+msgid "Set package_url in plugin.json to a ZIP release in this GitHub repository."
+msgstr "Em plugin.json, defina package_url como a URL de um ZIP publicado nas versões deste repositório do GitHub."
+
+msgid "The ZIP’s plugin.json differs from the GitHub manifest you reviewed."
+msgstr "O plugin.json do ZIP é diferente do manifesto do GitHub que você conferiu."
+
+msgid "This version is already installed."
+msgstr "Esta versão já está instalada."
+
+msgid "Only install plugins from publishers you trust. This plugin will start disabled."
+msgstr "Instale apenas plugins de desenvolvedores em que você confia. Este plugin ficará desativado até você ativá-lo."
+
+msgid "Couldn’t read plugin.json from GitHub. Check your connection and try again."
+msgstr "Não foi possível ler o plugin.json no GitHub. Confira a conexão e tente de novo."
 
 msgid "Loading plugins…"
 msgstr "Carregando plugins…"

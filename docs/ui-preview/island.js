@@ -718,11 +718,8 @@ function filter(field,stockPage=0){
 document.addEventListener('input',e=>{
   const el=e.target
   if(el.hasAttribute('data-filter'))filter(el)
-  if(el.dataset.filter==='catalog'){
-    const match=catalogSamples.find(item=>['nooken plugin install '+item.slug,'nooken://install/'+item.slug,
-      'https://plugins.nooken.dev/'+(item.slug==='office'?'office/':item.publisher+'/'+item.slug)].includes(el.value.trim()))
-    if(match){el.value='';commands.reviewPlugin(match.slug)}
-  }
+  if(el.hasAttribute('data-filter')&&['plugins','plugin_catalog'].includes(view)&&
+    !e.isComposing&&e.data?.length!==1)submitPluginInput(el)
   if(el.dataset.filter==='devices')deviceQuery=el.value
   if(el.dataset.store)values[el.dataset.store]=el.value
   if(el.hasAttribute('data-unit')){

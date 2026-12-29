@@ -13785,8 +13785,8 @@ msgstr "Enable %s"
 msgid "Enhanced open"
 msgstr "Enhanced open"
 
-msgid "Find an installed plugin"
-msgstr "Find an installed plugin"
+msgid "Find an installed plugin or paste a GitHub URL"
+msgstr "Find an installed plugin or paste a GitHub URL"
 
 msgid "Forgetting…"
 msgstr "Forgetting…"
@@ -14859,8 +14859,35 @@ msgstr "Browse plugins"
 msgid "Review plugin"
 msgstr "Review plugin"
 
-msgid "Search plugins or paste an install command"
-msgstr "Search plugins or paste an install command"
+msgid "Search plugins or paste a GitHub URL or install command"
+msgstr "Search plugins or paste a GitHub URL or install command"
+
+msgid "Paste a repository URL like https://github.com/owner/repo."
+msgstr "Paste a repository URL like https://github.com/owner/repo."
+
+msgid "Checking plugin.json on GitHub…"
+msgstr "Checking plugin.json on GitHub…"
+
+msgid "No plugin.json found. Check that the repository is public and has the file at its root."
+msgstr "No plugin.json found. Check that the repository is public and has the file at its root."
+
+msgid "The plugin ID in plugin.json must match the GitHub owner and repository."
+msgstr "The plugin ID in plugin.json must match the GitHub owner and repository."
+
+msgid "Set package_url in plugin.json to a ZIP release in this GitHub repository."
+msgstr "Set package_url in plugin.json to a ZIP release in this GitHub repository."
+
+msgid "The ZIP’s plugin.json differs from the GitHub manifest you reviewed."
+msgstr "The ZIP’s plugin.json differs from the GitHub manifest you reviewed."
+
+msgid "This version is already installed."
+msgstr "This version is already installed."
+
+msgid "Only install plugins from publishers you trust. This plugin will start disabled."
+msgstr "Only install plugins from publishers you trust. This plugin will start disabled."
+
+msgid "Couldn’t read plugin.json from GitHub. Check your connection and try again."
+msgstr "Couldn’t read plugin.json from GitHub. Check your connection and try again."
 
 msgid "Loading plugins…"
 msgstr "Loading plugins…"

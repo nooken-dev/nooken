@@ -27,7 +27,7 @@ static func bytes_at(path: String) -> PackedByteArray:
     return file.get_buffer(file.get_length())
 
 
-static func read(data: PackedByteArray, reader: RefCounted, full: bool) -> Dictionary:
+static func read(data: PackedByteArray, reader: RefCounted, full: bool, reviewed := {}) -> Dictionary:
     if data.is_empty():
         return {"error": L10n.text("Choose a readable plugin ZIP of at most 16 MiB.")}
     if not reader:
@@ -36,16 +36,38 @@ static func read(data: PackedByteArray, reader: RefCounted, full: bool) -> Dicti
     if result.has("error"):
         return result
     var files: Dictionary = result.files
-    var raw: Variant = JSON.parse_string(files["plugin.json"].get_string_from_utf8())
-    if not raw is Dictionary:
+    var json := JSON.new()
+    if json.parse(files["plugin.json"].get_string_from_utf8()) != OK or not json.data is Dictionary:
         return {"error": L10n.text("plugin.json needs a JSON object.")}
-    var manifest := _manifest(raw, files, full)
+    if reviewed and json.data != reviewed:
+        return {"error": L10n.text("The ZIP’s plugin.json differs from the GitHub manifest you reviewed.")}
+    var manifest := _manifest(json.data, files, full)
     if manifest.has("error"):
         return manifest
     if not full: return {"manifest": manifest}
     var fonts := InterfaceSpec.open_fonts(manifest.host_theme.get("interface", {}), files)
     if fonts.has("error"): return fonts
     return {"manifest": manifest, "files": files, "interface_fonts": fonts.faces}
+
+
+static func repository_manifest(data: Dictionary, repo: String) -> Dictionary:
+    var manifest := _manifest(data, {}, false)
+    if manifest.has("error"): return {"error": manifest.error}
+    if manifest.id != repo.replace("/", ".") or manifest.id.begins_with("nooken."):
+        return {"error": L10n.text("The plugin ID in plugin.json must match the GitHub owner and repository.")}
+    return manifest
+
+
+static func access(manifest: Dictionary, extra_permissions := {}) -> Array:
+    var labels: Array[String] = []
+    labels.assign(manifest.get("access", []))
+    for permission: String in manifest.permissions:
+        labels.append(extra_permissions.get(permission, PERMISSIONS.get(permission)))
+    var service: Dictionary = manifest.get("local_service", {})
+    if not service.is_empty():
+        for path: String in [service.status_path, service.page_path]:
+            if not path.is_empty(): labels.append(service.origin + path)
+    return labels.map(func(words): return L10n.text(words))
 
 
 static func localized(manifest: Dictionary, source: String, limit := 320) -> String:

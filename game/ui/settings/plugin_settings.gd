@@ -5,6 +5,7 @@ const Book := preload("res://ui/menu_book.gd")
 const Directory := preload("res://ui/menu_directory.gd")
 const Layout := preload("res://ui/menu_layout.gd")
 const CatalogPage := preload("res://ui/settings/plugin_catalog.gd")
+const Catalog := preload("res://plugins/host/catalog.gd")
 const WARNING := &"settings.warning_text"
 
 var _options
@@ -34,10 +35,20 @@ func catalog(params: Dictionary) -> void:
     CatalogPage.new().setup(_options, params, sample_catalog)
 
 
+func submit_install(value: String) -> bool:
+    var slug := Catalog.parse(value)
+    var url := value.strip_edges()
+    if not slug and not url.to_lower().begins_with("https://") and not url.to_lower().begins_with("http://"):
+        return false
+    _options.app.args.filter = ""
+    _options.app.open("plugin_install", {"slug": slug} if slug else {"github": url})
+    return true
+
+
 func draw(params: Dictionary) -> void:
     var box := _book(L10n.text("Plugins")).body
     _directory = Directory.new()
-    _directory.setup(box, L10n.text("Find an installed plugin"), params)
+    _directory.setup(box, L10n.text("Find an installed plugin or paste a GitHub URL"), params, submit_install)
     _scroll = _directory.scroll
     _scroll.name = "InstalledPlugins"
     _list = _directory.rows
