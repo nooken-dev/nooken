@@ -11079,8 +11079,8 @@ msgstr "“重新开始”会打开独立的测试存档。"
 msgid "Start fresh?"
 msgstr "要重新开始吗？"
 
-msgid "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. First-time players practice on a separate island before opening their furnished village."
-msgstr "在启动时开始或恢复未完成的教程( 真实的或虚假的)。 窗口练习会与浏览器重新开始。 在设置 ` 控件 ' 中重新播放教程。 漫步针会停留在同一位置上, 然后再重新开始。 临时练习会用他们的课重新开始。 第一次玩家会在一个单独的岛上练习, 然后打开他们的村庄。"
+msgid "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. With the native tutorial package installed, first-time players practice on a separate island."
+msgstr "在启动时开始或恢复未完成的教程( 真实的或虚假的)。 窗口练习会与浏览器重新开始。 在设置 ` 控件 ' 中重新播放教程。 漫步针会停留在同一位置上, 然后再重新开始。 临时练习会用他们的课重新开始。 安装原生教程包后，新玩家会先在独立的岛屿上练习。"
 
 msgid "Start this PC at the Nooken lock screen."
 msgstr "让这台电脑开机时直接显示 Nooken 锁屏。"
@@ -15226,3 +15226,9 @@ msgstr "本地插件窗口需要声明视图和固定的回环路径。"
 
 msgid "Local plugin windows require min_game_version %s or later."
 msgstr "本地插件窗口要求 min_game_version 为 %s 或更高版本。"
+
+msgid "Island Tutorial"
+msgstr "岛屿教程"
+
+msgid "Practice walking, building and using apps before opening your first island."
+msgstr "在打开第一座岛屿之前，练习行走、建造和使用应用。"

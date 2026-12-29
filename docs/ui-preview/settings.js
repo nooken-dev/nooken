@@ -1154,7 +1154,7 @@ const hermesPlugin={...gameData.hermes,id:'hermes_settings',key:'hermesPlugin',l
   actions:()=>addonEntry('Open Hermes dashboard','Command','play','Run','openHermesDashboard')}
 const snapmakerPlugin={id:'snapmaker_settings',key:'snapmakerPlugin',label:'Snapmaker U1',ico:'group',
   image:gameData.snapmakerBadge,repo:'milewski/nooken-snapmaker-u1-plugin',
-  archive:'snapmaker-u1.zip',version:'1.2.0',min_game_version:'0.1.1-beta',
+  archive:'snapmaker-u1.zip',version:'1.2.0',min_game_version:'0.2.1-beta',
   summary:'Follow your Snapmaker U1 print in the HUD and open its camera, temperatures, and spool information.',
   access:'Connect to a local HTTP service, http://127.0.0.1:37462/status, http://127.0.0.1:37462/ui/monitor, http://127.0.0.1:37462/ui/printers, http://127.0.0.1:37462/monitor/camera, http://127.0.0.1:37462/thumbnail, Change local settings at http://127.0.0.1:37462/ui/action',
   setup:{ubuntu_packages:[],publisher:{name:'Rafael Milewski',url:'https://github.com/milewski/nooken-snapmaker-u1-plugin#start-the-companion'}},

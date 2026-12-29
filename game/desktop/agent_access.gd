@@ -3,7 +3,7 @@ extends Node
 ## dialogs, device actions, account screens and this page stay out of reach.
 const U = preload("res://ui/paint.gd")
 const Config = preload("res://config/game_config.gd")
-const TutorialAgents := preload("res://ui/tutorial_agents.gd")
+const TutorialAgents := preload("res://desktop/agent_providers.gd")
 const PANELS := ["app_library","settings","sound_detail","help",
     "islands","computer"]
 const EXCLUDED := ["QuitGame","Backups","AgentAccess","ManageShortcuts","CloseOptions","Collectrecord","Collectart",

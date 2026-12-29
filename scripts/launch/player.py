@@ -331,7 +331,8 @@ def seed():
         candidate = work / "release"
         candidate.mkdir()
         if from_archive:
-            for name in inputs:
+            plugin_sources = ("plugins",) if (SOURCE / "plugins").is_dir() else ()
+            for name in (*inputs, *plugin_sources):
                 source = SOURCE / name
                 target = candidate / name
                 target.parent.mkdir(parents=True, exist_ok=True)

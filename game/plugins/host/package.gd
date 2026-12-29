@@ -8,7 +8,7 @@ const Release := preload("res://runtime/release_version.gd")
 const SetupRequirements := preload("res://plugins/host/setup_requirements.gd")
 
 const API := 1
-const BUILD_OBJECTS_MINIMUM := "0.1.1-beta"
+const BUILD_OBJECTS_MINIMUM := "0.2.1-beta"
 const BUILD_SECTIONS := ["Garden", "Studio", "Media", "Storage", "Homeware"]
 const BUILD_PREFIX := "addon."
 const FIRST_PARTY_ZIPS := ["nooken.hermes", "nooken.office"]

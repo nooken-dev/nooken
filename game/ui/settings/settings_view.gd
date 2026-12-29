@@ -333,7 +333,8 @@ func _controls() -> void:
         MenuLayout.link(links,"EditKeybindings",L10n.text("Keyboard shortcuts"),L10n.text("Browse and edit bindings for the desktop."),"keyboard",
             app.open.bind("stock_settings",{"sections":["input.shortcuts"],"title":"Keyboard shortcuts"}))
     MenuLayout.link(links,"ControlsGuide",L10n.text("Island controls"),L10n.text("Movement, camera and interaction shortcuts."),"help",app.open.bind("help"))
-    MenuLayout.link(links,"ReplayTutorial",L10n.text("Replay tutorial"),L10n.text("Practice walking, building and using apps on this island."),"reload",app.ui.replay_tutorial)
+    if app.ui.Tutorial:
+        MenuLayout.link(links,"ReplayTutorial",L10n.text("Replay tutorial"),L10n.text("Practice walking, building and using apps on this island."),"reload",app.ui.replay_tutorial)
     var pointer := MenuLayout.section(_body,L10n.text(MOUSE_POINTER.label))
     options._choices(pointer,"cursor",MOUSE_POINTER.choices,int(options.glove.enabled))
 

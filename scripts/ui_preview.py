@@ -12,6 +12,7 @@ from urllib.parse import quote, unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 ISLAND = ROOT / "game"
+OFFICIAL_PLUGINS = ROOT / "plugins/plugins"
 SOURCE = ROOT / "docs/ui-preview"
 PREVIEW = ROOT / "docs/ui-preview.html"
 GENERATED = SOURCE / "generated"
@@ -619,7 +620,7 @@ def game_data(stock, asset, cursors):
     # Chart color roles use Godot's &"name" StringName literal.
     regions = gd_literal(source(ISLAND / "ui/chart.gd").replace('&"chart.', '"chart.'), "STYLES")
     examples = source(ISLAND / "ui/settings/window_preview.gd")
-    tour_agents = source(ISLAND / "ui/tutorial_agents.gd")
+    tour_agents = source(ISLAND / "desktop/agent_providers.gd")
     tour_providers = gd_literal(tour_agents, "PROVIDERS")
     launcher = source(ISLAND / "ui/quick_find.gd")
     window_name_size = [int(value) for value in re.search(r'ui\.window\("Name this window",\s*(\d+),\s*(\d+),', launcher).groups()]
@@ -723,8 +724,8 @@ def game_data(stock, asset, cursors):
         "localWidgetArt": asset(SOURCE / "assets/local-widget.png"),
         "localWindowSample": json.loads((SOURCE / "assets/local-window-sample.json").read_text(encoding="utf-8")),
         "windowScenes": gd_literal(examples, "SCENES"),
-        "tourArt": dict(re.findall(r'^const (\w+) := """(.*?)"""', source(ISLAND / "ui/tutorial_art.gd"), re.M | re.S)),
-        "tourWindows": gd_literal(source(ISLAND / "ui/tutorial_windows.gd"), "LESSONS"),
+        "tourArt": dict(re.findall(r'^const (\w+) := """(.*?)"""', source(OFFICIAL_PLUGINS / "tutorial/godot/art.gd"), re.M | re.S)),
+        "tourWindows": gd_literal(source(OFFICIAL_PLUGINS / "tutorial/godot/windows.gd"), "LESSONS"),
         "tourProviders": tour_providers,
         "tourProviderIcons": {key: asset(ISLAND / "assets/badges/agent_apps" / app[2])
                               for key, app in tour_providers.items()},

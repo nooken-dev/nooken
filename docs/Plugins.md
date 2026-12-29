@@ -29,6 +29,14 @@ The bundled **Nooken Watch** and **VR Headset** are enabled by default. You can 
 
 [**Tailscale**](https://github.com/nooken-dev/nooken-plugins/blob/main/plugins/tailscale/README.md) shows this computer’s connection and online peer count on the HUD. Drag the widget column’s right edge to resize it. Open the card for addresses, Taildrop and SSH, or hide it in **Edit HUD**. The first-party extension declares `tailscale_client` for access to the installed client. Disconnecting can interrupt remote sessions. Profile ZIPs cannot request this permission.
 
+## Island Tutorial
+
+The first-run tutorial is a trusted native plugin. It is shipped as a separate `nooken-tutorial.zip` alongside the installed player. Download an official release of the [Island Tutorial](https://github.com/nooken-dev/nooken-plugins/tree/main/plugins/tutorial) to update it without rebuilding the game.
+
+With Nooken closed, put the archive in the `Nooken/SystemPlugins` folder of your operating system’s application data directory. On Linux that is `$XDG_DATA_HOME/Nooken/SystemPlugins`, which defaults to `~/.local/share/Nooken/SystemPlugins`. On Windows use `%APPDATA%\Nooken\SystemPlugins`. This copy takes precedence over the player’s bundled archive and persists across game updates. Remove it to return to the shipped version. For a managed install, set `NOOKEN_TUTORIAL_PACKAGE` to an absolute path to the archive. Start Nooken after changing the package.
+
+A missing or incompatible tutorial package leaves the island playable. Compatible updates retain the saved lesson and completion state.
+
 ## Install from the terminal
 
 After opening the managed Linux or Nooken WSL player once, run the command shown on a plugin’s page in the Linux terminal. For example, to review [Hermes Agent](https://plugins.nooken.dev/hermes), run
@@ -49,7 +57,7 @@ The game checks the repository manifest, API, minimum game version and release U
 
 ### Add a model to Builder
 
-Set `min_game_version` to `0.1.1-beta` or later and add a `build` object to an entry in `models`.
+Set `min_game_version` to `0.2.1-beta` or later and add a `build` object to an entry in `models`.
 
 ```json
 {
@@ -67,7 +75,7 @@ Builder objects persist in the save. Keep the package and model IDs stable so up
 
 ### Add a local window or HUD widget
 
-For Nooken 0.1.1-beta or later, a plugin with `loopback_http` can contribute a standalone window through `local_service.ui`. Set `entry` to a view ID from `views`. Each view declares a `title`, a fixed JSON `data` path or an `image` ID, and optionally `refresh` in seconds from 0.2 to 60. In `images`, each image ID maps to its approved `path` and accessible `alt` text. The declared `local_service.command` opens the entry view by returning `open_local_page`. The game's Paint controls inherit the player's interface theme.
+For Nooken 0.2.1-beta or later, a plugin with `loopback_http` can contribute a standalone window through `local_service.ui`. Set `entry` to a view ID from `views`. Each view declares a `title`, a fixed JSON `data` path or an `image` ID, and optionally `refresh` in seconds from 0.2 to 60. In `images`, each image ID maps to its approved `path` and accessible `alt` text. The declared `local_service.command` opens the entry view by returning `open_local_page`. The game's Paint controls inherit the player's interface theme.
 
 The service returns a JSON object under 16 KiB. Optional `buttons` link to declared `view` IDs or set `refresh: true`. Each button provides a `label` and can name an Ink `icon`. Mark one view button `primary: true` to highlight the main action. Refresh uses a round icon with the label as its accessible name. Use `blocks` to lay out the window.
 

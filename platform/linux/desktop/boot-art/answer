@@ -1,0 +1,41 @@
+#!/usr/bin/ash
+# The stock splash runs this command with the typed passphrase on stdin.
+# Let the stock answer script manage the attempt and report its result.
+
+splash=/usr/lib/omarchy-splash
+
+if [ "${1:-}" = --record-root-unlock ]; then
+    shift
+    mapper=$7
+    # Only a successful unlock creates the marker. The command inherits stdin
+    # directly, so the passphrase never becomes a shell variable or a file.
+    "$@" || exit "$?"
+    (umask 022; printf '%s\n' "$mapper" >/run/nooken-disk-unlock) || :
+    exit 0
+fi
+
+is_interactive_root_unlock() {
+    [ "$#" -ge 7 ] && [ "$1 $2 $3 $4 $5" = 'cryptsetup open --type luks --key-file=-' ] || return 1
+    device=$6 mapper=$7
+    case $mapper in ''|*[!A-Za-z0-9_.-]*) return 1 ;; esac
+    case " $(cat /proc/cmdline) " in *" root=/dev/mapper/$mapper "*) ;; *) return 1 ;; esac
+    [ ! -e "/dev/mapper/$mapper" ] || return 1
+    shift 7
+    for option; do
+        case $option in
+            --allow-discards|--perf-same_cpu_crypt|--perf-submit_from_crypt_cpus|--perf-no_read_workqueue|--perf-no_write_workqueue|'>/dev/null') ;;
+            *) return 1 ;;
+        esac
+    done
+    # A LUKS2 token can unlock independently of stdin. Require the empty
+    # top-level token table in cryptsetup's JSON output before trusting stdin.
+    metadata=$(cryptsetup luksDump --dump-json-metadata "$device" </dev/null 2>/dev/null) || return 1
+    printf '%s\n' "$metadata" | grep -Eq '^  "tokens":[[:space:]]*\{[[:space:]]*\},?$'
+}
+
+request=$1
+shift
+if is_interactive_root_unlock "$@"; then
+    exec "$splash/answer.omarchy" "$request" "$splash/answer" --record-root-unlock "$@"
+fi
+exec "$splash/answer.omarchy" "$request" "$@"

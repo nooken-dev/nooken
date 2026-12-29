@@ -7,6 +7,7 @@ const Config := preload("res://config/game_config.gd")
 const Platform := preload("res://desktop/platform.gd")
 const Windows := preload("res://runtime/window_layout.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
+const TutorialPackage := preload("res://plugins/host/tutorial_package.gd")
 const GAME := "res://runtime/island.gd"
 const RESOURCES := [
     # Queue the slowest actor imports first so they can overlap the rest of the batch.
@@ -54,7 +55,7 @@ func _launch() -> void:
             and not StartupChoices.read(profile).get("onboarding", false)
         var trial: bool = onboarding and Platform.portable_trial() and OS.has_environment("NOOKEN_PORTABLE_CHOICE_FILE") \
             and Config.flag("game.session", "install_prompt_enabled", true)
-        if onboarding and Config.flag("game.session", "tutorial_enabled", true):
+        if onboarding and Config.flag("game.session", "tutorial_enabled", true) and TutorialPackage.entry():
             destination = profile
             session_profile = profile.path_join("Tutorial")
             L10n.start(session_profile, destination)

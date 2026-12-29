@@ -11087,8 +11087,8 @@ msgstr "Começar de novo abre um teste separado salvar."
 msgid "Start fresh?"
 msgstr "Começar de novo?"
 
-msgid "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. First-time players practice on a separate island before opening their furnished village."
-msgstr "Inicia ou retoma um tutorial incompleto ao abrir o jogo (true ou false). A prática com janelas recomeça com o navegador. A opção Refazer o tutorial em Configurações → Controles reinicia o tutorial na ilha atual. O marcador de caminhada permanece no mesmo lugar ao reiniciar. Os itens temporários da prática são recriados quando a lição recomeça. Na primeira partida, você pratica em uma ilha separada antes de abrir sua vila mobiliada."
+msgid "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. With the native tutorial package installed, first-time players practice on a separate island."
+msgstr "Inicia ou retoma um tutorial incompleto ao abrir o jogo (true ou false). A prática com janelas recomeça com o navegador. A opção Refazer o tutorial em Configurações → Controles reinicia o tutorial na ilha atual. O marcador de caminhada permanece no mesmo lugar ao reiniciar. Os itens temporários da prática são recriados quando a lição recomeça. Com o pacote nativo do tutorial instalado, você pratica em uma ilha separada na primeira partida."
 
 msgid "Start this PC at the Nooken lock screen."
 msgstr "Inicie este PC na tela de bloqueio Nooken."
@@ -15235,3 +15235,9 @@ msgstr "Uma janela de plugin local exige telas declaradas e caminhos fixos de lo
 
 msgid "Local plugin windows require min_game_version %s or later."
 msgstr "Janelas de plugins locais exigem min_game_version %s ou posterior."
+
+msgid "Island Tutorial"
+msgstr "Tutorial da ilha"
+
+msgid "Practice walking, building and using apps before opening your first island."
+msgstr "Pratique caminhar, construir e usar aplicativos antes de abrir sua primeira ilha."

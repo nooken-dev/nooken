@@ -1,14 +1,20 @@
 extends "res://qa/ui_test.gd"
 ## Use a disposable save and the real viewport, controls and shortcuts.
-const Tour := preload("res://ui/tutorial.gd")
+const TutorialPackage := preload("res://plugins/host/tutorial_package.gd")
+const InstallChoice := preload("res://ui/install_choice.gd")
 const Launch := preload("res://runtime/launch.gd")
 const Platform := preload("res://desktop/platform.gd")
 const WindowAppearance := preload("res://desktop/window_appearance.gd")
 const ISLAND_LOAD_TIMEOUT_MS := 45000
-var tour: Tour
+var Tour := TutorialPackage.entry()
+var tour
 
 
 func exercise() -> void:
+    if not Tour:
+        printerr("The tutorial suite needs the native tutorial package.")
+        quit(2)
+        return
     var args := OS.get_cmdline_user_args()
     var test_root := OS.get_environment("NOOKEN_QA_PROFILES")
     var pass_name := args[-1] if not args.is_empty() else ""
@@ -84,7 +90,7 @@ func _onboarding(test_root: String) -> void:
         if not is_instance_valid(current_scene): return false
         var loading: bool = is_instance_valid(current_scene.startup) and current_scene.startup.visible
         observed.loading = observed.loading or loading
-        var lesson: Tour = current_scene.ui.tutorial
+        var lesson: Control = current_scene.ui.tutorial
         if is_instance_valid(lesson) and lesson.visible and (loading or not current_scene.initialized):
             observed.early_tutorial = true
         return current_scene.initialized,
@@ -136,7 +142,7 @@ func _onboarding(test_root: String) -> void:
     if not is_instance_valid(tour._picker):
         await done()
         return
-    var picker := tour._picker
+    var picker: InstallChoice = tour._picker
     var enabled: Array = picker._plugin_choices.keys().filter(func(id): return picker._plugin_choices[id])
     enabled.sort()
     check(enabled == ["nooken.office","nooken.moon","nooken.visor","nooken.watch"],
@@ -188,7 +194,7 @@ func _onboarding(test_root: String) -> void:
     await done()
 
 
-func _review_plugins(picker: Tour.InstallChoice, enabled: int) -> void:
+func _review_plugins(picker: InstallChoice, enabled: int) -> void:
     var count := picker.find_child("SetupPluginCount",true,false) as Label
     var hint := picker.find_child("SetupPluginScrollHint",true,false) as Control
     var list := picker.find_child("SetupPluginList",true,false) as ScrollContainer
@@ -372,8 +378,8 @@ func _first_launch() -> void:
 
 
 func _check_arrows() -> void:
-    var art := tour._card.artwork
-    var bevel := Tour.U.color(&"tutorial.enamel_edge").to_html(false)
+    var art: RefCounted = tour._card.artwork
+    var bevel: String = Tour.U.color(&"tutorial.enamel_edge").to_html(false)
     for arrow: Texture2D in [art.arrow_left,art.arrow_right,art.arrow_up,art.arrow_down]:
         var pixels := arrow.get_image()
         # Check the lower edge of the shaft, or the tip for the down arrow.
@@ -434,7 +440,7 @@ func _replay() -> void:
     check(tour._achieved and game.stage.zoom==near_limit,"The return scroll restores the exact starting distance")
     game.stage.zoom = original
     await RenderingServer.frame_post_draw
-    var card := tour._card.get_global_rect()
+    var card: Rect2 = tour._card.get_global_rect()
     check(tour._card._skip.is_visible_in_tree() and tour._card._action.is_visible_in_tree()
         and card.encloses(tour._card._skip.get_global_rect()) and card.encloses(tour._card._action.get_global_rect()),
         "The completed zoom card contains Skip tutorial and Continue")
@@ -585,12 +591,12 @@ func _windows() -> void:
 
 
 func _walk() -> void:
-    var at := tour.point
+    var at: Vector2 = tour.point
     var start: Vector2 = db.player
     var valid: bool = at.is_finite() and tour._ground.is_finite() and not game.stage.pick(at)
     check(valid,"The marker points to clickable ground")
     if not valid: return
-    var goal := tour._ground
+    var goal: Vector2 = tour._ground
     var away: Vector2 = db.player + Vector2(-1.,-.45)
     game.stage.footpath.go(away,true)
     await wait_for_walk()
@@ -725,12 +731,12 @@ func _orbit(start := Vector2.INF, movement := Vector2(152,0)) -> void:
 
 
 func _panel(page: String, next: int, close_name := "WindowClose") -> void:
-    var target := tour._target
+    var target: Control = tour._target
     check(is_instance_valid(target) and target.is_visible_in_tree(),"The guide points at the real " + page + " button")
     if not is_instance_valid(target): return
     await click(target)
     await _pause(.28)
-    var close := tour._target
+    var close: Control = tour._target
     check(game.mode==page and is_instance_valid(close) and close.name==close_name,
         "The " + page + " panel opens and cues its close button")
     await _capture(page)

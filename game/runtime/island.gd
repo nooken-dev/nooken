@@ -259,6 +259,26 @@ func _boot():
     if not player_ready.is_empty():
         var ready := FileAccess.open(player_ready,FileAccess.WRITE)
         if ready: ready.store_string(OS.get_environment("NOOKEN_BUILD_REVISION"))
+    if DisplayServer.get_name() != "headless" and not practice:
+        _open_welcome_once()
+
+func _open_welcome_once() -> void:
+    if not db.settings.get("welcome_pending", false): return
+    # Save before handing off to the browser so the next launch cannot open it again.
+    db.settings.welcome_pending = false
+    if not db.persist("settings", db.settings):
+        db.settings.welcome_pending = true
+        return
+    var language: String = {"pt_BR": "pt/", "zh_CN": "zh/"}.get(TranslationServer.get_locale(), "")
+    var url := "https://nooken.dev/" + language + "welcome/"
+    if feeds.nested and not Platform.trial():
+        open("browser", {"url": url})
+    else:
+        _open_default_browser(url)
+
+func _open_default_browser(url: String) -> void:
+    if shell_open_browser.call(url) != OK:
+        toast(L10n.text("Could not open your default web browser."), "help")
 
 func _loading(message: String, progress: float) -> void:
     if not startup: return
@@ -920,8 +940,7 @@ func open(page:String,params:Dictionary={},remember:=true):
             toast(L10n.text("Use an HTTP or HTTPS address."), "help")
             return
         if not feeds.nested:
-            if shell_open_browser.call(url if url else "https://duckduckgo.com/") != OK:
-                toast(L10n.text("Could not open your default web browser."), "help")
+            _open_default_browser(url if url else "https://duckduckgo.com/")
             return
     if OS.get_name()=="macOS":
         if page=="app_library":

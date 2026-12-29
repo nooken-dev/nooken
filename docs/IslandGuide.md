@@ -44,6 +44,10 @@ Click the Lunar rover or press **E** when **Drive Lunar rover** appears. Use **W
 
 The wheels leave two tracks and kick up lunar dust. The dust settles when you stop, and the tracks fade as you continue exploring. **Reduced motion** hides the dust while keeping the tracks visible.
 
+## Enter your first island
+
+After the practice tutorial, choose **Enter island** to open your permanent island. Once it loads, Nooken opens the welcome page in your browser with shortcuts and links to the guides, plugins and GitHub. The page opens once for that island.
+
 ## Replay the tutorial
 
 Press **Esc** on the island and choose **Controls → Replay tutorial**. The pin stays in the same spot if you walk away. Click it or choose **Walk to pin** and reach the ring. Choose **Continue** when you’re ready.

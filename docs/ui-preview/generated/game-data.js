@@ -783,7 +783,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "0.1.1-beta",
+  "gameVersion": "0.2.1-beta",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
@@ -802,13 +802,18 @@ const gameData = {
     },
     "moon": {
       "id": "nooken.moon",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "min_game_version": "0.1.0-beta"
     },
     "tailscale": {
       "id": "nooken.tailscale",
       "version": "1.1.2",
       "min_game_version": "0.1.0-beta"
+    },
+    "tutorial": {
+      "id": "nooken.tutorial",
+      "version": "1.0.0",
+      "min_game_version": "0.2.0-beta"
     },
     "office": {
       "id": "nooken.office",
@@ -3151,7 +3156,7 @@ const gameData = {
       "game.session",
       "tutorial_enabled",
       "true",
-      "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. First-time players practice on a separate island before opening their furnished village.",
+      "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. With the native tutorial package installed, first-time players practice on a separate island.",
       "game.toml"
     ],
     [
@@ -27190,7 +27195,7 @@ const gameData = {
   "moon": {
     "id": "nooken.moon",
     "name": "Moon",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "build_api": 1,
     "min_game_version": "0.1.0-beta",
     "description": "Fly to a tiny moon, furnish a lunar habitat and explore the far side.",

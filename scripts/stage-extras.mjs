@@ -1,4 +1,5 @@
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -8,6 +9,25 @@ const project = join(root, 'game')
 const known = ['christmas', 'office', 'moon', 'tailscale']
 const buildApi = 1
 const pluginDirectory = name => join(source, name)
+const tutorialSource = join(root, 'plugins', 'plugins', 'tutorial')
+export const tutorialArchive = 'nooken-tutorial.zip'
+
+function stageTutorial() {
+    const folder = mkdtempSync(join(project, '.tutorial-pack-'))
+    try {
+        const prefix = 'plugins/native/tutorial'
+        const directory = join(folder, prefix)
+        cpSync(join(tutorialSource, 'godot'), directory, { recursive: true, filter: path => !path.endsWith('.uid') })
+        cpSync(join(tutorialSource, 'manifest.json'), join(directory, 'manifest.json'))
+        const files = readdirSync(directory, { recursive: true, withFileTypes: true })
+            .filter(entry => entry.isFile()).map(entry => join(entry.parentPath, entry.name).slice(folder.length + 1).replaceAll('\\', '/'))
+        const archive = join(folder, tutorialArchive)
+        execFileSync('tar.exe', ['-a', '-cf', archive, '-C', folder, ...files], { windowsHide: true })
+        renameSync(archive, join(project, tutorialArchive))
+    } finally {
+        rmSync(folder, { recursive: true, force: true })
+    }
+}
 
 function versionParts(value, gameVersion = false) {
     if (typeof value !== 'string') return null
@@ -59,6 +79,7 @@ export function stageExtras(selection, qa) {
         checkCompatibility(name)
     }
     generatedFolder(project)
+    stageTutorial()
     const plugins = generatedFolder(join(project, 'plugins'))
     const external = generatedFolder(join(plugins, 'external'))
     const tests = generatedFolder(join(project, 'qa'))

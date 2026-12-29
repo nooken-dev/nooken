@@ -1,13 +1,14 @@
 use tiny_skia as sk;
 
-const BACKGROUND: [u8; 3] = [7, 18, 44];
-const INK: [u8; 3] = [241, 246, 255];
-const FOCUS: [u8; 3] = [114, 230, 255];
+const BACKGROUND: [u8; 3] = [26, 27, 38];
+const FOREGROUND: [u8; 3] = [192, 202, 245];
 const WAITING: [u8; 3] = [156, 216, 255];
-const REJECTED: [u8; 3] = [255, 158, 133];
+const REJECTED: [u8; 3] = [247, 118, 142];
+const FIELD_WIDTH: f32 = 286.;
+const FIELD_HEIGHT: f32 = 48.;
+const FIELD_GAP: f32 = 40.;
 
 pub struct Art {
-    illustration: sk::Pixmap,
     logo: sk::Pixmap,
 }
 
@@ -21,67 +22,33 @@ pub enum Prompt {
 impl Art {
     pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
         Ok(Self {
-            illustration: sk::Pixmap::decode_png(include_bytes!(
-                "../../../../game/assets/art/nooken-coast.png"
-            ))?,
-            logo: sk::Pixmap::decode_png(include_bytes!("../art/nooken-lock-logo.png"))?,
+            logo: sk::Pixmap::decode_png(include_bytes!("../art/nooken-lock-banner.png"))?,
         })
     }
 
     pub fn backdrop(&self, width: u32, height: u32, density: f32) -> Option<sk::Pixmap> {
         let mut canvas = sk::Pixmap::new(width, height)?;
         canvas.fill(color(BACKGROUND));
-        let sampling = sk::PixmapPaint {
-            quality: sk::FilterQuality::Bicubic,
-            ..sk::PixmapPaint::default()
-        };
-        let compact = width <= height;
-        if compact {
-            let mut top = sk::Pixmap::new(width, (height as f32 * 0.55).round() as u32)?;
-            self.draw_coast(&mut top, 0.9, &sampling);
-            canvas.draw_pixmap(
-                0,
-                0,
-                top.as_ref(),
-                &sampling,
-                sk::Transform::identity(),
-                None,
-            );
-        } else {
-            self.draw_coast(&mut canvas, 0.5, &sampling);
-        }
-
-        let (cx, cy, scale) = prompt_layout(width, height, density);
-        let side = 238. * scale;
-        let fit = side / self.logo.width() as f32;
+        let layout = screen_layout(width, height, density);
+        let height_limit = (400. * layout.scale)
+            .min(height as f32 * 0.56)
+            .min(layout.logo_bottom - 24. * layout.scale);
+        let fit = (height_limit / self.logo.height() as f32)
+            .min(layout.logo_width_limit / self.logo.width() as f32);
+        let logo_width = self.logo.width() as f32 * fit;
+        let logo_height = self.logo.height() as f32 * fit;
         canvas.draw_pixmap(
             0,
             0,
             self.logo.as_ref(),
-            &sampling,
-            sk::Transform::from_scale(fit, fit)
-                .post_translate(cx - side / 2., cy - side - 35. * scale),
+            &sk::PixmapPaint::default(),
+            sk::Transform::from_scale(fit, fit).post_translate(
+                layout.center_x - logo_width / 2.,
+                layout.logo_bottom - logo_height,
+            ),
             None,
         );
         Some(canvas)
-    }
-
-    fn draw_coast(&self, canvas: &mut sk::Pixmap, alignment: f32, sampling: &sk::PixmapPaint) {
-        let width = canvas.width() as f32;
-        let height = canvas.height() as f32;
-        let iw = self.illustration.width() as f32;
-        let ih = self.illustration.height() as f32;
-        let fit = (width / iw).max(height / ih);
-        let x = (width - iw * fit) * alignment;
-        let y = (height - ih * fit) / 2.;
-        canvas.draw_pixmap(
-            0,
-            0,
-            self.illustration.as_ref(),
-            sampling,
-            sk::Transform::from_scale(fit, fit).post_translate(x, y),
-            None,
-        );
     }
 
     pub fn prompt(
@@ -92,42 +59,48 @@ impl Art {
         count: usize,
         caps: bool,
     ) {
-        let (cx, cy, scale) = prompt_layout(canvas.width(), canvas.height(), density);
+        let layout = screen_layout(canvas.width(), canvas.height(), density);
+        let cx = layout.center_x;
+        let scale = layout.scale;
+        let cy = layout.logo_bottom + (FIELD_GAP + FIELD_HEIGHT / 2.) * scale;
         let field = sk::Rect::from_xywh(
-            cx - 137. * scale,
-            cy - 21. * scale,
-            274. * scale,
-            42. * scale,
+            cx - FIELD_WIDTH * scale / 2.,
+            cy - FIELD_HEIGHT * scale / 2.,
+            FIELD_WIDTH * scale,
+            FIELD_HEIGHT * scale,
         )
         .unwrap();
-        let outline = rounded_rect(field, 13. * scale);
+        let outline = sk::PathBuilder::from_rect(field);
         let mut paint = sk::Paint::default();
         paint.set_color(color(match state {
-            Prompt::Password => FOCUS,
+            Prompt::Password => FOREGROUND,
             Prompt::Checking => WAITING,
             Prompt::Rejected => REJECTED,
         }));
         let stroke = sk::Stroke {
-            width: 1.5 * scale,
+            width: 2. * scale,
             ..sk::Stroke::default()
         };
         canvas.stroke_path(&outline, &paint, &stroke, sk::Transform::identity(), None);
         let mut marks = sk::PathBuilder::new();
+        let left = field.left() + 19. * scale;
         if state == Prompt::Checking {
             for offset in [-10., 0., 10.] {
                 marks.push_circle(cx + offset * scale, cy, 1.8 * scale);
             }
         } else if count == 0 {
-            if let Some(caret) =
-                sk::Rect::from_xywh(cx - 0.65 * scale, cy - 7. * scale, 1.3 * scale, 14. * scale)
-            {
+            if let Some(caret) = sk::Rect::from_xywh(
+                left - 0.65 * scale,
+                cy - 7. * scale,
+                1.3 * scale,
+                14. * scale,
+            ) {
                 marks.push_rect(caret);
             }
         } else {
             let count = count.min(20);
-            let left = cx - (count - 1) as f32 * 5. * scale;
             for index in 0..count {
-                marks.push_circle(left + index as f32 * 10. * scale, cy, 2.7 * scale);
+                marks.push_circle(left + index as f32 * 12. * scale, cy, 3.5 * scale);
             }
         }
         if caps {
@@ -145,7 +118,7 @@ impl Art {
             paint.set_color(color(if state == Prompt::Checking {
                 WAITING
             } else {
-                INK
+                FOREGROUND
             }));
             canvas.fill_path(
                 &marks,
@@ -158,34 +131,27 @@ impl Art {
     }
 }
 
-fn prompt_layout(width: u32, height: u32, density: f32) -> (f32, f32, f32) {
-    let compact = width <= height;
+struct ScreenLayout {
+    center_x: f32,
+    logo_bottom: f32,
+    logo_width_limit: f32,
+    scale: f32,
+}
+
+fn screen_layout(width: u32, height: u32, density: f32) -> ScreenLayout {
     let width = width as f32;
     let height = height as f32;
-    let scale = density
-        .min(width / if compact { 320. } else { 720. })
-        .min(height / if compact { 800. } else { 360. });
-    let cx = width * if compact { 0.5 } else { 0.22 };
-    let cy = height * if compact { 0.91 } else { 0.5 } + if compact { 0. } else { 130. * scale };
-    (cx, cy, scale)
+    let scale = density.min(width / 360.).min(height / 420.);
+    let logo_width_limit = (width - 80. * scale).min(810. * scale);
+    let logo_slot_height = logo_width_limit * (19. / 81.);
+    ScreenLayout {
+        center_x: width / 2.,
+        logo_bottom: (height + logo_slot_height) / 2.,
+        logo_width_limit,
+        scale,
+    }
 }
 
 fn color(rgb: [u8; 3]) -> sk::Color {
     sk::Color::from_rgba8(rgb[0], rgb[1], rgb[2], 255)
-}
-
-fn rounded_rect(rect: sk::Rect, r: f32) -> sk::Path {
-    let (l, t, b, w) = (rect.left(), rect.top(), rect.bottom(), rect.right());
-    let mut path = sk::PathBuilder::new();
-    path.move_to(l + r, t);
-    path.line_to(w - r, t);
-    path.quad_to(w, t, w, t + r);
-    path.line_to(w, b - r);
-    path.quad_to(w, b, w - r, b);
-    path.line_to(l + r, b);
-    path.quad_to(l, b, l, b - r);
-    path.line_to(l, t + r);
-    path.quad_to(l, t, l + r, t);
-    path.close();
-    path.finish().unwrap()
 }

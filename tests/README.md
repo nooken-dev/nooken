@@ -66,6 +66,8 @@ For the Settings and inventory journeys on Windows, run `node tests/run-windows.
 
 Run `bash scripts/launch/linux.sh --test-launch` to check the loading screen and first use of Pockets, Settings, Builder, weather and a room in a fresh village. Run `--test-tutorial` for the practice island and handoff to that village.
 
+Run `node tests/run-windows.mjs welcome` after the Windows development setup to check the native tutorial package, first island and one-time welcome URL. To test a release archive against the same game, set `NOOKEN_TUTORIAL_PACKAGE` to its absolute path before running the test.
+
 Run `bash scripts/launch/linux.sh --test-launcher` to check repeated launches with Google Chrome and Mousepad, and switch back to a particular Chrome window. The suite uses disposable app and island profiles.
 
 Run `bash scripts/launch/linux.sh --test-t3-crew --startup-only` to check that you can return to the island as soon as T3 displays its startup window, then restore the same window. For a slow Linux launch, run `python3 tests/linux/t3_keyring_probe.py`. It times standard Secret Service pings on two private buses in a temporary home and runtime directory. A timeout returns status 1, and a machine without a provider reports a skip.

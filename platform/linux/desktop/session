@@ -7,6 +7,16 @@ if [[ ! -x $lock ]]; then lock="$HOME/.local/bin/nooken-lock"; fi
 player=${NOOKEN_PLAYER_HOME:-$HOME/.local/opt/nooken/player}
 outputs="$player/current/build/island/bin/nooken-outputs"
 
+disk_unlock_signed_in() {
+  local mapper root_device marker=/run/nooken-disk-unlock
+  [[ -f /etc/nooken/boot-art/answer && -f $marker && ! -L $marker ]] || return 1
+  [[ $(/usr/bin/stat -c '%u:%a' -- "$marker") == 0:644 ]] || return 1
+  read -r mapper <"$marker" || return 1
+  [[ $mapper =~ ^[A-Za-z0-9_.-]+$ && -b /dev/mapper/$mapper ]] || return 1
+  root_device=$(/usr/bin/findmnt -nfo SOURCE --mountpoint /) || return 1
+  [[ /dev/mapper/$mapper -ef ${root_device%%\[*} ]]
+}
+
 case "${1:-}" in
   lock)
     exec "$lock" --ready
@@ -65,7 +75,7 @@ case "${1:-}" in
     export XDG_CURRENT_DESKTOP=Nooken XDG_SESSION_DESKTOP=Nooken XDG_SESSION_TYPE=wayland
     export NOOKEN_DEDICATED_DESKTOP=1
     unset DISPLAY WAYLAND_DISPLAY SWAYSOCK HYPRLAND_INSTANCE_SIGNATURE NOOKEN_BOOT_LOCK
-    if [[ ${1:-} == boot ]]; then export NOOKEN_BOOT_LOCK=1; fi
+    if [[ ${1:-} == boot ]] && ! disk_unlock_signed_in; then export NOOKEN_BOOT_LOCK=1; fi
     sway_args=(-c /etc/nooken/desktop/display.conf)
     if [[ -f /etc/nooken/desktop/unsupported-gpu ]]; then sway_args+=(--unsupported-gpu); fi
     if [[ ! -S $XDG_RUNTIME_DIR/bus ]]; then

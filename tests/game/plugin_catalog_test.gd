@@ -275,7 +275,7 @@ func _github() -> void:
             "action": "/settings",
             "widget": {"title":"Sample widget","shortcut":"image","image":"feed"},
         }
-        repository_manifest.min_game_version = "0.1.1-beta"
+        repository_manifest.min_game_version = "0.2.1-beta"
         repository_manifest.local_service.erase("page_path")
         for invalid: Dictionary in [{"entry": "missing"}, {"action": "http://other.example/settings"},
                 {"action": "//other.example/settings"}, {"action": "/foo/../other"}, {"views": {}},

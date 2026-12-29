@@ -11087,8 +11087,8 @@ msgstr "Start fresh opens a separate test save."
 msgid "Start fresh?"
 msgstr "Start fresh?"
 
-msgid "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. First-time players practice on a separate island before opening their furnished village."
-msgstr "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. First-time players practice on a separate island before opening their furnished village."
+msgid "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. With the native tutorial package installed, first-time players practice on a separate island."
+msgstr "Start or resume an unfinished tutorial at launch (true or false). Window practice restarts with the browser. Replay tutorial in Settings → Controls starts fresh on the current island. The walking pin stays on the same spot across restarts. Temporary practice drops restart with their lesson. With the native tutorial package installed, first-time players practice on a separate island."
 
 msgid "Start this PC at the Nooken lock screen."
 msgstr "Start this PC at the Nooken lock screen."
@@ -15235,3 +15235,9 @@ msgstr "A local plugin window needs declared views and fixed loopback paths."
 
 msgid "Local plugin windows require min_game_version %s or later."
 msgstr "Local plugin windows require min_game_version %s or later."
+
+msgid "Island Tutorial"
+msgstr "Island Tutorial"
+
+msgid "Practice walking, building and using apps before opening your first island."
+msgstr "Practice walking, building and using apps before opening your first island."
