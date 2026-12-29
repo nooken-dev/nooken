@@ -43,6 +43,34 @@ class BootSetup(unittest.TestCase):
         if action == "set-default":
             self.current = target
 
+    def test_boot_art_rebuild_and_rollback(self):
+        etc = self.pam.parent
+        (etc / "os-release").write_text('ID=omarchy\nVERSION_ID="4.6.0"\n')
+        art = etc / "nooken/boot-art"
+        overlay = etc / "mkinitcpio.conf.d/99-nooken-boot-art.conf"
+        png = art / "nooken-lock-banner.png"
+        self.enterContext(patch.multiple(desktop, ETC=etc, BOOT_ART=art, BOOT_ART_CONFIG=overlay))
+        self.enterContext(patch.object(desktop.subprocess, "check_output", return_value="base\nomarchy-splash\nencrypt\n"))
+        snapshots = []
+
+        def rebuild(*args, **kwargs):
+            snapshots.append((overlay.is_file(), png.is_file()))
+            if len(snapshots) == 1:
+                raise subprocess.CalledProcessError(1, args[0])
+
+        with patch.object(desktop.subprocess, "run", side_effect=rebuild):
+            with self.assertRaises(subprocess.CalledProcessError):
+                desktop.set_boot_art(True)
+            self.assertFalse(overlay.exists())
+            self.assertFalse(png.exists())
+            desktop.set_boot_art(True)
+            source = desktop.SOURCE.parent / "lock/art/nooken-lock-banner.png"
+            self.assertEqual(png.read_bytes(), source.read_bytes())
+            desktop.set_boot_art(False)
+            desktop.set_boot_art(False)
+        self.assertFalse(png.exists())
+        self.assertEqual(snapshots, [(True, True), (False, False), (True, True), (False, True)])
+
     def test_login_picker_is_reversible_without_changing_boot(self):
         self.entry.parent.mkdir()
         original = self.entry.with_name("gnome.desktop")

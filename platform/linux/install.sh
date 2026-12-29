@@ -6,6 +6,7 @@ help() {
   cat <<'HELP'
 Usage: bash platform/linux/install.sh [--mode alongside|login|dedicated] [--allow-unsupported-gpu]
        bash platform/linux/install.sh --restore-desktop | --remove-login-session
+       bash platform/linux/install.sh --omarchy-boot-art | --restore-omarchy-boot-art
 
 With no mode, prepare and open the game for its first-run choice.
 Alongside adds the Nooken launcher to the existing desktop.
@@ -13,6 +14,7 @@ Login also registers Nooken with Wayland session pickers without changing boot.
 Dedicated sets the next boot to start a locked Nooken session.
 Explicit modes prepare the installation and return to the terminal.
 Restore selects the previous boot target for the next boot.
+Omarchy boot art changes the drive-unlock logo on Omarchy 4.6's Quickshell boot splash.
 HELP
 }
 
@@ -28,6 +30,8 @@ while (($#)); do
       ;;
     --restore-desktop) mode=restore ;;
     --remove-login-session) mode=remove-login ;;
+    --omarchy-boot-art) mode=boot-art ;;
+    --restore-omarchy-boot-art) mode=restore-boot-art ;;
     --allow-unsupported-gpu) gpu=(--allow-unsupported-gpu) ;;
     -h|--help) help; exit ;;
     *) fail "Unknown argument $1. See --help." ;;
@@ -37,7 +41,7 @@ done
 [[ $mode == dedicated || ${#gpu[@]} == 0 ]] || fail "The GPU option requires dedicated mode."
 [[ $EUID != 0 ]] || fail "Run this as the Linux account that will play."
 [[ $(uname -m) == x86_64 && -r /etc/os-release ]] || fail "Use an x86-64 Linux installation."
-if [[ $mode == dedicated || $mode == login || $mode == restore || $mode == remove-login ]]; then
+if [[ $mode != prompt && $mode != alongside ]]; then
   [[ ! -d /mnt/wslg && -z ${WSL_DISTRO_NAME:-} && -z ${WSL_INTEROP:-} ]] ||
     fail "Session setup needs a native Linux installation. Choose alongside in WSL."
   [[ -d /run/systemd/system ]] || fail "Session setup needs systemd."
@@ -71,6 +75,16 @@ if [[ $mode == restore ]]; then
   sudo /usr/bin/python3 -I "$here/desktop/configure.py" restore
   record_mode alongside
   printf 'The previous boot target is selected. Reboot when ready.\n'
+  exit
+fi
+
+if [[ $mode == boot-art || $mode == restore-boot-art ]]; then
+  sudo /usr/bin/python3 -I "$here/desktop/configure.py" "$mode"
+  if [[ $mode == boot-art ]]; then
+    printf 'The Nooken banner is ready for the next boot.\n'
+  else
+    printf 'The Omarchy banner is ready for the next boot.\n'
+  fi
   exit
 fi
 

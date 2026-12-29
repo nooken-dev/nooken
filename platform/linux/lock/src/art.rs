@@ -24,7 +24,7 @@ impl Art {
             illustration: sk::Pixmap::decode_png(include_bytes!(
                 "../../../../game/assets/art/nooken-coast.png"
             ))?,
-            logo: sk::Pixmap::decode_png(include_bytes!("../art/nooken-lock-logo.png"))?,
+            logo: sk::Pixmap::decode_png(include_bytes!("../art/nooken-lock-banner.png"))?,
         })
     }
 
@@ -52,15 +52,16 @@ impl Art {
         }
 
         let (cx, cy, scale) = prompt_layout(width, height, density);
-        let side = 238. * scale;
-        let fit = side / self.logo.width() as f32;
+        let logo_width = (440. * scale).min(width as f32 * if compact { 0.84 } else { 0.39 });
+        let fit = logo_width / self.logo.width() as f32;
+        let logo_height = self.logo.height() as f32 * fit;
         canvas.draw_pixmap(
             0,
             0,
             self.logo.as_ref(),
             &sampling,
             sk::Transform::from_scale(fit, fit)
-                .post_translate(cx - side / 2., cy - side - 35. * scale),
+                .post_translate(cx - logo_width / 2., cy - logo_height - 48. * scale),
             None,
         );
         Some(canvas)
@@ -166,7 +167,11 @@ fn prompt_layout(width: u32, height: u32, density: f32) -> (f32, f32, f32) {
         .min(width / if compact { 320. } else { 720. })
         .min(height / if compact { 800. } else { 360. });
     let cx = width * if compact { 0.5 } else { 0.22 };
-    let cy = height * if compact { 0.91 } else { 0.5 } + if compact { 0. } else { 130. * scale };
+    let cy = if compact {
+        height * 0.775 + 46. * scale
+    } else {
+        height * 0.5 + 46. * scale
+    };
     (cx, cy, scale)
 }
 

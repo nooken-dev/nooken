@@ -79,6 +79,18 @@ The Razer’s installation uses greetd, a minimal Sway compositor and the game�
 
 The default managed player lives in `~/.local/opt/nooken/player`. Both modes use the same island save under `~/.local/share/GameOS/Nooken` with the standard XDG paths. Update through **Settings → System → Game updates**. See [managed Linux updates](Linux.md#game-updates) for repository authentication.
 
+## Brand the Omarchy drive-unlock screen
+
+On Omarchy 4.6 with its Quickshell boot splash, install the horizontal Nooken banner from the game release or source checkout. This rebuilds the boot images with the same bear and wordmark used by the Nooken session locker. The new banner appears at the next boot.
+
+```sh
+bash platform/linux/install.sh --omarchy-boot-art
+```
+
+The drive asks for its LUKS passphrase before Linux starts. For one password entry at cold boot, you can use Omarchy's automatic desktop sign-in and launch Nooken in Alongside mode. Nooken Dedicated starts a locked desktop and asks for the Linux account password after disk unlock. A screen lock during an existing session also uses the Linux account password. [Omarchy boot splash and login](https://github.com/omacom/omarchy/blob/v4.6.0/docs/boot-splash.md)
+
+To restore Omarchy's boot artwork, run `bash platform/linux/install.sh --restore-omarchy-boot-art` and reboot when ready.
+
 ## Use multiple monitors
 
 Open **Settings → Display & graphics → Displays**. Select a connected monitor to see its resolution and refresh rate, then choose **Move game here**. In the dedicated session, drag display tiles to arrange them. They snap together when released. Use the arrow buttons or edit **Horizontal (X)** and **Vertical (Y)** for exact positions. Select **Apply positions** to save the arrangement. The dedicated session remembers the game display and moves the game to an available display if you unplug it.

@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import pwd
+import re
 import shutil
 import subprocess
 import tempfile
@@ -20,6 +21,8 @@ TARGET = "nooken-desktop.target"
 SERVICE = "nooken-greeter.service"
 STATE = CONFIG / "previous-boot.json"
 ENTRY = Path("/usr/share/wayland-sessions/nooken.desktop")
+BOOT_ART = ETC / "nooken/boot-art"
+BOOT_ART_CONFIG = ETC / "mkinitcpio.conf.d/99-nooken-boot-art.conf"
 SESSION_ENTRY = """[Desktop Entry]
 Name=Nooken
 Comment=Start Nooken in its own Wayland session
@@ -213,6 +216,53 @@ def restore():
     STATE.unlink()
 
 
+def set_boot_art(enable):
+    if not enable and not BOOT_ART_CONFIG.exists():
+        return
+    if enable:
+        release = dict(line.split("=", 1) for line in (ETC / "os-release").read_text().splitlines() if "=" in line)
+        version = release.get("VERSION_ID", "").strip('"')
+        if release.get("ID", "").strip('"') != "omarchy" or not re.fullmatch(r"4\.6\.\d+", version):
+            raise ValueError("This boot artwork requires the Omarchy 4.6 boot splash.")
+        hooks = subprocess.check_output(["/usr/bin/bash", "-c", """
+            source <(cat -- /etc/mkinitcpio.conf /etc/mkinitcpio.conf.d/*.conf) || exit
+            printf '%s\\n' "${HOOKS[@]}"
+        """], text=True).splitlines()
+        if "omarchy-splash" not in hooks:
+            raise ValueError("The Omarchy Quickshell boot splash is inactive.")
+
+    # Publish the two assets before the drop-in. Restore every file if a
+    # rebuild fails, including when the boot tool already updated one kernel.
+    sources = {
+        BOOT_ART / "Logo.qml": SOURCE / "boot-art/Logo.qml",
+        BOOT_ART / "nooken-lock-banner.png": SOURCE.parent / "lock/art/nooken-lock-banner.png",
+        BOOT_ART_CONFIG: SOURCE / "boot-art/nooken-boot-art.conf",
+    }
+    if any(path.is_symlink() or (path.exists() and not path.is_file()) for path in sources):
+        raise ValueError("A boot artwork path is already in use.")
+    previous = {path: path.read_bytes() if path.exists() else None for path in sources}
+    rebuild = ["/usr/bin/omarchy-update-boot-splash"]
+    try:
+        if enable:
+            BOOT_ART.mkdir(mode=0o755, parents=True, exist_ok=True)
+            for destination, source in sources.items():
+                write(destination, source.read_bytes())
+        else:
+            BOOT_ART_CONFIG.unlink()
+        subprocess.run(rebuild, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        for path, content in previous.items():
+            if content is None:
+                path.unlink(missing_ok=True)
+            else:
+                write(path, content)
+        subprocess.run(rebuild, check=True)
+        raise
+    if not enable:
+        for path in (BOOT_ART / "Logo.qml", BOOT_ART / "nooken-lock-banner.png"):
+            path.unlink(missing_ok=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
@@ -223,6 +273,8 @@ def main():
         install.add_argument("--allow-unsupported-gpu", action="store_true")
     actions.add_parser("remove-login")
     actions.add_parser("restore")
+    actions.add_parser("boot-art")
+    actions.add_parser("restore-boot-art")
     args = parser.parse_args()
     if os.geteuid() != 0:
         parser.exit(1, "Nooken boot setup requires sudo.\n")
@@ -231,6 +283,8 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX)
             if args.action == "restore":
                 restore()
+            elif args.action in ("boot-art", "restore-boot-art"):
+                set_boot_art(args.action == "boot-art")
             elif args.action == "remove-login":
                 remove_login()
             elif args.action == "login":
