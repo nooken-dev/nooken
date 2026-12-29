@@ -73,7 +73,7 @@ systemctl get-default
 
 Login mode installs a system-wide **Nooken** entry for Wayland session pickers such as GDM and SDDM. Sign out and select it with the account that installed the player. Choose your usual desktop at the same prompt to switch back. Automatic login and the standard Omarchy greeter can bypass the picker. In that case, run the app from your desktop or sign out and run `/etc/nooken/desktop/session` from a local text console after login. WSLg supports only the app. Restore dedicated boot before adding a login entry.
 
-The dedicated command selects `nooken-desktop.target`. It takes effect at reboot. From a normal desktop, save your open work before rebooting. After reboot, verify the Nooken lock screen, unlock with the Linux account password, and check the running revision in **Settings → System → Game updates**. Lock again with **Super + Ctrl + L** to verify that the session secures the display and resumes the island after unlock.
+The dedicated command selects `nooken-desktop.target`. It takes effect at reboot. From a normal desktop, save your open work before rebooting. After reboot, unlock with the Linux account password or use [Omarchy drive-unlock sign-in](#brand-the-omarchy-drive-unlock-screen) if enabled. Check the running revision in **Settings → System → Game updates**. Lock again with **Super + Ctrl + L** to verify that the session secures the display and resumes the island after unlock.
 
 The Razer’s installation uses greetd, a minimal Sway compositor and the game’s Wayland/PAM locker. The script uses the same components with portable display defaults. The game fills the screen and manages its own app windows. Ubuntu and Pop!_OS use `apt` and the system’s `common-auth` / `common-account` policies. Arch, CachyOS and Omarchy use Pacman. Fedora uses DNF. The Pacman and DNF systems use `system-auth`. The script sets the Sway NVIDIA compatibility flag when the NVIDIA module is loaded. Pass `--allow-unsupported-gpu` with dedicated mode to set it explicitly. Use the normal graphics driver for the hardware. [Sway on NVIDIA](https://wiki.archlinux.org/title/Sway#NVIDIA)
 
@@ -81,13 +81,19 @@ The default managed player lives in `~/.local/opt/nooken/player`. Both modes use
 
 ## Brand the Omarchy drive-unlock screen
 
-On Omarchy 4.6 with its Quickshell boot splash, install the horizontal Nooken banner from the game release or source checkout. This rebuilds the boot images with the same bear and wordmark used by the Nooken session locker. The new banner appears at the next boot.
+On Omarchy 4.6 with its Quickshell boot splash, install the stacked Nooken logo from the game release or source checkout. This rebuilds the boot images with the same centered pixel bear and wordmark used by the Nooken session locker. The new artwork appears at the next boot.
 
 ```sh
 bash platform/linux/install.sh --omarchy-boot-art
 ```
 
-The drive asks for its LUKS passphrase before Linux starts. For one password entry at cold boot, you can use Omarchy's automatic desktop sign-in and launch Nooken in Alongside mode. Nooken Dedicated starts a locked desktop and asks for the Linux account password after disk unlock. A screen lock during an existing session also uses the Linux account password. [Omarchy boot splash and login](https://github.com/omacom/omarchy/blob/v4.6.0/docs/boot-splash.md)
+For one password entry in Dedicated mode, enable drive-unlock sign-in. The graphical LUKS2 prompt signs the machine's Nooken account in after accepting the system drive passphrase. Anyone with that drive passphrase can enter the Dedicated session. If the drive unlocks automatically, uses a console prompt or has LUKS2 tokens enrolled, Nooken asks for your Linux account password. The session lock during regular use also asks for the Linux account password.
+
+```sh
+bash platform/linux/install.sh --omarchy-boot-art --disk-unlock-sign-in
+```
+
+Run `bash platform/linux/install.sh --omarchy-boot-art` again to keep the artwork and bring back the separate account-password prompt on boot. With Alongside mode, Omarchy's own desktop sign-in policy applies. [Omarchy boot splash and login](https://github.com/omacom/omarchy/blob/v4.6.0/docs/boot-splash.md)
 
 To restore Omarchy's boot artwork, run `bash platform/linux/install.sh --restore-omarchy-boot-art` and reboot when ready.
 

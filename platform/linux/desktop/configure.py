@@ -216,8 +216,9 @@ def restore():
     STATE.unlink()
 
 
-def set_boot_art(enable):
-    if not enable and not BOOT_ART_CONFIG.exists():
+def set_boot_art(enable, disk_sign_in=False):
+    answer = BOOT_ART / "answer"
+    if not enable and not BOOT_ART_CONFIG.exists() and not answer.exists():
         return
     if enable:
         release = dict(line.split("=", 1) for line in (ETC / "os-release").read_text().splitlines() if "=" in line)
@@ -230,36 +231,46 @@ def set_boot_art(enable):
         """], text=True).splitlines()
         if "omarchy-splash" not in hooks:
             raise ValueError("The Omarchy Quickshell boot splash is inactive.")
+        if disk_sign_in and "encrypt" not in hooks:
+            raise ValueError("Disk unlock sign-in requires Omarchy's graphical encrypt hook.")
 
-    # Publish the two assets before the drop-in. Restore every file if a
+    # Publish the assets before the drop-in. Restore every file if a
     # rebuild fails, including when the boot tool already updated one kernel.
     sources = {
         BOOT_ART / "Logo.qml": SOURCE / "boot-art/Logo.qml",
         BOOT_ART / "nooken-lock-banner.png": SOURCE.parent / "lock/art/nooken-lock-banner.png",
+        answer: SOURCE / "boot-art/answer" if disk_sign_in else None,
         BOOT_ART_CONFIG: SOURCE / "boot-art/nooken-boot-art.conf",
     }
+    session = CONFIG / "session"
+    if enable and disk_sign_in and STATE.is_file():
+        sources[session] = SOURCE / "session"
     if any(path.is_symlink() or (path.exists() and not path.is_file()) for path in sources):
         raise ValueError("A boot artwork path is already in use.")
-    previous = {path: path.read_bytes() if path.exists() else None for path in sources}
+    previous = {path: (path.read_bytes(), path.stat().st_mode & 0o777) if path.exists() else None
+                for path in sources}
     rebuild = ["/usr/bin/omarchy-update-boot-splash"]
     try:
         if enable:
             BOOT_ART.mkdir(mode=0o755, parents=True, exist_ok=True)
             for destination, source in sources.items():
-                write(destination, source.read_bytes())
+                if source is None:
+                    destination.unlink(missing_ok=True)
+                else:
+                    write(destination, source.read_bytes(), 0o755 if destination == session else 0o644)
         else:
-            BOOT_ART_CONFIG.unlink()
+            BOOT_ART_CONFIG.unlink(missing_ok=True)
         subprocess.run(rebuild, check=True)
     except (OSError, subprocess.CalledProcessError):
         for path, content in previous.items():
             if content is None:
                 path.unlink(missing_ok=True)
             else:
-                write(path, content)
+                write(path, *content)
         subprocess.run(rebuild, check=True)
         raise
     if not enable:
-        for path in (BOOT_ART / "Logo.qml", BOOT_ART / "nooken-lock-banner.png"):
+        for path in sources.keys() - {BOOT_ART_CONFIG}:
             path.unlink(missing_ok=True)
 
 
@@ -273,7 +284,7 @@ def main():
         install.add_argument("--allow-unsupported-gpu", action="store_true")
     actions.add_parser("remove-login")
     actions.add_parser("restore")
-    actions.add_parser("boot-art")
+    actions.add_parser("boot-art").add_argument("--disk-unlock-sign-in", action="store_true")
     actions.add_parser("restore-boot-art")
     args = parser.parse_args()
     if os.geteuid() != 0:
@@ -283,8 +294,10 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX)
             if args.action == "restore":
                 restore()
-            elif args.action in ("boot-art", "restore-boot-art"):
-                set_boot_art(args.action == "boot-art")
+            elif args.action == "boot-art":
+                set_boot_art(True, args.disk_unlock_sign_in)
+            elif args.action == "restore-boot-art":
+                set_boot_art(False)
             elif args.action == "remove-login":
                 remove_login()
             elif args.action == "login":

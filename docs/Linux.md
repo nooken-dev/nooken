@@ -73,7 +73,7 @@ On native Linux, open **Settings → System → Computer settings** or select th
 
 ### Linux lock screen
 
-Open **Settings → System → Computer settings → Power → Lock screen**. The native Linux player installs `~/.local/bin/nooken-lock` alongside the game. **Nooken** shows the coastal illustration and logo and accepts your Linux account password through PAM. It locks every Wayland output and uses the active keyboard layout. Press Enter to unlock or Esc to clear the password. **System default** keeps Swaylock on Sway and Omarchy's built-in locker in the Omarchy shell. Available alternatives appear in the same menu.
+Open **Settings → System → Computer settings → Power → Lock screen**. The native Linux player installs `~/.local/bin/nooken-lock` alongside the game. **Nooken** centers the stacked pixel logo above the password field and accepts your Linux account password through PAM. It locks every Wayland output and uses the active keyboard layout. Press Enter to unlock or Esc to clear the password. **System default** keeps Swaylock on Sway and Omarchy's built-in locker in the Omarchy shell. Available alternatives appear in the same menu.
 
 Nooken requires a compositor that supports [Wayland session lock](https://wayland.app/protocols/ext-session-lock-v1). Omarchy's installed `omarchy-lock-password` PAM policy works out of the box. On other distributions, install a root-owned `/etc/pam.d/nooken-lock` with a password authentication and account policy. For Arch, use `auth include system-auth` and `account include system-auth`. For Debian or Ubuntu, use `@include common-auth` and `@include common-account`. WSLg uses the Windows session lock.
 

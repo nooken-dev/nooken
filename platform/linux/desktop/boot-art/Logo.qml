@@ -5,4 +5,5 @@ Image {
     required property color color
     source: "nooken-lock-banner.png"
     fillMode: Image.PreserveAspectFit
+    smooth: false
 }

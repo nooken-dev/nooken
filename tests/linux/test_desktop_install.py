@@ -51,25 +51,36 @@ class BootSetup(unittest.TestCase):
         png = art / "nooken-lock-banner.png"
         self.enterContext(patch.multiple(desktop, ETC=etc, BOOT_ART=art, BOOT_ART_CONFIG=overlay))
         self.enterContext(patch.object(desktop.subprocess, "check_output", return_value="base\nomarchy-splash\nencrypt\n"))
+        self.config.mkdir(parents=True)
+        self.state.write_text('{"target":"graphical.target","user":"visitor"}')
+        installed_session = self.config / "session"
+        installed_session.write_text("old session\n")
+        installed_session.chmod(0o755)
         snapshots = []
 
         def rebuild(*args, **kwargs):
-            snapshots.append((overlay.is_file(), png.is_file()))
+            snapshots.append((overlay.is_file(), png.is_file(), (art / "answer").is_file()))
             if len(snapshots) == 1:
                 raise subprocess.CalledProcessError(1, args[0])
 
         with patch.object(desktop.subprocess, "run", side_effect=rebuild):
             with self.assertRaises(subprocess.CalledProcessError):
-                desktop.set_boot_art(True)
+                desktop.set_boot_art(True, disk_sign_in=True)
             self.assertFalse(overlay.exists())
             self.assertFalse(png.exists())
+            self.assertEqual(installed_session.read_text(), "old session\n")
+            self.assertEqual(stat.S_IMODE(installed_session.stat().st_mode), 0o755)
+            desktop.set_boot_art(True, disk_sign_in=True)
+            self.assertEqual(installed_session.read_bytes(), (desktop.SOURCE / "session").read_bytes())
             desktop.set_boot_art(True)
             source = desktop.SOURCE.parent / "lock/art/nooken-lock-banner.png"
             self.assertEqual(png.read_bytes(), source.read_bytes())
             desktop.set_boot_art(False)
             desktop.set_boot_art(False)
         self.assertFalse(png.exists())
-        self.assertEqual(snapshots, [(True, True), (False, False), (True, True), (False, True)])
+        self.assertEqual(snapshots, [
+            (True, True, True), (False, False, False), (True, True, True), (True, True, False), (False, True, False),
+        ])
 
     def test_login_picker_is_reversible_without_changing_boot(self):
         self.entry.parent.mkdir()
