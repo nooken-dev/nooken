@@ -27,6 +27,7 @@ const guidePages={
   'guide-hud':['HUD & feedback','bag'],
   'guide-plugins':['Plugins','group'],
   'guide-hermes':['Hermes Agent','agent'],
+  'guide-snapmaker':['Snapmaker U1','video_camera'],
   'guide-variables':['Variables','find'],
   'kitchen-sink':['Kitchen sink','build']
 }

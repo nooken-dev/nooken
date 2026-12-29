@@ -1156,11 +1156,28 @@ const snapmakerPlugin={id:'snapmaker_settings',key:'snapmakerPlugin',label:'Snap
   image:gameData.snapmakerBadge,repo:'milewski/nooken-snapmaker-u1-plugin',
   archive:'snapmaker-u1.zip',version:'1.2.0',min_game_version:'0.1.1-beta',
   summary:'Follow your Snapmaker U1 print in the HUD and open its camera, temperatures, and spool information.',
-  access:'Connect to a local HTTP service, http://127.0.0.1:37462/status, http://127.0.0.1:37462/dashboard',
+  access:'Connect to a local HTTP service, http://127.0.0.1:37462/status, http://127.0.0.1:37462/monitor, http://127.0.0.1:37462/monitor/camera, http://127.0.0.1:37462/thumbnail',
   setup:{ubuntu_packages:[],publisher:{name:'Rafael Milewski',url:'https://github.com/milewski/nooken-snapmaker-u1-plugin#start-the-companion'}},
   actions:()=>addonEntry('Open printer dashboard','Command','play','Run','snapmakerDashboard')+
     addonEntry('Snapmaker U1 printer','Model','group','Build','place:addon.milewski.nooken-snapmaker-u1-plugin.snapmaker-u1-model',snapmakerPlugin.image)}
-commands.snapmakerDashboard=()=>go('browser')
+commands.snapmakerDashboard=()=>go('plugin_monitor')
+register('plugin_monitor','Snapmaker U1','group',()=>
+  actions(to('plugin_monitor_camera','Camera','video_camera'),act('Refresh','refreshPrintMonitor','reload'))+
+  card('',`<div class="print-monitor-job">
+    <button class="chunk" data-go="plugin_monitor_preview" aria-label="Enlarge slicer preview"><img src="${gameData.snapmakerPreview}" alt="Toadstool cottage"></button>
+    <div><strong>Printing</strong><h3>Toadstool cottage.gcode</h3><small>Layer 284 / 811 · 33m 44s elapsed · 1h 2m remaining · 100% speed</small></div>
+    </div><strong>35%</strong><progress value="35" max="100" aria-label="Print progress"></progress>`)+
+  `<h3>Temperatures</h3><div class="print-monitor-heaters">
+    ${[['Bed','58','Target 58 °C',''],['Tool 1','214','Target 215 °C','PLA','#fff2bf'],['Tool 2','34','Off','PETG','#27b4e2'],
+       ['Tool 3','34','Off','PLA+','#2b9686'],['Tool 4','34','Off','PLA','#ee5a64']].map(([label,temp,target,material,color])=>
+        card('',`<strong>${color?`<i style="background:${color}"></i>`:''}${label}</strong><b>${temp} °C</b><small>${target}</small>${material?`<small>${material}</small>`:''}`)).join('')}
+  </div>`,'group')
+commands.refreshPrintMonitor=()=>toast('Reading refreshed')
+let monitorCameraPaused=false
+commands.togglePrintCamera=()=>{monitorCameraPaused=!monitorCameraPaused;redraw()}
+register('plugin_monitor_camera','Printer camera','video_camera',()=>actions(act(monitorCameraPaused?'Resume camera':'Pause camera','togglePrintCamera','video_camera'))+
+  hint(monitorCameraPaused?'Camera paused':'Live camera')+card('',`<img class="print-monitor-image" src="${gameData.snapmakerCamera}" alt="Simulated printer camera">`))
+register('plugin_monitor_preview','Slicer preview','group',()=>card('',`<img class="print-monitor-image" src="${gameData.snapmakerPreview}" alt="Toadstool cottage">`))
 let removingSamplePlugin=''
 let reviewingSampleSetup=''
 let pluginEditorScroll=0

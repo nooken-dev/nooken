@@ -375,6 +375,13 @@ function hud(){
     text('Window motion','Try switching layouts while windows are moving. Each window starts the next move from where you see it. In Niri, scroll to bring another column into view. Dragging follows your pointer. Return time in HUD animation controls how long windows take to settle. Choose Instant or turn on Reduce motion to skip transitions.',
       actions(to('hud_animation','HUD animation','play')))
 }
+function snapmakerGuide(){
+  return text('Place the printer','Install and enable Snapmaker U1 in Plugins. Choose the printer in Builder → Studio. On the island, hover it and click or press E.',
+    actions(to('plugins','Plugins','group'),to('build','Build catalog','build')))+
+    text('Follow a print','The native monitor shows progress, layer, elapsed and remaining time, print speed, bed and hotend temperatures, and filament colors and materials. Select the thumbnail to enlarge the slicer preview. Choose Camera to see or pause the feed. Back returns to the print.',
+      actions(to('plugin_monitor','Print monitor','group','primary'),to('plugin_monitor_camera','Printer camera','video_camera')))+
+    hint('Pair your printer in the local Snapmaker companion. This preview uses a simulated job and a sample camera image.')
+}
 function pluginGuide(){
   const interfaces=text('Interface themes','Try Neutral UI for shadcn-style controls and Geist. Open Settings to see the labeled sidebar or narrow the window to use the category picker.',
     actions(...interfacePlugins.map(({themeId,label})=>button('Preview '+label,
@@ -391,6 +398,8 @@ function pluginGuide(){
       actions(to('player_characters','Preview Kitt','person')))+
     text('Hermes Agent','Install the Hermes Agent ZIP to bring a Hermes visitor to the island.',
       actions(to('guide-hermes','Hermes Agent guide','agent')))+
+    text('Snapmaker U1','Place the printer in Builder and open its print monitor from the island.',
+      actions(to('guide-snapmaker','Snapmaker U1 guide','video_camera')))+
     text('Shared Objects','Ask an agent to import a 3D piece or collection through Nooken MCP. New collections appear in the Build catalog and Builder while the island stays open. Search by the piece or collection name. The preview includes a sample Harbor Workshop collection.',
       actions(to('build','Build catalog','build')))+
     text('Walking paths','In the game, hold the left mouse button on open ground and drag to draw a walking line. Add-ons can request access to the completed pointer stroke and play a sound effect.')+
@@ -507,7 +516,7 @@ function hermesGuide(){
 const pages={
   guide:materials,'guide-composition':composition,'guide-type':typeAndSpacing,'guide-buttons':buttonGuide,'guide-fields':fields,
   'guide-navigation':navigation,'guide-symbols':symbolsAndLists,'guide-hud':hud,
-  'guide-plugins':pluginGuide,'guide-hermes':hermesGuide,'guide-variables':variableIndex
+  'guide-plugins':pluginGuide,'guide-hermes':hermesGuide,'guide-snapmaker':snapmakerGuide,'guide-variables':variableIndex
 }
 return ()=>`<div class="bay-page guide-page">${pages[chapterIds[page]]()}
   <div class="row pagefoot"><button data-do="prev">${icon('left')}Previous</button>

@@ -65,6 +65,12 @@ Choose Garden, Studio, Media, Storage or Homeware. The optional command must mat
 
 Builder objects persist in the save. Keep the package and model IDs stable so updates can restore their appearance and actions. Disabling or removing the plugin takes it out of Builder and leaves existing pieces as movable placeholders with their saved dimensions. The `icon` at the root of the package manifest supplies the badge in the installed list and plugin settings. A model can supply its own Builder thumbnail.
 
+### Show a native print monitor
+
+For Nooken 0.1.1-beta or later, a plugin with `loopback_http` can declare a native printer panel under `local_service.panel`. Use `"type": "print_monitor"`, a required `readings` path, and optional `camera` and `preview` paths. Keep `local_service.command` set to the manifest's command ID and return the existing `open_local_page` effect from that command. The game opens its own panel when the manifest includes this declaration.
+
+All paths are fixed HTTP GETs on the approved loopback port. The readings endpoint returns a JSON object under 16 KiB. Use `connection` with `unpaired`, `connecting`, `offline`, or `ready`. A ready reading can include `job` with its `key`, `name`, `state`, fractional `progress` and `speed`, `layer`, `layers`, `elapsed` and `estimated` seconds, `height` and `layer_height` in millimetres, and a boolean `preview`. Include Celsius `temperature` and `target` for the `bed` and each entry in `tools`. Tools can also report a boolean `loaded`, a `material` and hex `color`. `active_tool` is zero-based and `position` gives X, Y, and Z in millimetres. Image endpoints return PNGs up to 1024 pixels per side and 4 MiB. Nooken requests the camera only while its in-game camera view is open.
+
 ## Package format
 
 Put `plugin.json` at the root of a ZIP. This example declares one model and its icon.

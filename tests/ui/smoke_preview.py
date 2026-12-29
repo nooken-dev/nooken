@@ -2006,6 +2006,21 @@ frame.onload = async () => {
     get('#content [data-act=confirmPlugin]').click()
     check(get('#content [data-key=snapmakerPlugin]').getAttribute('aria-checked')==='false',
           'GitHub installation opens the disabled plugin')
+    get('#content [data-key=snapmakerPlugin]').click()
+    get('#content [data-act=snapmakerDashboard]').click()
+    check(bay.currentView()==='plugin_monitor' && get('#content progress').value===35 &&
+          get('#content').textContent.includes('PETG'), 'The printer command opens native print and filament readings')
+    get('#content [data-go=plugin_monitor_preview]').click()
+    await get('#content .print-monitor-image').decode()
+    check(bay.currentView()==='plugin_monitor_preview' && get('#content .print-monitor-image').naturalWidth>0,
+          'The thumbnail opens the native slicer preview')
+    get('#trail [data-act=back]').click()
+    get('#content [data-go=plugin_monitor_camera]').click()
+    get('#content [data-act=togglePrintCamera]').click()
+    check(bay.currentView()==='plugin_monitor_camera' && get('#content').textContent.includes('Camera paused'),
+          'The camera opens in-game and can be paused')
+    get('#trail [data-act=back]').click()
+    get('#trail [data-act=back]').click()
     get('[data-act=askSamplePluginRemoval]').click()
     get('[data-act=removeSamplePlugin]').click()
     get('#trail [data-act=back]').click()

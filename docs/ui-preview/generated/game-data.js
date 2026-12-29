@@ -839,6 +839,9 @@ const gameData = {
       "watch_settings": "integrations",
       "plugin_catalog": "integrations",
       "plugin_install": "integrations",
+      "plugin_monitor": "integrations",
+      "plugin_monitor_camera": "integrations",
+      "plugin_monitor_preview": "integrations",
       "agent_access": "agents",
       "connections": "connectivity",
       "config": "system",
@@ -854,6 +857,9 @@ const gameData = {
       "plugins": "Plugins",
       "plugin_catalog": "Browse plugins",
       "plugin_install": "Review plugin",
+      "plugin_monitor": "Print monitor",
+      "plugin_monitor_camera": "Printer camera",
+      "plugin_monitor_preview": "Slicer preview",
       "sound_detail": "Footsteps",
       "system_panel": "Computer settings",
       "config": "Stock settings",
@@ -1010,6 +1016,8 @@ const gameData = {
     "work": "../game/assets/badges/work.svg"
   },
   "snapmakerBadge": "ui-preview/assets/snapmaker-u1.png",
+  "snapmakerPreview": "ui-preview/assets/snapmaker-preview.png",
+  "snapmakerCamera": "ui-preview/assets/snapmaker-camera.jpg",
   "windowScenes": {
     "dwindle": [
       [
@@ -27058,6 +27066,9 @@ const gameData = {
     "conference_tv_sources": "conference tv",
     "watch": "watch",
     "plugin_file_viewer": "file viewers",
+    "plugin_monitor": "manager",
+    "plugin_monitor_camera": "manager",
+    "plugin_monitor_preview": "manager",
     "cinema": "playback",
     "media": "playback",
     "photo": "playback",

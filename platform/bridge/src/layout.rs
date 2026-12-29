@@ -131,12 +131,22 @@ fn package_kind(kind: &str) -> bool {
     let Some((plugin, object)) = kind.strip_prefix("addon.").and_then(|rest| rest.rsplit_once('.')) else {
         return false;
     };
+
     let slug = |part: &str| {
-        part.as_bytes().first().is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
-            && part.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"-_".contains(&c))
+        part.as_bytes()
+            .first()
+            .is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+            && part
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"-_".contains(&c))
     };
-    plugin.len() <= 80 && plugin.contains('.') && plugin.split('.').all(slug)
-        && object.len() <= 40 && object.as_bytes().first().is_some_and(u8::is_ascii_lowercase) && slug(object)
+
+    plugin.len() <= 80
+        && plugin.contains('.')
+        && plugin.split('.').all(slug)
+        && object.len() <= 40
+        && object.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+        && slug(object)
 }
 
 fn sized_kind(kind: &str) -> bool {
@@ -1814,13 +1824,17 @@ mod tests {
         let mut layout = Layout::default();
         let kind = "addon.example.builder.furniture";
         let piece = json!({"id":"fixture","kind":kind,"shared_size":[1.2,1.1,1.4]});
+
         commit(&mut layout, root, json!({"put":[piece]})).unwrap();
+
         assert!(!layout.can_stand("bay", Vec2::ZERO, 0.3));
         assert!(layout.walk("bay", Vec2::new(0., 2.), Vec2::new(0., -4.), 0.3).y > 0.5);
 
         let mut reopened = Layout::default();
         let saved = reopened.read(root).unwrap();
+
         assert_eq!(saved["objects"]["fixture"]["kind"], kind);
+
         assert!(!reopened.can_stand("bay", Vec2::ZERO, 0.3));
 
         for invalid in [json!({"id":"bad","kind":kind}), json!({"id":"bad","kind":"addon.example..missing"})] {

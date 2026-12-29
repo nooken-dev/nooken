@@ -68,7 +68,9 @@ static func access(manifest: Dictionary, extra_permissions := {}) -> Array:
         labels.append(extra_permissions.get(permission, PERMISSIONS.get(permission)))
     var service: Dictionary = manifest.get("local_service", {})
     if not service.is_empty():
-        for path: String in [service.status_path, service.page_path]:
+        var paths: Array = [service.status_path, service.page_path]
+        paths.append_array(service.get("panel", {}).values())
+        for path: String in paths:
             if not path.is_empty(): labels.append(service.origin + path)
     return labels.map(func(words): return L10n.text(words))
 
@@ -190,12 +192,23 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
         var path: Variant = service.get("status_path", "")
         var page: Variant = service.get("page_path", "")
         var command: Variant = service.get("command", "")
+        var opens_view: bool = page != "" or service.has("panel")
         if not (port is int or port is float) or not is_finite(port) or port != floorf(port) or port < 1024 or port > 65535 \
-                or not _local_path(path) or not _local_path(page) or (path.is_empty() and page.is_empty()) \
-                or (page.is_empty() and command != "") or (not page.is_empty() and not _has_command(manifest, command)):
+                or not _local_path(path) or not _local_path(page) or (path.is_empty() and not opens_view) \
+                or (not opens_view and command != "") or (opens_view and not _has_command(manifest, command)):
             return {"error": L10n.text("Use a loopback port from 1024 to 65535, fixed paths, and a declared page command.")}
         manifest.local_service = {"origin": "http://127.0.0.1:%d" % int(port), "status_path": path,
             "page_path": page, "command": command}
+        if service.has("panel"):
+            var panel: Variant = service.panel
+            if (not panel is Dictionary or panel.get("type") != "print_monitor" or not command
+                    or panel.keys().any(func(key): return key not in ["type", "readings", "camera", "preview"])
+                    or not _local_path(panel.get("readings")) or panel.readings.is_empty()
+                    or not _local_path(panel.get("camera", "")) or not _local_path(panel.get("preview", ""))):
+                return {"error": L10n.text("A print monitor needs a declared command and fixed local paths for its data and images.")}
+            if Release.minimum_error(BUILD_OBJECTS_MINIMUM, manifest.min_game_version):
+                return {"error": L10n.text("The print monitor requires min_game_version %s or later.") % BUILD_OBJECTS_MINIMUM}
+            manifest.local_service.panel = {"readings": panel.readings, "camera": panel.get("camera", ""), "preview": panel.get("preview", "")}
     var visitor: Variant = data.get("visitor", {})
     if not visitor is Dictionary:
         return {"error": L10n.text("Declare one visitor character in a JSON object.")}

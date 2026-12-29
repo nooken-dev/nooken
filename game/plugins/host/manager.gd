@@ -9,6 +9,7 @@ const LocationPackage := preload("res://plugins/host/location/package_location.g
 const LocationProvider := preload("res://plugins/host/location/provider.gd")
 const Assets := preload("res://plugins/host/assets.gd")
 const Content := preload("res://plugins/host/content.gd")
+const PrintMonitor := preload("res://plugins/host/print_monitor.gd")
 const FileViewers := preload("res://plugins/host/file_viewers.gd")
 const PlayerCharacters := preload("res://plugins/host/player_characters.gd")
 const Optional := preload("res://plugins/host/optional.gd")
@@ -94,6 +95,9 @@ func setup(controller) -> void:
         DirAccess.make_dir_recursive_absolute(Platform.host_path(plugin_uploads_directory()))
     add_child(_content)
     _content.setup(_app, self)
+    _app.pages["plugin_monitor"] = _draw_monitor.bind("readings")
+    _app.pages["plugin_monitor_camera"] = _draw_monitor.bind("camera")
+    _app.pages["plugin_monitor_preview"] = _draw_monitor.bind("preview")
     _visitors.app = _app
     add_child(_local_service)
     _local_service.response.connect(_local_response)
@@ -727,6 +731,8 @@ func _deactivate(id: String) -> void:
         if manifest.colors or manifest.color_overrides or manifest.host_theme:
             U.set_plugin_appearance(id, {}, {})
     _active.erase(id)
+    if not _stopping and _app.mode.begins_with("plugin_monitor") and _app.args.get("plugin") == id:
+        _app.back()
     release_system_metrics(id)
     _sync_timer()
 
@@ -809,6 +815,9 @@ func _visitor_command(id: String, command: String) -> void:
 
 
 func _open_local_page(id: String, service: Dictionary) -> void:
+    if service.has("panel"):
+        _open_monitor(id, "readings")
+        return
     var manifest: Dictionary = _records[id].manifest
     if not manifest.get("setup", {}).is_empty() and not service.status_path.is_empty() and not _local_service.available(id):
         var title := L10n.text("%s settings") % Package.localized(manifest, manifest.name, 60)
@@ -820,6 +829,37 @@ func _open_local_page(id: String, service: Dictionary) -> void:
         workspace.open_web(workspace.launch_owner(), PackedStringArray([service.origin + service.page_path]), false)
     elif not _app.feeds.nested:
         _app.open("browser", {"url": service.origin + service.page_path})
+
+
+func _open_monitor(id: String, view: String) -> void:
+    if not _active.has(id): return
+    var page := "plugin_monitor" if view == "readings" else "plugin_monitor_" + view
+    _app.open(page, {"plugin": id})
+
+
+func _draw_monitor(args: Dictionary, view: String) -> void:
+    var id: String = args.get("plugin", "")
+    if not _active.has(id):
+        _app.back.call_deferred()
+        return
+    var manifest: Dictionary = _records[id].manifest
+    var service: Dictionary = manifest.local_service
+    if not service.has("panel"):
+        _app.back.call_deferred()
+        return
+    var title := Package.localized(manifest, manifest.name, 60)
+    var body: Control
+    if view in ["camera", "preview"] and service.panel.get(view, ""):
+        var heading := L10n.text("Printer camera") if view == "camera" else L10n.text("Slicer preview")
+        body = _app.ui.window(heading, int(U.px(U.BOOK_WIDE_WIDTH)), int(U.px(U.BOOK_HEIGHT)), title)
+    else:
+        view = "readings"
+        body = _app.modules.options._book(title, "", "group").body
+    var monitor := PrintMonitor.new()
+    var generation: int = _active[id].generation
+    var approved := func() -> bool:
+        return _active.get(id, {}).get("generation") == generation and _app.ui.overlay.is_ancestor_of(monitor)
+    monitor.setup(body, service, package_icon(id), view, func(next: String): _open_monitor(id, next), approved)
 
 
 func _enqueue(id: String, event: String, data: Dictionary, receive := Callable()) -> bool:
@@ -885,7 +925,7 @@ func _receive(reply: String) -> void:
         job.receive.call(view if view is Dictionary else {"error": L10n.text("The plugin returned an invalid preview.")})
     var manifest: Dictionary = _records[id].manifest
     var service: Dictionary = manifest.local_service
-    if output.get("open_local_page") == true and not service.get("page_path", "").is_empty() \
+    if output.get("open_local_page") == true and (service.get("page_path", "") or service.has("panel")) \
             and job.event == "command" and job.data.command == service.command:
         _open_local_page(id, service)
     var visitor: Dictionary = manifest.visitor

@@ -15199,3 +15199,123 @@ msgstr "A Builder model must use a command declared by its plugin."
 
 msgid "Builder models require min_game_version %s or later."
 msgstr "Builder models require min_game_version %s or later."
+
+msgid "Printer camera"
+msgstr "Printer camera"
+
+msgid "Slicer preview"
+msgstr "Slicer preview"
+
+msgid "A print monitor needs a declared command and fixed local paths for its data and images."
+msgstr "A print monitor needs a declared command and fixed local paths for its data and images."
+
+msgid "The print monitor requires min_game_version %s or later."
+msgstr "The print monitor requires min_game_version %s or later."
+
+msgid "Camera"
+msgstr "Camera"
+
+msgid "Enlarge slicer preview"
+msgstr "Enlarge slicer preview"
+
+msgid "Waiting for a reading"
+msgstr "Waiting for a reading"
+
+msgid "Print progress"
+msgstr "Print progress"
+
+msgid "Temperatures"
+msgstr "Temperatures"
+
+msgid "Pause camera"
+msgstr "Pause camera"
+
+msgid "Waiting for an image"
+msgstr "Waiting for an image"
+
+msgid "Live printer camera image"
+msgstr "Live printer camera image"
+
+msgid "Resume camera"
+msgstr "Resume camera"
+
+msgid "Camera paused"
+msgstr "Camera paused"
+
+msgid "Can’t reach the local companion."
+msgstr "Can’t reach the local companion."
+
+msgid "Pair a printer in the companion to see its print here."
+msgstr "Pair a printer in the companion to see its print here."
+
+msgid "Can’t reach this printer"
+msgstr "Can’t reach this printer"
+
+msgid "No active print"
+msgstr "No active print"
+
+msgid "Bed"
+msgstr "Bed"
+
+msgid "Tool %d"
+msgstr "Tool %d"
+
+msgid "Target %d °C"
+msgstr "Target %d °C"
+
+msgid "Active tool"
+msgstr "Active tool"
+
+msgid "No image from the companion"
+msgstr "No image from the companion"
+
+msgid "Live camera"
+msgstr "Live camera"
+
+msgid "Layer %d / %d"
+msgstr "Layer %d / %d"
+
+msgid "%s elapsed"
+msgstr "%s elapsed"
+
+msgid "%s remaining"
+msgstr "%s remaining"
+
+msgid "%dh %02dm"
+msgstr "%dh %02dm"
+
+msgid "%dm %02ds"
+msgstr "%dm %02ds"
+
+msgid "Print monitor"
+msgstr "Print monitor"
+
+msgid "%.1f / %.1f / %.1f mm"
+msgstr "%.1f / %.1f / %.1f mm"
+
+msgid "Printing"
+msgstr "Printing"
+
+msgid "Paused"
+msgstr "Paused"
+
+msgid "Print complete"
+msgstr "Print complete"
+
+msgid "Print cancelled"
+msgstr "Print cancelled"
+
+msgid "Print error"
+msgstr "Print error"
+
+msgid "%d%% speed"
+msgstr "%d%% speed"
+
+msgid "%.1f mm tall"
+msgstr "%.1f mm tall"
+
+msgid "%.2f mm layers"
+msgstr "%.2f mm layers"
+
+msgid "Empty spool"
+msgstr "Empty spool"

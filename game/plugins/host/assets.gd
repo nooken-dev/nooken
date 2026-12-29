@@ -56,10 +56,15 @@ static func validate(manifest: Dictionary, files: Dictionary, installing := fals
 
 
 static func icon(bytes: PackedByteArray) -> Texture2D:
-    if _png_pixels(bytes, 0, bytes.size(), ICON_EDGE) == 0: return null
+    var image := read_png(bytes, ICON_EDGE)
+    return ImageTexture.create_from_image(image) if image else null
+
+
+static func read_png(bytes: PackedByteArray, max_edge: int) -> Image:
+    if _png_pixels(bytes, 0, bytes.size(), max_edge) == 0: return null
     var image := Image.new()
     if image.load_png_from_buffer(bytes) != OK: return null
-    return ImageTexture.create_from_image(image)
+    return image
 
 
 static func model(bytes: PackedByteArray, playable := false, require_clips := false) -> Dictionary:

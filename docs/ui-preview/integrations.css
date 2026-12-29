@@ -25,6 +25,15 @@ body.cinematic[data-view=watch] main{justify-content:flex-start;padding-inline:c
   padding:0 var(--compact-button-inset);font-size:var(--compact-button-size);
 }
 .addon-action::after{content:attr(data-reserve);visibility:hidden;height:0;line-height:0}
+.print-monitor-job{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--library-gap);align-items:center}
+.print-monitor-job img{display:block;width:var(--device-art-size);height:var(--device-art-size);object-fit:contain}
+.print-monitor-job small,.print-monitor-heaters small{color:var(--soft)}
+[data-view=plugin_monitor] progress{width:100%;accent-color:var(--sea)}
+.print-monitor-heaters{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--device-tool-width),1fr));gap:var(--icon-gap)}
+.print-monitor-heaters .bay-card{text-align:center;padding:var(--library-tight)}
+.print-monitor-heaters i{display:inline-block;width:var(--device-icon-small);height:var(--device-icon-small);border-radius:50%;margin-inline-end:var(--library-tight)}
+.print-monitor-image{display:block;width:100%;max-height:var(--device-tall-tile);object-fit:contain}
+[data-view=plugin_monitor_camera] .print-monitor-image{max-height:calc(var(--panel-room) - var(--library-min-tile))}
 .addon-status{position:absolute;top:calc(var(--device-pad) + var(--device-tool-height));left:50%;transform:translateX(-50%);
   color:var(--ink);background:var(--paper);border-radius:var(--small-corner);padding:var(--device-small-gap) var(--icon-gap);
   pointer-events:none;font-size:var(--device-caption)}
