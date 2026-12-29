@@ -4,8 +4,10 @@ const U := preload("res://ui/paint.gd")
 const Layout := preload("res://ui/menu_layout.gd")
 const Assets := preload("res://plugins/host/assets.gd")
 const Readings := preload("res://plugins/host/local_readings.gd")
+const LocalModel := preload("res://plugins/host/local_model.gd")
 const MAX_DATA := 16 * 1024
 const MAX_PNG := 4 * 1024 * 1024
+const MODEL_WAIT_MS := 30_000
 
 var _data := HTTPRequest.new()
 var _write := HTTPRequest.new()
@@ -32,6 +34,7 @@ var _pending_image := ""
 var _inline_path := ""
 var _paused := false
 var _next_view := ""
+var _model_deadline := 0
 
 
 func setup(parent: Control, service: Dictionary, view: Dictionary, badge: Texture2D, open: Callable, approved: Callable) -> void:
@@ -95,8 +98,12 @@ func _fit() -> void:
     var chrome := shell.get_combined_minimum_size().y - content.get_combined_minimum_size().y
     var height: float
     if _photo:
-        var aspect := _photo.texture.get_size().aspect() if _photo.texture else 1.
-        height = _photo.size.x / aspect if _photo.texture else U.px(U.EDIT_PAGE)
+        if _view.has("model"):
+            height = _photo.size.x
+        elif _photo.texture:
+            height = _photo.size.x / _photo.texture.get_size().aspect()
+        else:
+            height = U.px(U.EDIT_PAGE)
     else:
         height = _body.get_combined_minimum_size().y
     content.custom_minimum_size.y = minf(height, maxf(U.px(U.ACTION), limit - chrome))
@@ -119,7 +126,16 @@ func _poll() -> void:
     if not _approved.call() or _paused: return
     if _view.data and _idle(_data) and _idle(_write):
         _data.request(_service.origin + _view.data, ["Accept: application/json"])
-    if _view.image and _idle(_image):
+    if _view.has("model") and _idle(_image):
+        if _model_deadline == 0:
+            _model_deadline = Time.get_ticks_msec() + MODEL_WAIT_MS
+        if Time.get_ticks_msec() >= _model_deadline:
+            _fallback_image()
+            return
+        _image.body_size_limit = Assets.MAX_GLB
+        if _image.request(_service.origin + _view.model, ["Accept: model/gltf-binary"]) != OK:
+            _fallback_image()
+    elif _view.image and _idle(_image):
         _get_image(_view.image)
     elif is_instance_valid(_inline_art) and not _thumb and _idle(_image):
         _pending_image = _inline_path
@@ -129,6 +145,12 @@ func _poll() -> void:
 func _get_image(id: String) -> void:
     var images: Dictionary = _service.ui.images
     if images.has(id): _image.request(_service.origin + images[id].path, ["Accept: image/png"])
+
+
+func _fallback_image() -> void:
+    _model_deadline = 0
+    _image.body_size_limit = MAX_PNG
+    _get_image(_view.image)
 
 
 func _pause(button: Button) -> void:
@@ -380,6 +402,23 @@ func _saved(result: int, status: int, _headers: PackedStringArray, bytes: Packed
 
 func _received_image(result: int, status: int, _headers: PackedStringArray, bytes: PackedByteArray) -> void:
     if not _approved.call() or _paused: return
+    if _model_deadline > 0:
+        if result == HTTPRequest.RESULT_SUCCESS and status == 202 and Time.get_ticks_msec() < _model_deadline:
+            _timer.one_shot = true
+            _timer.start(.5)
+            return
+        var model := Assets.model(bytes) if result == HTTPRequest.RESULT_SUCCESS and status == 200 else {}
+        if not model.has("scene"):
+            _fallback_image()
+            return
+        _model_deadline = 0
+        LocalModel.new().setup(_photo, _actions, model)
+        get_parent().move_child(_note, -1)
+        _note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        _show_note(L10n.text("Drag to turn"))
+        _place_actions()
+        _fit()
+        return
     if result != HTTPRequest.RESULT_SUCCESS or status != 200:
         if _photo:
             _photo.texture = null
@@ -388,7 +427,9 @@ func _received_image(result: int, status: int, _headers: PackedStringArray, byte
         return
     if _photo and _frame == bytes: return
     var png := Assets.read_png(bytes, Assets.IMAGE_EDGE)
-    if not png: return
+    if not png:
+        if _photo and not _photo.texture: _show_note(L10n.text("No image from the companion"))
+        return
     if _photo:
         _frame = bytes
         var texture := _photo.texture as ImageTexture

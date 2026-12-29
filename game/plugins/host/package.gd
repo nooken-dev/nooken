@@ -9,6 +9,7 @@ const SetupRequirements := preload("res://plugins/host/setup_requirements.gd")
 
 const API := 1
 const BUILD_OBJECTS_MINIMUM := "0.2.1-beta"
+const MODEL_VIEW_MINIMUM := "0.2.2-beta"
 const BUILD_SECTIONS := ["Garden", "Studio", "Media", "Storage", "Homeware"]
 const BUILD_PREFIX := "addon."
 const FIRST_PARTY_ZIPS := ["nooken.hermes", "nooken.office"]
@@ -71,7 +72,9 @@ static func access(manifest: Dictionary, extra_permissions := {}) -> Array:
         var paths: Array = [service.status_path, service.page_path]
         var ui: Dictionary = service.get("ui", {})
         if ui:
-            for view: Dictionary in ui.views.values(): paths.append(view.data)
+            for view: Dictionary in ui.views.values():
+                paths.append(view.data)
+                if view.has("model"): paths.append(view.model)
             for image: Dictionary in ui.images.values(): paths.append(image.path)
             if ui.action:
                 labels.append(L10n.text("Change local settings at %s") % (service.origin + ui.action))
@@ -208,8 +211,10 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
             var ui := _local_ui(service.ui, not path.is_empty())
             if ui.is_empty():
                 return {"error": L10n.text("A local plugin window needs declared views and fixed loopback paths.")}
-            if Release.minimum_error(BUILD_OBJECTS_MINIMUM, manifest.min_game_version):
-                return {"error": L10n.text("Local plugin windows require min_game_version %s or later.") % BUILD_OBJECTS_MINIMUM}
+            var has_model: bool = ui.views.values().any(func(view): return view.has("model"))
+            var required := MODEL_VIEW_MINIMUM if has_model else BUILD_OBJECTS_MINIMUM
+            if Release.minimum_error(required, manifest.min_game_version):
+                return {"error": L10n.text("Local plugin windows require min_game_version %s or later.") % required}
             manifest.local_service.ui = ui
     var visitor: Variant = data.get("visitor", {})
     if not visitor is Dictionary:
@@ -370,6 +375,9 @@ static func _local_ui(raw: Variant, has_status: bool) -> Dictionary:
                 or (refresh != 0 and (refresh < .2 or refresh > 60.)):
             return {}
         clean_views[id] = {"title": title, "data": data, "image": image, "refresh": float(refresh)}
+        if view.has("model"):
+            if not _local_path(view.model) or not view.model or not image or data or refresh != 0: return {}
+            clean_views[id].model = view.model
     var result := {"views": clean_views, "entry": entry, "images": clean_images, "action": action}
     if raw.has("widget"):
         var widget: Variant = raw.widget
