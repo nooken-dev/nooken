@@ -15191,122 +15191,38 @@ msgstr "建造模型必须使用插件声明的命令。"
 msgid "Builder models require min_game_version %s or later."
 msgstr "建造模型要求 min_game_version 为 %s 或更高版本。"
 
-msgid "Printer camera"
-msgstr "打印机摄像头"
-
-msgid "Slicer preview"
-msgstr "切片预览"
-
-msgid "A print monitor needs a declared command and fixed local paths for its data and images."
-msgstr "打印监控需要声明命令，以及数据和图像的固定本地路径。"
-
-msgid "The print monitor requires min_game_version %s or later."
-msgstr "打印监控要求 min_game_version 为 %s 或更高版本。"
-
-msgid "Camera"
-msgstr "摄像头"
-
-msgid "Enlarge slicer preview"
-msgstr "放大切片预览"
-
-msgid "Waiting for a reading"
-msgstr "正在等待读数"
-
-msgid "Print progress"
-msgstr "打印进度"
-
-msgid "Temperatures"
-msgstr "温度"
-
-msgid "Pause camera"
-msgstr "暂停摄像头"
-
 msgid "Waiting for an image"
 msgstr "正在等待图像"
-
-msgid "Live printer camera image"
-msgstr "打印机实时画面"
-
-msgid "Resume camera"
-msgstr "恢复摄像头"
-
-msgid "Camera paused"
-msgstr "摄像头已暂停"
 
 msgid "Can’t reach the local companion."
 msgstr "无法连接本地配套服务。"
 
-msgid "Pair a printer in the companion to see its print here."
-msgstr "请在配套服务中配对打印机，即可在此处查看打印。"
-
-msgid "Can’t reach this printer"
-msgstr "无法连接这台打印机"
-
-msgid "No active print"
-msgstr "没有正在进行的打印"
-
-msgid "Bed"
-msgstr "热床"
-
-msgid "Tool %d"
-msgstr "工具 %d"
-
-msgid "Target %d °C"
-msgstr "目标 %d °C"
-
-msgid "Active tool"
-msgstr "当前工具"
-
 msgid "No image from the companion"
 msgstr "配套服务未提供图像"
-
-msgid "Live camera"
-msgstr "实况摄像头"
-
-msgid "Layer %d / %d"
-msgstr "第 %d 层，共 %d 层"
-
-msgid "%s elapsed"
-msgstr "已用时 %s"
-
-msgid "%s remaining"
-msgstr "剩余 %s"
-
-msgid "%dh %02dm"
-msgstr "%d 小时 %02d 分"
-
-msgid "%dm %02ds"
-msgstr "%d 分 %02d 秒"
-
-msgid "Print monitor"
-msgstr "打印监控"
-
-msgid "%.1f / %.1f / %.1f mm"
-msgstr "%.1f / %.1f / %.1f 毫米"
-
-msgid "Printing"
-msgstr "正在打印"
 
 msgid "Paused"
 msgstr "已暂停"
 
-msgid "Print complete"
-msgstr "打印完成"
+msgid "Connecting to the local service…"
+msgstr "正在连接本地服务…"
 
-msgid "Print cancelled"
-msgstr "打印已取消"
+msgid "Progress"
+msgstr "进度"
 
-msgid "Print error"
-msgstr "打印错误"
+msgid "Saving…"
+msgstr "正在保存…"
 
-msgid "%d%% speed"
-msgstr "速度 %d%%"
+msgid "Couldn’t save local settings."
+msgstr "无法保存本地设置。"
 
-msgid "%.1f mm tall"
-msgstr "高度 %.1f 毫米"
+msgid "Waiting for the local service"
+msgstr "正在等待本地服务"
 
-msgid "%.2f mm layers"
-msgstr "层高 %.2f 毫米"
+msgid "Change local settings at %s"
+msgstr "更改 %s 上的本地设置"
 
-msgid "Empty spool"
-msgstr "料盘为空"
+msgid "A local plugin window needs declared views and fixed loopback paths."
+msgstr "本地插件窗口需要声明视图和固定的回环路径。"
+
+msgid "Local plugin windows require min_game_version %s or later."
+msgstr "本地插件窗口要求 min_game_version 为 %s 或更高版本。"

@@ -379,8 +379,8 @@ function snapmakerGuide(){
   return text('Place the printer','Install and enable Snapmaker U1 in Plugins. Choose the printer in Builder → Studio. On the island, hover it and click or press E.',
     actions(to('plugins','Plugins','group'),to('build','Build catalog','build')))+
     text('Follow a print','The native monitor shows progress, layer, elapsed and remaining time, print speed, bed and hotend temperatures, and filament colors and materials. Select the thumbnail to enlarge the slicer preview. Choose Camera to see or pause the feed. Back returns to the print.',
-      actions(to('plugin_monitor','Print monitor','group','primary'),to('plugin_monitor_camera','Printer camera','video_camera')))+
-    hint('Pair your printer in the local Snapmaker companion. This preview uses a simulated job and a sample camera image.')
+      actions(to('plugin_window','Print monitor','group','primary'),to('plugin_window_camera','Printer camera','video_camera')))+
+    hint('Use Printers to pair by local IP address. Enable or reorder the Snapmaker card under Edit HUD → Widgets. The offline preview uses a simulated job and camera image.')
 }
 function pluginGuide(){
   const interfaces=text('Interface themes','Try Neutral UI for shadcn-style controls and Geist. Open Settings to see the labeled sidebar or narrow the window to use the category picker.',

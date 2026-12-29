@@ -720,6 +720,7 @@ def game_data(stock, asset, cursors):
         "snapmakerBadge": asset(SOURCE / "assets/snapmaker-u1.png"),
         "snapmakerPreview": asset(SOURCE / "assets/snapmaker-preview.png"),
         "snapmakerCamera": asset(SOURCE / "assets/snapmaker-camera.jpg"),
+        "localWindowSample": json.loads((SOURCE / "assets/local-window-sample.json").read_text(encoding="utf-8")),
         "windowScenes": gd_literal(examples, "SCENES"),
         "tourArt": dict(re.findall(r'^const (\w+) := """(.*?)"""', source(ISLAND / "ui/tutorial_art.gd"), re.M | re.S)),
         "tourWindows": gd_literal(source(ISLAND / "ui/tutorial_windows.gd"), "LESSONS"),

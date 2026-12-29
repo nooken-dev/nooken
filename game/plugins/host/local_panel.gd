@@ -1,0 +1,334 @@
+extends Node
+## Render a loopback service's data with native controls and manifest-approved URLs.
+const U := preload("res://ui/paint.gd")
+const Layout := preload("res://ui/menu_layout.gd")
+const Assets := preload("res://plugins/host/assets.gd")
+const MAX_DATA := 16 * 1024
+const MAX_PNG := 4 * 1024 * 1024
+
+var _data := HTTPRequest.new()
+var _write := HTTPRequest.new()
+var _image := HTTPRequest.new()
+var _timer := Timer.new()
+var _view: Dictionary
+var _service: Dictionary
+var _open: Callable
+var _approved: Callable
+var _body: VBoxContainer
+var _scroll: ScrollContainer
+var _note: Label
+var _photo: TextureRect
+var _inline_art: TextureRect
+var _badge: Texture2D
+var _last_view := {}
+var _frame := PackedByteArray()
+var _thumb: ImageTexture
+var _thumb_key := ""
+var _pending_image := ""
+var _inline_path := ""
+var _paused := false
+var _next_view := ""
+
+
+func setup(parent: Control, service: Dictionary, view: Dictionary, badge: Texture2D, open: Callable, approved: Callable) -> void:
+    _service = service
+    _view = view
+    _badge = badge
+    _open = open
+    _approved = approved
+    parent.add_child(self)
+    _client(_data, MAX_DATA, _received)
+    _client(_write, MAX_DATA, _saved)
+    _client(_image, MAX_PNG, _received_image)
+    _note = U.wrap(U.txt(parent, L10n.text("Connecting to the local service…"), U.SMALL, U.SOFT))
+    _note.name = "PluginWindowStatus"
+    if view.image:
+        if view.refresh > 0:
+            var pause := U.secondary(Layout.flow(parent), L10n.text("Pause"), Callable(), "pause")
+            pause.name = "PluginWindowPause"
+            pause.pressed.connect(_pause.bind(pause))
+        _photo = U.texture(U.stretch(U.sheet(parent, U.WHITE, U.R_CARD, U.SM, U.SM), true), null, 0)
+        _photo.name = "PluginWindowImage"
+        _photo.accessibility_name = service.ui.images[view.image].alt
+        U.stretch(_photo, true)
+    else:
+        _scroll = U.scroll(parent)
+        U.stretch(_scroll, true)
+        _body = U.col(_scroll, U.MD)
+        U.stretch(_body)
+    _timer.ignore_time_scale = true
+    add_child(_timer)
+    _timer.timeout.connect(_poll)
+    if view.refresh > 0: _timer.start(view.refresh)
+    _poll()
+
+
+func _client(client: HTTPRequest, limit: int, completed: Callable) -> void:
+    client.timeout = 4.
+    client.max_redirects = 0
+    client.body_size_limit = limit
+    client.accept_gzip = false
+    add_child(client)
+    client.request_completed.connect(completed)
+
+
+func _idle(client: HTTPRequest) -> bool:
+    return client.get_http_client_status() == HTTPClient.STATUS_DISCONNECTED
+
+
+func _poll() -> void:
+    if not _approved.call() or _paused: return
+    if _view.data and _idle(_data) and _idle(_write):
+        _data.request(_service.origin + _view.data, ["Accept: application/json"])
+    if _view.image and _idle(_image):
+        _get_image(_view.image)
+    elif is_instance_valid(_inline_art) and not _thumb and _idle(_image):
+        _pending_image = _inline_path
+        _get_image(_inline_path)
+
+
+func _get_image(id: String) -> void:
+    var images: Dictionary = _service.ui.images
+    if images.has(id): _image.request(_service.origin + images[id].path, ["Accept: image/png"])
+
+
+func _pause(button: Button) -> void:
+    _paused = not _paused
+    button.text = L10n.text("Resume") if _paused else L10n.text("Pause")
+    if _paused:
+        _image.cancel_request()
+        _show_note(L10n.text("Paused"))
+    else:
+        _frame.clear()
+        _show_note(L10n.text("Waiting for an image"))
+        _poll()
+
+
+func _show_note(message: String) -> void:
+    _note.text = message
+    _note.visible = not message.is_empty()
+
+
+func _received(result: int, status: int, _headers: PackedStringArray, bytes: PackedByteArray) -> void:
+    if not _approved.call() or not _idle(_write): return
+    var data := _decode(bytes) if result == HTTPRequest.RESULT_SUCCESS and status == 200 else {}
+    if not data:
+        _show_note(L10n.text("Can’t reach the local companion."))
+        if _body: U.clear(_body)
+        _last_view = {}
+        return
+    if _body and data != _last_view: _render(data)
+    _last_view = data
+
+
+func _render(data: Dictionary) -> void:
+    var focus := get_viewport().gui_get_focus_owner()
+    var name_to_restore := focus.name if focus and _body.is_ancestor_of(focus) else &""
+    var offset := _scroll.scroll_vertical
+    U.clear(_body)
+    _inline_art = null
+    var actions := Layout.flow(_body)
+    for raw: Variant in array(data.get("buttons"), 6):
+        var button := dictionary(raw)
+        var title := words(button.get("label"), 60)
+        var view := words(button.get("view"), 32)
+        var icon := words(button.get("icon"), 40)
+        if title and _service.ui.views.has(view):
+            U.secondary(actions, title, _open.bind(view), icon).name = "PluginView_" + view
+        elif title and button.get("refresh") == true:
+            U.secondary(actions, title, _poll, "reload").name = "PluginWindowRefresh"
+    actions.visible = actions.get_child_count() > 0
+    var index := 0
+    for raw: Variant in array(data.get("blocks"), 12):
+        var block := dictionary(raw)
+        match block.get("type"):
+            "text":
+                U.wrap(U.txt(_body, words(block.get("text"), 360), U.BODY, U.SOFT))
+            "summary":
+                _summary(block)
+            "tiles":
+                _tiles(block)
+            "form":
+                if _service.ui.action: _form(block, index)
+            "select":
+                if _service.ui.action: _select(block, index)
+        index += 1
+    _show_note("")
+    if name_to_restore:
+        var target := _body.find_child(String(name_to_restore), true, false) as Control
+        if target: target.grab_focus()
+    _scroll.set_deferred("scroll_vertical", offset)
+
+
+func _summary(block: Dictionary) -> void:
+    var card := U.col(U.sheet(_body, U.WHITE, U.R_CARD, U.MD, U.MD), U.SM)
+    var row := U.row(card, U.MD)
+    var image := words(block.get("image"), 32)
+    var view := words(block.get("view"), 32)
+    var key := words(block.get("key"), 120)
+    if image and _service.ui.images.has(image) and _service.ui.views.has(view):
+        var button := U.button(row, "", _open.bind(view), U.FACE, U.INK, "", U.TILE_SM, 0, U.R_CONTROL)
+        button.name = "PluginWindowThumbnail"
+        button.accessibility_name = _service.ui.images[image].alt
+        button.tooltip_text = button.accessibility_name
+        button.size_flags_vertical = U.MID
+        U.min_width(button, U.TILE_SM)
+        if key != _thumb_key or image != _inline_path:
+            _image.cancel_request()
+            _thumb = null
+            _thumb_key = key
+            _inline_path = image
+        _inline_art = U.texture(button, _thumb if _thumb else _badge, 0)
+        U.fill(_inline_art, U.SM)
+        button.disabled = not _thumb
+        if not _thumb and _idle(_image):
+            _pending_image = image
+            _get_image(image)
+    var info := U.stretch(U.col(row, U.XS, BoxContainer.ALIGNMENT_CENTER))
+    var status := U.wrap(U.txt(info, words(block.get("status"), 80), U.SMALL, U.PINE, U.HEAVY))
+    status.name = "PluginWindowSummaryStatus"
+    var title := U.wrap(U.txt(info, words(block.get("title"), 120), U.LEAD, U.INK, U.HEAVY))
+    title.name = "PluginWindowSummaryTitle"
+    U.wrap(U.txt(info, words(block.get("detail"), 240), U.CAPTION, U.SOFT))
+    var progress := number(block.get("progress"))
+    if progress >= 0.:
+        U.txt(card, "%d%%" % roundi(progress * 100.), U.SMALL, U.PINE, U.HEAVY)
+        var meter := U.progress_bar(card, U.SM)
+        meter.name = "PluginWindowProgress"
+        meter.value = clampf(progress, 0., 1.) * 100.
+        meter.accessibility_name = L10n.text("Progress")
+
+
+func _tiles(block: Dictionary) -> void:
+    var header := U.row(_body, U.MD)
+    U.txt(header, words(block.get("title"), 60), U.BODY, U.PINE, U.HEAVY)
+    U.wrap(U.txt(header, words(block.get("note"), 80), U.CAPTION, U.SOFT))
+    var grid := Layout.tiles(_body, 5, U.TILE_MD)
+    for raw: Variant in array(block.get("items"), 10):
+        var item := dictionary(raw)
+        var active: bool = item.get("active") == true
+        var tile := U.sheet(grid, U.MINT if active else U.WHITE, U.R_CONTROL, U.SM, U.SM)
+        var body := U.col(tile, U.XXS, BoxContainer.ALIGNMENT_CENTER)
+        var head := U.row(body, U.XS, BoxContainer.ALIGNMENT_CENTER)
+        var color := words(item.get("color"), 9)
+        if color.begins_with("#") and Color.html_is_valid(color):
+            var dot := U.panel(head, Color(color), U.R_CHIP)
+            U.min_width(dot, U.ICON_XS)
+            U.min_height(dot, U.ICON_XS)
+            dot.size_flags_vertical = U.MID
+        U.txt(head, words(item.get("label"), 32), U.SMALL, U.PINE, U.HEAVY)
+        U.txt(body, words(item.get("value"), 40), U.LEAD, U.INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+        U.wrap(U.txt(body, words(item.get("note"), 48), U.CAPTION, U.SOFT, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER))
+        var detail := words(item.get("detail"), 48)
+        if detail: U.wrap(U.txt(body, detail, U.CAPTION, U.INK, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
+        tile.accessibility_description = words(item.get("description"), 80)
+
+
+func _form(block: Dictionary, index: int) -> void:
+    var text := words(block.get("label"), 60)
+    var field := U.col(U.sheet(_body, U.WHITE, U.R_CARD, U.MD, U.MD), U.SM)
+    U.txt(field, text, U.BODY, U.INK, U.HEAVY)
+    var input := U.input(field, words(block.get("placeholder"), 80))
+    input.name = "PluginWindowInput%d" % index
+    input.accessibility_name = text
+    input.max_length = 128
+    var submit := func(): _post(block, input.text)
+    U.secondary(Layout.flow(field), words(block.get("submit"), 32), submit).name = "PluginWindowSubmit%d" % index
+    input.text_submitted.connect(func(_text: String): submit.call())
+
+
+func _select(block: Dictionary, index: int) -> void:
+    var text := words(block.get("label"), 60)
+    var field := U.col(U.sheet(_body, U.WHITE, U.R_CARD, U.MD, U.MD), U.SM)
+    U.txt(field, text, U.BODY, U.INK, U.HEAVY)
+    var select := U.dropdown(field, text)
+    select.name = "PluginWindowSelect%d" % index
+    var selected := -1
+    for raw: Variant in array(block.get("items"), 16):
+        var item := dictionary(raw)
+        var id := words(item.get("value"), 128)
+        if not id: continue
+        select.add_item(words(item.get("label"), 80))
+        select.set_item_metadata(select.item_count - 1, id)
+        if id == block.get("selected"): selected = select.item_count - 1
+    select.select(maxi(0, selected))
+    if select.item_count == 0: return
+    var controls := Layout.flow(field)
+    U.secondary(controls, words(block.get("submit"), 32),
+        func(): _post(block, select.get_selected_metadata()))
+    var remove := dictionary(block.get("remove"))
+    if remove:
+        U.secondary(controls, words(remove.get("submit"), 32),
+            func(): _post(remove, select.get_selected_metadata()), "trash")
+
+
+func _post(block: Dictionary, value: String) -> void:
+    var action := words(block.get("action"), 32)
+    if not action or not value.strip_edges() or not _approved.call() or not _idle(_write): return
+    _next_view = words(block.get("next"), 32)
+    _data.cancel_request()
+    _show_note(L10n.text("Saving…"))
+    var headers := ["Content-Type: application/json", "Accept: application/json", "Origin: " + _service.origin]
+    var payload := JSON.stringify({"action": action, "value": value.strip_edges().left(128)})
+    if _write.request(_service.origin + _service.ui.action, headers, HTTPClient.METHOD_POST, payload) != OK:
+        _show_note(L10n.text("Couldn’t save local settings."))
+
+
+func _saved(result: int, status: int, _headers: PackedStringArray, bytes: PackedByteArray) -> void:
+    if not _approved.call(): return
+    var reply := _decode(bytes)
+    if result != HTTPRequest.RESULT_SUCCESS or status != 200:
+        var error := words(reply.get("error"), 160)
+        _show_note(error if error else L10n.text("Couldn’t save local settings."))
+        return
+    if _service.ui.views.has(_next_view): _open.call(_next_view)
+    else:
+        _show_note("")
+        _poll()
+
+
+func _received_image(result: int, status: int, _headers: PackedStringArray, bytes: PackedByteArray) -> void:
+    if not _approved.call() or _paused: return
+    if result != HTTPRequest.RESULT_SUCCESS or status != 200:
+        if _photo:
+            _photo.texture = null
+            _frame.clear()
+            _show_note(L10n.text("Waiting for an image") if status == 204 else L10n.text("No image from the companion"))
+        return
+    if _photo and _frame == bytes: return
+    var png := Assets.read_png(bytes, Assets.IMAGE_EDGE)
+    if not png: return
+    if _photo:
+        _frame = bytes
+        var texture := _photo.texture as ImageTexture
+        if texture and texture.get_size() == Vector2(png.get_size()) and texture.get_format() == png.get_format():
+            texture.update(png)
+        else: _photo.texture = ImageTexture.create_from_image(png)
+        _show_note("")
+    elif is_instance_valid(_inline_art) and _pending_image == _inline_path:
+        _thumb = ImageTexture.create_from_image(png)
+        _inline_art.texture = _thumb
+        _inline_art.get_parent().disabled = false
+
+
+static func _decode(bytes: PackedByteArray) -> Dictionary:
+    if not Assets._limited_nesting(bytes): return {}
+    var json := JSON.new()
+    if json.parse(bytes.get_string_from_utf8()) != OK: return {}
+    return dictionary(json.data)
+
+
+static func words(value: Variant, limit: int) -> String:
+    return value.strip_escapes().left(limit) if value is String else ""
+
+
+static func dictionary(value: Variant) -> Dictionary:
+    return value if value is Dictionary else {}
+
+
+static func array(value: Variant, limit: int) -> Array:
+    return value.slice(0, limit) if value is Array else []
+
+
+static func number(value: Variant) -> float:
+    return float(value) if (value is int or value is float) and is_finite(value) else -1.

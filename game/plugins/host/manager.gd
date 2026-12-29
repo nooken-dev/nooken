@@ -9,7 +9,8 @@ const LocationPackage := preload("res://plugins/host/location/package_location.g
 const LocationProvider := preload("res://plugins/host/location/provider.gd")
 const Assets := preload("res://plugins/host/assets.gd")
 const Content := preload("res://plugins/host/content.gd")
-const PrintMonitor := preload("res://plugins/host/print_monitor.gd")
+const LocalPanel := preload("res://plugins/host/local_panel.gd")
+const LocalWidget := preload("res://plugins/host/local_widget.gd")
 const FileViewers := preload("res://plugins/host/file_viewers.gd")
 const PlayerCharacters := preload("res://plugins/host/player_characters.gd")
 const Optional := preload("res://plugins/host/optional.gd")
@@ -95,9 +96,8 @@ func setup(controller) -> void:
         DirAccess.make_dir_recursive_absolute(Platform.host_path(plugin_uploads_directory()))
     add_child(_content)
     _content.setup(_app, self)
-    _app.pages["plugin_monitor"] = _draw_monitor.bind("readings")
-    _app.pages["plugin_monitor_camera"] = _draw_monitor.bind("camera")
-    _app.pages["plugin_monitor_preview"] = _draw_monitor.bind("preview")
+    _app.pages["plugin_window"] = _draw_local_view
+    _app.pages["plugin_window_detail"] = _draw_local_view
     _visitors.app = _app
     add_child(_local_service)
     _local_service.response.connect(_local_response)
@@ -720,6 +720,7 @@ func _deactivate(id: String) -> void:
         instance.queue_free()
     else:
         _local_service.forget(id)
+        if is_instance_valid(active.get("widget")): active.widget.unmount()
         if active.has("build_objects") and not _stopping:
             _app.object_art_changed(_app.db.publish_addon_objects({}, active.build_objects))
         if _records[id].manifest.get("visitor", {}): _visitors.forget(id)
@@ -731,7 +732,11 @@ func _deactivate(id: String) -> void:
         if manifest.colors or manifest.color_overrides or manifest.host_theme:
             U.set_plugin_appearance(id, {}, {})
     _active.erase(id)
-    if not _stopping and _app.mode.begins_with("plugin_monitor") and _app.args.get("plugin") == id:
+    if not _stopping and _app.mode in ["plugin_window", "plugin_window_detail"] and _app.args.get("plugin") == id:
+        for index in range(_app.trail.size() - 1, -1, -1):
+            var entry: Array = _app.trail[index]
+            if entry[0] in ["plugin_window", "plugin_window_detail"] and entry[1].get("plugin") == id:
+                _app.trail.remove_at(index)
         _app.back()
     release_system_metrics(id)
     _sync_timer()
@@ -755,6 +760,16 @@ func _on_started() -> void:
 
 func _start_external(id: String) -> void:
     var manifest: Dictionary = _records[id].manifest
+    var ui: Dictionary = manifest.local_service.get("ui", {})
+    if ui.has("widget"):
+        var widget := LocalWidget.new()
+        var title := Package.localized(manifest, ui.widget.title, 60)
+        var shortcut: String = ui.widget.shortcut
+        var link := _open_local_view.bind(id, shortcut) if shortcut else Callable()
+        var label := Package.localized(manifest, ui.views[shortcut].title, 60) if shortcut else ""
+        widget.mount(_app.ui.widgets, id, title, package_icon(id), _open_local_view.bind(id, ui.entry),
+            link, label, ui.widget.icon)
+        _active[id].widget = widget
     if manifest.wasm: _enqueue(id, "enabled", {})
     if manifest.local_service: _local_service.poll_service(id, manifest.local_service)
     _sync_timer()
@@ -806,7 +821,10 @@ func _on_interval() -> void:
 
 
 func _local_response(id: String, body: Variant) -> void:
-    if _active.has(id) and _running and not _stopping: _enqueue(id, "local_response", {"body": body})
+    if not _active.has(id) or not _running or _stopping: return
+    var widget: LocalWidget = _active[id].get("widget")
+    if is_instance_valid(widget): widget.update(body)
+    _enqueue(id, "local_response", {"body": body})
 
 
 func _visitor_command(id: String, command: String) -> void:
@@ -815,8 +833,8 @@ func _visitor_command(id: String, command: String) -> void:
 
 
 func _open_local_page(id: String, service: Dictionary) -> void:
-    if service.has("panel"):
-        _open_monitor(id, "readings")
+    if service.has("ui"):
+        _open_local_view(id, service.ui.entry)
         return
     var manifest: Dictionary = _records[id].manifest
     if not manifest.get("setup", {}).is_empty() and not service.status_path.is_empty() and not _local_service.available(id):
@@ -831,35 +849,35 @@ func _open_local_page(id: String, service: Dictionary) -> void:
         _app.open("browser", {"url": service.origin + service.page_path})
 
 
-func _open_monitor(id: String, view: String) -> void:
+func _open_local_view(id: String, view: String) -> void:
     if not _active.has(id): return
-    var page := "plugin_monitor" if view == "readings" else "plugin_monitor_" + view
-    _app.open(page, {"plugin": id})
+    var service: Dictionary = _records[id].manifest.local_service
+    if not service.get("ui", {}).get("views", {}).has(view): return
+    var page := "plugin_window" if view == service.ui.entry else "plugin_window_detail"
+    var params := {"plugin": id, "view": view}
+    if _app.trail and _app.trail.back()[0] == page and _app.trail.back()[1] == params:
+        _app.back()
+    else: _app.open(page, params)
 
 
-func _draw_monitor(args: Dictionary, view: String) -> void:
+func _draw_local_view(args: Dictionary) -> void:
     var id: String = args.get("plugin", "")
     if not _active.has(id):
         _app.back.call_deferred()
         return
     var manifest: Dictionary = _records[id].manifest
     var service: Dictionary = manifest.local_service
-    if not service.has("panel"):
+    var view: Dictionary = service.get("ui", {}).get("views", {}).get(args.get("view", ""), {})
+    if view.is_empty():
         _app.back.call_deferred()
         return
-    var title := Package.localized(manifest, manifest.name, 60)
-    var body: Control
-    if view in ["camera", "preview"] and service.panel.get(view, ""):
-        var heading := L10n.text("Printer camera") if view == "camera" else L10n.text("Slicer preview")
-        body = _app.ui.window(heading, int(U.px(U.BOOK_WIDE_WIDTH)), int(U.px(U.BOOK_HEIGHT)), title)
-    else:
-        view = "readings"
-        body = _app.modules.options._book(title, "", "group").body
-    var monitor := PrintMonitor.new()
+    var title := Package.localized(manifest, view.title, 60)
+    var body: Control = _app.ui.window(title, roundi(U.px(U.BOOK_WIDTH)), roundi(U.px(U.BOOK_HEIGHT)))
+    var panel := LocalPanel.new()
     var generation: int = _active[id].generation
     var approved := func() -> bool:
-        return _active.get(id, {}).get("generation") == generation and _app.ui.overlay.is_ancestor_of(monitor)
-    monitor.setup(body, service, package_icon(id), view, func(next: String): _open_monitor(id, next), approved)
+        return _active.get(id, {}).get("generation") == generation and _app.ui.overlay.is_ancestor_of(panel)
+    panel.setup(body, service, view, package_icon(id), func(next: String): _open_local_view(id, next), approved)
 
 
 func _enqueue(id: String, event: String, data: Dictionary, receive := Callable()) -> bool:
@@ -925,7 +943,7 @@ func _receive(reply: String) -> void:
         job.receive.call(view if view is Dictionary else {"error": L10n.text("The plugin returned an invalid preview.")})
     var manifest: Dictionary = _records[id].manifest
     var service: Dictionary = manifest.local_service
-    if output.get("open_local_page") == true and (service.get("page_path", "") or service.has("panel")) \
+    if output.get("open_local_page") == true and (service.get("page_path", "") or service.has("ui")) \
             and job.event == "command" and job.data.command == service.command:
         _open_local_page(id, service)
     var visitor: Dictionary = manifest.visitor

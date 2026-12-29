@@ -15200,122 +15200,38 @@ msgstr "Um modelo de construção deve usar um comando declarado pelo plugin."
 msgid "Builder models require min_game_version %s or later."
 msgstr "Modelos de construção exigem min_game_version %s ou posterior."
 
-msgid "Printer camera"
-msgstr "Câmera da impressora"
-
-msgid "Slicer preview"
-msgstr "Prévia do fatiador"
-
-msgid "A print monitor needs a declared command and fixed local paths for its data and images."
-msgstr "O monitor de impressão precisa de um comando declarado e caminhos locais fixos para seus dados e imagens."
-
-msgid "The print monitor requires min_game_version %s or later."
-msgstr "O monitor de impressão exige min_game_version %s ou posterior."
-
-msgid "Camera"
-msgstr "Câmera"
-
-msgid "Enlarge slicer preview"
-msgstr "Ampliar prévia do fatiador"
-
-msgid "Waiting for a reading"
-msgstr "Aguardando uma leitura"
-
-msgid "Print progress"
-msgstr "Progresso da impressão"
-
-msgid "Temperatures"
-msgstr "Temperaturas"
-
-msgid "Pause camera"
-msgstr "Pausar câmera"
-
 msgid "Waiting for an image"
 msgstr "Aguardando uma imagem"
-
-msgid "Live printer camera image"
-msgstr "Imagem ao vivo da impressora"
-
-msgid "Resume camera"
-msgstr "Retomar câmera"
-
-msgid "Camera paused"
-msgstr "Câmera pausada"
 
 msgid "Can’t reach the local companion."
 msgstr "Não foi possível conectar ao serviço auxiliar local."
 
-msgid "Pair a printer in the companion to see its print here."
-msgstr "Pareie uma impressora no serviço auxiliar para ver a impressão aqui."
-
-msgid "Can’t reach this printer"
-msgstr "Não foi possível conectar a esta impressora"
-
-msgid "No active print"
-msgstr "Nenhuma impressão ativa"
-
-msgid "Bed"
-msgstr "Mesa de impressão"
-
-msgid "Tool %d"
-msgstr "Ferramenta %d"
-
-msgid "Target %d °C"
-msgstr "Alvo de %d °C"
-
-msgid "Active tool"
-msgstr "Ferramenta ativa"
-
 msgid "No image from the companion"
 msgstr "O serviço auxiliar não enviou imagem"
-
-msgid "Live camera"
-msgstr "Câmera ao vivo"
-
-msgid "Layer %d / %d"
-msgstr "Camada %d / %d"
-
-msgid "%s elapsed"
-msgstr "%s decorridos"
-
-msgid "%s remaining"
-msgstr "%s restantes"
-
-msgid "%dh %02dm"
-msgstr "%d h %02d min"
-
-msgid "%dm %02ds"
-msgstr "%d min %02d s"
-
-msgid "Print monitor"
-msgstr "Monitor de impressão"
-
-msgid "%.1f / %.1f / %.1f mm"
-msgstr "X %.1f / Y %.1f / Z %.1f mm"
-
-msgid "Printing"
-msgstr "Imprimindo"
 
 msgid "Paused"
 msgstr "Pausada"
 
-msgid "Print complete"
-msgstr "Impressão concluída"
+msgid "Connecting to the local service…"
+msgstr "Conectando ao serviço local…"
 
-msgid "Print cancelled"
-msgstr "Impressão cancelada"
+msgid "Progress"
+msgstr "Progresso"
 
-msgid "Print error"
-msgstr "Erro de impressão"
+msgid "Saving…"
+msgstr "Salvando…"
 
-msgid "%d%% speed"
-msgstr "Velocidade de %d%%"
+msgid "Couldn’t save local settings."
+msgstr "Não foi possível salvar as configurações locais."
 
-msgid "%.1f mm tall"
-msgstr "%.1f mm de altura"
+msgid "Waiting for the local service"
+msgstr "Aguardando o serviço local"
 
-msgid "%.2f mm layers"
-msgstr "Camadas de %.2f mm"
+msgid "Change local settings at %s"
+msgstr "Alterar configurações locais em %s"
 
-msgid "Empty spool"
-msgstr "Carretel vazio"
+msgid "A local plugin window needs declared views and fixed loopback paths."
+msgstr "Uma janela de plugin local exige telas declaradas e caminhos fixos de loopback."
+
+msgid "Local plugin windows require min_game_version %s or later."
+msgstr "Janelas de plugins locais exigem min_game_version %s ou posterior."

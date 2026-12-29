@@ -2008,19 +2008,25 @@ frame.onload = async () => {
           'GitHub installation opens the disabled plugin')
     get('#content [data-key=snapmakerPlugin]').click()
     get('#content [data-act=snapmakerDashboard]').click()
-    check(bay.currentView()==='plugin_monitor' && get('#content progress').value===35 &&
+    check(bay.currentView()==='plugin_window' && get('#content progress').value===.35 &&
           get('#content').textContent.includes('PETG'), 'The printer command opens native print and filament readings')
-    get('#content [data-go=plugin_monitor_preview]').click()
-    await get('#content .print-monitor-image').decode()
-    check(bay.currentView()==='plugin_monitor_preview' && get('#content .print-monitor-image').naturalWidth>0,
+    check(doc.querySelector('.rail').hidden, 'Plugin window has its own surface outside Settings')
+    get('#content [data-go=plugin_window_detail]').click()
+    input('#content input','192.168.1.42')
+    get('#content [data-act=pairPluginSample]').click()
+    check(bay.currentView()==='plugin_window', 'Pairing in the standalone preview returns to the monitor')
+    get('#content [data-go=plugin_window_preview]').click()
+    await get('#content .local-window-image').decode()
+    check(bay.currentView()==='plugin_window_preview' && get('#content .local-window-image').naturalWidth>0,
           'The thumbnail opens the native slicer preview')
-    get('#trail [data-act=back]').click()
-    get('#content [data-go=plugin_monitor_camera]').click()
-    get('#content [data-act=togglePrintCamera]').click()
-    check(bay.currentView()==='plugin_monitor_camera' && get('#content').textContent.includes('Camera paused'),
+    get('#device-back').click()
+    get('#content [data-go=plugin_window_camera]').click()
+    get('#content [data-act=togglePluginImage]').click()
+    check(bay.currentView()==='plugin_window_camera' && get('#content').textContent.includes('Paused'),
           'The camera opens in-game and can be paused')
-    get('#trail [data-act=back]').click()
-    get('#trail [data-act=back]').click()
+    get('#device-back').click()
+    get('#device-back').click()
+    bay.go('snapmaker_settings',true)
     get('[data-act=askSamplePluginRemoval]').click()
     get('[data-act=removeSamplePlugin]').click()
     get('#trail [data-act=back]').click()

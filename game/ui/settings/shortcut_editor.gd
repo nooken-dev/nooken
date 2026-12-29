@@ -282,6 +282,7 @@ func _refresh_widget_rows() -> void:
     var ids: Array[String] = widgets.available_ids()
     for i in ids.size():
         var id: String = ids[i]
+        var node_id := id.validate_node_name()
         var label: String = widgets.caption(id)
         var row := U.row(_widget_rows,U.SM)
         U.trim(U.txt(row,label,U.BODY,U.INK,U.HEAVY))
@@ -289,11 +290,11 @@ func _refresh_widget_rows() -> void:
             var symbol := "up" if delta == -1 else "down"
             var move := U.round_btn(row,symbol,L10n.text("Move %s %s") % [label,L10n.text(symbol)],
                 _shift_widget.bind(id,i + delta,symbol),U.TOOL,U.FACE,U.PINE)
-            move.name = "HudWidget_" + symbol + "_" + id
+            move.name = "HudWidget_" + symbol + "_" + node_id
             move.disabled = i + delta < 0 or i + delta >= ids.size()
             _managed_widget(move,"order")
         var show_card := U.toggle(row,L10n.text("Show ") + label,id not in widgets.hidden_ids,Callable())
-        show_card.name = "HudWidget_show_" + id
+        show_card.name = "HudWidget_show_" + node_id
         show_card.pressed.connect(func():
             widgets.set_hidden_card(id,id not in widgets.hidden_ids)
             U.set_toggle(show_card,id not in widgets.hidden_ids))
@@ -303,8 +304,9 @@ func _refresh_widget_rows() -> void:
 func _shift_widget(id: String, position: int, symbol: String) -> void:
     options.ui.widgets._move(id,position,true)
     _refresh_widget_rows()
-    var move := _widget_rows.find_child("HudWidget_" + symbol + "_" + id,true,false) as Button
-    if move.disabled: move = _widget_rows.find_child("HudWidget_show_" + id,true,false) as Button
+    var node_id := id.validate_node_name()
+    var move := _widget_rows.find_child("HudWidget_" + symbol + "_" + node_id,true,false) as Button
+    if move.disabled: move = _widget_rows.find_child("HudWidget_show_" + node_id,true,false) as Button
     move.grab_focus.call_deferred()
 
 

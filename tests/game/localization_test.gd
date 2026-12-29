@@ -131,8 +131,6 @@ func _audit_views(locale: String) -> void:
     for category: String in Menu.SETTINGS:
         views.append({"page":"settings", "args":{"category":category}})
     for page: String in Menu.OWNERS:
-        # Native print monitor routes require an enabled third-party package.
-        if page.begins_with("plugin_monitor"): continue
         if not VIEWS.any(func(view): return view.page == page):
             views.append({"page":page, "args":{}})
     for view: Dictionary in views:

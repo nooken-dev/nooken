@@ -29,7 +29,7 @@ The sample ZIP in [Plugins](../ui-preview.html#plugins) lets you try host-render
 
 Paste `https://github.com/milewski/nooken-snapmaker-u1-plugin` into [Plugins](../ui-preview.html#plugins) or [Browse plugins](../ui-preview.html#plugin_catalog). Press Enter if you type it. Check the repository, version and local service addresses. Try Esc to cancel, then paste again and choose **Install**. The sample starts disabled. This preview uses local data and never contacts GitHub or the printer.
 
-Enable the sample to see its icon, the Actions card and the printer in the Studio collection. **Run** opens the [in-game print monitor](../ui-preview.html#plugin_monitor). Try the thumbnail, camera and pause control in the [Snapmaker U1 guide](../ui-preview.html#guide-snapmaker). The preview uses the artwork shipped by the [Snapmaker U1 package](https://github.com/milewski/nooken-snapmaker-u1-plugin).
+Enable the sample to see its icon, the Actions card and the printer in the Studio collection. **Run** opens the [in-game print monitor](../ui-preview.html#plugin_window). Try the thumbnail, camera and pause control in the [Snapmaker U1 guide](../ui-preview.html#guide-snapmaker). The preview uses the artwork shipped by the [Snapmaker U1 package](https://github.com/milewski/nooken-snapmaker-u1-plugin).
 
 Choose **Preview Neutral UI** in the [Plugins chapter](../ui-preview.html#guide-plugins) to apply the chosen theme to the sample screens. Try Settings, the island HUD and Edit HUD at wide and narrow widths in both appearances. Select the active theme's preview button again to return to the stock interface.
 

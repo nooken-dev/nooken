@@ -1,0 +1,95 @@
+{
+  "monitor": {
+    "title": "Snapmaker U1",
+    "buttons": [
+      {
+        "label": "Printers",
+        "view": "printers",
+        "icon": "desktop"
+      },
+      {
+        "label": "Camera",
+        "view": "camera",
+        "icon": "video_camera"
+      },
+      {
+        "label": "Refresh",
+        "refresh": true
+      }
+    ],
+    "blocks": [
+      {
+        "type": "summary",
+        "title": "Toadstool cottage.gcode",
+        "status": "Printing",
+        "detail": "Layer 284 / 811 · 33m 44s elapsed · 1h 2m remaining",
+        "image": "preview",
+        "view": "preview",
+        "progress": 0.35
+      },
+      {
+        "type": "tiles",
+        "title": "Temperatures",
+        "items": [
+          {
+            "label": "Bed",
+            "value": "58 °C",
+            "note": "Target 58 °C"
+          },
+          {
+            "label": "Tool 1",
+            "value": "214 °C",
+            "note": "Target 215 °C",
+            "detail": "PLA",
+            "color": "#fff2bf"
+          },
+          {
+            "label": "Tool 2",
+            "value": "34 °C",
+            "note": "Off",
+            "detail": "PETG",
+            "color": "#27b4e2"
+          },
+          {
+            "label": "Tool 3",
+            "value": "34 °C",
+            "note": "Off",
+            "detail": "PLA+",
+            "color": "#2b9686"
+          },
+          {
+            "label": "Tool 4",
+            "value": "34 °C",
+            "note": "Off",
+            "detail": "PLA",
+            "color": "#ee5a64"
+          }
+        ]
+      }
+    ]
+  },
+  "printers": {
+    "title": "Pair a printer",
+    "blocks": [
+      {
+        "type": "text",
+        "text": "This offline preview uses a simulated printer."
+      },
+      {
+        "type": "form",
+        "label": "Printer address",
+        "placeholder": "192.168.1.42",
+        "submit": "Pair"
+      }
+    ]
+  },
+  "camera": {
+    "title": "Printer camera",
+    "image": "camera",
+    "refresh": 0.5
+  },
+  "preview": {
+    "title": "Slicer preview",
+    "image": "preview"
+  }
+}

@@ -69,7 +69,12 @@ static func access(manifest: Dictionary, extra_permissions := {}) -> Array:
     var service: Dictionary = manifest.get("local_service", {})
     if not service.is_empty():
         var paths: Array = [service.status_path, service.page_path]
-        paths.append_array(service.get("panel", {}).values())
+        var ui: Dictionary = service.get("ui", {})
+        if ui:
+            for view: Dictionary in ui.views.values(): paths.append(view.data)
+            for image: Dictionary in ui.images.values(): paths.append(image.path)
+            if ui.action:
+                labels.append(L10n.text("Change local settings at %s") % (service.origin + ui.action))
         for path: String in paths:
             if not path.is_empty(): labels.append(service.origin + path)
     return labels.map(func(words): return L10n.text(words))
@@ -192,23 +197,20 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
         var path: Variant = service.get("status_path", "")
         var page: Variant = service.get("page_path", "")
         var command: Variant = service.get("command", "")
-        var opens_view: bool = page != "" or service.has("panel")
+        var opens_view: bool = page != "" or service.has("ui")
         if not (port is int or port is float) or not is_finite(port) or port != floorf(port) or port < 1024 or port > 65535 \
                 or not _local_path(path) or not _local_path(page) or (path.is_empty() and not opens_view) \
                 or (not opens_view and command != "") or (opens_view and not _has_command(manifest, command)):
             return {"error": L10n.text("Use a loopback port from 1024 to 65535, fixed paths, and a declared page command.")}
         manifest.local_service = {"origin": "http://127.0.0.1:%d" % int(port), "status_path": path,
             "page_path": page, "command": command}
-        if service.has("panel"):
-            var panel: Variant = service.panel
-            if (not panel is Dictionary or panel.get("type") != "print_monitor" or not command
-                    or panel.keys().any(func(key): return key not in ["type", "readings", "camera", "preview"])
-                    or not _local_path(panel.get("readings")) or panel.readings.is_empty()
-                    or not _local_path(panel.get("camera", "")) or not _local_path(panel.get("preview", ""))):
-                return {"error": L10n.text("A print monitor needs a declared command and fixed local paths for its data and images.")}
+        if service.has("ui"):
+            var ui := _local_ui(service.ui, not path.is_empty())
+            if ui.is_empty():
+                return {"error": L10n.text("A local plugin window needs declared views and fixed loopback paths.")}
             if Release.minimum_error(BUILD_OBJECTS_MINIMUM, manifest.min_game_version):
-                return {"error": L10n.text("The print monitor requires min_game_version %s or later.") % BUILD_OBJECTS_MINIMUM}
-            manifest.local_service.panel = {"readings": panel.readings, "camera": panel.get("camera", ""), "preview": panel.get("preview", "")}
+                return {"error": L10n.text("Local plugin windows require min_game_version %s or later.") % BUILD_OBJECTS_MINIMUM}
+            manifest.local_service.ui = ui
     var visitor: Variant = data.get("visitor", {})
     if not visitor is Dictionary:
         return {"error": L10n.text("Declare one visitor character in a JSON object.")}
@@ -334,6 +336,56 @@ static func _has_command(manifest: Dictionary, id: Variant) -> bool:
 
 static func _local_path(path: Variant) -> bool:
     return path is String and (path.is_empty() or (path.length() <= 96 and _matches(path, "^/([a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\\z")))
+
+
+static func _local_ui(raw: Variant, has_status: bool) -> Dictionary:
+    if not raw is Dictionary or raw.keys().any(func(key): return key not in ["entry", "views", "images", "action", "widget"]):
+        return {}
+    var views: Variant = raw.get("views")
+    var images: Variant = raw.get("images", {})
+    var entry: Variant = raw.get("entry")
+    var action: Variant = raw.get("action", "")
+    if not views is Dictionary or views.is_empty() or views.size() > 8 or not images is Dictionary \
+            or images.size() > 8 or not entry is String or not views.has(entry) or not _local_path(action):
+        return {}
+    var clean_images := {}
+    for id: String in images:
+        var image: Variant = images[id]
+        if not _local_ui_id(id) or not image is Dictionary or not _local_path(image.get("path")) or not image.path:
+            return {}
+        var caption: Variant = image.get("alt", "")
+        if not caption is String or caption.length() > 80: return {}
+        clean_images[id] = {"path": image.path, "alt": caption}
+    var clean_views := {}
+    for id: String in views:
+        var view: Variant = views[id]
+        if not _local_ui_id(id) or not view is Dictionary: return {}
+        var title: Variant = view.get("title")
+        var data: Variant = view.get("data", "")
+        var image: Variant = view.get("image", "")
+        var refresh: Variant = view.get("refresh", 0)
+        if not title is String or title.is_empty() or title.length() > 60 or not _local_path(data) \
+                or not image is String or (image and not images.has(image)) or (not data and not image) \
+                or not (refresh is int or refresh is float) or not is_finite(refresh) \
+                or (refresh != 0 and (refresh < .2 or refresh > 60.)):
+            return {}
+        clean_views[id] = {"title": title, "data": data, "image": image, "refresh": float(refresh)}
+    var result := {"views": clean_views, "entry": entry, "images": clean_images, "action": action}
+    if raw.has("widget"):
+        var widget: Variant = raw.widget
+        if not has_status or not widget is Dictionary: return {}
+        var title: Variant = widget.get("title")
+        var shortcut: Variant = widget.get("shortcut", "")
+        var icon: Variant = widget.get("icon", "eye")
+        if not title is String or title.is_empty() or title.length() > 60 or not shortcut is String \
+                or (shortcut and not views.has(shortcut)) or not icon is String or not _local_ui_id(icon):
+            return {}
+        result.widget = {"title": title, "shortcut": shortcut, "icon": icon}
+    return result
+
+
+static func _local_ui_id(id: String) -> bool:
+    return _matches(id, "^[a-z][a-z0-9_-]{0,31}\\z")
 
 
 static func _reference(value: Variant, extension: String, files: Dictionary, full: bool, optional := false) -> bool:

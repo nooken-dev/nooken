@@ -268,26 +268,32 @@ func _github() -> void:
         _check(not app.plugins.installed_package_digest(id), "A matching manifest still requires all declared files in the ZIP")
         app.back()
         repository_manifest = Sample.GITHUB.duplicate(true)
-        var monitor := {"type": "print_monitor", "readings": "/monitor", "camera": "/monitor/camera", "preview": "/thumbnail"}
+        var interface := {
+            "entry": "overview",
+            "views": {"overview":{"title":"Overview","data":"/view"}, "image":{"title":"Image","image":"feed","refresh":0.5}},
+            "images": {"feed":{"path":"/feed","alt":"Feed"}},
+            "action": "/settings",
+            "widget": {"title":"Sample widget","shortcut":"image"},
+        }
         repository_manifest.min_game_version = "0.1.1-beta"
         repository_manifest.local_service.erase("page_path")
-        for invalid: Dictionary in [{"readings": ""}, {"camera": "http://other.example/feed"},
-                {"preview": "//other.example/image"}, {"preview": "/foo/../other"}, {"type": "external"}]:
-            repository_manifest.local_service.panel = monitor.merged(invalid, true)
+        for invalid: Dictionary in [{"entry": "missing"}, {"action": "http://other.example/settings"},
+                {"action": "//other.example/settings"}, {"action": "/foo/../other"}, {"views": {}}]:
+            repository_manifest.local_service.ui = interface.merged(invalid, true)
             _paste(Sample.REPOSITORY)
             if not await _wait_for("RetryCatalog"): return
-            _check(not _find("ConfirmPluginInstall"), "Reject invalid native print monitor before approving access")
+            _check(not _find("ConfirmPluginInstall"), "Reject invalid local plugin views before approving access")
             app.back()
-        repository_manifest.local_service.panel = monitor
+        repository_manifest.local_service.ui = interface
         _paste(Sample.REPOSITORY)
         if not await _wait_for("ConfirmPluginInstall"): return
         var changed := repository_manifest.duplicate(true)
-        changed.local_service.panel.camera = "/different-camera"
+        changed.local_service.ui.action = "/different-settings"
         release_zip = _archive(changed)
         _press("ConfirmPluginInstall")
         if not await _wait_for("RetryCatalog"): return
         _check(not app.plugins.installed_package_digest(id),
-            "Reject a ZIP that changes an approved print monitor path without changing its ID or version")
+            "Reject a ZIP that changes a local write endpoint after approval")
         app.back()
         release_zip = _archive(repository_manifest)
         _paste(Sample.REPOSITORY)

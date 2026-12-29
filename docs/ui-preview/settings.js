@@ -494,9 +494,9 @@ if(previewWsl)delete dockStatus.battery
 const dockIds=gameData.dock.items.map(id=>dockStatus[id]?id:dockRoutes[id]).filter(id=>id&&!(previewWsl&&id==='system_panel'))
 const widgetIds={watch:'watch',clock:'environment',tailscale:'tailscale'}
 const sampleWidgets=gameData.widgetDefaults.order.filter(id=>!gameData.widgetDefaults.hidden.includes(id)).map(id=>widgetIds[id])
-const originalLists={top:gameData.shortcuts.top,bottom:gameData.shortcuts.bottom_wayland,widgets:sampleWidgets,dock:[...dockIds]}
+const originalLists={top:gameData.shortcuts.top,bottom:gameData.shortcuts.bottom_wayland,widgets:[...sampleWidgets,'plugin_window'],dock:[...dockIds]}
 const lists=Object.fromEntries(Object.entries(originalLists).map(([k,ids])=>[k,[...ids]]))
-const widgetLabels={watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',divider:'Divider'}
+const widgetLabels={watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',plugin_window:'Snapmaker U1 printer',divider:'Divider'}
 const shortcutIds=['bag','build','help','islands','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','watch','system_panel','browser','selected_agent','drawer','editor','board','style','media','desktop']
 const dockNames={...dockStatus,projects:'Workspaces',applications:'Applications',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Location',divider:'Divider',splitter:'Splitter'}
 const dockItemTips={projects:'Shows workspaces with open apps.',applications:'Shows every app window in the active workspace.',launcher:'Appears when this computer has no open apps.',sound_sources:'Appears when an app has a sound source.',stats:'Appears while wearing the Nooken Watch.',focus_mode:'Appears in Focus mode.',divider:'Shows one line between visible controls in the same dock group.',splitter:'Starts a separate outlined dock group.'}
@@ -638,7 +638,7 @@ const iconCirclesHelp='Add a background to custom app icons.'
 let hudQuery='',hudPage=0,hudEditorFocus=''
 const hudLocations=new Map()
 let hudWidthMotion
-let hudWidgetOrder=gameData.widgetDefaults.order.map(id=>widgetIds[id])
+let hudWidgetOrder=[...gameData.widgetDefaults.order.map(id=>widgetIds[id]),'plugin_window']
 function hudCatalog(corner){
   const managed=appliedStock('profile.override_saved_preferences')
   const term=hudQuery.trim().toLowerCase(),pins=lists[corner],other=lists[corner==='top'?'bottom':'top']
@@ -1156,28 +1156,45 @@ const snapmakerPlugin={id:'snapmaker_settings',key:'snapmakerPlugin',label:'Snap
   image:gameData.snapmakerBadge,repo:'milewski/nooken-snapmaker-u1-plugin',
   archive:'snapmaker-u1.zip',version:'1.2.0',min_game_version:'0.1.1-beta',
   summary:'Follow your Snapmaker U1 print in the HUD and open its camera, temperatures, and spool information.',
-  access:'Connect to a local HTTP service, http://127.0.0.1:37462/status, http://127.0.0.1:37462/monitor, http://127.0.0.1:37462/monitor/camera, http://127.0.0.1:37462/thumbnail',
+  access:'Connect to a local HTTP service, http://127.0.0.1:37462/status, http://127.0.0.1:37462/ui/monitor, http://127.0.0.1:37462/ui/printers, http://127.0.0.1:37462/monitor/camera, http://127.0.0.1:37462/thumbnail, Change local settings at http://127.0.0.1:37462/ui/action',
   setup:{ubuntu_packages:[],publisher:{name:'Rafael Milewski',url:'https://github.com/milewski/nooken-snapmaker-u1-plugin#start-the-companion'}},
   actions:()=>addonEntry('Open printer dashboard','Command','play','Run','snapmakerDashboard')+
     addonEntry('Snapmaker U1 printer','Model','group','Build','place:addon.milewski.nooken-snapmaker-u1-plugin.snapmaker-u1-model',snapmakerPlugin.image)}
-commands.snapmakerDashboard=()=>go('plugin_monitor')
-register('plugin_monitor','Snapmaker U1','group',()=>
-  actions(to('plugin_monitor_camera','Camera','video_camera'),act('Refresh','refreshPrintMonitor','reload'))+
-  card('',`<div class="print-monitor-job">
-    <button class="chunk" data-go="plugin_monitor_preview" aria-label="Enlarge slicer preview"><img src="${gameData.snapmakerPreview}" alt="Toadstool cottage"></button>
-    <div><strong>Printing</strong><h3>Toadstool cottage.gcode</h3><small>Layer 284 / 811 · 33m 44s elapsed · 1h 2m remaining · 100% speed</small></div>
-    </div><strong>35%</strong><progress value="35" max="100" aria-label="Print progress"></progress>`)+
-  `<h3>Temperatures</h3><div class="print-monitor-heaters">
-    ${[['Bed','58','Target 58 °C',''],['Tool 1','214','Target 215 °C','PLA','#fff2bf'],['Tool 2','34','Off','PETG','#27b4e2'],
-       ['Tool 3','34','Off','PLA+','#2b9686'],['Tool 4','34','Off','PLA','#ee5a64']].map(([label,temp,target,material,color])=>
-        card('',`<strong>${color?`<i style="background:${color}"></i>`:''}${label}</strong><b>${temp} °C</b><small>${target}</small>${material?`<small>${material}</small>`:''}`)).join('')}
-  </div>`,'group')
-commands.refreshPrintMonitor=()=>toast('Reading refreshed')
-let monitorCameraPaused=false
-commands.togglePrintCamera=()=>{monitorCameraPaused=!monitorCameraPaused;redraw()}
-register('plugin_monitor_camera','Printer camera','video_camera',()=>actions(act(monitorCameraPaused?'Resume camera':'Pause camera','togglePrintCamera','video_camera'))+
-  hint(monitorCameraPaused?'Camera paused':'Live camera')+card('',`<img class="print-monitor-image" src="${gameData.snapmakerCamera}" alt="Simulated printer camera">`))
-register('plugin_monitor_preview','Slicer preview','group',()=>card('',`<img class="print-monitor-image" src="${gameData.snapmakerPreview}" alt="Toadstool cottage">`))
+
+const localViewRoute=id=>({monitor:'plugin_window',printers:'plugin_window_detail',camera:'plugin_window_camera',preview:'plugin_window_preview'})[id]
+const localViewArt={camera:[gameData.snapmakerCamera,'Sample camera frame'],preview:[gameData.snapmakerPreview,'Enlarge slicer preview']}
+commands.snapmakerDashboard=()=>go(localViewRoute('monitor'))
+commands.refreshPluginSample=()=>toast('Reading refreshed')
+commands.pairPluginSample=()=>{go(localViewRoute('monitor'));toast('Showing the sample printer')}
+let localImagePaused=false
+commands.togglePluginImage=()=>{localImagePaused=!localImagePaused;redraw()}
+function localWindowBlock(block){
+  if(block.type==='text')return hint(block.text)
+  if(block.type==='form')return card('',`<label><strong>${esc(block.label)}</strong><input class="field" placeholder="${esc(block.placeholder)}"></label>${actions(act(block.submit,'pairPluginSample','link'))}`)
+  if(block.type==='summary'){
+    const [src,alt]=localViewArt[block.image]||[]
+    return card('',`<div class="local-window-summary">${src?`<button class="chunk" data-go="${localViewRoute(block.view)}" aria-label="${esc(alt)}"><img src="${src}" alt=""></button>`:''}
+      <div><strong>${esc(block.status)}</strong><h3>${esc(block.title)}</h3><small>${esc(block.detail)}</small></div></div>
+      <strong>${Math.round(block.progress*100)}%</strong><progress value="${block.progress}" max="1" aria-label="Progress"></progress>`)
+  }
+  if(block.type==='tiles')return `<h3>${esc(block.title)}</h3><div class="local-window-tiles">${block.items.map(item=>
+    card('',`<strong>${item.color?`<i style="background:${item.color}"></i>`:''}${esc(item.label)}</strong><b>${esc(item.value)}</b><small>${esc(item.note)}</small>${item.detail?`<small>${esc(item.detail)}</small>`:''}`)).join('')}</div>`
+  return ''
+}
+function localWindow(id){
+  const example=gameData.localWindowSample[id]
+  if(example.image){
+    const [src,alt]=localViewArt[example.image]
+    return (example.refresh?actions(act(localImagePaused?'Resume':'Pause','togglePluginImage','pause'))+
+      (localImagePaused?hint('Paused'):''):'')+card('',`<img class="local-window-image" src="${src}" alt="${esc(alt)}">`)
+  }
+  return actions(...(example.buttons||[]).map(button=>button.view?
+    to(localViewRoute(button.view),button.label,button.icon):act(button.label,'refreshPluginSample','reload')))+example.blocks.map(localWindowBlock).join('')
+}
+register('plugin_window',gameData.localWindowSample.monitor.title,'group',()=>localWindow('monitor'))
+register('plugin_window_detail',gameData.localWindowSample.printers.title,'link',()=>localWindow('printers'))
+register('plugin_window_camera',gameData.localWindowSample.camera.title,'video_camera',()=>localWindow('camera'))
+register('plugin_window_preview',gameData.localWindowSample.preview.title,'group',()=>localWindow('preview'))
 let removingSamplePlugin=''
 let reviewingSampleSetup=''
 let pluginEditorScroll=0
@@ -1246,6 +1263,7 @@ const routeAvailable=id=>{
   return !plugin||values[plugin.key]
 }
 const available=id=>{
+  if(id==='plugin_window')return !!values.snapmakerPlugin
   if(id==='selected_agent')return true
   const plugin=pluginForDevice(id)
   return routeAvailable(id)&&(!plugin||values[plugin.key])

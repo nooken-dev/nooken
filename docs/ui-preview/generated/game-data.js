@@ -839,9 +839,6 @@ const gameData = {
       "watch_settings": "integrations",
       "plugin_catalog": "integrations",
       "plugin_install": "integrations",
-      "plugin_monitor": "integrations",
-      "plugin_monitor_camera": "integrations",
-      "plugin_monitor_preview": "integrations",
       "agent_access": "agents",
       "connections": "connectivity",
       "config": "system",
@@ -857,9 +854,6 @@ const gameData = {
       "plugins": "Plugins",
       "plugin_catalog": "Browse plugins",
       "plugin_install": "Review plugin",
-      "plugin_monitor": "Print monitor",
-      "plugin_monitor_camera": "Printer camera",
-      "plugin_monitor_preview": "Slicer preview",
       "sound_detail": "Footsteps",
       "system_panel": "Computer settings",
       "config": "Stock settings",
@@ -1018,6 +1012,101 @@ const gameData = {
   "snapmakerBadge": "ui-preview/assets/snapmaker-u1.png",
   "snapmakerPreview": "ui-preview/assets/snapmaker-preview.png",
   "snapmakerCamera": "ui-preview/assets/snapmaker-camera.jpg",
+  "localWindowSample": {
+    "monitor": {
+      "title": "Snapmaker U1",
+      "buttons": [
+        {
+          "label": "Printers",
+          "view": "printers",
+          "icon": "desktop"
+        },
+        {
+          "label": "Camera",
+          "view": "camera",
+          "icon": "video_camera"
+        },
+        {
+          "label": "Refresh",
+          "refresh": true
+        }
+      ],
+      "blocks": [
+        {
+          "type": "summary",
+          "title": "Toadstool cottage.gcode",
+          "status": "Printing",
+          "detail": "Layer 284 / 811 · 33m 44s elapsed · 1h 2m remaining",
+          "image": "preview",
+          "view": "preview",
+          "progress": 0.35
+        },
+        {
+          "type": "tiles",
+          "title": "Temperatures",
+          "items": [
+            {
+              "label": "Bed",
+              "value": "58 °C",
+              "note": "Target 58 °C"
+            },
+            {
+              "label": "Tool 1",
+              "value": "214 °C",
+              "note": "Target 215 °C",
+              "detail": "PLA",
+              "color": "#fff2bf"
+            },
+            {
+              "label": "Tool 2",
+              "value": "34 °C",
+              "note": "Off",
+              "detail": "PETG",
+              "color": "#27b4e2"
+            },
+            {
+              "label": "Tool 3",
+              "value": "34 °C",
+              "note": "Off",
+              "detail": "PLA+",
+              "color": "#2b9686"
+            },
+            {
+              "label": "Tool 4",
+              "value": "34 °C",
+              "note": "Off",
+              "detail": "PLA",
+              "color": "#ee5a64"
+            }
+          ]
+        }
+      ]
+    },
+    "printers": {
+      "title": "Pair a printer",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "This offline preview uses a simulated printer."
+        },
+        {
+          "type": "form",
+          "label": "Printer address",
+          "placeholder": "192.168.1.42",
+          "submit": "Pair"
+        }
+      ]
+    },
+    "camera": {
+      "title": "Printer camera",
+      "image": "camera",
+      "refresh": 0.5
+    },
+    "preview": {
+      "title": "Slicer preview",
+      "image": "preview"
+    }
+  },
   "windowScenes": {
     "dwindle": [
       [
@@ -27066,9 +27155,8 @@ const gameData = {
     "conference_tv_sources": "conference tv",
     "watch": "watch",
     "plugin_file_viewer": "file viewers",
-    "plugin_monitor": "manager",
-    "plugin_monitor_camera": "manager",
-    "plugin_monitor_preview": "manager",
+    "plugin_window": "manager",
+    "plugin_window_detail": "manager",
     "cinema": "playback",
     "media": "playback",
     "photo": "playback",

@@ -24,16 +24,14 @@ const OWNERS := {
     "window_settings":"desktop", "hud_animation":"hud", "dock_settings":"desktop", "hud_shortcuts":"hud",
     "app_shortcuts":"desktop", "displays":"graphics", "help":"controls", "player_characters":"appearance",
     "sound_detail":"audio", "devices":"integrations", "plugins":"integrations", "plugin_details":"integrations",
-    "plugin_catalog":"integrations", "plugin_install":"integrations", "plugin_monitor":"integrations",
-    "plugin_monitor_camera":"integrations", "plugin_monitor_preview":"integrations",
+    "plugin_catalog":"integrations", "plugin_install":"integrations",
     "agent_access":"agents",
     "connections":"connectivity", "stock_settings":"system", "system_panel":"system", "backup":"system"
 }
 const TITLES := {
     "window_settings":"Window layout", "dock_settings":"Customize dock", "hud_shortcuts":"Edit HUD",
     "hud_animation":"HUD animation", "app_shortcuts":"App shortcuts", "plugins":"Plugins", "plugin_details":"Plugin settings",
-    "plugin_catalog":"Browse plugins", "plugin_install":"Review plugin", "plugin_monitor":"Print monitor",
-    "plugin_monitor_camera":"Printer camera", "plugin_monitor_preview":"Slicer preview",
+    "plugin_catalog":"Browse plugins", "plugin_install":"Review plugin",
     "sound_detail":"Footsteps", "system_panel":"Computer settings", "stock_settings":"Stock settings",
     "connections":"Connections", "backup":"Settings backups", "displays":"Displays",
     "agent_access":"Agent access", "player_characters":"Player characters", "help":"Island controls"

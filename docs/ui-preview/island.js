@@ -434,7 +434,8 @@ function layout(){
   const inventoryWindow=conferencePanel||['bag','storage','pocket_slots','import_issues','send_to'].includes(id)
   const computerWindow=['computer','computer_transfer'].includes(id)
   const gameWindow=['build','my_layouts','remove_layout','archive','organize','search','customize','rename'].includes(id)
-  const deviceWindow=gameWindow||travelWindow||computerWindow||itemDetails||inventoryWindow||['device_detail','device_edit','device_link','watch',
+  const pluginWindow=id.startsWith('plugin_window')
+  const deviceWindow=pluginWindow||gameWindow||travelWindow||computerWindow||itemDetails||inventoryWindow||['device_detail','device_edit','device_link','watch',
     'tailscale','plugin_file_viewer','display','machine','route'].includes(id)
   body.toggleAttribute('data-device-window',deviceWindow)
   body.toggleAttribute('data-item-details',itemDetails)
@@ -449,7 +450,7 @@ function layout(){
     content.insertAdjacentHTML('afterend',`<footer id="computer-footer">${computerFooter()}</footer>`)
     if(previous!==id)$('#computer-windows button')?.focus({preventScroll:true})
   }
-  if(itemDetails||inventoryWindow||computerWindow||travelWindow||gameWindow){
+  if(itemDetails||inventoryWindow||computerWindow||travelWindow||gameWindow||pluginWindow){
     const dialogHeight=id==='computer_transfer'?paintMetric('EDIT_PAGE')+paintMetric('ROW_LG'):
       selected()?.height?.()??paintMetric('BOOK_HEIGHT')
     const wide=['storage','island_map'].includes(id)
