@@ -12,6 +12,7 @@
 <p align="center">
   <strong><a href="https://nooken.dev/">Visit the Nooken website</a></strong>
   · <a href="https://nooken.dev/#try">Get Nooken</a>
+  · <a href="https://t.me/nookenhq"><img src="docs/assets/telegram.svg" width="16" height="16" alt="" valign="middle"> Join us on Telegram</a>
 </p>
 
 ![A character beside an outdoor computer desk, with cottages along a garden path and a lighthouse in the distance](docs/assets/nooken-island.webp)
