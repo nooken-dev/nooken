@@ -50,6 +50,7 @@ func _run() -> void:
         _check(network.permissions == [L10n.text("Read and control the local Tailscale client, use Taildrop, and open SSH sessions")],
             "The manifest explains Tailscale client access once")
     _model_budgets()
+    _model_cutaway()
     await _local_widget()
     _stock_furniture()
     _retired_theme()
@@ -877,6 +878,49 @@ func _model_budgets() -> void:
     model.meshes[0].primitives = [surface, surface, surface, surface]
     _check(not Assets._check_glb(_binary_model(model, payload), false).is_empty(),
         "The static triangle budget also counts all surfaces")
+
+
+func _model_cutaway() -> void:
+    const Cutaway := preload("res://world/cutaway.gd")
+    var solid := StandardMaterial3D.new()
+    var glass := StandardMaterial3D.new()
+    glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    glass.albedo_color = Color(1., 1., 1., .2)
+    var model := ArrayMesh.new()
+    for paint in [solid, glass]:
+        model.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, BoxMesh.new().get_mesh_arrays())
+        model.surface_set_material(model.get_surface_count() - 1, paint)
+    var blocker := Node3D.new()
+    var panel := MeshInstance3D.new()
+    panel.mesh = model
+    blocker.add_child(panel)
+    var inner := panel.duplicate() as MeshInstance3D
+    blocker.add_child(inner)
+    var other := panel.duplicate() as MeshInstance3D
+    var renderer := Cutaway._gl
+    for compatibility in [false, true]:
+        Cutaway._gl = compatibility
+        Cutaway.apply(blocker, .4, 0.)
+        var faded := panel.get_active_material(0) as BaseMaterial3D
+        _check(faded != solid and faded.next_pass is ShaderMaterial and faded.next_pass.render_priority < 0,
+            "An imported solid writes the nearest depth before fading")
+        _check(inner.get_active_material(0) == faded and not panel.get_active_material(1).next_pass,
+            "All parts share the depth pass without sealing transparent windows")
+        _check(other.get_active_material(0) == solid and not solid.next_pass and is_equal_approx(glass.albedo_color.a, .2),
+            "The cutaway leaves the source and other placements untouched")
+        Cutaway.apply(other, .5, 0.)
+        Cutaway.apply(blocker, .75, .4)
+        if compatibility:
+            _check(is_equal_approx(faded.albedo_color.a, .25) and is_equal_approx(panel.get_active_material(1).albedo_color.a, .05)
+                and is_equal_approx(other.get_active_material(0).albedo_color.a, .5),
+                "OpenGL scales each placement from the original solid and glass opacity")
+        Cutaway.apply(other, 0., .5)
+        Cutaway.apply(blocker, 0., .75)
+        _check(panel.get_active_material(0) == solid and panel.get_active_material(1) == glass and not inner.get_surface_override_material(0),
+            "Walking out of the sightline restores the model's original materials")
+    Cutaway._gl = renderer
+    blocker.free()
+    other.free()
 
 
 func _local_widget() -> void:
