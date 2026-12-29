@@ -31,7 +31,7 @@ the same revision. Use an idle dedicated machine or a separate build cache.
   bash scripts/launch/linux.sh --test-apps
   bash scripts/launch/linux.sh --test-gust
 
-Use docs/LinuxPerformance.md and docs/Linux.md for dependencies and fixtures.
+See scripts/ci/install-release-deps.sh for build dependencies.
 EOF
   exit 0
 fi

@@ -65,7 +65,7 @@ func _run() -> void:
         "Resolve community links through the publisher-scoped API")
     for bad: String in ["office", command + "; echo bad", command + "\nother", uri + "?now", uri + "/file",
             "https://plugins.nooken.dev.invalid/plugin/?slug=office", "nooken://install/../file", "nooken://install/" + "x".repeat(201),
-            Catalog.SITE + "milewski/bad%2Fpath", Catalog.SITE + "milewski/too/many"]:
+            Catalog.SITE + "example/bad%2Fpath", Catalog.SITE + "example/too/many"]:
         _check(not Catalog.parse(bad), "Ignore invalid request")
     _check(Catalog.parse(Catalog.SITE + "zh/office/") == "office", "Localized built-in URL")
     var folder := ProjectSettings.globalize_path("user://catalog-qa-%d" % Time.get_ticks_usec())
@@ -80,10 +80,14 @@ func _run() -> void:
     root.add_child(app)
     await app.started
     if live_github:
-        await _github()
+        var target := OS.get_environment("NOOKEN_TEST_GITHUB_URL")
+        if Catalog.github_repository(target):
+            await _github(target)
+        else:
+            _check(false, "Set NOOKEN_TEST_GITHUB_URL to a trusted public plugin repository")
         _finish()
         return
-    if not live: app.modules.options.plugin_settings.sample_catalog = Sample.get_page
+    app.modules.options.plugin_settings.sample_catalog = Sample.get_page
     app.shell_open_browser = func(link): opened = link; return OK
     var requests := Requests.new()
     app.add_child(requests)
@@ -96,7 +100,7 @@ func _run() -> void:
     spoof.source_url = "https://github.com/example/unrelated"
     _check(app.plugins.catalog_plugin(spoof).is_empty(), "Unrelated repository cannot enable a built-in")
     _check(not Catalog.problem(spoof, {}).is_empty(), "No arbitrary source execution")
-    _check(app.plugins.catalog_plugin(Sample.SNAPMAKER).is_empty(), "The community listing has no bundled copy")
+    _check(app.plugins.catalog_plugin(Sample.COMMUNITY).is_empty(), "The community listing has no bundled copy")
     app.open("settings", {"category": "integrations"})
     _press("OpenPlugins")
     await _capture("plugins")
@@ -107,7 +111,7 @@ func _run() -> void:
         return
     await _capture("catalog")
     var search := _find("DirectorySearch") as LineEdit
-    search.text = "snapmaker"
+    search.text = "harbor"
     search.text_changed.emit(search.text)
     _check(_find(row).visible and not _find("Catalog_office").visible, "Search filters published plugins")
     await _capture("search")
@@ -116,21 +120,20 @@ func _run() -> void:
         _finish()
         return
     _check(_find("ConfirmPluginInstall") == null, "A source-only community listing cannot enable or install a bundled plugin")
-    if not live:
-        _check(_find("PluginInstallDetail").text.contains("hasn’t provided an installable ZIP"),
-            "Explain why the listing currently opens the publisher website")
+    _check(_find("PluginInstallDetail").text.contains("hasn’t provided an installable ZIP"),
+        "Explain why the listing currently opens the publisher website")
     await _capture("review")
     var nested: bool = app.feeds.nested
     app.feeds.nested = false
     _press("PluginWebsite")
     app.feeds.nested = nested
-    _check(opened == url, "Open the exact Snapmaker listing")
+    _check(opened == url, "Open the publisher-scoped community listing")
     _press("CancelPluginInstall")
-    _check(app.mode == "plugin_catalog" and _find("DirectorySearch").text == "snapmaker", "Cancel restores search")
-    _check(app.plugins.catalog_plugin(Sample.SNAPMAKER).is_empty(), "Cancel leaves the community plugin uninstalled")
+    _check(app.mode == "plugin_catalog" and _find("DirectorySearch").text == "harbor", "Cancel restores search")
+    _check(app.plugins.catalog_plugin(Sample.COMMUNITY).is_empty(), "Cancel leaves the community plugin uninstalled")
     search = _find("DirectorySearch")
     search.text_changed.emit(Catalog.COMMAND)
-    search.text_changed.emit(Catalog.COMMAND + "m")
+    search.text_changed.emit(Catalog.COMMAND + "h")
     _check(app.mode == "plugin_catalog", "Typing a partial slug keeps the search open")
     search.text_submitted.emit(command)
     _check(app.mode == "plugin_install" and app.args.slug == Sample.SLUG, "Enter reviews a typed command")
@@ -174,11 +177,12 @@ func _run() -> void:
     _check(_find("ConfirmPluginInstall") == null and _find("PluginWebsite") != null,
         "The install link offers the same publisher page without enabling a plugin")
     var bytes := FileAccess.get_file_as_bytes(Packages.PAINT_ZIP)
-    _check(not app.plugins.install_download(bytes, Sample.SNAPMAKER, "").is_empty() and not app.plugins.installed_package_digest(Packages.PAINT),
+    _check(not app.plugins.install_download(bytes, Sample.COMMUNITY, "").is_empty() and not app.plugins.installed_package_digest(Packages.PAINT),
         "Reject ZIP identity mismatches without installing")
-    if not live: await _github()
+    if not live: await _github(Sample.REPOSITORY)
     if live:
         app.close_all()
+        app.modules.options.plugin_settings.sample_catalog = Callable()
         app.open("plugin_catalog")
         var paste := _find("DirectorySearch") as LineEdit
         paste.text_changed.emit("nooken plugin install hermes")
@@ -207,7 +211,7 @@ func _archive(manifest: Dictionary) -> PackedByteArray:
     zip.start_file("plugin.json")
     zip.write_file(JSON.stringify(manifest).to_utf8_buffer())
     zip.close_file()
-    zip.start_file("snapmaker.wasm")
+    zip.start_file(manifest.wasm)
     zip.write_file(FileAccess.get_file_as_bytes("res://qa/fixtures/plugin_qa.wasm"))
     zip.close_file()
     zip.close()
@@ -222,28 +226,31 @@ func _paste(value: String) -> void:
     search.text_changed.emit(value)
 
 
-func _github() -> void:
+func _github(repository: String) -> void:
     app.close_all()
+    var path := Catalog.github_repository(repository)
+    var id: String = path.replace("/", ".") if live_github else Sample.GITHUB.id
     if not live_github: app.modules.options.plugin_settings.sample_catalog = _sample_response
-    _check(Catalog.parse(Sample.REPOSITORY).is_empty(), "Copying a repository alone never triggers clipboard review")
+    _check(Catalog.parse(repository).is_empty(), "Copying a repository alone never triggers clipboard review")
     app.open("settings", {"category": "integrations"})
     _press("OpenPlugins")
     await _capture("github-plugins")
-    _paste(Sample.REPOSITORY)
+    _paste(repository)
     _check(app.mode == "plugin_install", "Pasting a GitHub URL in Plugins opens review")
     if app.mode != "plugin_install" or not await _wait_for("ConfirmPluginInstall"): return
     var detail: String = _find("PluginInstallDetail").text
-    _check(detail.contains(Sample.COMMUNITY_PATH) and detail.contains("127.0.0.1:37462/status")
-        and detail.contains("127.0.0.1:37462/dashboard"), "Review identifies the repository and both local endpoints")
+    _check(detail.contains(path), "Review identifies the repository")
+    if not live_github:
+        _check(detail.contains("127.0.0.1:49152/progress") and detail.contains("127.0.0.1:49152/gallery"),
+            "Review identifies both local endpoints")
     _check(_find("CancelPluginInstall").has_focus(), "GitHub review starts on Cancel")
     await _capture("github-review")
     _press("CancelPluginInstall")
-    var id: String = Sample.GITHUB.id
     _check(app.mode == "plugins" and downloads == 0 and not app.plugins.installed_package_digest(id),
         "Cancel returns to Plugins without fetching or installing a ZIP")
     if not live_github:
         _press("BrowsePlugins")
-        for bad: String in ["https://github.com.invalid/milewski/demo", "https://github.com/user/repo/tree/main",
+        for bad: String in ["https://github.com.invalid/owner/demo", "https://github.com/user/repo/tree/main",
                 "https://github.com/user/..", "https://github.com/owner%2Frepo/name", "http://github.com/user/repo",
                 Sample.REPOSITORY + "#readme\nother", "https://github.com@other.example/user/repo"]:
             _check(Catalog.github_repository(bad).is_empty(), "Ignore invalid GitHub repository " + bad.strip_escapes())
@@ -306,7 +313,7 @@ func _github() -> void:
         _check(app.mode == "plugin_catalog" and not app.plugins.installed_package_digest(id),
             "Leaving review ignores a pending ZIP response")
         _paste("old search ".repeat(8))
-    _paste(Sample.REPOSITORY)
+    _paste(repository)
     _check(app.mode == "plugin_install", "Pasting over an existing filter still opens review")
     if app.mode != "plugin_install": return
     if not await _wait_for("ConfirmPluginInstall"): return
@@ -318,7 +325,8 @@ func _github() -> void:
     await _capture("github-installed")
     _press("TogglePlugin")
     await process_frame
-    _check(app.plugins.catalog_plugin(Sample.SNAPMAKER).get("active", false), "The player can enable the installed ZIP separately")
+    _check(app.plugins.catalog_plugin({"manifest_id": id, "type": "external"}).get("active", false),
+        "The player can enable the installed ZIP separately")
     await _capture("github-enabled")
     if not live_github: await _replacement(id)
 
@@ -344,7 +352,7 @@ func _replacement(id: String) -> void:
     _check(review.contains("1.1.0") and review.contains("1.2.0"), "Replacement identifies the installed and proposed versions")
     _press("ConfirmPluginInstall")
     if not await _wait_for("RetryCatalog"): return
-    _check(app.plugins.installed_package_digest(id) == original and app.plugins.catalog_plugin(Sample.SNAPMAKER).active,
+    _check(app.plugins.installed_package_digest(id) == original and app.plugins.catalog_plugin(Sample.COMMUNITY).active,
         "A release with stale metadata leaves the active version and approval intact")
     release_zip = _archive(repository_manifest)
     _press("RetryCatalog")

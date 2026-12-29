@@ -2,9 +2,9 @@
 
 ## In-game apps
 
-Choose **F8 → Claude → Open Claude** for [in-game chat and saved sessions](../../docs/WorkingAgents.md#open-an-existing-claude-profile). It uses your installed Claude Code profile in the background. Neither Terminal nor screen capture permissions are needed for chat. **Chat history** lists local sessions with a separate link to Claude Desktop or Safari. Choose **Open in Terminal** for the interactive CLI. Claude Code and Claude Desktop are optional and use each tester's own credentials.
+Choose **F8 → Claude → Open Claude** for in-game chat and saved sessions. It uses your installed Claude Code profile in the background. Neither Terminal nor screen capture permissions are needed for chat. **Chat history** lists local sessions with a separate link to Claude Desktop or Safari. Choose **Open in Terminal** for the interactive CLI. Claude Code and Claude Desktop are optional and use each tester's own credentials.
 
-Developers can run the live chat diagnostic in the exported app with `-- --verify-mac-window --native-desktop --verify-claude-chat`. Prepare the isolated [Claude test profile](../../docs/WorkingAgents.md#open-an-existing-claude-profile) and opt in first. This sends real prompts to the configured provider. Screenshots and the check report go into a new diagnostic profile. The ordinary Mac window check only opens the composer and sends nothing.
+Developers can run the live chat diagnostic in the exported app with `-- --verify-mac-window --native-desktop --verify-claude-chat`. Prepare the isolated Claude test profile and opt in first. This sends real prompts to the configured provider. Screenshots and the check report go into a new diagnostic profile. The ordinary Mac window check only opens the composer and sends nothing.
 
 With the island focused, use **⌘V** or **Ctrl + V** to place a picture, note, link or copied Finder files under the pointer. Open a container to paste directly into it. Focused apps and text fields handle their own paste shortcuts.
 

@@ -1792,7 +1792,7 @@ mod tests {
         let root = directory.path();
 
         let save = json!({"revision":4,"objects":{
-            "u1":{"id":"u1","kind":"printer","x":9.65,"z":-1.75},
+            "retired":{"id":"retired","kind":"printer","x":9.65,"z":-1.75},
             "note":{"id":"note","kind":"paper","holder":"bag","slot":1}
         }});
 
@@ -1804,7 +1804,7 @@ mod tests {
         assert_eq!(loaded["revision"], 4);
         assert_eq!(loaded["recovered"], false);
 
-        assert!(loaded["objects"].get("u1").is_none());
+        assert!(loaded["objects"].get("retired").is_none());
 
         assert_eq!(loaded["objects"]["note"]["slot"], 1.);
 
@@ -1814,7 +1814,7 @@ mod tests {
 
         assert_eq!(reopened["objects"].as_object().unwrap().len(), 2);
 
-        assert!(reopened["objects"].get("u1").is_none());
+        assert!(reopened["objects"].get("retired").is_none());
     }
 
     #[test]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the interactive UI guide or check it and Paint call sites (Python 3.11+)."""
+"""Validate stock UI metrics and Paint call sites in the game (Python 3.11+)."""
 import argparse
 import ast
 import json
@@ -138,29 +138,13 @@ def violations():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true", help="fail on drift without editing the guide")
-    mode.add_argument("--standalone", type=Path, metavar="HTML", help="export one self-contained HTML file")
-    args = parser.parse_args()
-    if args.standalone and args.standalone.resolve() == ui_preview.PREVIEW:
-        parser.error("Export to a different path from the checkout's preview entry point.")
+    parser.add_argument("--check", action="store_true", help="check the stock UI and Paint call sites")
+    parser.parse_args()
     data = stock()
     errors = list(violations())
-    if args.standalone:
-        preview = ui_preview.render(data, standalone=True)[ui_preview.PREVIEW]
-        outputs = {args.standalone: preview}
-    else:
-        outputs = ui_preview.render(data)
-    for path, content in outputs.items():
-        if not path.exists() or path.read_text(encoding="utf8") != content:
-            if args.check:
-                errors.append(f"Outdated {path.relative_to(ROOT)}. Run python3 scripts/ui_guide.py")
-            else:
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(content, encoding="utf8", newline="\n")
     for error in errors:
         print(error, file=sys.stderr)
-    print(f"UI guide · {len(data['metrics'])} metrics · {len(data['buttons'])} button sizes · "
+    print(f"Paint · {len(data['metrics'])} metrics · {len(data['buttons'])} button sizes · "
           f"{len(data['icons'])} symbols · {len(errors)} issues")
     return bool(errors)
 

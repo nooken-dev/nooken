@@ -44,7 +44,7 @@ export_plugin!(HelloIsland);
 
 Declare command and viewer IDs with `contribution_ids!` and use `NoContribution` for an unused ID category. `Reply` can combine a notice, a HUD update, a `SoundEffect`, and a `Preview`. Return `None` when there is no reply. Nooken runs each invocation in a fresh instance.
 
-The SDK also provides `Subscription`, `Permission`, `ContributionGroup`, and `WearableSocket`, with Serde names that match `plugin.json`. The manifest declares the actions and capabilities Nooken can grant. The four subscription choices go in its `events` array. [Manifest and event reference](https://github.com/nooken-dev/nooken/blob/main/docs/Plugins.md)
+The SDK also provides `Subscription`, `Permission`, `ContributionGroup`, and `WearableSocket`, with Serde names that match `plugin.json`. The manifest declares the actions and capabilities Nooken can grant. The four subscription choices go in its `events` array. [Plugin guide](https://nooken.dev/guides/plugins/)
 
 Build with `cargo build --release --target wasm32-unknown-unknown`. For a guest crate named `hello_island`, copy `target/wasm32-unknown-unknown/release/hello_island.wasm` next to this `plugin.json`.
 
@@ -71,7 +71,7 @@ A package can supply one location with up to four floors. Give each floor a stab
 
 ## Develop the SDK
 
-On Nooken 0.1.0-beta, ZIPs can declare `Permission::LoopbackHttp` for a local companion. Match `Event::LocalResponse` to read its status and return `Reply::open_local_page` from the matching player command. `Reply::visitors` renders session-only island visitors from a declared GLB. [Local companion and visitor manifest](https://github.com/nooken-dev/nooken/blob/main/docs/Plugins.md#loopback-services-and-visitors)
+On Nooken 0.1.0-beta, ZIPs can declare `Permission::LoopbackHttp` for a local companion. Match `Event::LocalResponse` to read its status and return `Reply::open_local_page` from the matching player command. `Reply::visitors` renders session-only island visitors from a declared GLB. [Manifest validation](../../game/plugins/host/package.gd)
 
 The first-party plugins and fixtures link this directory as a Cargo path dependency. Run the SDK checks from the Nooken checkout.
 

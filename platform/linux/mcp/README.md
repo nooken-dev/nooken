@@ -24,7 +24,7 @@ For a Windows T3 Code client on the same machine, configure a stdio server that 
 wsl.exe -d Ubuntu-24.04 --exec /bin/sh -c 'exec "$HOME/.local/bin/nooken-mcp"'
 ```
 
-Set `WSL_UTF8=1` in that server's environment. The Windows client only carries tool requests and replies. Rendering and applications stay in Linux. The separate [host renderer](../../../docs/HighRefresh.md) also accepts `--high-refresh`.
+Set `WSL_UTF8=1` in that server's environment. The Windows client only carries tool requests and replies. Rendering and applications stay in Linux. The separate [host renderer](../../../scripts/launch/windows/HighRefresh.cmd) also accepts `--high-refresh`.
 
 A client can list tools while the game is offline. Start a new chat or reconnect clients that have cached an older list. Live calls require exactly one enabled game under the same user and runtime directory. The server checks `/run/user/<uid>` if the client leaves `XDG_RUNTIME_DIR` unset. An explicit invalid directory fails closed. The game tools follow `game.session.agent_tools_enabled` in [game.toml](../../../game/game.toml) and are on by default. To disable all tools, set that key to `false`; saving the file applies within about a second while the game is running.
 
@@ -62,7 +62,7 @@ Open the island before building. Read `nooken_area` and `nooken_build_catalog`, 
 
 > Design a low-poly city bicycle, add it to a new Harbor Cycles collection, and place one near my desk. Keep Nooken open.
 
-Call `nooken_authoring` to get the paths for the running profile. **Shared Objects** supplies persistent Builder pieces such as furniture, props, and static character figures. ZIP plugins add functionality through the game's commands, events, file viewers, interface recipes, and wearable sockets. Features requiring new engine or gameplay hooks belong in a first-party source plugin and use the game's build workflow. [ZIP package format](../../../docs/Plugins.md) · [Source plugins](https://github.com/nooken-dev/nooken-plugins/blob/main/README.md)
+Call `nooken_authoring` to get the paths for the running profile. **Shared Objects** supplies persistent Builder pieces such as furniture, props, and static character figures. ZIP plugins add functionality through the game's commands, events, file viewers, interface recipes, and wearable sockets. Features requiring new engine or gameplay hooks belong in a first-party source plugin and use the game's build workflow. [Plugin guide](https://nooken.dev/guides/plugins/) · [Source plugins](https://github.com/nooken-dev/nooken-plugins/blob/main/README.md)
 
 #### Import models through MCP
 
@@ -112,7 +112,7 @@ To update a collection, write new GLB filenames and atomically replace the manif
 
 #### Install or update a ZIP
 
-1. Build the ZIP with `plugin.json` at its root. [Plugin API 1](../../../docs/Plugins.md#package-format) requires `id`, `name`, `version`, `api`, and `min_game_version`. Use your own dotted ID, such as `harbor.wayfinding`. Set the minimum to the earliest game release with the features you use. The `nooken_authoring` tool reports the running game version. Up to 20 contributions can reference model GLBs, PNG icons, commands, wearables, or file viewers. The ZIP limit is 16 MiB compressed, 24 MiB expanded and 64 entries.
+1. Build the ZIP with `plugin.json` at its root. [Plugin API 1](../../../game/plugins/host/package.gd) requires `id`, `name`, `version`, `api`, and `min_game_version`. Use your own dotted ID, such as `harbor.wayfinding`. Set the minimum to the earliest game release with the features you use. The `nooken_authoring` tool reports the running game version. Up to 20 contributions can reference model GLBs, PNG icons, commands, wearables, or file viewers. The ZIP limit is 16 MiB compressed, 24 MiB expanded and 64 entries.
 2. Stage it in the `Plugins/Incoming` directory returned by `nooken_authoring`. Call `nooken_install_plugin` with `{"filename":"wayfinding.zip"}` to validate and inspect it. Review the ID, version, and requested permissions.
 3. Repeat the call with the returned `digest`. To replace an installed package, increment its version and also send the returned `installed_digest` as `replaces`. To activate a package with no permissions, add `"enable":true`. Packages requesting permissions can be installed by the agent and enabled by the player in **Settings → Integrations → Plugins**.
 4. Read `nooken_plugins` with the plugin ID to verify its version, activation, and errors. Run an enabled command through `nooken_run_plugin_command` or **Pockets → Add-ons**. The game keeps running during installation and replacement.
@@ -164,7 +164,7 @@ Panel controls start allowed for each play session. Choose **Settings → Integr
 
 Send `nooken_activity` with `{"status":"search"}` while looking for files, then `{"status":"read"}` while reading them. Other valid values are `think`, `plan`, `carry`, `edit`, `command`, `web`, `tool`, `reply`, `needs_input`, `ready`, `failed` and `idle`. Report `needs_input` when you actually need the player. Report the next action when they respond. Keep active steps current with an update at least every 90 seconds. Use `ready` or `failed` for a result that should wait for review. Use `idle` to end a visit with no result.
 
-A client launched by Nooken can pass the inherited `NOOKEN_CLIENT_TOKEN` environment variable to its stdio server. The adapter adds the window identity automatically, even after a change of desk or screen. If the server runs separately, choose the live app’s screen number explicitly, for example `{"screen":1,"status":"needs_input"}`. The two identifiers must agree if both are present. `nooken_notify` also updates a matching worker and can still send a general notification without a window. These tools never request an answer or focus a window on the player’s behalf. The player clicks the worker to return to the app. See [Working agents](../../../docs/WorkingAgents.md).
+A client launched by Nooken can pass the inherited `NOOKEN_CLIENT_TOKEN` environment variable to its stdio server. The adapter adds the window identity automatically, even after a change of desk or screen. If the server runs separately, choose the live app’s screen number explicitly, for example `{"screen":1,"status":"needs_input"}`. The two identifiers must agree if both are present. `nooken_notify` also updates a matching worker and can still send a general notification without a window. These tools never request an answer or focus a window on the player’s behalf. The player clicks the worker to return to the app. See [Agent guide](https://nooken.dev/guides/agents/).
 
 ### Show the work
 

@@ -12,18 +12,14 @@ jobs:
           submodules: true
         env:
           GIT_LFS_SKIP_SMUDGE: '1'
-      - name: Download UI preview assets
-        run: bash scripts/ci/fetch-lfs.sh 'docs/**,game/assets/**,game/features/**,game/audio/fx/**,game/audio/touch/**,game/world/people/portraits/**,game/world/regions/previews/**'
+      - name: Download bundled packages for localization
+        run: bash scripts/ci/fetch-lfs.sh 'game/assets/art/samples/addons/*.zip'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Check game screens and generated preview files
+      - name: Check UI metrics and Paint usage
         run: python3 scripts/ui_guide.py --check
-      - name: Verify preview generation and route coverage
-        run: python3 -m unittest tests.ui.test_ui_preview
       - name: Check game translation coverage
         run: python3 -m scripts.localization
       - name: Check translation format arguments
         run: python3 -m unittest tests.localization.test_localization
-      - name: Exercise the offline preview in Chrome
-        run: python3 -m tests.ui.smoke_preview

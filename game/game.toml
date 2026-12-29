@@ -252,7 +252,6 @@ camera_fps = 72
 # 3D resolution fraction for live island cameras, from 0.4 to 1.0. Applies at launch.
 camera_scale = 1.0
 
-# Open docs/ui-preview.html#guide for the game and plugin design reference.
 # Edit named sizes in config.d/ui-metrics.toml and colors in config.d/ui-colors.toml.
 # Override individual keys locally in game.local.toml. Scales below apply once, after lookup.
 
@@ -279,7 +278,7 @@ allow_theme_packages = true
 # With an active interface recipe, local [ui.interface.menu], [ui.interface.hud],
 # [ui.interface.menus], [ui.interface.controls], and [ui.interface.window] values override its layout on save.
 # Local [ui.interface.components] tables can also change a Paint component's metrics or state colors.
-# See docs/Plugins.md for the choices and units. Omitted keys use the active recipe.
+# Omitted keys use the active recipe.
 
 [ui.motion]
 # Duration multiplier for popups, menu pages and widths, hover, press, switches, HUD reveals, widget transitions, Watch meters, dock editor reordering, desktop layout changes, column scrolling, VR window transitions, app launch indicators, loading fades, and toast fades (0–4).

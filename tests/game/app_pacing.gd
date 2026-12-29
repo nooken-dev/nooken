@@ -1,6 +1,6 @@
 extends "res://qa/desktop_shortcuts.gd"
 ## Reports *delivered* app frames separately from game draws. No capture or
-## injection outside this QA viewport. See docs/LinuxPerformance.md.
+## injection outside this QA viewport.
 var duration := 2.5
 var probe_number := 0
 
