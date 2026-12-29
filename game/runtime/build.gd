@@ -96,6 +96,8 @@ func setup(controller):
     lines.visible=false
     stage.add_child(lines)
     stage.add_child(ghosts)
+    ghosts.visibility_changed.connect(func():
+        if not ghosts.visible:stage.bay.grass.clear_preview())
     lines.position.y=.021
     _configure_grid()
     Config.watch(self,["builder.grid"],_configure_grid)
@@ -156,6 +158,7 @@ func leave():
     db.remember()
 
 func _unghost():
+    ghosts.hide()
     strokes.clear()
     marquee.clear()
     stage.carried_by_builder.clear()
@@ -710,6 +713,7 @@ func _set_ghost(items:Array,valid:bool,opaque:=false):
         _ghost_meshes(items,opaque)
         ghosts.set_meta("signature",signature)
     var poses:Dictionary={}
+    var grounded:Array[MeshInstance3D]=[]
     for i in items.size():
         var o:Dictionary=items[i]
         var t:Transform3D
@@ -717,6 +721,8 @@ func _set_ghost(items:Array,valid:bool,opaque:=false):
             t=poses[o.on]*Transform3D(Basis(Vector3.UP,o.yaw),Vector3(o.x,o.y,o.z))
         else:t=db.world_transform(o)
         poses[o.id]=t
+        if stage.bay.visible and not o.on and is_zero_approx(t.origin.y):
+            grounded.append(overlays[i])
         t.origin.y+=.023
         if stage.surface:
             var anchor:Transform3D=poses.get(o.on,t)
@@ -724,6 +730,7 @@ func _set_ghost(items:Array,valid:bool,opaque:=false):
             t=stage.table.transform*stage.surface.frame(anchor.origin)*t
         supports[i].transform=t
         overlays[i].material_override.set_shader_parameter("ink",Color("73ffce") if valid else Color("ff4238"))
+    stage.bay.grass.preview(grounded)
 
 func motion(mouse:Vector2,over_ui:=false):
     if marquee.active:

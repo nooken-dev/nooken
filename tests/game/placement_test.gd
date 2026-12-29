@@ -9,6 +9,41 @@ func clear_move()->bool:
     return (b.mode=="select" and not b.selected and not b.has_gesture() and not b.base
         and not b.patch and b.ghosts.get_child_count()==0 and not game.stage.carried_by_builder)
 
+func grass_preview(lawn:Vector2):
+    var b=game.builder
+    var s=game.stage
+    var grass: ShaderMaterial=s.bay.grass.paint
+    b.choose("bed")
+    b.motion(lawn)
+    check(grass.get_shader_parameter("preview_count")==1 and grass.get_shader_parameter("feet")==db.player,
+        "The Quilt bed presses the lawn without moving the player's footsteps")
+    var moved: Vector2=s.camera.unproject_position(Vector3(-1.96,0.,1.04))
+    b.rotate(true)
+    b.motion(moved)
+    if DisplayServer.get_name()!="headless":
+        var boxes: Texture2D=grass.get_shader_parameter("preview_boxes")
+        var image:=boxes.get_image()
+        var box:=image.get_pixel(0,0)
+        var axes:=image.get_pixel(1,0)
+        check(Vector2(box.r,box.g).is_equal_approx(Vector2(-2.,1.))
+            and (Vector2(box.b,box.a)*2.).is_equal_approx(b.overlays[0].mesh.size)
+            and Vector2(axes.r,axes.g).is_equal_approx(Vector2.RIGHT.rotated(-b.angle)),
+            "Grass follows the snapped position, size and fine rotation of the visible footprint")
+    b.motion(moved,true)
+    check(grass.get_shader_parameter("preview_count")==0,"Grass recovers when the preview leaves the island view")
+    b.motion(moved)
+    check(grass.get_shader_parameter("preview_count")==1,"The same spot bends again when the preview returns")
+    b.reset()
+    check(grass.get_shader_parameter("preview_count")==0,"Canceling releases the lawn")
+    b.choose("station")
+    b.motion(lawn)
+    check(grass.get_shader_parameter("preview_count")==3,"Only the desk, chair and rug press the grass in a workstation set")
+    b.choose("plant")
+    b.motion(lawn)
+    b.raise_by(.5)
+    b.motion(lawn)
+    check(grass.get_shader_parameter("preview_count")==0,"Lifting a potted palm releases the lawn")
+
 func terrain_rules():
     var b=game.builder
     var s=game.stage
@@ -26,6 +61,7 @@ func terrain_rules():
     var wet: Vector2=s.camera.unproject_position(Vector3(-.5,0.,-.5))
     var path: Vector2=s.camera.unproject_position(Vector3(2.5,0.,-.5))
     var lawn: Vector2=s.camera.unproject_position(Vector3(-2.5,0.,.5))
+    grass_preview(lawn)
     b.choose("plant")
     b.motion(wet)
     check(b.reason.contains("in water") and game.build_ui.hint.text==b.reason,"Builder previews a potted palm as invalid in water")
@@ -51,6 +87,7 @@ func terrain_rules():
     b.down(lawn)
     b.release(lawn,false)
     check(db.objects.has(planted),"Plant tulips on dry soil")
+    check(s.bay.grass.paint.get_shader_parameter("preview_count")==0,"Placing the item retires temporary grass pressure")
     b.choose("water")
     b.motion(lawn)
     check(b.reason.contains("in water") and game.build_ui.hint.text==b.reason,"The Stream brush explains why it cannot flood the tulips")
