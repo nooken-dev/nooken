@@ -9,10 +9,34 @@ uniform sampler2D weather_cover : hint_default_black, repeat_disable, filter_lin
 uniform float span;
 uniform int field_count;
 uniform vec2 feet = vec2(-50.);
+uniform sampler2D preview_boxes : repeat_disable, filter_nearest;
+uniform int preview_count = 0;
 uniform vec2 precipitation = vec2(0.);
 uniform float evening = 0.;
 varying vec3 pigment;
 varying vec2 cap;
+
+const float PRESS_RADIUS = .19;
+const float RELEASE_RADIUS = .74;
+
+// Treat each footprint as a step stretched over a rounded rectangle.
+// Use the nearest contact so overlapping steps never push a blade twice.
+vec2 contact_offset(vec2 base) {
+	vec2 nearest = base - feet;
+	for (int i = 0; i < preview_count; i++) {
+		vec4 box = texelFetch(preview_boxes, ivec2(0,i), 0);
+		vec2 delta = base - box.xy;
+		// Skip distant pieces before fetching their orientation.
+		vec2 reach = box.zw + RELEASE_RADIUS;
+		if (dot(delta,delta) > dot(reach,reach)) continue;
+		vec4 axes = texelFetch(preview_boxes, ivec2(1,i), 0);
+		mat2 rotation = mat2(axes.xy, axes.zw);
+		vec2 core = max(box.zw - PRESS_RADIUS, vec2(0.));
+		vec2 offset = delta - rotation * clamp(delta * rotation, -core, core);
+		if (dot(offset,offset) < dot(nearest,nearest)) nearest = offset;
+	}
+	return nearest;
+}
 
 void vertex() {
 	// Only the extra tufts wrap. Moving the camera never moves a blade.
@@ -31,8 +55,8 @@ void vertex() {
 	height *= smoothstep(.27,.87,level);
 	// The fade ends before the outermost root of a detail plot can wrap.
 	if (detail) height *= 1.-smoothstep(4.,span*.5-1.2,distance(base,feet));
-	vec2 step_dir = base-feet;
-	float pressure = 1.-smoothstep(.19,.74,length(step_dir));
+	vec2 step_dir = contact_offset(base);
+	float pressure = 1.-smoothstep(PRESS_RADIUS,RELEASE_RADIUS,length(step_dir));
 	float phase = TIME*1.74 + dot(base,vec2(.73,.54));
 	float wind = sin(phase) + .49*sin(phase*1.73+COLOR.g*.69);
 	vec2 lean = vec2(.203,.089)*wind + step_dir*pressure*1.56;

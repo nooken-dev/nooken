@@ -11,6 +11,7 @@ var paint := ShaderMaterial.new()
 var _coast: Image = preload("res://world/scenery/grass_coast.res")
 var _clearance: ImageTexture
 var _feet := Vector2.INF
+var _preview: ImageTexture
 
 
 func setup(_land: Node3D) -> void:
@@ -92,3 +93,29 @@ func step_at(at: Vector2) -> void:
 	if at != _feet:
 		_feet = at
 		paint.set_shader_parameter("feet", at)
+
+
+func clear_preview() -> void:
+	if _preview:
+		paint.set_shader_parameter("preview_count", 0)
+
+
+func preview(footprints: Array[MeshInstance3D]) -> void:
+	if footprints.is_empty():
+		clear_preview()
+		return
+	# Two texels per piece let a selection keep its individual rotated
+	# footprints, including gaps, without repainting the meadow clearance.
+	var boxes := PackedVector4Array()
+	for footprint in footprints:
+		var pose := footprint.global_transform
+		var half_size: Vector2 = footprint.mesh.size * .5
+		boxes.append(Vector4(pose.origin.x, pose.origin.z, half_size.x, half_size.y))
+		boxes.append(Vector4(pose.basis.x.x, pose.basis.x.z, pose.basis.z.x, pose.basis.z.z))
+	var image := Image.create_from_data(2, footprints.size(), false, Image.FORMAT_RGBAF, boxes.to_byte_array())
+	if not _preview or _preview.get_height() != footprints.size():
+		_preview = ImageTexture.create_from_image(image)
+		paint.set_shader_parameter("preview_boxes", _preview)
+	else:
+		_preview.update(image)
+	paint.set_shader_parameter("preview_count", footprints.size())

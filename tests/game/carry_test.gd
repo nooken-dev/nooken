@@ -96,6 +96,8 @@ func pocket_grid():
     await move(inside,true)
     title("place")
     check(grid.visible and not stage.editing and grid.mesh.size==db.dimensions(db.area)*2.,"Pocket drag shows the build area in play")
+    var grass: ShaderMaterial=stage.bay.grass.paint
+    check(grass.get_shader_parameter("preview_count")==1,"Dragging from Pockets bends the grass at the drop spot")
     if c.preview.get("kind","")=="place":
         var footprint:MeshInstance3D=game.builder.overlays[0]
         var model:Node3D=footprint.get_parent().get_child(0)
@@ -109,6 +111,7 @@ func pocket_grid():
     await keyboard(KEY_ESCAPE)
     await finish()
     check(not grid.visible and db.objects.gift_tape.holder=="bag","Escape hides the grid and keeps the file in its pocket")
+    check(grass.get_shader_parameter("preview_count")==0,"Canceling a pocket drag releases the grass")
     var original := root.size
     var resize := "--resize" in OS.get_cmdline_user_args()
     if resize:
