@@ -377,10 +377,12 @@ static func _local_ui(raw: Variant, has_status: bool) -> Dictionary:
         var title: Variant = widget.get("title")
         var shortcut: Variant = widget.get("shortcut", "")
         var icon: Variant = widget.get("icon", "eye")
+        var image: Variant = widget.get("image", "")
+        if not image is String or (image and not clean_images.has(image)): return {}
         if not title is String or title.is_empty() or title.length() > 60 or not shortcut is String \
                 or (shortcut and not views.has(shortcut)) or not icon is String or not _local_ui_id(icon):
             return {}
-        result.widget = {"title": title, "shortcut": shortcut, "icon": icon}
+        result.widget = {"title": title, "shortcut": shortcut, "icon": icon, "image": image}
     return result
 
 

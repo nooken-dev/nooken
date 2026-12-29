@@ -496,7 +496,7 @@ const widgetIds={watch:'watch',clock:'environment',tailscale:'tailscale'}
 const sampleWidgets=gameData.widgetDefaults.order.filter(id=>!gameData.widgetDefaults.hidden.includes(id)).map(id=>widgetIds[id])
 const originalLists={top:gameData.shortcuts.top,bottom:gameData.shortcuts.bottom_wayland,widgets:[...sampleWidgets,'plugin_window'],dock:[...dockIds]}
 const lists=Object.fromEntries(Object.entries(originalLists).map(([k,ids])=>[k,[...ids]]))
-const widgetLabels={watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',plugin_window:'Snapmaker U1 printer',divider:'Divider'}
+const widgetLabels={watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',plugin_window:'Snapmaker U1',divider:'Divider'}
 const shortcutIds=['bag','build','help','islands','search','visor','launcher','settings','app_library','devices','connections','tailscale','codex','t3','calculator','watch','system_panel','browser','selected_agent','drawer','editor','board','style','media','desktop']
 const dockNames={...dockStatus,projects:'Workspaces',applications:'Applications',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Location',divider:'Divider',splitter:'Splitter'}
 const dockItemTips={projects:'Shows workspaces with open apps.',applications:'Shows every app window in the active workspace.',launcher:'Appears when this computer has no open apps.',sound_sources:'Appears when an app has a sound source.',stats:'Appears while wearing the Nooken Watch.',focus_mode:'Appears in Focus mode.',divider:'Shows one line between visible controls in the same dock group.',splitter:'Starts a separate outlined dock group.'}
@@ -1165,31 +1165,60 @@ const localViewRoute=id=>({monitor:'plugin_window',printers:'plugin_window_detai
 const localViewArt={camera:[gameData.snapmakerCamera,'Sample camera frame'],preview:[gameData.snapmakerPreview,'Enlarge slicer preview']}
 commands.snapmakerDashboard=()=>go(localViewRoute('monitor'))
 commands.refreshPluginSample=()=>toast('Reading refreshed')
-commands.pairPluginSample=()=>{go(localViewRoute('monitor'));toast('Showing the sample printer')}
+let localSampleSaved=true
+commands.pairPluginSample=()=>{localSampleSaved=true;go(localViewRoute('monitor'));toast('Showing the sample printer')}
+commands.forgetPluginSample=()=>{localSampleSaved=false;redraw()}
 let localImagePaused=false
 commands.togglePluginImage=()=>{localImagePaused=!localImagePaused;redraw()}
+function localWindowHeader(id,title){
+  const view=gameData.localWindowSample[id]
+  const tools=(view.buttons||[]).map(button=>button.view?
+    to(localViewRoute(button.view),button.label,button.icon,button.primary?'primary':''):
+    round('data-act="refreshPluginSample"',button.label,'reload'))
+  if(view.image&&view.refresh)tools.push(act(localImagePaused?'Resume':'Pause','togglePluginImage',localImagePaused?'play':'pause'))
+  return `<h1 class="local-title">${esc(title)}</h1>`+(tools.length?`<div class="local-actions">${tools.join('')}</div>`:'')
+}
+function localFacts(facts){
+  return `<dl class="local-facts">${facts.map(({label,value})=>
+    `<div><dt>${esc(label)}</dt><dd>${esc(value??'—')}</dd></div>`).join('')}</dl>`
+}
 function localWindowBlock(block){
   if(block.type==='text')return hint(block.text)
-  if(block.type==='form')return card('',`<label><strong>${esc(block.label)}</strong><input class="field" placeholder="${esc(block.placeholder)}"></label>${actions(act(block.submit,'pairPluginSample','link'))}`)
+  if(block.type==='form')return card('',`<label for="local-address"><strong>${esc(block.label)}</strong></label>
+    <div class="local-entry"><input id="local-address" class="field" placeholder="${esc(block.placeholder)}">${act(block.submit,'pairPluginSample','','primary')}</div>`)
+  if(block.type==='select'){
+    if(block.remove&&!localSampleSaved)return ''
+    const id=block.remove?'local-saved':'local-slicer'
+    return card('',`<label for="${id}"><strong>${esc(block.label)}</strong></label>
+      <div class="local-entry"><select class="field" id="${id}">${block.items.map(item=>`<option>${esc(item.label)}</option>`).join('')}</select>
+      ${act(block.submit,'pairPluginSample')}${block.remove?act(block.remove.submit,'forgetPluginSample','trash'):''}</div>`)
+  }
   if(block.type==='summary'){
     const [src,alt]=localViewArt[block.image]||[]
-    return card('',`<div class="local-window-summary">${src?`<button class="chunk" data-go="${localViewRoute(block.view)}" aria-label="${esc(alt)}"><img src="${src}" alt=""></button>`:''}
-      <div><strong>${esc(block.status)}</strong><h3>${esc(block.title)}</h3><small>${esc(block.detail)}</small></div></div>
-      <strong>${Math.round(block.progress*100)}%</strong><progress value="${block.progress}" max="1" aria-label="Progress"></progress>`)
+    return `<section class="bay-card local-summary">
+      ${src?`<button class="chunk" data-go="${localViewRoute(block.view)}" aria-label="${esc(alt)}"><img src="${src}" alt=""></button>`:''}
+      <div class="local-current"><h2>${esc(block.status)}<span>${Math.round(block.progress*100)}%</span></h2>
+      <strong>${esc(block.title)}</strong><progress value="${block.progress}" max="1" aria-label="Progress"></progress></div>
+      ${localFacts(block.facts)}</section>`
   }
-  if(block.type==='tiles')return `<h3>${esc(block.title)}</h3><div class="local-window-tiles">${block.items.map(item=>
-    card('',`<strong>${item.color?`<i style="background:${item.color}"></i>`:''}${esc(item.label)}</strong><b>${esc(item.value)}</b><small>${esc(item.note)}</small>${item.detail?`<small>${esc(item.detail)}</small>`:''}`)).join('')}</div>`
+  if(block.type==='facts')return card('',localFacts(block.items))
+  if(block.type==='table')return `<section class="local-table"><h2>${esc(block.title)}</h2>
+    <div class="bay-card"><table><thead><tr>${block.columns.map(c=>`<th scope="col">${esc(c.label)}</th>`).join('')}</tr></thead>
+    <tbody>${block.rows.map(row=>`<tr${row.active?' class="local-active"':''}>${row.cells.map((cell,i)=>{
+      const data=cell&&typeof cell==='object'?cell:{text:cell}
+      const value=(data.color?`<i style="background:${esc(data.color)}"></i>`:'')+esc(data.text??'—')+
+        (data.badge?`<small>${esc(data.badge)}</small>`:'')
+      return i?`<td data-label="${esc(block.columns[i].label)}">${value}</td>`:`<th data-label="${esc(block.columns[i].label)}" scope="row">${value}</th>`
+    }).join('')}</tr>`).join('')}</tbody></table></div></section>`
   return ''
 }
 function localWindow(id){
   const example=gameData.localWindowSample[id]
   if(example.image){
     const [src,alt]=localViewArt[example.image]
-    return (example.refresh?actions(act(localImagePaused?'Resume':'Pause','togglePluginImage','pause'))+
-      (localImagePaused?hint('Paused'):''):'')+card('',`<img class="local-window-image" src="${src}" alt="${esc(alt)}">`)
+    return (example.refresh&&localImagePaused?hint('Paused'):'')+card('',`<img class="local-window-image" src="${src}" alt="${esc(alt)}">`)
   }
-  return actions(...(example.buttons||[]).map(button=>button.view?
-    to(localViewRoute(button.view),button.label,button.icon):act(button.label,'refreshPluginSample','reload')))+example.blocks.map(localWindowBlock).join('')
+  return example.blocks.map(localWindowBlock).join('')
 }
 register('plugin_window',gameData.localWindowSample.monitor.title,'group',()=>localWindow('monitor'))
 register('plugin_window_detail',gameData.localWindowSample.printers.title,'link',()=>localWindow('printers'))

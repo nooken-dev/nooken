@@ -378,9 +378,9 @@ function hud(){
 function snapmakerGuide(){
   return text('Place the printer','Install and enable Snapmaker U1 in Plugins. Choose the printer in Builder → Studio. On the island, hover it and click or press E.',
     actions(to('plugins','Plugins','group'),to('build','Build catalog','build')))+
-    text('Follow a print','The native monitor shows progress, layer, elapsed and remaining time, print speed, bed and hotend temperatures, and filament colors and materials. Select the thumbnail to enlarge the slicer preview. Choose Camera to see or pause the feed. Back returns to the print.',
+    text('Follow a print','Check progress and timing beside the slicer preview. Compare the bed and four tools by current temperature, target and filament. The highlighted row marks the active tool. Print speed, model and layer heights, and X, Y and Z positions appear below. Select the thumbnail to enlarge it.',
       actions(to('plugin_window','Print monitor','group','primary'),to('plugin_window_camera','Printer camera','video_camera')))+
-    hint('Use Printers to pair by local IP address. Enable or reorder the Snapmaker card under Edit HUD → Widgets. The offline preview uses a simulated job and camera image.')
+    hint('Pair by local IP address in Printers. In Edit HUD → Widgets, show or reorder the Snapmaker U1 card. At 360 px or wider the illustration shows the job and loaded colors. The two visible reels follow tools 1 and 2. The active one turns during printing unless motion is reduced. Hover for spool details. Click the card for the monitor or the camera icon for the live feed. Pause and resume the feed inside the game. This offline guide uses a simulated job and camera image.')
 }
 function pluginGuide(){
   const interfaces=text('Interface themes','Try Neutral UI for shadcn-style controls and Geist. Open Settings to see the labeled sidebar or narrow the window to use the category picker.',

@@ -435,6 +435,9 @@ function layout(){
   const computerWindow=['computer','computer_transfer'].includes(id)
   const gameWindow=['build','my_layouts','remove_layout','archive','organize','search','customize','rename'].includes(id)
   const pluginWindow=id.startsWith('plugin_window')
+  body.toggleAttribute('data-plugin-window',pluginWindow)
+  $('.local-title')?.remove()
+  $('.local-actions')?.remove()
   const deviceWindow=pluginWindow||gameWindow||travelWindow||computerWindow||itemDetails||inventoryWindow||['device_detail','device_edit','device_link','watch',
     'tailscale','plugin_file_viewer','display','machine','route'].includes(id)
   body.toggleAttribute('data-device-window',deviceWindow)
@@ -488,6 +491,10 @@ function layout(){
       computer:locationName(),computer_transfer:desks[values.selectedDesk],conference_tv_sources:'Conference TV'}[id]||
       (travelWindow||gameWindow?selected()?.subtitle?.():'')
     heading.innerHTML=`<span>${esc(title)}</span>${subtitle?'<small>'+esc(subtitle)+'</small>':''}`
+    if(pluginWindow){
+      const page=Object.keys(gameData.localWindowSample).find(key=>localViewRoute(key)===id)
+      heading.insertAdjacentHTML('afterend',localWindowHeader(page,title))
+    }
     $('.sheet').setAttribute('aria-label',title)
     $('#close').setAttribute('aria-label','Close')
     if((itemDetails||inventoryWindow||travelWindow||gameWindow)&&previous!==id&&!conferencePanel){

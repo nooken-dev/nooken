@@ -1012,6 +1012,7 @@ const gameData = {
   "snapmakerBadge": "ui-preview/assets/snapmaker-u1.png",
   "snapmakerPreview": "ui-preview/assets/snapmaker-preview.png",
   "snapmakerCamera": "ui-preview/assets/snapmaker-camera.jpg",
+  "localWidgetArt": "ui-preview/assets/local-widget.png",
   "localWindowSample": {
     "monitor": {
       "title": "Snapmaker U1",
@@ -1024,7 +1025,8 @@ const gameData = {
         {
           "label": "Camera",
           "view": "camera",
-          "icon": "video_camera"
+          "icon": "video_camera",
+          "primary": true
         },
         {
           "label": "Refresh",
@@ -1036,47 +1038,142 @@ const gameData = {
           "type": "summary",
           "title": "Toadstool cottage.gcode",
           "status": "Printing",
-          "detail": "Layer 284 / 811 · 33m 44s elapsed · 1h 2m remaining",
           "image": "preview",
           "view": "preview",
-          "progress": 0.35
+          "progress": 0.35,
+          "facts": [
+            {
+              "label": "Layer",
+              "value": "284 / 811"
+            },
+            {
+              "label": "Elapsed",
+              "value": "33m 50s"
+            },
+            {
+              "label": "Remaining",
+              "value": "1h 02m"
+            }
+          ]
         },
         {
-          "type": "tiles",
-          "title": "Temperatures",
+          "type": "table",
+          "title": "Temperatures & filament",
+          "columns": [
+            {
+              "label": "Heater"
+            },
+            {
+              "label": "Filament"
+            },
+            {
+              "label": "Current",
+              "numeric": true
+            },
+            {
+              "label": "Target",
+              "numeric": true
+            }
+          ],
+          "rows": [
+            {
+              "active": false,
+              "cells": [
+                {
+                  "text": "Bed"
+                },
+                {
+                  "text": null
+                },
+                "58 °C",
+                "58 °C"
+              ]
+            },
+            {
+              "active": true,
+              "cells": [
+                {
+                  "text": "Tool 1",
+                  "badge": "Active"
+                },
+                {
+                  "text": "PLA",
+                  "color": "#fff2bf"
+                },
+                "214 °C",
+                "215 °C"
+              ]
+            },
+            {
+              "active": false,
+              "cells": [
+                {
+                  "text": "Tool 2"
+                },
+                {
+                  "text": "PETG",
+                  "color": "#27b4e2"
+                },
+                "34 °C",
+                "Off"
+              ]
+            },
+            {
+              "active": false,
+              "cells": [
+                {
+                  "text": "Tool 3"
+                },
+                {
+                  "text": "PLA+",
+                  "color": "#2b9686"
+                },
+                "34 °C",
+                "Off"
+              ]
+            },
+            {
+              "active": false,
+              "cells": [
+                {
+                  "text": "Tool 4"
+                },
+                {
+                  "text": "PLA",
+                  "color": "#ee5a64"
+                },
+                "34 °C",
+                "Off"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "facts",
           "items": [
             {
-              "label": "Bed",
-              "value": "58 °C",
-              "note": "Target 58 °C"
+              "label": "Print speed",
+              "value": "100%"
             },
             {
-              "label": "Tool 1",
-              "value": "214 °C",
-              "note": "Target 215 °C",
-              "detail": "PLA",
-              "color": "#fff2bf"
+              "label": "Model height",
+              "value": "209.0 mm"
             },
             {
-              "label": "Tool 2",
-              "value": "34 °C",
-              "note": "Off",
-              "detail": "PETG",
-              "color": "#27b4e2"
+              "label": "Layer height",
+              "value": "0.26 mm"
             },
             {
-              "label": "Tool 3",
-              "value": "34 °C",
-              "note": "Off",
-              "detail": "PLA+",
-              "color": "#2b9686"
+              "label": "Toolhead X",
+              "value": "162.3 mm"
             },
             {
-              "label": "Tool 4",
-              "value": "34 °C",
-              "note": "Off",
-              "detail": "PLA",
-              "color": "#ee5a64"
+              "label": "Toolhead Y",
+              "value": "92.6 mm"
+            },
+            {
+              "label": "Toolhead Z",
+              "value": "73.2 mm"
             }
           ]
         }
@@ -1087,12 +1184,35 @@ const gameData = {
       "blocks": [
         {
           "type": "text",
-          "text": "This offline preview uses a simulated printer."
+          "text": "This offline preview uses a sample printer. Enter a local IPv4 address, with a port if needed."
         },
         {
           "type": "form",
           "label": "Printer address",
           "placeholder": "192.168.1.42",
+          "submit": "Pair"
+        },
+        {
+          "type": "select",
+          "label": "Saved printer",
+          "items": [
+            {
+              "label": "192.168.1.42:7125"
+            }
+          ],
+          "submit": "Open",
+          "remove": {
+            "submit": "Forget"
+          }
+        },
+        {
+          "type": "select",
+          "label": "Printers saved in your slicer",
+          "items": [
+            {
+              "label": "Snapmaker U1"
+            }
+          ],
           "submit": "Pair"
         }
       ]

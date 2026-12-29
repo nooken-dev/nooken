@@ -2011,7 +2011,10 @@ frame.onload = async () => {
     check(bay.currentView()==='plugin_window' && get('#content progress').value===.35 &&
           get('#content').textContent.includes('PETG'), 'The printer command opens native print and filament readings')
     check(doc.querySelector('.rail').hidden, 'Plugin window has its own surface outside Settings')
-    get('#content [data-go=plugin_window_detail]').click()
+    get('.local-actions [data-go=plugin_window_detail]').click()
+    check(get('#local-saved') && get('#local-slicer'), 'Saved and discovered printers have separate selectors')
+    get('[data-act=forgetPluginSample]').click()
+    check(!doc.querySelector('#local-saved') && get('#local-slicer'), 'Forgetting a printer preserves suggestions')
     input('#content input','192.168.1.42')
     get('#content [data-act=pairPluginSample]').click()
     check(bay.currentView()==='plugin_window', 'Pairing in the standalone preview returns to the monitor')
@@ -2020,8 +2023,8 @@ frame.onload = async () => {
     check(bay.currentView()==='plugin_window_preview' && get('#content .local-window-image').naturalWidth>0,
           'The thumbnail opens the native slicer preview')
     get('#device-back').click()
-    get('#content [data-go=plugin_window_camera]').click()
-    get('#content [data-act=togglePluginImage]').click()
+    get('.local-actions [data-go=plugin_window_camera]').click()
+    get('.local-actions [data-act=togglePluginImage]').click()
     check(bay.currentView()==='plugin_window_camera' && get('#content').textContent.includes('Paused'),
           'The camera opens in-game and can be paused')
     get('#device-back').click()

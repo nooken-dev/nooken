@@ -768,7 +768,7 @@ func _start_external(id: String) -> void:
         var link := _open_local_view.bind(id, shortcut) if shortcut else Callable()
         var label := Package.localized(manifest, ui.views[shortcut].title, 60) if shortcut else ""
         widget.mount(_app.ui.widgets, id, title, package_icon(id), _open_local_view.bind(id, ui.entry),
-            link, label, ui.widget.icon)
+            link, label, ui.widget.icon, manifest.local_service)
         _active[id].widget = widget
     if manifest.wasm: _enqueue(id, "enabled", {})
     if manifest.local_service: _local_service.poll_service(id, manifest.local_service)
@@ -872,7 +872,7 @@ func _draw_local_view(args: Dictionary) -> void:
         _app.back.call_deferred()
         return
     var title := Package.localized(manifest, view.title, 60)
-    var body: Control = _app.ui.window(title, roundi(U.px(U.BOOK_WIDTH)), roundi(U.px(U.BOOK_HEIGHT)))
+    var body: Control = _app.ui.window(title, roundi(U.px(U.BOOK_WIDTH)), 0)
     var panel := LocalPanel.new()
     var generation: int = _active[id].generation
     var approved := func() -> bool:

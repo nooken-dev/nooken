@@ -69,19 +69,25 @@ Builder objects persist in the save. Keep the package and model IDs stable so up
 
 For Nooken 0.1.1-beta or later, a plugin with `loopback_http` can contribute a standalone window through `local_service.ui`. Set `entry` to a view ID from `views`. Each view declares a `title`, a fixed JSON `data` path or an `image` ID, and optionally `refresh` in seconds from 0.2 to 60. In `images`, each image ID maps to its approved `path` and accessible `alt` text. The declared `local_service.command` opens the entry view by returning `open_local_page`. The game's Paint controls inherit the player's interface theme.
 
-The service returns a JSON object under 16 KiB. Optional `buttons` link to declared `view` IDs or set `refresh: true`. Each button provides a `label` and can name an Ink `icon`. Use `blocks` to lay out the window.
+The service returns a JSON object under 16 KiB. Optional `buttons` link to declared `view` IDs or set `refresh: true`. Each button provides a `label` and can name an Ink `icon`. Mark one view button `primary: true` to highlight the main action. Refresh uses a round icon with the label as its accessible name. Use `blocks` to lay out the window.
 
 | Block type | Fields |
 | --- | --- |
 | `text` | `text` |
-| `summary` | `title`, `status`, `detail`, fractional `progress`, and optional `image`, `view` and image cache `key` |
+| `summary` | `title`, `status`, `detail`, fractional `progress`, optional `facts` as below and optional `image`, `view` and image cache `key` |
+| `facts` | `items` with up to six short `label` and `value` pairs. The same array can appear under a summary as `facts`. |
+| `table` | Optional `title`, up to four `columns` with `label` and optional `numeric: true` for right alignment, and up to ten `rows` with `cells` and optional `active: true`. A cell is a string or an object with `text`, optional hex `color` and optional `badge`. |
 | `tiles` | `title`, `note`, and `items` with `label`, `value`, `note`, `detail`, hex `color`, `active` and `description` |
 | `form` | `label`, `placeholder`, `submit`, `action`, and optional next view ID in `next` |
 | `select` | `label`, `items` with `label` and `value`, `selected`, `submit`, `action`, `next`, and optional `remove` action |
 
+Send preformatted strings including units for facts and table cells. Use `null` for an unavailable reading. The host shows a dash and keeps zero values like `"0 °C"` visible.
+
 Forms and choices submit JSON with `action` and `value` to the fixed `ui.action` loopback path after the player submits. Return HTTP 200 for success or an `error` string in the response. Installation review lists the endpoint with write access. Data and images use redirect-free GET requests. Images must be PNGs up to 1024 pixels per side and 4 MiB. Image polling pauses when the player pauses or closes the view.
 
-Declare `ui.widget` with a `title` to register a card in **Edit HUD → Widgets** while the plugin is enabled. Its primary action opens the entry view. An optional `shortcut` view ID and `icon` add a second action. Return `widget` in the response to `status_path` with a `title`, optional `detail`, and optional fractional `progress`. The host applies the player's visibility, ordering and widget style.
+Declare `ui.widget` with a `title` to register a card in **Edit HUD → Widgets** while the plugin is enabled. Its primary action opens the entry view. An optional `shortcut` view ID and `icon` add a second action. Return `widget` in the response to `status_path` with a `title` and optional `status`, `detail` and fractional `progress`. The status sits beside the percentage. The compact layout keeps the reading and shortcut visible and puts extra detail in the tooltip. The host applies the player's visibility, ordering and widget style. Add up to six short `notes` for hover and screen readers. Optional `tone` values `warning` and `error` change the status tint. In the standard HUD style, packages can supply scoped `widget_surface`, `widget_edge`, `widget_ink`, `widget_muted`, `widget_track`, `widget_accent`, `widget_warning` and `widget_error` colors. The player's **Use game theme** selection takes priority.
+
+For illustrated cards, set `ui.widget.image` to an ID in `ui.images`. At illustrated widths (360 px by default), the host reserves space above the card for transparent artwork. Send `"art": {"key": "af01"}` inside the status widget for a still, or add `"columns": 6, "rows": 5, "fps": 10` for a row-major sprite sheet. Use a new 1–64 digit hex key whenever the image or its layout changes. The host sends that key as a quoted `If-Match` tag to the declared image path. Return HTTP 412 if the tag is stale. The PNG must fit the normal 1024 × 1024 and 4 MiB limits and divide evenly into at most 64 cells at 1–24 frames per second. Hidden cards stop playback, reduced motion keeps a still frame, and missing artwork falls back to the package icon. No image URL comes from the status response.
 
 ## Package format
 

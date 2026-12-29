@@ -3,6 +3,7 @@ extends Node
 const U := preload("res://ui/paint.gd")
 const Layout := preload("res://ui/menu_layout.gd")
 const Assets := preload("res://plugins/host/assets.gd")
+const Readings := preload("res://plugins/host/local_readings.gd")
 const MAX_DATA := 16 * 1024
 const MAX_PNG := 4 * 1024 * 1024
 
@@ -15,6 +16,9 @@ var _service: Dictionary
 var _open: Callable
 var _approved: Callable
 var _body: VBoxContainer
+var _header: HBoxContainer
+var _actions: HBoxContainer
+var _overflow: HFlowContainer
 var _scroll: ScrollContainer
 var _note: Label
 var _photo: TextureRect
@@ -42,25 +46,60 @@ func setup(parent: Control, service: Dictionary, view: Dictionary, badge: Textur
     _client(_image, MAX_PNG, _received_image)
     _note = U.wrap(U.txt(parent, L10n.text("Connecting to the local service…"), U.SMALL, U.SOFT))
     _note.name = "PluginWindowStatus"
+    var close := parent.find_child("WindowClose", true, false) as Button
+    _header = close.get_parent()
+    _actions = U.row(_header, U.SM)
+    _header.move_child(_actions, close.get_index())
+    _overflow = Layout.flow(parent)
+    _actions.hide()
+    _overflow.hide()
+    _header.resized.connect(_place_actions)
+    U.watch_palette(parent, _place_actions)
     if view.image:
         if view.refresh > 0:
-            var pause := U.secondary(Layout.flow(parent), L10n.text("Pause"), Callable(), "pause")
+            var pause := U.secondary(_actions, L10n.text("Pause"), Callable(), "pause")
             pause.name = "PluginWindowPause"
             pause.pressed.connect(_pause.bind(pause))
-        _photo = U.texture(U.stretch(U.sheet(parent, U.WHITE, U.R_CARD, U.SM, U.SM), true), null, 0)
+            _place_actions()
+        var frame := U.sheet(parent, U.WHITE, U.R_CARD, U.SM, U.SM)
+        _photo = U.thumbnail(frame, null, 0)
+        _photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        U.stretch(_photo.get_parent_control(), true)
         _photo.name = "PluginWindowImage"
         _photo.accessibility_name = service.ui.images[view.image].alt
         U.stretch(_photo, true)
+        _photo.resized.connect(_fit)
     else:
         _scroll = U.scroll(parent)
-        U.stretch(_scroll, true)
-        _body = U.col(_scroll, U.MD)
+        _body = U.col(_scroll, U.LG)
         U.stretch(_body)
+        _body.minimum_size_changed.connect(_fit)
+    var overlay := parent.get_parent_control().get_parent_control()
+    parent.minimum_size_changed.connect(_fit, CONNECT_DEFERRED)
+    overlay.resized.connect(_fit)
+    _fit()
     _timer.ignore_time_scale = true
     add_child(_timer)
     _timer.timeout.connect(_poll)
     if view.refresh > 0: _timer.start(view.refresh)
     _poll()
+
+
+# Keep short windows centred on their contents. A long service response
+# scrolls inside the normal book limits, leaving the header accessible.
+func _fit() -> void:
+    if not is_inside_tree(): return
+    var shell := get_parent().get_parent() as Control
+    var limit := minf(U.px(U.BOOK_HEIGHT), shell.get_parent_control().size.y - 2 * U.px(U.XXL))
+    var content: Control = _photo if _photo else _scroll
+    var chrome := shell.get_combined_minimum_size().y - content.get_combined_minimum_size().y
+    var height: float
+    if _photo:
+        var aspect := _photo.texture.get_size().aspect() if _photo.texture else 1.
+        height = _photo.size.x / aspect if _photo.texture else U.px(U.EDIT_PAGE)
+    else:
+        height = _body.get_combined_minimum_size().y
+    content.custom_minimum_size.y = minf(height, maxf(U.px(U.ACTION), limit - chrome))
 
 
 func _client(client: HTTPRequest, limit: int, completed: Callable) -> void:
@@ -95,6 +134,8 @@ func _get_image(id: String) -> void:
 func _pause(button: Button) -> void:
     _paused = not _paused
     button.text = L10n.text("Resume") if _paused else L10n.text("Pause")
+    U.glyph_icon(button, "play" if _paused else "pause", U.INK)
+    _place_actions()
     if _paused:
         _image.cancel_request()
         _show_note(L10n.text("Paused"))
@@ -114,7 +155,9 @@ func _received(result: int, status: int, _headers: PackedStringArray, bytes: Pac
     var data := _decode(bytes) if result == HTTPRequest.RESULT_SUCCESS and status == 200 else {}
     if not data:
         _show_note(L10n.text("Can’t reach the local companion."))
-        if _body: U.clear(_body)
+        if _body:
+            U.clear(_body)
+            _buttons([])
         _last_view = {}
         return
     if _body and data != _last_view: _render(data)
@@ -127,17 +170,8 @@ func _render(data: Dictionary) -> void:
     var offset := _scroll.scroll_vertical
     U.clear(_body)
     _inline_art = null
-    var actions := Layout.flow(_body)
-    for raw: Variant in array(data.get("buttons"), 6):
-        var button := dictionary(raw)
-        var title := words(button.get("label"), 60)
-        var view := words(button.get("view"), 32)
-        var icon := words(button.get("icon"), 40)
-        if title and _service.ui.views.has(view):
-            U.secondary(actions, title, _open.bind(view), icon).name = "PluginView_" + view
-        elif title and button.get("refresh") == true:
-            U.secondary(actions, title, _poll, "reload").name = "PluginWindowRefresh"
-    actions.visible = actions.get_child_count() > 0
+    if data.get("buttons") != _last_view.get("buttons"):
+        _buttons(array(data.get("buttons"), 6))
     var index := 0
     for raw: Variant in array(data.get("blocks"), 12):
         var block := dictionary(raw)
@@ -146,6 +180,10 @@ func _render(data: Dictionary) -> void:
                 U.wrap(U.txt(_body, words(block.get("text"), 360), U.BODY, U.SOFT))
             "summary":
                 _summary(block)
+            "facts":
+                Readings.facts(U.sheet(_body, U.WHITE, U.R_CARD, U.XL, U.MD), block.get("items"))
+            "table":
+                Readings.table(_body, block)
             "tiles":
                 _tiles(block)
             "form":
@@ -160,19 +198,61 @@ func _render(data: Dictionary) -> void:
     _scroll.set_deferred("scroll_vertical", offset)
 
 
+func _buttons(buttons: Array) -> void:
+    U.clear(_actions)
+    U.clear(_overflow)
+    var primary := false
+    for raw: Variant in buttons:
+        var button := dictionary(raw)
+        var title := words(button.get("label"), 60)
+        var view := words(button.get("view"), 32)
+        var icon := words(button.get("icon"), 40)
+        if title and _service.ui.views.has(view):
+            var activate := _open.bind(view)
+            var control: Button
+            if button.get("primary") == true and not primary:
+                control = U.primary(_actions, title, activate, icon)
+                primary = true
+            else:
+                control = U.secondary(_actions, title, activate, icon)
+            control.name = "PluginView_" + view
+        elif title and button.get("refresh") == true:
+            U.round_btn(_actions, "reload", title, _poll).name = "PluginWindowRefresh"
+    _place_actions()
+
+
+func _place_actions() -> void:
+    var controls := _actions.get_children() + _overflow.get_children()
+    var space := U.px(U.PICKER) + U.px(U.SM) * controls.size()
+    for item: Control in _header.get_children():
+        if item is Button: space += item.get_combined_minimum_size().x + U.px(U.MD)
+    for button: Control in controls: space += button.get_combined_minimum_size().x
+    var inline := space <= _header.size.x
+    var target: Control = _actions if inline else _overflow
+    for button: Control in controls:
+        if button.get_parent() != target: button.reparent(target, false)
+    _actions.visible = inline and not controls.is_empty()
+    _overflow.visible = not inline and not controls.is_empty()
+
+
 func _summary(block: Dictionary) -> void:
-    var card := U.col(U.sheet(_body, U.WHITE, U.R_CARD, U.MD, U.MD), U.SM)
-    var row := U.row(card, U.MD)
+    var sheet := U.sheet(_body, U.WHITE, U.R_CARD, U.XL, U.LG)
+    var row := U.row(sheet, U.XL)
     var image := words(block.get("image"), 32)
     var view := words(block.get("view"), 32)
     var key := words(block.get("key"), 120)
     if image and _service.ui.images.has(image) and _service.ui.views.has(view):
-        var button := U.button(row, "", _open.bind(view), U.FACE, U.INK, "", U.TILE_SM, 0, U.R_CONTROL)
+        var button := U.button(row, "", _open.bind(view), U.FACE, U.INK, "", U.TILE_LG, 0, U.R_CONTROL)
         button.name = "PluginWindowThumbnail"
         button.accessibility_name = _service.ui.images[image].alt
         button.tooltip_text = button.accessibility_name
         button.size_flags_vertical = U.MID
-        U.min_width(button, U.TILE_SM)
+        U.min_width(button, U.TILE_LG)
+        var fit := func():
+            var edge := U.TILE_SM if sheet.size.x < U.px(U.LIMIT) + U.px(U.WIDE) else U.TILE_LG
+            U.min_width(button, edge)
+            U.min_height(button, edge)
+        sheet.resized.connect(fit)
         if key != _thumb_key or image != _inline_path:
             _image.cancel_request()
             _thumb = null
@@ -184,19 +264,24 @@ func _summary(block: Dictionary) -> void:
         if not _thumb and _idle(_image):
             _pending_image = image
             _get_image(image)
-    var info := U.stretch(U.col(row, U.XS, BoxContainer.ALIGNMENT_CENTER))
-    var status := U.wrap(U.txt(info, words(block.get("status"), 80), U.SMALL, U.PINE, U.HEAVY))
+    var info := U.stretch(U.col(row, U.SNUG, BoxContainer.ALIGNMENT_CENTER))
+    var top := U.row(info, U.SM)
+    var status := U.wrap(U.txt(top, words(block.get("status"), 80), U.HEADING, U.PINE, U.HEAVY))
     status.name = "PluginWindowSummaryStatus"
-    var title := U.wrap(U.txt(info, words(block.get("title"), 120), U.LEAD, U.INK, U.HEAVY))
-    title.name = "PluginWindowSummaryTitle"
-    U.wrap(U.txt(info, words(block.get("detail"), 240), U.CAPTION, U.SOFT))
     var progress := number(block.get("progress"))
     if progress >= 0.:
-        U.txt(card, "%d%%" % roundi(progress * 100.), U.SMALL, U.PINE, U.HEAVY)
-        var meter := U.progress_bar(card, U.SM)
+        var percent := U.txt(top, "%d%%" % roundi(clampf(progress, 0., 1.) * 100.), U.TITLE, U.PINE, U.HEAVY)
+        percent.name = "PluginWindowPercent"
+    var title := U.wrap(U.txt(info, words(block.get("title"), 120), U.BODY, U.INK, U.STRONG))
+    title.name = "PluginWindowSummaryTitle"
+    var detail := words(block.get("detail"), 240)
+    if detail: U.wrap(U.txt(info, detail, U.SMALL, U.SOFT))
+    if progress >= 0.:
+        var meter := U.progress_bar(info, U.GAP)
         meter.name = "PluginWindowProgress"
         meter.value = clampf(progress, 0., 1.) * 100.
         meter.accessibility_name = L10n.text("Progress")
+    Readings.facts(info, block.get("facts"), true)
 
 
 func _tiles(block: Dictionary) -> void:
@@ -208,6 +293,7 @@ func _tiles(block: Dictionary) -> void:
         var item := dictionary(raw)
         var active: bool = item.get("active") == true
         var tile := U.sheet(grid, U.MINT if active else U.WHITE, U.R_CONTROL, U.SM, U.SM)
+        U.stretch(tile)
         var body := U.col(tile, U.XXS, BoxContainer.ALIGNMENT_CENTER)
         var head := U.row(body, U.XS, BoxContainer.ALIGNMENT_CENTER)
         var color := words(item.get("color"), 9)
@@ -226,22 +312,28 @@ func _tiles(block: Dictionary) -> void:
 
 func _form(block: Dictionary, index: int) -> void:
     var text := words(block.get("label"), 60)
-    var field := U.col(U.sheet(_body, U.WHITE, U.R_CARD, U.MD, U.MD), U.SM)
+    var field := U.col(U.sheet(_body, U.WHITE, U.R_CARD, U.LG, U.LG), U.SM)
     U.txt(field, text, U.BODY, U.INK, U.HEAVY)
-    var input := U.input(field, words(block.get("placeholder"), 80))
+    var controls := Layout.flow(field)
+    var input := U.input(controls, words(block.get("placeholder"), 80), "", U.ACTION)
+    U.min_width(input, U.PICKER)
     input.name = "PluginWindowInput%d" % index
     input.accessibility_name = text
     input.max_length = 128
     var submit := func(): _post(block, input.text)
-    U.secondary(Layout.flow(field), words(block.get("submit"), 32), submit).name = "PluginWindowSubmit%d" % index
+    U.primary(controls, words(block.get("submit"), 32), submit).name = "PluginWindowSubmit%d" % index
+    input.text_changed.connect(func(_text: String):
+        if _idle(_write): _show_note(""))
     input.text_submitted.connect(func(_text: String): submit.call())
 
 
 func _select(block: Dictionary, index: int) -> void:
     var text := words(block.get("label"), 60)
-    var field := U.col(U.sheet(_body, U.WHITE, U.R_CARD, U.MD, U.MD), U.SM)
+    var field := U.col(U.sheet(_body, U.WHITE, U.R_CARD, U.LG, U.LG), U.SM)
     U.txt(field, text, U.BODY, U.INK, U.HEAVY)
-    var select := U.dropdown(field, text)
+    var controls := Layout.flow(field)
+    var select := U.dropdown(controls, text)
+    U.stretch(select)
     select.name = "PluginWindowSelect%d" % index
     var selected := -1
     for raw: Variant in array(block.get("items"), 16):
@@ -253,7 +345,6 @@ func _select(block: Dictionary, index: int) -> void:
         if id == block.get("selected"): selected = select.item_count - 1
     select.select(maxi(0, selected))
     if select.item_count == 0: return
-    var controls := Layout.flow(field)
     U.secondary(controls, words(block.get("submit"), 32),
         func(): _post(block, select.get_selected_metadata()))
     var remove := dictionary(block.get("remove"))
@@ -303,7 +394,9 @@ func _received_image(result: int, status: int, _headers: PackedStringArray, byte
         var texture := _photo.texture as ImageTexture
         if texture and texture.get_size() == Vector2(png.get_size()) and texture.get_format() == png.get_format():
             texture.update(png)
-        else: _photo.texture = ImageTexture.create_from_image(png)
+        else:
+            _photo.texture = ImageTexture.create_from_image(png)
+            _fit()
         _show_note("")
     elif is_instance_valid(_inline_art) and _pending_image == _inline_path:
         _thumb = ImageTexture.create_from_image(png)
@@ -319,7 +412,7 @@ static func _decode(bytes: PackedByteArray) -> Dictionary:
 
 
 static func words(value: Variant, limit: int) -> String:
-    return value.strip_escapes().left(limit) if value is String else ""
+    return Readings.words(value, limit)
 
 
 static func dictionary(value: Variant) -> Dictionary:

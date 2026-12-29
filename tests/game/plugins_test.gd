@@ -49,6 +49,7 @@ func _run() -> void:
     if not network.is_empty():
         _check(network.permissions == [L10n.text("Read and control the local Tailscale client, use Taildrop, and open SSH sessions")],
             "The manifest explains Tailscale client access once")
+    await _local_widget()
     _stock_furniture()
     _retired_theme()
     await _linked_desktop()
@@ -845,6 +846,37 @@ func _boot(profile: String) -> void:
     _app.qa_path = profile
     root.add_child(_app)
     await _app.started
+
+
+func _local_widget() -> void:
+    const Widget := preload("res://plugins/host/local_widget.gd")
+    const Artwork := preload("res://plugins/host/local_widget_art.gd")
+    _check(Artwork.description({"key":"f1"}).columns == 1, "Widget art defaults to a still")
+    for invalid: Variant in [null, "image", {"key":"https://example.org/"}, {"key":"ab\r\nHeader: x"},
+            {"key":"a", "columns":1.5}, {"key":"b", "rows":9, "columns":8, "fps":1},
+            {"key":"c", "fps":100}, {"key":"d", "columns":2}, {"key":"e", "columns":"4"}]:
+        _check(Artwork.description(invalid).is_empty(), "Reject malformed or over-budget widget artwork")
+    var widget := Widget.new()
+    var hud = _app.ui.widgets
+    var key := "example.local-widget"
+    var actions: Array[String] = []
+    var service := {"ui":{"widget":{"image":""}}}
+    widget.mount(hud, key, "Sample", null, func(): actions.append("main"),
+        func(): actions.append("shortcut"), "Open image", "eye", service)
+    widget.update(JSON.stringify({"widget":{"title":"Task", "progress":0, "status":"Working",
+        "notes":["Loaded"], "detail":"Time remaining", "art":{"key":"ab"}}}))
+    await process_frame
+    _check(widget._art == null and widget._percent.text == "0%" and "Loaded" in widget._card.tooltip_text,
+        "Widget with no declared art ignores data-provided images and keeps zero progress and hover notes")
+    widget._button.pressed.emit()
+    widget._card.pressed.emit()
+    _check(actions == ["shortcut", "main"], "Secondary widget action stays separate from the card")
+    widget.update(null)
+    _check(not widget._meter.visible and not widget._detail.visible and "Loaded" not in widget._card.tooltip_text,
+        "A failed poll clears stale widget details")
+    widget.unmount()
+    await process_frame
+    _check(key not in hud.available_ids(), "Unmounting a local widget removes its HUD entry")
 
 
 func _stock_furniture() -> void:

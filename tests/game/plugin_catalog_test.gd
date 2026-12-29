@@ -273,12 +273,14 @@ func _github() -> void:
             "views": {"overview":{"title":"Overview","data":"/view"}, "image":{"title":"Image","image":"feed","refresh":0.5}},
             "images": {"feed":{"path":"/feed","alt":"Feed"}},
             "action": "/settings",
-            "widget": {"title":"Sample widget","shortcut":"image"},
+            "widget": {"title":"Sample widget","shortcut":"image","image":"feed"},
         }
         repository_manifest.min_game_version = "0.1.1-beta"
         repository_manifest.local_service.erase("page_path")
         for invalid: Dictionary in [{"entry": "missing"}, {"action": "http://other.example/settings"},
-                {"action": "//other.example/settings"}, {"action": "/foo/../other"}, {"views": {}}]:
+                {"action": "//other.example/settings"}, {"action": "/foo/../other"}, {"views": {}},
+                {"widget": {"title":"Example", "image":"/undeclared"}},
+                {"widget": {"title":"Example", "image":42}}]:
             repository_manifest.local_service.ui = interface.merged(invalid, true)
             _paste(Sample.REPOSITORY)
             if not await _wait_for("RetryCatalog"): return
