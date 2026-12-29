@@ -232,8 +232,7 @@ At most two images are on loan. Under pressure the host presents the most
 recent image once space becomes available. If the stall persists the
 caller resumes ordinary Godot drawing. Resizing and any gap between
 commit serials require full damage. The first regular draw after a direct
-session picks up the most recent texture. See the [measurements and
-rollback options](../../../docs/LinuxPerformance.md#fullscreen-apps-at-3840--1600).
+session picks up the most recent texture.
 
 ```sh
 bash tests/linux/compositor/test_flat_shm.sh
@@ -364,7 +363,7 @@ sessions, a local page and a desktop file picker portal fixture.
 * `pb_poll` dispatches protocol traffic with a zero timeout. Starting a
   new X11 session also performs the local XWM handshake. A private output
   schedules frames. Clients producing no damage can stay idle. The game
-  and [WSL development renderer](../../../docs/HighRefresh.md) supply the
+  and [WSL development renderer](../../../scripts/launch/windows/HighRefresh.cmd) supply the
   display rate as described [above](#visible-and-covered-displays).
 * GTK clients supply Wayland shared-memory buffers. The selected
   [composition path](#gpu-buffers) writes the scene into a BGRA8 or RGBA8

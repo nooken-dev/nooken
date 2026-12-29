@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = resolve(fileURLToPath(new URL('../',import.meta.url)))
 const dir = join(root,'target/godot/pack/Notices')
-const licenses = join(root,'docs','licenses')
+const licenses = join(root,'licenses')
 mkdirSync(dir,{recursive:true})
 copyFileSync(join(root,'target/godot/Godot.txt'),join(dir,'Godot.txt'))
 copyFileSync(join(root,'game/assets/art/fonts/Nunito-OFL.txt'),join(dir,'Nunito-OFL.txt'))

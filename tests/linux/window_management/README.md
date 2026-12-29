@@ -4,7 +4,7 @@ Start in the repository root. The [Rust crate](../../../platform/window-manager/
 
 ## Native checks
 
-Use the [Linux build prerequisites](../../../docs/Linux.md#build-on-linux), Rust 1.94, GTK 3 with PyGObject for `/usr/bin/python3`, Xwayland, wayland-utils and dbus-run-session. The first compositor build downloads and verifies the pinned dependencies.
+Use the [Linux build prerequisites](../../../scripts/ci/install-release-deps.sh), Rust 1.94, GTK 3 with PyGObject for `/usr/bin/python3`, Xwayland, wayland-utils and dbus-run-session. The first compositor build downloads and verifies the pinned dependencies.
 
 ```bash
 cargo run --locked --manifest-path scripts/rust-checks/Cargo.toml -- --check
@@ -73,7 +73,7 @@ python3 tests/linux/window_management_suites.py --build "$qa/input" --godot "$GO
   --suite typing-chrome --suite typing-firefox --suite desktop-load --out "$qa/typing"
 ```
 
-Both browser checks count the glyphs painted after injected input. The [mixed workload](../../../docs/LinuxPerformance.md#mixed-desktop-latency) also checks focus, clipboard transfers, Super-drag, corner resizing and switching from the visor to the desktop. Inspect the `DESKTOP_LOAD` records in `desktop-load.log` for timing samples and the expected and delivered buffer sizes.
+Both browser checks count the glyphs painted after injected input. The mixed workload also checks focus, clipboard transfers, Super-drag, corner resizing and switching from the visor to the desktop. Inspect the `DESKTOP_LOAD` records in `desktop-load.log` for timing samples and the expected and delivered buffer sizes.
 
 ## Multiple monitors and evidence
 
@@ -111,8 +111,6 @@ python3 tests/linux/window_displays.py "${player[@]}" --hyprland --drm-device /d
 Each physical monitor presents a fullscreen Sway window at its native size. The runner checks ownership before placing these windows and tracks replacements after a disconnect. It verifies the original physical layout and workspaces when the run finishes. The game, keyboard driver, output manager and optional `--video` recorder use only the two private sockets. The power, arrangement and disconnect tests apply to the nested outputs. Leave off `--hyprland` for unattended headless runs. Use `--cycle-displays` above to test direct fullscreen transfers on the login compositor.
 
 ## Paired measurements
-
-See the [baseline and Rust results](../../../docs/LinuxPerformance.md#window-manager-measurements) for the layout, compositor, motion and physical monitor workloads.
 
 Set `before` to a second prepared build from the wlroots revision with the same assets and QA staging. Keep both builds unchanged. Use the same engine, host settings and display layout throughout. The native workload draws animated 960 × 540 GTK clients. The fullscreen workload uses fresh game processes on the specified zero-based outputs.
 
