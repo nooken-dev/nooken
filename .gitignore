@@ -18,6 +18,7 @@
 /game/bin/
 /game/qa/
 /game/plugins/external/
+/game/.tutorial-pack-*/
 /game/export_credentials.cfg
 /game/game.local.toml
 /game/config.d/*.local.toml
@@ -45,3 +46,4 @@
 *.pem
 /island/game.local.toml
 /island/config.d/*.local.toml
+/game/nooken-tutorial.zip

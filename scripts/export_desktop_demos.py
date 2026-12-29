@@ -116,6 +116,7 @@ def archive_project(project: Path, commit: str) -> None:
             )
             plugin_roots.extend(
                 path.parent.relative_to(staging) for path in sorted((staging / "plugins/plugins").glob("*/manifest.json"))
+                if path.parent.name != "tutorial"
             )
         (staging / "game").rename(project)
         (staging / "tests/game").rename(project / "qa")

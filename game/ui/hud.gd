@@ -12,7 +12,7 @@ const APP_BADGES := {
     "terminal":"terminal", "t3":"t3", "codex":"codex", "opencode":"opencode",
     "claude":"claude", "calculator":"calculator"
 }
-const Tutorial := preload("res://ui/tutorial.gd")
+const TutorialPackage := preload("res://plugins/host/tutorial_package.gd")
 const Book := preload("res://ui/menu_book.gd")
 const Motion := preload("res://ui/hud_motion.gd")
 const PLAY_TRANSITION_LAYER := 17 # Above desktop windows and below the launcher.
@@ -73,7 +73,9 @@ var prompt_label:Label
 var caller:Button
 var pocket_btn:Button
 signal pockets_moved
-var tutorial: Tutorial
+var Tutorial: GDScript:
+    get: return TutorialPackage.entry()
+var tutorial
 var shortcuts := preload("res://ui/hud_shortcuts.gd").new()
 var widgets := preload("res://ui/hud_widgets.gd").new()
 var _keycaps := {}
@@ -700,6 +702,7 @@ func teaching() -> bool:
     return is_instance_valid(tutorial) and tutorial.active()
 
 func start_tutorial() -> void:
+    if not Tutorial: return
     var step := int(db.settings.get("tutorial_step", Tutorial.Step.DONE))
     if step not in Tutorial.LESSONS and step not in Tutorial.LEGACY_STEPS and step != Tutorial.Step.AGENT_BUILD: return
     if is_instance_valid(tutorial):
@@ -713,6 +716,7 @@ func start_tutorial() -> void:
     reveal_hud()
 
 func replay_tutorial() -> void:
+    if not Tutorial: return
     app.close_all()
     db.settings.erase("tutorial_destination")
     db.settings.erase("tutorial_keyboard")
@@ -723,8 +727,7 @@ func replay_tutorial() -> void:
     if app.feeds.nested: app.monitors.workspace.refresh_dock()
 
 func reveal_hud() -> void:
-    var step: int = tutorial.step if teaching() else Tutorial.Step.DONE
-    _reveal(quickbar, step == Tutorial.Step.DONE)
+    _reveal(quickbar, not teaching())
     var show_widgets := widgets_unlocked()
     widgets.show_card("clock", show_widgets)
     app.plugins.call_hook(&"hud_widget_visibility", [show_widgets])

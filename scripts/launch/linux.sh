@@ -111,7 +111,7 @@ if [[ $prepared != 1 ]]; then
   rsync -rt --delete --exclude='/.nooken-runtime' --exclude='/.godot/' --exclude='/bin/' \
     --exclude='/game.local.toml' --exclude='/config.d/*.local.toml' \
     --exclude='/export_credentials.cfg' --exclude='/export_presets.cfg' \
-    --exclude='/plugins/external/' --exclude='/qa/' game/ "$game/"
+    --exclude='/plugins/external/' --exclude='/qa/' --exclude='/nooken-tutorial.zip' game/ "$game/"
   stage_qa="${NOOKEN_STAGE_QA:-0}"
   typing_qa=0
   if [[ ${1:-} == --test-typing || ${1:-} == --test-desktop-load ||

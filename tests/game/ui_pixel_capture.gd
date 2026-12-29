@@ -7,7 +7,7 @@ const AssetSample := preload("res://ui/asset_capture_sample.gd")
 const AddonSample := preload("res://qa/fixtures/sample_addons.gd")
 const ConferenceTvSample := preload("res://qa/fixtures/conference_tv_sample.gd")
 const LinkArt := preload("res://qa/fixtures/link_art.gd")
-const Tutorial := preload("res://ui/tutorial.gd")
+const TutorialPackage := preload("res://plugins/host/tutorial_package.gd")
 const InstallChoice := preload("res://ui/install_choice.gd")
 const LaunchScreen := preload("res://ui/launch_screen.gd")
 const WindowPreview := preload("res://ui/settings/window_preview.gd")
@@ -252,7 +252,8 @@ func _capture_case(entry: Dictionary) -> Dictionary:
     var expected: Variant = native.get("expected_page", default_page)
     var initial: Variant = native.get("expected_initial_page", expected if steps.is_empty() else default_page)
     if not expected is String or not initial is String: return _error(id, "Expected pages must be strings.")
-    if not lesson is String or (lesson and (lesson.to_upper() == "DONE" or not Tutorial.Step.has(lesson.to_upper()))):
+    var tutorial := TutorialPackage.entry() if lesson else null
+    if not lesson is String or (lesson and (not tutorial or lesson.to_upper() == "DONE" or not tutorial.Step.has(lesson.to_upper()))):
         return _error(id, "Unrecognized tutorial lesson.")
     if not layout_frame is String or (layout_frame and not WindowPreview.Picker.CHOICES.has(layout_frame)):
         return _error(id, "Unrecognized settled window layout.")
@@ -295,12 +296,12 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         if not profile: return _error(id, "The sample computer is unavailable.")
         sessions.records[profile].open_windows = [{"kind":"editor", "instance":0, "workspace":1}]
     if lesson:
-        db.settings.tutorial_step = Tutorial.Step[lesson.to_upper()]
+        db.settings.tutorial_step = tutorial.Step[lesson.to_upper()]
         game.ui.start_tutorial()
         if not game.ui.teaching(): return _error(id, "The tutorial lesson is unavailable.")
         if native.get("mouse", false):
             game.ui.tutorial._mouse_route = true
-            game.ui.tutorial._enter(Tutorial.Step[lesson.to_upper()])
+            game.ui.tutorial._enter(tutorial.Step[lesson.to_upper()])
     if native.get("setup", "") in ["loading", "loading_failed"]:
         # The real launch has already finished by the time the audit starts.
         var launch := LaunchScreen.new()

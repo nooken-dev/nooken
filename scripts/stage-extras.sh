@@ -9,6 +9,7 @@ source=${NOOKEN_PLUGIN_SOURCE:-$repo/plugins/plugins}
 known=(christmas office moon tailscale)
 selected=()
 test -f "$project/project.godot"
+python3 "$repo/plugins/scripts/package_tutorial.py" "$project"
 case "$selection" in
   none) ;;
   all)

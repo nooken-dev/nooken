@@ -42,7 +42,12 @@ def main() -> None:
             subprocess.run([*git, "fetch", "--depth=1", OFFICIAL_PLUGINS, commit], check=True)
 
         archive = temporary / "plugins.tar"
-        subprocess.run([*git, "archive", "-o", archive, commit, *(f"plugins/{slug}" for slug in BUILD_INPUTS)], check=True)
+        inputs = [f"plugins/{slug}" for slug in BUILD_INPUTS]
+        # Older game commits can still be staged for the desktop demos.
+        tutorial = subprocess.run([*git, "cat-file", "-e", f"{commit}:plugins/tutorial"], capture_output=True)
+        if tutorial.returncode == 0:
+            inputs.extend(("plugins/tutorial", "scripts/package_tutorial.py"))
+        subprocess.run([*git, "archive", "-o", archive, commit, *inputs], check=True)
         subprocess.run(["tar", "-xf", archive, "-C", destination], check=True)
 
 

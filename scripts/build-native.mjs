@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { accessSync, constants, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { resolve, join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { stageExtras } from './stage-extras.mjs'
+import { stageExtras, tutorialArchive } from './stage-extras.mjs'
 
 const root = resolve(fileURLToPath(new URL('../',import.meta.url)))
 const flags = new Set(process.argv.slice(2))
@@ -21,7 +21,7 @@ const extension='gameos_bridge'
 const backup='NookenBackup.exe'
 const desktopHost='nooken_desk.exe'
 const backupLaunchers=['Backup.cmd','Restore.cmd']
-const build=['Nooken.pck',extension+'.release.dll',desktopHost,backup,...backupLaunchers,'Nooken.exe']
+const build=['Nooken.pck',tutorialArchive,extension+'.release.dll',desktopHost,backup,...backupLaunchers,'Nooken.exe']
 const ps=join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe')
 mkdirSync(staging,{recursive:true})
 const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex')
@@ -139,6 +139,7 @@ if(!flags.has('--publish-only')){
         process.exit(0)
     }
     stageExtras(releasePlugins,false)
+    copyFileSync(join(root,'game',tutorialArchive),join(staging,tutorialArchive))
     warm()
     compile(true)
     cargo(['build','--release'],backupCrate)
