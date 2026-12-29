@@ -331,11 +331,12 @@ body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
 .hud-editor-actions>.chunk{min-height:var(--picker-height);font-size:var(--library-name)}
 .bay-page:has(>.settings-change){min-height:100%;padding-bottom:0}
 .settings-change{display:grid;align-items:center;flex:1;min-width:0}
-.settings-change>.bay-card{min-width:0;padding:var(--dialog-gap);gap:var(--library-gap);border-radius:var(--toast-corner)}
-.settings-change h3{font-size:var(--settings-lead)}
-.settings-change p{font-size:var(--library-body);color:var(--ink)}
-.settings-change .actions{justify-content:flex-end;gap:var(--icon-gap)}
-.settings-change .chunk{white-space:normal}
+.settings-change>.bay-card,[data-view=plugin_install] .bay-card{min-width:0;padding:var(--dialog-gap);gap:var(--library-gap);border-radius:var(--toast-corner)}
+:is(.settings-change,[data-view=plugin_install]) h3{font-size:var(--settings-lead)}
+:is(.settings-change,[data-view=plugin_install]) p{font-size:var(--library-body);color:var(--ink)}
+:is(.settings-change,[data-view=plugin_install]) .actions{justify-content:flex-end;gap:var(--icon-gap)}
+:is(.settings-change,[data-view=plugin_install]) .chunk{white-space:normal}
+[data-view=plugin_install] .bay-card p{font-weight:var(--reading-weight);line-height:calc(var(--body-font-ascent) + var(--body-font-descent) + .1);overflow-wrap:anywhere}
 @media(max-height:480px){
   #content:has(.settings-change){padding-block:0}
   .settings-change>.bay-card{padding:var(--library-tight) var(--icon-gap);gap:var(--watch-line-gap);border-radius:var(--control-corner)}

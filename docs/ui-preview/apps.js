@@ -397,8 +397,11 @@ const samplePluginActive=()=>installedSamples.has(samplePlugin.id)&&values.hello
 function renderPluginStatus(){
   return samplePluginActive()?'<div class="addon-status" role="status">Hello from the island</div>':''
 }
-const addonAction=(label,command,item)=>button(label,`data-act="${command}" aria-label="${esc(label+' '+item)}"`,'','addon-action')
-const addonEntry=(item,kind,symbol,label,command)=>`<div class="addon-entry">${icon(symbol)}
+function addonAction(label,command,item){
+  const widest=['Remove','Place nearby'].includes(label)?'Place nearby':['Wear','Take off'].includes(label)?'Take off':label
+  return button(label,`data-act="${command}" aria-label="${esc(label+' '+item)}" data-reserve="${esc(widest)}"`,'','addon-action')
+}
+const addonEntry=(item,kind,symbol,label,command,art='')=>`<div class="addon-entry">${art?`<img class="badge" src="${art}" alt="">`:icon(symbol)}
   <div><strong>${esc(item)}</strong><small>${esc(kind)}</small></div>${addonAction(label,command,item)}</div>`
 function samplePluginActions(){
   return addonEntry('Say hello','Command','play','Run','runSamplePlugin')+

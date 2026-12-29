@@ -858,7 +858,8 @@ func item(params:Dictionary):
     if o.kind=="link" and o.holder:U.primary(buttons,L10n.text("Open in browser"),app.open.bind("browser",{"url":o.url}),"browser",U.LARGE)
     var action: Dictionary = app.plugins.object_action(id)
     if action.get("label",""):
-        U.secondary(buttons,action.label,_on_arrival(id,app.open.bind(action.page,{"id":id})),action.icon)
+        var use: Callable = action.use if action.has("use") else app.open.bind(action.page,{"id":id})
+        U.secondary(buttons,action.label,_on_arrival(id,use),action.icon)
     if app.modules.devices.handles(id):U.secondary(buttons,L10n.text("Device settings"),_on_arrival(id,app.open.bind("device_detail",{"id":id})),"wifi")
     var can_carry=not spec.get("segment",false) and not spec.get("room",false) and not spec.get("roof",false) and not spec.get("wall",false)
     if can_carry and not o.group:

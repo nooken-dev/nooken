@@ -5,6 +5,7 @@ const Book := preload("res://ui/menu_book.gd")
 const Directory := preload("res://ui/menu_directory.gd")
 const Layout := preload("res://ui/menu_layout.gd")
 const CatalogPage := preload("res://ui/settings/plugin_catalog.gd")
+const Catalog := preload("res://plugins/host/catalog.gd")
 const WARNING := &"settings.warning_text"
 
 var _options
@@ -34,10 +35,20 @@ func catalog(params: Dictionary) -> void:
     CatalogPage.new().setup(_options, params, sample_catalog)
 
 
+func submit_install(value: String) -> bool:
+    var slug := Catalog.parse(value)
+    var url := value.strip_edges()
+    if not slug and not url.to_lower().begins_with("https://") and not url.to_lower().begins_with("http://"):
+        return false
+    _options.app.args.filter = ""
+    _options.app.open("plugin_install", {"slug": slug} if slug else {"github": url})
+    return true
+
+
 func draw(params: Dictionary) -> void:
     var box := _book(L10n.text("Plugins")).body
     _directory = Directory.new()
-    _directory.setup(box, L10n.text("Find an installed plugin"), params)
+    _directory.setup(box, L10n.text("Find an installed plugin or paste a GitHub URL"), params, submit_install)
     _scroll = _directory.scroll
     _scroll.name = "InstalledPlugins"
     _list = _directory.rows
@@ -97,8 +108,15 @@ func cancel_prompt() -> bool:
     _editor.local_parent()
     _editor.turn_page()
     if is_instance_valid(_prompt_return): _prompt_return.grab_focus()
-    _scroll.set_deferred(&"scroll_vertical", _editor_scroll)
+    _restore_prompt_scroll(_scroll, _editor_scroll)
     return true
+
+
+func _restore_prompt_scroll(scroll: ScrollContainer, offset: int) -> void:
+    # The restored cards need a layout pass before the scrollbar can hold the old offset.
+    await scroll.get_tree().process_frame
+    if is_instance_valid(scroll) and scroll == _scroll and is_instance_valid(_prompt) and not _prompt.visible:
+        scroll.scroll_vertical = offset
 
 
 func _refresh(focus_action := &"") -> void:
@@ -146,7 +164,7 @@ func _entry(entry: Dictionary) -> void:
     var id: String = entry.id
     var title: String = entry.name
     var open: Callable = _options.app.open.bind("plugin_details", {"plugin":id, "title":L10n.text("%s settings") % title})
-    var tile := _directory.entry(title, entry.description, _options.ui.badge(entry.badge), open, _manager.directory_keywords(id))
+    var tile := _directory.entry(title, entry.description, _badge(entry), open, _manager.directory_keywords(id))
     tile.name = "Plugin_" + id.validate_node_name()
     var status := L10n.text("Enabled") if entry.active else (L10n.text("Inactive") if entry.enabled else L10n.text("Disabled"))
     if entry.blocked: status = L10n.text("Incompatible")
@@ -160,7 +178,7 @@ func _draw_details(entry: Dictionary) -> void:
     var intro := section(_list)
     intro.name = "PluginControls"
     var top := U.row(intro, U.MD)
-    U.texture(top, _options.ui.badge(entry.badge), U.BADGE)
+    U.texture(top, _badge(entry), U.BADGE).name = "PluginBadge"
     var text := U.stretch(U.col(top, U.XS))
     U.txt(text, L10n.text("Enable plugin"), U.LEAD, U.INK, U.HEAVY)
     U.wrap(U.txt(text, entry.description, U.SMALL, U.SOFT))
@@ -190,14 +208,21 @@ func _draw_details(entry: Dictionary) -> void:
             var provider: Node = _manager.plugin(entry.id)
             if provider and provider.has_method("draw_plugin_settings"):
                 provider.draw_plugin_settings(self, _list)
-        else:
-            _manager.draw_plugin_actions(intro, entry.id)
+        elif _manager.has_plugin_actions(entry.id):
+            var actions := section(_list, L10n.text("Actions"))
+            actions.name = "PluginActions"
+            _manager.draw_plugin_actions(actions, entry.id)
     elif not entry.has_interface and not entry.blocked:
         U.wrap(U.txt(_list, L10n.text("Enable this plugin to use its controls. Your preferences will be kept."), U.SMALL, U.SOFT))
     if not entry.bundled:
         var remove := U.danger(Layout.flow(_list), L10n.text("Remove plugin"), Callable(), "trash")
         remove.name = "RemovePlugin"
         remove.pressed.connect(_ask_remove.bind(entry.name, remove))
+
+
+func _badge(entry: Dictionary) -> Texture2D:
+    var icon: Texture2D = _manager.package_icon(entry.id)
+    return icon if icon else _options.ui.badge(entry.badge)
 
 
 static func _interface_status(id: String, enabled: bool) -> String:

@@ -93,13 +93,22 @@ function monitorMarkup(){
   return `${gauge}${gauge?'<span class="watch-divider" aria-hidden="true"></span>':''}<span class="metrics-values">${readings}</span>`
 }
 const widgetMarkup={
+  plugin_window:()=>{
+    const job=gameData.localWindowSample.monitor.blocks[0]
+    const [layer,,remaining]=job.facts
+    return `<span class="local-widget-art" aria-hidden="true" style="background-image:url(${gameData.localWidgetArt})"></span><span class="local-widget-copy">
+      <small>${esc(widgetLabels.plugin_window)}</small><b>${esc(job.title.replace(/\.gcode$/,''))}</b>
+      <span>${esc(job.status)} <b>${Math.round(job.progress*100)}%</b></span>
+      <progress max="1" value="${job.progress}" aria-label="Progress"></progress>
+      <small>${esc(remaining.value)} left · Layer ${esc(layer.value.replaceAll(" ",""))}</small></span>`
+  },
   watch:monitorMarkup,
   environment:()=>`<span class="clock-readout"><span><b data-clock></b>${values.weather?weather(values.weather):glyph(body.classList.contains('night')?'moon':'sun')}</span>
     <span data-dayline></span></span><span class="clock-details">${['Clear','Rain','Snow'][values.weather]}<small>${['Seaside Studio','Harbor Landing','Lighthouse Lookout'][values.spot]}</small></span>`,
   tailscale:()=>`${badge('tailscale')}<span class="network-id"><b>Tailscale${values.tailscale?'<span class="network-host"> · '+esc(tailnetPeers[0].name)+'</span>':''}</b>${values.tailscale?`<code>${tailnetPeers[0].ip4}</code>`:''}</span>
     <span class="network-status" data-online="${values.tailscale}"><span>${tailnetStatus()}</span>${values.tailscale?'<small>1 of 2 online</small>':''}</span>`
 }
-const activeWidgets=()=>lists.widgets.filter(id=>available(id)&&({watch:values.watch&&values.watchMetricIds.length,environment:true,tailscale:values.tailscalePlugin})[id])
+const activeWidgets=()=>lists.widgets.filter(id=>available(id)&&({watch:values.watch&&values.watchMetricIds.length,environment:true,tailscale:values.tailscalePlugin,plugin_window:values.snapmakerPlugin})[id])
 let widgetsCollapsed=false
 function widgetColumn(){
   const ids=activeWidgets()
@@ -107,12 +116,16 @@ function widgetColumn(){
   const items=ids.map(id=>{
     const tip={
       watch:watchReadout(),
+      plugin_window:[widgetLabels.plugin_window,gameData.localWindowSample.monitor.blocks[0].title,
+        ...gameData.localWindowSample.monitor.blocks[1].rows.slice(1).map(({cells,active})=>
+          cells[0].text+' · '+cells[1].text+' '+cells[1].color+(active?' · Active':''))].join('\n'),
       environment:'Clock and weather\nOpen Environment settings\nRight-click or Shift + F10 to edit widgets',
       tailscale:'Tailscale · '+tailnetStatus()+(values.tailscale?' · '+tailnetPeers[0].ip4+' · 1 of 2 online':'')
     }[id]||widgetLabels[id]
     return `<div class="widget-shell w-${id}" data-widget="${id}">
       <button class="widget-face" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Shift+F10" aria-label="${esc(tip.replaceAll('\n',', '))}"
         aria-description="Drag or press Alt + Up or Down to reorder. Right-click or Shift + F10 to edit widgets." ${tooltipAttr(tip)} data-go="${id}">${widgetMarkup[id]()}</button>
+      ${id==='plugin_window'?round('data-go="plugin_window_camera"','Printer camera','video_camera'):''}
       ${id==='tailscale'?`<div class="network-actions">
         ${values.tailscale?button('Copy IP','data-act="copyTailnetIP"'):''}
         ${button(values.tailscale?'Disconnect':'Connect','data-act="toggleTailnet"')}</div>`:''}

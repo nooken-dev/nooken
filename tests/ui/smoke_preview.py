@@ -1992,6 +1992,47 @@ frame.onload = async () => {
           'Returning through Travel restores the first office settings')
     bay.go('integrations',true)
     get('#content [data-go=plugins]').click()
+    const snapmakerRepo='https://github.com/milewski/nooken-snapmaker-u1-plugin'
+    input('#content .bay-search input',snapmakerRepo)
+    check(bay.currentView()==='plugin_install' && doc.activeElement.matches('#content .cancel') &&
+          get('#content').textContent.includes('127.0.0.1:37462/status'), 'A GitHub paste reviews access with Cancel focused')
+    get('#content .cancel').click()
+    check(bay.currentView()==='plugins' && !doc.querySelector('[data-go=snapmaker_settings]'), 'Cancel leaves the plugin uninstalled')
+    get('[data-go=plugin_catalog]').click()
+    input('#content .bay-search input',snapmakerRepo+'/tree/main')
+    check(!doc.querySelector('#content [data-act=confirmPlugin]'), 'A GitHub file link cannot install a package')
+    get('#content .cancel').click()
+    input('#content .bay-search input',snapmakerRepo+'.git/')
+    get('#content [data-act=confirmPlugin]').click()
+    check(get('#content [data-key=snapmakerPlugin]').getAttribute('aria-checked')==='false',
+          'GitHub installation opens the disabled plugin')
+    get('#content [data-key=snapmakerPlugin]').click()
+    get('#content [data-act=snapmakerDashboard]').click()
+    check(bay.currentView()==='plugin_window' && get('#content progress').value===.35 &&
+          get('#content').textContent.includes('PETG'), 'The printer command opens native print and filament readings')
+    check(doc.querySelector('.rail').hidden, 'Plugin window has its own surface outside Settings')
+    get('.local-actions [data-go=plugin_window_detail]').click()
+    check(get('#local-saved') && get('#local-slicer'), 'Saved and discovered printers have separate selectors')
+    get('[data-act=forgetPluginSample]').click()
+    check(!doc.querySelector('#local-saved') && get('#local-slicer'), 'Forgetting a printer preserves suggestions')
+    input('#content input','192.168.1.42')
+    get('#content [data-act=pairPluginSample]').click()
+    check(bay.currentView()==='plugin_window', 'Pairing in the standalone preview returns to the monitor')
+    get('#content [data-go=plugin_window_preview]').click()
+    await get('#content .local-window-image').decode()
+    check(bay.currentView()==='plugin_window_preview' && get('#content .local-window-image').naturalWidth>0,
+          'The thumbnail opens the native slicer preview')
+    get('#device-back').click()
+    get('.local-actions [data-go=plugin_window_camera]').click()
+    get('.local-actions [data-act=togglePluginImage]').click()
+    check(bay.currentView()==='plugin_window_camera' && get('#content').textContent.includes('Paused'),
+          'The camera opens in-game and can be paused')
+    get('#device-back').click()
+    get('#device-back').click()
+    bay.go('snapmaker_settings',true)
+    get('[data-act=askSamplePluginRemoval]').click()
+    get('[data-act=removeSamplePlugin]').click()
+    get('#trail [data-act=back]').click()
     get('[data-act=chooseSampleZip]').click()
     get('dialog[open] [data-act=installSamplePlugin]').click()
     for(const term of ['Island add-on','Hello Island','example.hello']){
@@ -2008,12 +2049,12 @@ frame.onload = async () => {
     get(enablePackage).click()
     const runCommand = get('#content [data-act=runSamplePlugin]')
     check(doc.body.dataset.view==='hello_settings' && get(enablePackage).getAttribute('aria-checked')==='true' &&
-          runCommand.closest('.bay-card') === get(enablePackage).closest('.bay-card'),
-          'Enabling the plugin reveals its command beside its settings')
+          runCommand.closest('.bay-card').querySelector('h3')?.textContent === 'Actions',
+          'Enabling the plugin reveals its command in the Actions card')
     const commandStyle = win.getComputedStyle(runCommand)
     const recipe = name => commandStyle.getPropertyValue('--'+name).trim()
     const paletteProbe = doc.createElement('span')
-    paletteProbe.style.cssText = 'color:var(--pine-ink);background:var(--tint)'
+    paletteProbe.style.cssText = 'color:var(--ink);background:var(--button-face)'
     runCommand.append(paletteProbe)
     const paletteStyle = win.getComputedStyle(paletteProbe)
     check(commandStyle.minHeight === recipe('compact') && commandStyle.paddingLeft === recipe('compact-button-inset') &&

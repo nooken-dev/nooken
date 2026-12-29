@@ -9,6 +9,8 @@ const LocationPackage := preload("res://plugins/host/location/package_location.g
 const LocationProvider := preload("res://plugins/host/location/provider.gd")
 const Assets := preload("res://plugins/host/assets.gd")
 const Content := preload("res://plugins/host/content.gd")
+const LocalPanel := preload("res://plugins/host/local_panel.gd")
+const LocalWidget := preload("res://plugins/host/local_widget.gd")
 const FileViewers := preload("res://plugins/host/file_viewers.gd")
 const PlayerCharacters := preload("res://plugins/host/player_characters.gd")
 const Optional := preload("res://plugins/host/optional.gd")
@@ -94,6 +96,8 @@ func setup(controller) -> void:
         DirAccess.make_dir_recursive_absolute(Platform.host_path(plugin_uploads_directory()))
     add_child(_content)
     _content.setup(_app, self)
+    _app.pages["plugin_window"] = _draw_local_view
+    _app.pages["plugin_window_detail"] = _draw_local_view
     _visitors.app = _app
     add_child(_local_service)
     _local_service.response.connect(_local_response)
@@ -132,18 +136,10 @@ func list_plugins() -> Array[Dictionary]:
         var name := L10n.text(manifest.name) if source_extension else Package.localized(manifest, manifest.name, 60)
         var description := L10n.text(manifest.description) if source_extension else Package.localized(manifest, manifest.description)
         var has_interface: bool = not manifest.get("host_theme", {}).get("interface", {}).is_empty()
-        var permissions: Array[String] = []
-        if record.bundled: permissions.assign(manifest.get("access", []))
-        for permission: String in manifest.permissions:
-            permissions.append(Optional.PERMISSIONS.get(permission, Package.PERMISSIONS.get(permission)))
-        var service: Dictionary = manifest.get("local_service", {})
-        if not service.is_empty():
-            for path: String in [service.status_path, service.page_path]:
-                if not path.is_empty(): permissions.append(service.origin + path)
         entries.append({"id": id, "name": name, "version": manifest.version, "badge": record.get("badge", "group"),
             "min_game_version": manifest.get("min_game_version", ""), "blocked": record.get("blocked", false),
             "description": description, "bundled": record.bundled, "enabled": _enabled(id),
-            "active": _active.has(id), "error": record.error, "permissions": permissions.map(func(words): return L10n.text(words)),
+            "active": _active.has(id), "error": record.error, "permissions": Package.access(manifest, Optional.PERMISSIONS),
             "has_interface": has_interface, "setup": manifest.get("setup", {})})
     return entries
 
@@ -151,6 +147,21 @@ func list_plugins() -> Array[Dictionary]:
 # Keep the name players saw on the package searchable after a language change.
 func directory_keywords(id: String) -> String:
     return id + " " + _records[id].manifest.name
+
+
+func package_icon(id: String) -> Texture2D:
+    var record: Dictionary = _records.get(id, {})
+    var path: String = record.get("manifest", {}).get("icon", "")
+    if path.is_empty() or record.get("blocked", false): return null
+    if not record.has("icon"):
+        var icon := Assets.icon(asset_bytes(id, path))
+        if not icon and _archive and not _active.has(id):
+            var bytes := Package.bytes_at(record.get("package_path", _path(id)))
+            if not bytes.is_empty() and _digest(bytes) == record.digest:
+                var result: Dictionary = _archive.read_package(bytes, false)
+                icon = Assets.icon(result.get("files", {}).get(path, PackedByteArray()))
+        record.icon = icon
+    return record.icon
 
 
 func settings_sections(id := "") -> Array:
@@ -175,6 +186,11 @@ func content_plugins() -> Array[Dictionary]:
 func draw_plugin_actions(parent: Control, id: String) -> void:
     if _active.has(id) and not _records[id].bundled:
         _content.draw_actions(parent, Package.display_manifest(_records[id].manifest))
+
+
+func has_plugin_actions(id: String) -> bool:
+    var manifest: Dictionary = _records[id].manifest
+    return Content.GROUPS.keys().any(func(group: String): return not manifest[group].is_empty())
 
 
 func asset_bytes(id: String, path: String) -> PackedByteArray:
@@ -210,8 +226,8 @@ func catalog_plugin(item: Dictionary) -> Dictionary:
     return local
 
 
-func install_download(bytes: PackedByteArray, item: Dictionary, previous: String) -> String:
-    var data := _inspect_package(bytes)
+func install_download(bytes: PackedByteArray, item: Dictionary, previous: String, reviewed := {}) -> String:
+    var data := _inspect_package(bytes, reviewed)
     if data.has("error"): return data.error
     var id: String = data.manifest.id
     if id != item.manifest_id or data.manifest.version != item.version:
@@ -234,8 +250,8 @@ func _read_package(path: String) -> Dictionary:
     return _inspect_package(Package.bytes_at(path))
 
 
-func _inspect_package(bytes: PackedByteArray) -> Dictionary:
-    var data := Package.read(bytes, _archive, true)
+func _inspect_package(bytes: PackedByteArray, reviewed := {}) -> Dictionary:
+    var data := Package.read(bytes, _archive, true, reviewed)
     var manifest: Dictionary = data.get("manifest", {})
     if manifest.get("id") in RETIRED_PACKAGES:
         return {"error": L10n.text("This plugin has been retired.")}
@@ -246,6 +262,8 @@ func _inspect_package(bytes: PackedByteArray) -> Dictionary:
     if problem: return {"error": problem}
     problem = Assets.validate(manifest, data.files, true)
     if problem: return {"error": problem}
+    var prepared := Content.prepare_build_objects(manifest, data.files)
+    if prepared.has("error"): return prepared
     data.bytes = bytes
     data.digest = _digest(bytes)
     return data
@@ -278,7 +296,8 @@ func _install_package(data: Dictionary) -> String:
         return L10n.text("Could not install the plugin package.")
     # Approval is tied to the package bytes. A replacement starts disabled.
     _deactivate(id)
-    _records[id] = {"manifest": data.manifest, "bundled": false, "digest": data.digest, "error": ""}
+    var icon := Assets.icon(data.files.get(data.manifest.icon, PackedByteArray()))
+    _records[id] = {"manifest": data.manifest, "bundled": false, "digest": data.digest, "error": "", "icon": icon}
     changed.emit()
     return ""
 
@@ -423,6 +442,13 @@ func item_view(kind: String) -> Dictionary:
 
 func object_action(id: String) -> Dictionary:
     var item: Dictionary = _app.db.objects.get(id, {})
+    var entry: Dictionary = _app.db.addon_objects.get(item.get("kind", ""), {})
+    if entry.get("command", "") and not item.holder and not item.get("packed", false) and _active.has(entry.plugin):
+        var manifest: Dictionary = _records[entry.plugin].manifest
+        for command: Dictionary in manifest.commands:
+            if command.id == entry.command:
+                var label := Package.localized(manifest, command.name, 60)
+                return {"label": label, "world_label": label, "icon": "play", "use": _use_build_object.bind(id)}
     var provider: Variant = _app.db.location_areas.get(item.get("area", ""), {}).get("provider")
     if provider is LocationProvider:
         var action: Dictionary = provider.object_action(id)
@@ -430,6 +456,15 @@ func object_action(id: String) -> Dictionary:
     for action: Dictionary in call_hook(&"object_action", [id]):
         if action: return action
     return {}
+
+
+func _use_build_object(id: String) -> void:
+    var item: Dictionary = _app.db.objects.get(id, {})
+    if item.is_empty() or item.holder or item.get("packed", false) or not _app.db.item_available(id): return
+    var entry: Dictionary = _app.db.addon_objects.get(item.kind, {})
+    if not entry.get("command", ""): return
+    var problem := run_command(entry.plugin, entry.command)
+    if problem: _app.toast(problem, "help")
 
 
 func agent_plugins() -> Array:
@@ -622,6 +657,8 @@ func _activate(id: String) -> String:
     if not problem.is_empty(): return problem
     if data.manifest.wasm and not _open_runner():
         return L10n.text("WebAssembly plugins are unavailable in this build.")
+    var build_objects := Content.prepare_build_objects(data.manifest, data.files)
+    if build_objects.has("error"): return build_objects.error
     var visitor: Dictionary = data.manifest.visitor
     if not visitor.is_empty():
         problem = _visitors.prepare(id, data.files[visitor.asset])
@@ -639,6 +676,9 @@ func _activate(id: String) -> String:
             return problem
         _active[id].location = provider
     _records[id].manifest = manifest
+    if build_objects.entries:
+        _active[id].build_objects = build_objects.entries.keys()
+        _app.object_art_changed(_app.db.publish_addon_objects(build_objects.entries, []))
     for viewer: Dictionary in manifest.viewers:
         var icon := Assets.icon(asset_bytes(id, viewer.icon)) if viewer.icon else null
         file_viewers.register(id, viewer.id, Package.localized(manifest, viewer.name, 60), viewer.extensions, FileViewers.PAGE,
@@ -680,6 +720,9 @@ func _deactivate(id: String) -> void:
         instance.queue_free()
     else:
         _local_service.forget(id)
+        if is_instance_valid(active.get("widget")): active.widget.unmount()
+        if active.has("build_objects") and not _stopping:
+            _app.object_art_changed(_app.db.publish_addon_objects({}, active.build_objects))
         if _records[id].manifest.get("visitor", {}): _visitors.forget(id)
         _content.forget(id)
         player_characters.forget(id)
@@ -689,6 +732,12 @@ func _deactivate(id: String) -> void:
         if manifest.colors or manifest.color_overrides or manifest.host_theme:
             U.set_plugin_appearance(id, {}, {})
     _active.erase(id)
+    if not _stopping and _app.mode in ["plugin_window", "plugin_window_detail"] and _app.args.get("plugin") == id:
+        for index in range(_app.trail.size() - 1, -1, -1):
+            var entry: Array = _app.trail[index]
+            if entry[0] in ["plugin_window", "plugin_window_detail"] and entry[1].get("plugin") == id:
+                _app.trail.remove_at(index)
+        _app.back()
     release_system_metrics(id)
     _sync_timer()
 
@@ -711,6 +760,16 @@ func _on_started() -> void:
 
 func _start_external(id: String) -> void:
     var manifest: Dictionary = _records[id].manifest
+    var ui: Dictionary = manifest.local_service.get("ui", {})
+    if ui.has("widget"):
+        var widget := LocalWidget.new()
+        var title := Package.localized(manifest, ui.widget.title, 60)
+        var shortcut: String = ui.widget.shortcut
+        var link := _open_local_view.bind(id, shortcut) if shortcut else Callable()
+        var label := Package.localized(manifest, ui.views[shortcut].title, 60) if shortcut else ""
+        widget.mount(_app.ui.widgets, id, title, package_icon(id), _open_local_view.bind(id, ui.entry),
+            link, label, ui.widget.icon, manifest.local_service)
+        _active[id].widget = widget
     if manifest.wasm: _enqueue(id, "enabled", {})
     if manifest.local_service: _local_service.poll_service(id, manifest.local_service)
     _sync_timer()
@@ -762,7 +821,10 @@ func _on_interval() -> void:
 
 
 func _local_response(id: String, body: Variant) -> void:
-    if _active.has(id) and _running and not _stopping: _enqueue(id, "local_response", {"body": body})
+    if not _active.has(id) or not _running or _stopping: return
+    var widget: LocalWidget = _active[id].get("widget")
+    if is_instance_valid(widget): widget.update(body)
+    _enqueue(id, "local_response", {"body": body})
 
 
 func _visitor_command(id: String, command: String) -> void:
@@ -771,6 +833,9 @@ func _visitor_command(id: String, command: String) -> void:
 
 
 func _open_local_page(id: String, service: Dictionary) -> void:
+    if service.has("ui"):
+        _open_local_view(id, service.ui.entry)
+        return
     var manifest: Dictionary = _records[id].manifest
     if not manifest.get("setup", {}).is_empty() and not service.status_path.is_empty() and not _local_service.available(id):
         var title := L10n.text("%s settings") % Package.localized(manifest, manifest.name, 60)
@@ -780,8 +845,39 @@ func _open_local_page(id: String, service: Dictionary) -> void:
     var workspace = _app.monitors.workspace
     if _app.feeds.nested and is_instance_valid(workspace) and DisplayServer.get_name() != "headless":
         workspace.open_web(workspace.launch_owner(), PackedStringArray([service.origin + service.page_path]), false)
-    else:
-        _app.toast(L10n.text("Open this plugin’s local page in the Linux or WSL desktop player."), "help")
+    elif not _app.feeds.nested:
+        _app.open("browser", {"url": service.origin + service.page_path})
+
+
+func _open_local_view(id: String, view: String) -> void:
+    if not _active.has(id): return
+    var service: Dictionary = _records[id].manifest.local_service
+    if not service.get("ui", {}).get("views", {}).has(view): return
+    var page := "plugin_window" if view == service.ui.entry else "plugin_window_detail"
+    var params := {"plugin": id, "view": view}
+    if _app.trail and _app.trail.back()[0] == page and _app.trail.back()[1] == params:
+        _app.back()
+    else: _app.open(page, params)
+
+
+func _draw_local_view(args: Dictionary) -> void:
+    var id: String = args.get("plugin", "")
+    if not _active.has(id):
+        _app.back.call_deferred()
+        return
+    var manifest: Dictionary = _records[id].manifest
+    var service: Dictionary = manifest.local_service
+    var view: Dictionary = service.get("ui", {}).get("views", {}).get(args.get("view", ""), {})
+    if view.is_empty():
+        _app.back.call_deferred()
+        return
+    var title := Package.localized(manifest, view.title, 60)
+    var body: Control = _app.ui.window(title, roundi(U.px(U.BOOK_WIDTH)), 0)
+    var panel := LocalPanel.new()
+    var generation: int = _active[id].generation
+    var approved := func() -> bool:
+        return _active.get(id, {}).get("generation") == generation and _app.ui.overlay.is_ancestor_of(panel)
+    panel.setup(body, service, view, package_icon(id), func(next: String): _open_local_view(id, next), approved)
 
 
 func _enqueue(id: String, event: String, data: Dictionary, receive := Callable()) -> bool:
@@ -847,7 +943,7 @@ func _receive(reply: String) -> void:
         job.receive.call(view if view is Dictionary else {"error": L10n.text("The plugin returned an invalid preview.")})
     var manifest: Dictionary = _records[id].manifest
     var service: Dictionary = manifest.local_service
-    if output.get("open_local_page") == true and not service.get("page_path", "").is_empty() \
+    if output.get("open_local_page") == true and (service.get("page_path", "") or service.has("ui")) \
             and job.event == "command" and job.data.command == service.command:
         _open_local_page(id, service)
     var visitor: Dictionary = manifest.visitor

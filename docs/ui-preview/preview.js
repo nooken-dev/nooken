@@ -27,6 +27,7 @@ const guidePages={
   'guide-hud':['HUD & feedback','bag'],
   'guide-plugins':['Plugins','group'],
   'guide-hermes':['Hermes Agent','agent'],
+  'guide-snapmaker':['Snapmaker U1','video_camera'],
   'guide-variables':['Variables','find'],
   'kitchen-sink':['Kitchen sink','build']
 }
@@ -369,6 +370,7 @@ return true
 document.addEventListener('keydown',e=>{
   if(bay.tutorialKey(e))return
   if(e.key==='Enter'&&!e.isComposing&&e.target.matches('[data-filter]')&&['plugins','plugin_catalog'].includes(bay.currentView())){
+    if(submitPluginInput(e.target)){e.preventDefault();return}
     const first=content.querySelector('.directory-list .plugin-row:not([hidden]):not(:disabled)')
     if(first){e.preventDefault();first.focus();first.click()}
     return

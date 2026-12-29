@@ -13785,8 +13785,8 @@ msgstr "Ativar %s"
 msgid "Enhanced open"
 msgstr "Aberta com criptografia"
 
-msgid "Find an installed plugin"
-msgstr "Buscar um plugin instalado"
+msgid "Find an installed plugin or paste a GitHub URL"
+msgstr "Busque um plugin instalado ou cole uma URL do GitHub"
 
 msgid "Forgetting…"
 msgstr "Removendo a conexão salva…"
@@ -14859,8 +14859,35 @@ msgstr "Explorar plugins"
 msgid "Review plugin"
 msgstr "Revisar plugin"
 
-msgid "Search plugins or paste an install command"
-msgstr "Busque plugins ou cole um comando de instalação"
+msgid "Search plugins or paste a GitHub URL or install command"
+msgstr "Busque plugins ou cole uma URL do GitHub ou um comando de instalação"
+
+msgid "Paste a repository URL like https://github.com/owner/repo."
+msgstr "Cole a URL de um repositório, como https://github.com/owner/repo."
+
+msgid "Checking plugin.json on GitHub…"
+msgstr "Verificando o plugin.json no GitHub…"
+
+msgid "No plugin.json found. Check that the repository is public and has the file at its root."
+msgstr "Não encontramos o plugin.json. Confira se o repositório é público e se o arquivo está na raiz."
+
+msgid "The plugin ID in plugin.json must match the GitHub owner and repository."
+msgstr "O ID do plugin em plugin.json deve corresponder ao proprietário e ao repositório no GitHub."
+
+msgid "Set package_url in plugin.json to a ZIP release in this GitHub repository."
+msgstr "Em plugin.json, defina package_url como a URL de um ZIP publicado nas versões deste repositório do GitHub."
+
+msgid "The ZIP’s plugin.json differs from the GitHub manifest you reviewed."
+msgstr "O plugin.json do ZIP é diferente do manifesto do GitHub que você conferiu."
+
+msgid "This version is already installed."
+msgstr "Esta versão já está instalada."
+
+msgid "Only install plugins from publishers you trust. This plugin will start disabled."
+msgstr "Instale apenas plugins de desenvolvedores em que você confia. Este plugin ficará desativado até você ativá-lo."
+
+msgid "Couldn’t read plugin.json from GitHub. Check your connection and try again."
+msgstr "Não foi possível ler o plugin.json no GitHub. Confira a conexão e tente de novo."
 
 msgid "Loading plugins…"
 msgstr "Carregando plugins…"
@@ -15038,9 +15065,6 @@ msgid "West pod 2"
 msgstr "Estação oeste 2"
 
 #: game/plugins/host/manager.gd:723
-msgid "Open this plugin’s local page in the Linux or WSL desktop player."
-msgstr "Abra a página local deste plugin no aplicativo para Linux ou WSL."
-
 #: game/plugins/host/package.gd:143
 msgid "Declare local_service with the loopback_http permission."
 msgstr "Declare local_service junto com a permissão loopback_http."
@@ -15163,6 +15187,54 @@ msgstr "Superfície dos painéis elevados."
 
 msgid "Wear a device or enable a plugin to see its widget on the island."
 msgstr "Vista um dispositivo ou ative um plugin para ver seu widget na ilha."
+
+msgid "Actions"
+msgstr "Ações"
+
+msgid "A Builder model needs a valid catalog section."
+msgstr "Um modelo de construção precisa de uma categoria de catálogo válida."
+
+msgid "A Builder model must use a command declared by its plugin."
+msgstr "Um modelo de construção deve usar um comando declarado pelo plugin."
+
+msgid "Builder models require min_game_version %s or later."
+msgstr "Modelos de construção exigem min_game_version %s ou posterior."
+
+msgid "Waiting for an image"
+msgstr "Aguardando uma imagem"
+
+msgid "Can’t reach the local companion."
+msgstr "Não foi possível conectar ao serviço auxiliar local."
+
+msgid "No image from the companion"
+msgstr "O serviço auxiliar não enviou imagem"
+
+msgid "Paused"
+msgstr "Pausada"
+
+msgid "Connecting to the local service…"
+msgstr "Conectando ao serviço local…"
+
+msgid "Progress"
+msgstr "Progresso"
+
+msgid "Saving…"
+msgstr "Salvando…"
+
+msgid "Couldn’t save local settings."
+msgstr "Não foi possível salvar as configurações locais."
+
+msgid "Waiting for the local service"
+msgstr "Aguardando o serviço local"
+
+msgid "Change local settings at %s"
+msgstr "Alterar configurações locais em %s"
+
+msgid "A local plugin window needs declared views and fixed loopback paths."
+msgstr "Uma janela de plugin local exige telas declaradas e caminhos fixos de loopback."
+
+msgid "Local plugin windows require min_game_version %s or later."
+msgstr "Janelas de plugins locais exigem min_game_version %s ou posterior."
 
 msgid "Island Tutorial"
 msgstr "Tutorial da ilha"

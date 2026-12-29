@@ -173,8 +173,7 @@ func portrait(kind: String) -> Texture2D:
     return entries.get(kind, {}).get("icon")
 
 
-func model(kind: String, size: Array) -> Node3D:
-    var entry: Dictionary = entries.get(kind, {})
+static func instantiate_model(entry: Dictionary, size: Array) -> Node3D:
     if not entry: return null
     var scene: Node3D = entry.scene.instantiate()
     var bounds: AABB = entry.bounds
@@ -258,7 +257,7 @@ static func _load_collection(folder: DirAccess, items: Dictionary, files: Dictio
     for kind: String in items:
         var item: Dictionary = items[kind]
         if not models.has(item.asset):
-            var result := _pack_model(bytes_by_file[item.asset])
+            var result := pack_model(bytes_by_file[item.asset])
             if result.has("error"): return {"error": "%s · %s" % [item.asset, result.error]}
             models[item.asset] = result
         if item.icon and not icons.has(item.icon):
@@ -273,7 +272,7 @@ static func _load_collection(folder: DirAccess, items: Dictionary, files: Dictio
     return loaded
 
 
-static func _pack_model(bytes: PackedByteArray) -> Dictionary:
+static func pack_model(bytes: PackedByteArray) -> Dictionary:
     var result := Assets.model(bytes)
     if result.has("error"): return result
     var model_root: Node3D = result.scene

@@ -5,8 +5,10 @@ const COMMUNITY_API := "https://dashboard.nooken.dev/api/v1/community"
 const SITE := "https://plugins.nooken.dev/"
 const COMMAND := "nooken plugin install "
 const PROTOCOL := "nooken://install/"
+const GITHUB := "https://github.com/"
 const Links := preload("res://features/board/cards.gd")
 const Release := preload("res://runtime/release_version.gd")
+const Package := preload("res://plugins/host/package.gd")
 
 
 static func valid_slug(value: Variant) -> bool:
@@ -22,6 +24,29 @@ static func detail_url(key: String) -> String:
     if valid_slug(key): return API + "/" + key
     if valid_community_path(key): return COMMUNITY_API + "/" + key
     return ""
+
+
+## Explicit input only. Ordinary GitHub links must never trigger clipboard monitoring.
+static func github_repository(value: String) -> String:
+    if value.length() > 2048: return ""
+    var url := value.strip_edges().to_lower()
+    if not url.begins_with(GITHUB) or url != url.strip_escapes(): return ""
+    var path := url.trim_prefix(GITHUB).get_slice("#", 0).get_slice("?", 0).trim_suffix("/").trim_suffix(".git")
+    return path if valid_community_path(path) else ""
+
+
+static func github_item(repo: String, raw: Dictionary) -> Dictionary:
+    var manifest := Package.repository_manifest(raw, repo)
+    if manifest.has("error"): return manifest
+    var url: Variant = raw.get("package_url")
+    var prefix := GITHUB + repo + "/releases/download/"
+    var release := RegEx.create_from_string("^[a-zA-Z0-9_-][a-zA-Z0-9._+-]*/[a-zA-Z0-9_-][a-zA-Z0-9._+-]*\\.zip\\z")
+    if not url is String or url.length() > 2048 or not url.to_lower().begins_with(prefix) or not release.search(url.substr(prefix.length())):
+        return {"error": L10n.text("Set package_url in plugin.json to a ZIP release in this GitHub repository.")}
+    return {"type": "external", "source_url": GITHUB + repo, "download_url": prefix + url.substr(prefix.length()),
+        "manifest_id": manifest.id, "publisher": "GitHub · " + repo, "permissions": Package.access(manifest),
+        "name": manifest.name, "version": manifest.version, "description": manifest.description,
+        "minimum_game_version": manifest.min_game_version}
 
 
 static func parse(value: String) -> String:

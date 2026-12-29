@@ -49,6 +49,9 @@ func _run() -> void:
     if not network.is_empty():
         _check(network.permissions == [L10n.text("Read and control the local Tailscale client, use Taildrop, and open SSH sessions")],
             "The manifest explains Tailscale client access once")
+    _model_budgets()
+    _model_cutaway()
+    await _local_widget()
     _stock_furniture()
     _retired_theme()
     await _linked_desktop()
@@ -99,9 +102,11 @@ func _run() -> void:
     await _walking_events()
 
     _open_details(ID)
-    var controls := _app.ui.find_child("PluginControls", true, false) as Control
-    _check(controls and controls.find_child(_action("hello"), true, false), "The command appears alongside the plugin settings")
+    var actions := _app.ui.find_child("PluginActions", true, false) as Control
+    _check(actions and actions.find_child(_action("hello"), true, false), "The command appears in the plugin actions card")
     await _live_plugin_metrics(config)
+    await _builder_objects(folder)
+    _open_details(ID)
     await _host_theme(folder, config)
     await _file_viewers(folder, config)
     _open_details(ID)
@@ -625,7 +630,7 @@ func _host_theme(folder: String, config: String) -> void:
         if not is_instance_valid(action): return
         var dark := mode == "dark"
         _check(native_state.bg_color == Color("353149" if dark else "f2ebff")
-            and addon_state.bg_color == Color("3b3653" if dark else "eee7fd"),
+            and addon_state.bg_color == native_state.bg_color,
             "Apply shared theme colors to both existing action styles in " + mode)
         _check(back.get_theme_font_size("font_size") == 17 and native_state.content_margin_left == 13
             and native_state.border_width_left == 2 and action.get_theme_font_size("font_size") == 17
@@ -648,6 +653,7 @@ func _host_theme(folder: String, config: String) -> void:
     var patch := FileAccess.open(config, FileAccess.WRITE)
     patch.store_string(original + "\n[ui.metrics]\nfont_caption = 14\nfont_small = 16\nspace_gap = 10\nline_focus = 2\n" +
         "\n[ui.palette.shared]\nbutton_face = \"#c7ace8\"\n" +
+        "\n[ui.palette.shared.plugins.example.qa]\nmint = \"$selected_surface_dark\"\n" +
         "\n[ui.palette.shared.settings]\nnavigation = \"#d4c1ef\"\n" +
         "\n[ui.colors]\nselected_surface_dark = \"#47546d\"\n")
     patch.close()
@@ -664,7 +670,7 @@ func _host_theme(folder: String, config: String) -> void:
     deadline = Time.get_ticks_msec() + 6000
     while action.get_theme_font_size("font_size") != 17 and Time.get_ticks_msec() < deadline:
         await create_timer(.025).timeout
-    _check(native_state.bg_color == Color("353149") and addon_state.bg_color == Color("3b3653")
+    _check(native_state.bg_color == Color("353149") and addon_state.bg_color == native_state.bg_color
         and focus_ring.border_width_top == 3 and navigation.bg_color == Color("423564"),
         "Removing the local patch returns to the approved theme")
     _check(plugins.remove_plugin(id).is_empty() and _entry(id).is_empty()
@@ -842,6 +848,110 @@ func _boot(profile: String) -> void:
     _app.qa_path = profile
     root.add_child(_app)
     await _app.started
+
+
+func _model_budgets() -> void:
+    # A reused indexed mesh costs the same on every instance.
+    var positions := PackedFloat32Array([0., 0., 0., 1., 0., 0., 0., 1., 0.]).to_byte_array()
+    var faces := PackedByteArray()
+    faces.resize(25_000 * 3)
+    for i in faces.size(): faces[i] = i % 3
+    var payload := positions + faces
+    var model := {"asset":{"version":"2.0"}, "scene":0, "scenes":[{"nodes":[0,1,2]}],
+        "nodes":[{"mesh":0},{"mesh":0},{"mesh":0}],
+        "meshes":[{"primitives":[{"attributes":{"POSITION":0},"indices":1}]}],
+        "buffers":[{"byteLength":payload.size()}],
+        "bufferViews":[{"buffer":0,"byteLength":positions.size()},
+            {"buffer":0,"byteOffset":positions.size(),"byteLength":faces.size()}],
+        "accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,0]},
+            {"bufferView":1,"componentType":5121,"count":faces.size(),"type":"SCALAR"}]}
+    var glb := _binary_model(model, payload)
+    _check(Assets._check_glb(glb, false).is_empty(), "Static indexed models allow 75,000 triangles")
+    _check(not Assets._check_glb(glb, true).is_empty(), "Playable models keep their smaller triangle budget")
+    model.nodes.append({"mesh":0})
+    model.scenes[0].nodes.append(3)
+    _check(not Assets._check_glb(_binary_model(model, payload), false).is_empty(),
+        "The static triangle budget counts repeated instances")
+    model.nodes = [{"mesh":0}]
+    model.scenes[0].nodes = [0]
+    var surface: Dictionary = model.meshes[0].primitives[0]
+    model.meshes[0].primitives = [surface, surface, surface, surface]
+    _check(not Assets._check_glb(_binary_model(model, payload), false).is_empty(),
+        "The static triangle budget also counts all surfaces")
+
+
+func _model_cutaway() -> void:
+    const Cutaway := preload("res://world/cutaway.gd")
+    var solid := StandardMaterial3D.new()
+    var glass := StandardMaterial3D.new()
+    glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    glass.albedo_color = Color(1., 1., 1., .2)
+    var model := ArrayMesh.new()
+    for paint in [solid, glass]:
+        model.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, BoxMesh.new().get_mesh_arrays())
+        model.surface_set_material(model.get_surface_count() - 1, paint)
+    var blocker := Node3D.new()
+    var panel := MeshInstance3D.new()
+    panel.mesh = model
+    blocker.add_child(panel)
+    var inner := panel.duplicate() as MeshInstance3D
+    blocker.add_child(inner)
+    var other := panel.duplicate() as MeshInstance3D
+    var renderer := Cutaway._gl
+    for compatibility in [false, true]:
+        Cutaway._gl = compatibility
+        Cutaway.apply(blocker, .4, 0.)
+        var faded := panel.get_active_material(0) as BaseMaterial3D
+        _check(faded != solid and faded.next_pass is ShaderMaterial and faded.next_pass.render_priority < 0,
+            "An imported solid writes the nearest depth before fading")
+        _check(inner.get_active_material(0) == faded and not panel.get_active_material(1).next_pass,
+            "All parts share the depth pass without sealing transparent windows")
+        _check(other.get_active_material(0) == solid and not solid.next_pass and is_equal_approx(glass.albedo_color.a, .2),
+            "The cutaway leaves the source and other placements untouched")
+        Cutaway.apply(other, .5, 0.)
+        Cutaway.apply(blocker, .75, .4)
+        if compatibility:
+            _check(is_equal_approx(faded.albedo_color.a, .25) and is_equal_approx(panel.get_active_material(1).albedo_color.a, .05)
+                and is_equal_approx(other.get_active_material(0).albedo_color.a, .5),
+                "OpenGL scales each placement from the original solid and glass opacity")
+        Cutaway.apply(other, 0., .5)
+        Cutaway.apply(blocker, 0., .75)
+        _check(panel.get_active_material(0) == solid and panel.get_active_material(1) == glass and not inner.get_surface_override_material(0),
+            "Walking out of the sightline restores the model's original materials")
+    Cutaway._gl = renderer
+    blocker.free()
+    other.free()
+
+
+func _local_widget() -> void:
+    const Widget := preload("res://plugins/host/local_widget.gd")
+    const Artwork := preload("res://plugins/host/local_widget_art.gd")
+    _check(Artwork.description({"key":"f1"}).columns == 1, "Widget art defaults to a still")
+    for invalid: Variant in [null, "image", {"key":"https://example.org/"}, {"key":"ab\r\nHeader: x"},
+            {"key":"a", "columns":1.5}, {"key":"b", "rows":9, "columns":8, "fps":1},
+            {"key":"c", "fps":100}, {"key":"d", "columns":2}, {"key":"e", "columns":"4"}]:
+        _check(Artwork.description(invalid).is_empty(), "Reject malformed or over-budget widget artwork")
+    var widget := Widget.new()
+    var hud = _app.ui.widgets
+    var key := "example.local-widget"
+    var actions: Array[String] = []
+    var service := {"ui":{"widget":{"image":""}}}
+    widget.mount(hud, key, "Sample", null, func(): actions.append("main"),
+        func(): actions.append("shortcut"), "Open image", "eye", service)
+    widget.update(JSON.stringify({"widget":{"title":"Task", "progress":0, "status":"Working",
+        "notes":["Loaded"], "detail":"Time remaining", "art":{"key":"ab"}}}))
+    await process_frame
+    _check(widget._art == null and widget._percent.text == "0%" and "Loaded" in widget._card.tooltip_text,
+        "Widget with no declared art ignores data-provided images and keeps zero progress and hover notes")
+    widget._button.pressed.emit()
+    widget._card.pressed.emit()
+    _check(actions == ["shortcut", "main"], "Secondary widget action stays separate from the card")
+    widget.update(null)
+    _check(not widget._meter.visible and not widget._detail.visible and "Loaded" not in widget._card.tooltip_text,
+        "A failed poll clears stale widget details")
+    widget.unmount()
+    await process_frame
+    _check(key not in hud.available_ids(), "Unmounting a local widget removes its HUD entry")
 
 
 func _stock_furniture() -> void:
@@ -1095,6 +1205,63 @@ func _localized_package() -> void:
         _check(plugins._status_labels.has(ID) and plugins._status_labels[ID].text == expected_status,
             "Plugin HUD status uses the package translations in " + code)
     TranslationServer.set_locale(locale)
+
+
+func _builder_objects(folder: String) -> void:
+    var id := "example.builder"
+    var kind := Package.BUILD_PREFIX + id + ".furniture"
+    var path := folder.path_join("builder.zip")
+    var image := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
+    image.fill(Color.CORNFLOWER_BLUE)
+    var manifest := {"id": id, "name": "Builder fixture", "version": "1.0.0", "api": Package.API,
+        "min_game_version": Package.BUILD_OBJECTS_MINIMUM, "icon": "badge.png", "wasm": "guest.wasm",
+        "commands": [{"id": "hello", "name": "Say hello"}],
+        "models": [{"id": "furniture", "name": "Tall triangle", "asset": "model.glb",
+            "build": {"section": "Studio", "command": "hello"}}]}
+    var plugins = _app.plugins
+    var db = _app.db
+    var files := {"plugin.json": JSON.stringify(manifest).to_utf8_buffer(), "model.glb": _glb(.9),
+        "badge.png": image.save_png_to_buffer(), "guest.wasm": FileAccess.get_file_as_bytes(QA_GUEST)}
+    _check(_zip(path, files) and plugins.install_package(path).is_empty(), "Install a ZIP with a Builder model")
+    if _entry(id).is_empty(): return
+    _check(plugins.package_icon(id) != null and not db.build_kind_enabled(kind), "The icon is available while the Builder model is disabled")
+    _open_details(id)
+    var badge := _app.ui.overlay.find_child("PluginBadge", true, false) as TextureRect
+    _check(badge and badge.texture == plugins.package_icon(id), "Plugin settings use the package icon")
+    _app.open("plugins")
+    var tile: Node = _app.ui.overlay.find_child("Plugin_" + id.validate_node_name(), true, false)
+    var badges: Array[Node] = tile.find_children("*", "TextureRect", true, false) if tile else []
+    _check(badges.any(func(node: TextureRect): return node.texture == plugins.package_icon(id)), "The installed row uses the package icon")
+    _check(plugins.set_enabled(id, true).is_empty() and db.build_kind_enabled(kind), "Enable exposes the Builder model")
+    if not db.build_kind_enabled(kind): return
+    _app.open("build_catalog", {"section": "Studio"})
+    var offered: Array = _app.build_ui._kinds()
+    _check(kind in offered and db.sized_art(kind) != null, "Builder and its catalog use the installed model and artwork")
+    _app.open("build", {"kind": kind})
+    var placed := {}
+    for at in [Vector2(9, -2), Vector2(11, -4), Vector2(10, 7), Vector2(-5, 7)]:
+        var patch: Dictionary = _app.builder.placement(at)
+        if not patch.is_empty() and _app.builder.commit(patch):
+            placed = patch.put[0]
+            break
+    _check(not placed.is_empty(), "Place a plugin model with the normal Builder rules")
+    _app.close_all()
+    if placed.is_empty(): return
+    var at := Vector2(placed.x, placed.z)
+    var prop: String = placed.id
+    _check(_app.stage.nodes.has(prop) and not db.native.can_stand(db.area, at, .30), "The model is picked and collides like a saved prop")
+    _check(_app.label_for(prop) == "Say hello" and plugins.object_action(prop).has("use"), "Hover advertises the model's declared command")
+    _app.use(prop)
+    await process_frame
+    _check(plugins._jobs.any(func(job: Dictionary): return job.plugin == id)
+        or plugins._requests.values().any(func(job: Dictionary): return job.plugin == id)
+        or plugins._status_labels.has(id), "Using the prop dispatches the command to its plugin")
+    _check(plugins.set_enabled(id, false).is_empty() and not db.build_kind_enabled(kind)
+        and plugins.object_action(prop).is_empty(), "Disabling removes the catalog tile and interaction")
+    _check(db.objects.has(prop) and not db.native.can_stand(db.area, at, .30), "Disabling preserves the saved prop and its collision")
+    _check(plugins.set_enabled(id, true).is_empty() and _app.label_for(prop) == "Say hello", "Re-enabling restores the model and command")
+    db.change({"remove": [prop]})
+    plugins.remove_plugin(id)
 
 
 func _package(path: String, version: String, api := Package.API) -> bool:

@@ -21,11 +21,11 @@ static func components(value: Variant) -> PackedInt32Array:
     return numbers
 
 
-static func minimum_error(value: Variant) -> String:
+static func minimum_error(value: Variant, version := "") -> String:
     var required := components(value)
     if required.is_empty():
         return L10n.text("Declare min_game_version as a Nooken version such as 1.1.0.")
-    var version := current()
+    if version.is_empty(): version = current()
     var installed := components(version)
     if installed.is_empty():
         return L10n.text("This build has no valid Nooken version for checking plugin requirements.")

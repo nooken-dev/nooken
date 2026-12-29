@@ -753,6 +753,25 @@
       }
     },
     {
+      "id": "settings-plugins-github",
+      "title": "Review a GitHub plugin before downloading it",
+      "category": "Settings",
+      "native": {
+        "page": "plugins",
+        "steps": [{"action": "type", "target": "DirectorySearch", "value": "https://github.com/milewski/nooken-snapmaker-u1-plugin"}],
+        "expected_page": "plugin_install",
+        "assertions": [
+          {"target": "CancelPluginInstall", "expect": {"focused": true}},
+          {"target": "ConfirmPluginInstall", "expect": {"fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "plugins",
+        "steps": [{"action": "type", "target": "#content .bay-search input", "value": "https://github.com/milewski/nooken-snapmaker-u1-plugin"}],
+        "expect": {"view": "plugin_install", "visible": ["#content .cancel:focus", "[data-act='confirmPlugin']"]}
+      }
+    },
+    {
       "id": "settings-plugins-confirm",
       "category": "Settings",
       "native": {

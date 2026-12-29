@@ -13777,8 +13777,8 @@ msgstr "启用%s"
 msgid "Enhanced open"
 msgstr "增强开放网络"
 
-msgid "Find an installed plugin"
-msgstr "搜索已安装的插件"
+msgid "Find an installed plugin or paste a GitHub URL"
+msgstr "搜索已安装的插件或粘贴 GitHub 链接"
 
 msgid "Forgetting…"
 msgstr "正在移除保存的连接…"
@@ -14850,8 +14850,35 @@ msgstr "浏览插件"
 msgid "Review plugin"
 msgstr "查看插件"
 
-msgid "Search plugins or paste an install command"
-msgstr "搜索插件或粘贴安装命令"
+msgid "Search plugins or paste a GitHub URL or install command"
+msgstr "搜索插件，或粘贴 GitHub 链接或安装命令"
+
+msgid "Paste a repository URL like https://github.com/owner/repo."
+msgstr "请粘贴仓库链接，例如 https://github.com/owner/repo。"
+
+msgid "Checking plugin.json on GitHub…"
+msgstr "正在检查 GitHub 上的 plugin.json…"
+
+msgid "No plugin.json found. Check that the repository is public and has the file at its root."
+msgstr "找不到 plugin.json。请确认仓库已公开，且根目录下有该文件。"
+
+msgid "The plugin ID in plugin.json must match the GitHub owner and repository."
+msgstr "plugin.json 中的插件 ID 必须与 GitHub 仓库的所有者和仓库名匹配。"
+
+msgid "Set package_url in plugin.json to a ZIP release in this GitHub repository."
+msgstr "请将 plugin.json 中的 package_url 设为此 GitHub 仓库发布的 ZIP 文件链接。"
+
+msgid "The ZIP’s plugin.json differs from the GitHub manifest you reviewed."
+msgstr "ZIP 内的 plugin.json 与你在 GitHub 上核对的清单不一致。"
+
+msgid "This version is already installed."
+msgstr "已安装此版本。"
+
+msgid "Only install plugins from publishers you trust. This plugin will start disabled."
+msgstr "请只安装来自可信发布者的插件。安装后，插件默认处于停用状态。"
+
+msgid "Couldn’t read plugin.json from GitHub. Check your connection and try again."
+msgstr "无法从 GitHub 读取 plugin.json。请检查网络连接后重试。"
 
 msgid "Loading plugins…"
 msgstr "正在加载插件…"
@@ -15029,9 +15056,6 @@ msgid "West pod 2"
 msgstr "西舱 2"
 
 #: game/plugins/host/manager.gd:723
-msgid "Open this plugin’s local page in the Linux or WSL desktop player."
-msgstr "请在 Linux 或 WSL 桌面客户端中打开此插件的本地页面。"
-
 #: game/plugins/host/package.gd:143
 msgid "Declare local_service with the loopback_http permission."
 msgstr "请同时声明 local_service 和 loopback_http 权限。"
@@ -15154,6 +15178,54 @@ msgstr "凸起面板的表面。"
 
 msgid "Wear a device or enable a plugin to see its widget on the island."
 msgstr "佩戴设备或启用插件，即可在岛上看到相应的小组件。"
+
+msgid "Actions"
+msgstr "操作"
+
+msgid "A Builder model needs a valid catalog section."
+msgstr "建造模型需要有效的目录分类。"
+
+msgid "A Builder model must use a command declared by its plugin."
+msgstr "建造模型必须使用插件声明的命令。"
+
+msgid "Builder models require min_game_version %s or later."
+msgstr "建造模型要求 min_game_version 为 %s 或更高版本。"
+
+msgid "Waiting for an image"
+msgstr "正在等待图像"
+
+msgid "Can’t reach the local companion."
+msgstr "无法连接本地配套服务。"
+
+msgid "No image from the companion"
+msgstr "配套服务未提供图像"
+
+msgid "Paused"
+msgstr "已暂停"
+
+msgid "Connecting to the local service…"
+msgstr "正在连接本地服务…"
+
+msgid "Progress"
+msgstr "进度"
+
+msgid "Saving…"
+msgstr "正在保存…"
+
+msgid "Couldn’t save local settings."
+msgstr "无法保存本地设置。"
+
+msgid "Waiting for the local service"
+msgstr "正在等待本地服务"
+
+msgid "Change local settings at %s"
+msgstr "更改 %s 上的本地设置"
+
+msgid "A local plugin window needs declared views and fixed loopback paths."
+msgstr "本地插件窗口需要声明视图和固定的回环路径。"
+
+msgid "Local plugin windows require min_game_version %s or later."
+msgstr "本地插件窗口要求 min_game_version 为 %s 或更高版本。"
 
 msgid "Island Tutorial"
 msgstr "岛屿教程"

@@ -14,20 +14,17 @@ body.cinematic[data-view=watch] main{justify-content:flex-start;padding-inline:c
 [data-view=meeting][data-meeting-full] #book>.sheet{background:var(--meeting-matte);color:var(--watch-foreground)}
 [data-view=plugin_file_viewer] #book{width:min(730px,100%);height:min(575px,100%)}
 
-.addon-entry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--icon-gap);
-  background:var(--fog);border-radius:var(--small-corner);padding:var(--device-small-gap) var(--menu-gap)}
-.addon-entry>.sym{width:var(--library-tool-icon);height:var(--library-tool-icon);color:var(--sea)}
-.addon-entry strong,.addon-entry small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.addon-entry strong{font-size:var(--library-name)}
+.addon-entry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--dialog-gap)}
+.addon-entry> :is(.sym,.badge){width:var(--library-art);height:var(--library-art);color:var(--sea);object-fit:contain}
+.addon-entry strong,.addon-entry small{display:block;overflow-wrap:anywhere}
+.addon-entry strong{font-size:var(--library-body)}
 .addon-entry small{font-size:var(--library-caption);color:var(--soft);font-weight:var(--reading-weight)}
 .chunk.addon-action{
-  --paint-fill:var(--tint);
-  --paint-hover-tint:var(--hover-tint);
-  --paint-hover-blend:var(--hover-blend);
-  min-width:var(--addon-action-width);min-height:var(--compact);border-radius:var(--compact-button-corner);border:0;box-shadow:none;
+  display:inline-grid;align-content:center;gap:0;
+  min-width:var(--addon-action-width);min-height:var(--compact);border-radius:var(--compact-button-corner);
   padding:0 var(--compact-button-inset);font-size:var(--compact-button-size);
 }
-.chunk.addon-action:where(:enabled:not([aria-disabled=true])){color:var(--pine-ink)}
+.addon-action::after{content:attr(data-reserve);visibility:hidden;height:0;line-height:0}
 .addon-status{position:absolute;top:calc(var(--device-pad) + var(--device-tool-height));left:50%;transform:translateX(-50%);
   color:var(--ink);background:var(--paper);border-radius:var(--small-corner);padding:var(--device-small-gap) var(--icon-gap);
   pointer-events:none;font-size:var(--device-caption)}

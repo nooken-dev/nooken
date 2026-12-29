@@ -13,7 +13,8 @@ var _directory: Directory
 var _status: Label
 var _sample: Callable
 var _seen := {}
-var _query := ""
+var _repository := ""
+var _reviewed := {}
 var _cancel_loading: Button
 
 
@@ -29,10 +30,8 @@ func setup(options, params: Dictionary, sample: Callable) -> void:
     body_size_limit = 2 * 1024 * 1024
     if browse:
         _directory = Directory.new()
-        _directory.setup(_box, L10n.text("Search plugins or paste an install command"), params)
-        _query = _directory.search.text
-        _directory.search.text_changed.connect(_search_changed)
-        _directory.search.text_submitted.connect(_submit_command)
+        _directory.setup(_box, L10n.text("Search plugins or paste a GitHub URL or install command"),
+            params, options.plugin_settings.submit_install)
     _status = U.wrap(U.txt(_box, L10n.text("Loading plugins…"), U.SMALL, U.SOFT))
     _status.name = "CatalogStatus"
     if browse:
@@ -41,24 +40,29 @@ func setup(options, params: Dictionary, sample: Callable) -> void:
     else:
         _cancel_loading = U.cancel(_box, L10n.text("Cancel"), _app.back)
         _cancel_loading.grab_focus()
+        if params.has("github"):
+            _repository = Catalog.github_repository(params.github)
+            if not _repository:
+                _error(L10n.text("Paste a repository URL like https://github.com/owner/repo."), false)
+                return
+            _status.text = L10n.text("Checking plugin.json on GitHub…")
+            body_size_limit = 64 * 1024
+            _fetch("https://raw.githubusercontent.com/%s/HEAD/plugin.json" % _repository, _github)
+            return
         var slug: String = params.get("slug", "")
         var url := Catalog.detail_url(slug)
         if url: _fetch(url, _detail.bind(slug))
         else: _error(L10n.text("Invalid plugin link."))
 
 
-func _search_changed(value: String) -> void:
-    # A single typed letter can be a valid slug. Wait for Enter unless a command was pasted.
-    var pasted := value.length() > _query.length() + 1
-    _query = value
-    if pasted: _submit_command(value)
-
-
-func _submit_command(value: String) -> void:
-    var slug := Catalog.parse(value)
-    if slug:
-        _app.args.filter = ""
-        _review(slug)
+func _github(raw: Dictionary) -> void:
+    if not _active(): return
+    var item := Catalog.github_item(_repository, raw)
+    if item.has("error"):
+        _error(item.error)
+        return
+    _reviewed = raw
+    _confirm(item, item.source_url)
 
 
 func _review(slug: String) -> void:
@@ -86,10 +90,16 @@ func _active() -> bool:
 func _received(result: int, code: int, _headers: PackedStringArray, bytes: PackedByteArray, done: Callable) -> void:
     if not _active(): return
     if result == RESULT_SUCCESS and code == 200:
-        var response: Variant = JSON.parse_string(bytes.get_string_from_utf8())
-        if response is Dictionary:
-            done.call(response)
+        var response := JSON.new()
+        if response.parse(bytes.get_string_from_utf8()) == OK and response.data is Dictionary:
+            done.call(response.data)
             return
+        if _repository:
+            _error(L10n.text("plugin.json needs a JSON object."))
+            return
+    if _repository and code == 404:
+        _error(L10n.text("No plugin.json found. Check that the repository is public and has the file at its root."))
+        return
     _unavailable()
 
 
@@ -124,6 +134,10 @@ func _detail(response: Dictionary, slug: String) -> void:
     if not Catalog.valid_entry(item) or (item.slug != slug and item.get("community_path") != slug):
         _unavailable()
         return
+    _confirm(item, Catalog.website(item))
+
+
+func _confirm(item: Dictionary, website: String) -> void:
     _status.hide()
     _cancel_loading.hide()
     var installed: Dictionary = _app.plugins.catalog_plugin(item)
@@ -134,26 +148,35 @@ func _detail(response: Dictionary, slug: String) -> void:
     var detail := "%s · v%s\n%s" % [item.publisher, item.version, item.description]
     var access: Array = item.permissions
     var action := L10n.text("Install")
+    var open_settings: bool = current and (installed.enabled or not _repository.is_empty())
     if current:
-        title = installed.name if installed.enabled else L10n.text("Enable %s?") % installed.name
-        action = L10n.text("Open settings") if installed.enabled else L10n.text("Enable")
+        title = installed.name if open_settings else L10n.text("Enable %s?") % installed.name
+        action = L10n.text("Open settings") if open_settings else L10n.text("Enable")
         access = installed.permissions
         if bundled: detail += "\n" + L10n.text("Included in this game · v%s") % installed.version
+        elif _repository: detail += "\n" + L10n.text("This version is already installed.")
     elif not problem:
         if installed:
             title = L10n.text("Replace %s?") % installed.name
+            if _repository:
+                detail = "%s · %s · v%s\n%s · %s" % [L10n.text("Installed"), installed.name, installed.version, item.name, detail]
             action = L10n.text("Replace")
-        detail += "\n" + L10n.text("Download from %s. Review the installed plugin before enabling it.") % Links.host(item.download_url)
+        if _repository:
+            detail += "\n" + L10n.text("Only install plugins from publishers you trust. This plugin will start disabled.")
+        else:
+            detail += "\n" + L10n.text("Download from %s. Review the installed plugin before enabling it.") % Links.host(item.download_url)
     if access: detail += "\n" + L10n.text("Access · ") + ", ".join(access)
     if problem: detail += "\n" + problem
     var actions := Layout.confirmation(_box, title, detail, "PluginInstall")
     var cancel := U.cancel(actions, L10n.text("Cancel"), _app.back)
     cancel.name = "CancelPluginInstall"
-    _web_link(actions, Catalog.website(item))
+    _web_link(actions, website)
     if not problem:
         var button := U.primary(actions, action, Callable(), "right" if current else "download")
         button.name = "ConfirmPluginInstall"
-        if current:
+        if open_settings:
+            button.pressed.connect(_settings.bind(installed.id, installed.name))
+        elif current:
             button.pressed.connect(_enable.bind(installed, _app.plugins.installed_package_digest(installed.id)))
         else:
             var previous: String = _app.plugins.installed_package_digest(item.manifest_id)
@@ -183,6 +206,9 @@ func _download(item: Dictionary, previous: String, button: Button) -> void:
     _status.text = L10n.text("Downloading plugin…")
     _status.show()
     body_size_limit = Package.MAX_BYTES
+    if _sample.is_valid():
+        _downloaded.call_deferred(RESULT_SUCCESS, 200, PackedStringArray(), _sample.call(item.download_url), item, previous)
+        return
     request_completed.connect(_downloaded.bind(item, previous), CONNECT_ONE_SHOT)
     if request(item.download_url) != OK: _download_failed()
 
@@ -202,7 +228,7 @@ func _downloaded(result: int, code: int, headers: PackedStringArray, bytes: Pack
     if result != RESULT_SUCCESS or code != 200:
         _download_failed()
         return
-    var error: String = _app.plugins.install_download(bytes, item, previous)
+    var error: String = _app.plugins.install_download(bytes, item, previous, _reviewed)
     if error: _error(error)
     else: _settings(item.manifest_id, item.name)
 
@@ -212,12 +238,14 @@ func _download_failed() -> void:
 
 
 func _unavailable() -> void:
-    _error(L10n.text("Couldn’t load the plugin catalog. Check your connection and try again."))
+    if _repository: _error(L10n.text("Couldn’t read plugin.json from GitHub. Check your connection and try again."))
+    else: _error(L10n.text("Couldn’t load the plugin catalog. Check your connection and try again."))
 
 
-func _error(message: String) -> void:
+func _error(message: String, can_retry := true) -> void:
     _status.text = message
     _status.show()
     U.font_color(_status, &"settings.warning_text")
+    if not can_retry: return
     var retry := U.secondary(Layout.flow(_box), L10n.text("Retry"), _app.open.bind(_app.mode, _app.args, false), "reload")
     retry.name = "RetryCatalog"

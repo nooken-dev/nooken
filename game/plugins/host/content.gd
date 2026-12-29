@@ -4,6 +4,7 @@ extends Node
 const U := preload("res://ui/paint.gd")
 const Package := preload("res://plugins/host/package.gd")
 const Assets := preload("res://plugins/host/assets.gd")
+const SharedObjects := preload("res://features/objects/shared_objects.gd")
 const GROUPS := {"commands": ["Command", "play"], "models": ["Model", "group"],
     "characters": ["Character", "person"], "playable_characters": ["Playable character", "person"],
     "wearables": ["Wearable", "shirt"]}
@@ -56,24 +57,53 @@ func draw_actions(parent: Control, plugin: Dictionary) -> void:
             _contribution(parent, plugin.id, group, item)
 
 
+static func build_kind(id: String, model: String) -> String:
+    return Package.BUILD_PREFIX + id + "." + model
+
+
+static func prepare_build_objects(manifest: Dictionary, files: Dictionary) -> Dictionary:
+    var entries := {}
+    var models := {}
+    for item: Dictionary in manifest.models:
+        if not item.has("build"): continue
+        if not models.has(item.asset):
+            var packed := SharedObjects.pack_model(files[item.asset])
+            if packed.has("error"): return {"error": "%s · %s" % [item.asset, packed.error]}
+            models[item.asset] = packed
+        var model: Dictionary = models[item.asset].duplicate()
+        var size: Vector3 = model.bounds.size
+        model.icon = Assets.icon(files.get(item.icon if item.icon else manifest.icon, PackedByteArray()))
+        model.plugin = manifest.id
+        model.command = item.build.command
+        model.spec = {"name": Package.localized(manifest, item.name, 60), "section": item.build.section,
+            "size": [maxf(size.x, SharedObjects.MIN_EDGE), maxf(size.z, SharedObjects.MIN_EDGE),
+                maxf(size.y, SharedObjects.MIN_EDGE)]}
+        entries[build_kind(manifest.id, item.id)] = model
+    return {"entries": entries}
+
+
 func _contribution(parent: Control, plugin: String, group: String, item: Dictionary) -> void:
     var key := _key(plugin, item.id)
     var palette := "plugins." + plugin + "."
-    var row := U.row(U.sheet(parent, palette + "fog", U.R_SMALL, U.GAP, U.XS), U.SM)
+    var row := U.row(parent, U.MD)
     var icon := _icon(plugin, item.icon)
     if icon: U.texture(row, icon, U.ICON_LG)
-    else: U.glyph(row, GROUPS[group][1], U.ICON_MD, palette + "pine")
-    var names := U.stretch(U.col(row, U.HAIR))
-    U.trim(U.txt(names, item.name, U.SMALL, palette + "ink"))
-    U.trim(U.txt(names, L10n.text(GROUPS[group][0]), U.CAPTION, palette + "soft", U.REGULAR))
-    var action := _action_label(group, key)
-    var button := U.button(row, action, Callable(), palette + "mint", palette + "pine", "", U.COMPACT)
+    else: U.glyph(row, GROUPS[group][1], U.ICON_LG, palette + "pine")
+    var names := U.stretch(U.col(row, U.XXS))
+    U.wrap(U.txt(names, item.name, U.BODY, palette + "ink", U.HEAVY))
+    U.txt(names, L10n.text(GROUPS[group][0]), U.CAPTION, palette + "soft", U.REGULAR)
+    var build: bool = item.has("build")
+    var action := L10n.text("Build") if build else _action_label(group, key)
+    var button := U.secondary(row, action, Callable(), "", U.COMPACT, plugin)
     var labels: Array[String] = []
-    for word: String in ACTIONS[group]: labels.append(L10n.text(word))
+    for word: String in (["Build"] if build else ACTIONS[group]): labels.append(L10n.text(word))
     U.reserve_labels(button, labels)
     button.name = "AddonAction_" + key.validate_node_name()
     button.accessibility_name = action + " " + item.name
-    button.pressed.connect(_perform.bind(plugin, group, item, button))
+    if build:
+        button.pressed.connect(_app.open.bind("build", {"kind": build_kind(plugin, item.id)}))
+    else:
+        button.pressed.connect(_perform.bind(plugin, group, item, button))
 
 
 func _action_label(group: String, key: String) -> String:

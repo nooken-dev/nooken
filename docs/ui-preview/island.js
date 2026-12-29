@@ -434,7 +434,11 @@ function layout(){
   const inventoryWindow=conferencePanel||['bag','storage','pocket_slots','import_issues','send_to'].includes(id)
   const computerWindow=['computer','computer_transfer'].includes(id)
   const gameWindow=['build','my_layouts','remove_layout','archive','organize','search','customize','rename'].includes(id)
-  const deviceWindow=gameWindow||travelWindow||computerWindow||itemDetails||inventoryWindow||['device_detail','device_edit','device_link','watch',
+  const pluginWindow=id.startsWith('plugin_window')
+  body.toggleAttribute('data-plugin-window',pluginWindow)
+  $('.local-title')?.remove()
+  $('.local-actions')?.remove()
+  const deviceWindow=pluginWindow||gameWindow||travelWindow||computerWindow||itemDetails||inventoryWindow||['device_detail','device_edit','device_link','watch',
     'tailscale','plugin_file_viewer','display','machine','route'].includes(id)
   body.toggleAttribute('data-device-window',deviceWindow)
   body.toggleAttribute('data-item-details',itemDetails)
@@ -449,7 +453,7 @@ function layout(){
     content.insertAdjacentHTML('afterend',`<footer id="computer-footer">${computerFooter()}</footer>`)
     if(previous!==id)$('#computer-windows button')?.focus({preventScroll:true})
   }
-  if(itemDetails||inventoryWindow||computerWindow||travelWindow||gameWindow){
+  if(itemDetails||inventoryWindow||computerWindow||travelWindow||gameWindow||pluginWindow){
     const dialogHeight=id==='computer_transfer'?paintMetric('EDIT_PAGE')+paintMetric('ROW_LG'):
       selected()?.height?.()??paintMetric('BOOK_HEIGHT')
     const wide=['storage','island_map'].includes(id)
@@ -487,6 +491,10 @@ function layout(){
       computer:locationName(),computer_transfer:desks[values.selectedDesk],conference_tv_sources:'Conference TV'}[id]||
       (travelWindow||gameWindow?selected()?.subtitle?.():'')
     heading.innerHTML=`<span>${esc(title)}</span>${subtitle?'<small>'+esc(subtitle)+'</small>':''}`
+    if(pluginWindow){
+      const page=Object.keys(gameData.localWindowSample).find(key=>localViewRoute(key)===id)
+      heading.insertAdjacentHTML('afterend',localWindowHeader(page,title))
+    }
     $('.sheet').setAttribute('aria-label',title)
     $('#close').setAttribute('aria-label','Close')
     if((itemDetails||inventoryWindow||travelWindow||gameWindow)&&previous!==id&&!conferencePanel){
@@ -718,11 +726,8 @@ function filter(field,stockPage=0){
 document.addEventListener('input',e=>{
   const el=e.target
   if(el.hasAttribute('data-filter'))filter(el)
-  if(el.dataset.filter==='catalog'){
-    const match=catalogSamples.find(item=>['nooken plugin install '+item.slug,'nooken://install/'+item.slug,
-      'https://plugins.nooken.dev/'+(item.slug==='office'?'office/':item.publisher+'/'+item.slug)].includes(el.value.trim()))
-    if(match){el.value='';commands.reviewPlugin(match.slug)}
-  }
+  if(el.hasAttribute('data-filter')&&['plugins','plugin_catalog'].includes(view)&&
+    !e.isComposing&&e.data?.length!==1)submitPluginInput(el)
   if(el.dataset.filter==='devices')deviceQuery=el.value
   if(el.dataset.store)values[el.dataset.store]=el.value
   if(el.hasAttribute('data-unit')){

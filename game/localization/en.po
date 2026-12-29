@@ -13785,8 +13785,8 @@ msgstr "Enable %s"
 msgid "Enhanced open"
 msgstr "Enhanced open"
 
-msgid "Find an installed plugin"
-msgstr "Find an installed plugin"
+msgid "Find an installed plugin or paste a GitHub URL"
+msgstr "Find an installed plugin or paste a GitHub URL"
 
 msgid "Forgetting…"
 msgstr "Forgetting…"
@@ -14859,8 +14859,35 @@ msgstr "Browse plugins"
 msgid "Review plugin"
 msgstr "Review plugin"
 
-msgid "Search plugins or paste an install command"
-msgstr "Search plugins or paste an install command"
+msgid "Search plugins or paste a GitHub URL or install command"
+msgstr "Search plugins or paste a GitHub URL or install command"
+
+msgid "Paste a repository URL like https://github.com/owner/repo."
+msgstr "Paste a repository URL like https://github.com/owner/repo."
+
+msgid "Checking plugin.json on GitHub…"
+msgstr "Checking plugin.json on GitHub…"
+
+msgid "No plugin.json found. Check that the repository is public and has the file at its root."
+msgstr "No plugin.json found. Check that the repository is public and has the file at its root."
+
+msgid "The plugin ID in plugin.json must match the GitHub owner and repository."
+msgstr "The plugin ID in plugin.json must match the GitHub owner and repository."
+
+msgid "Set package_url in plugin.json to a ZIP release in this GitHub repository."
+msgstr "Set package_url in plugin.json to a ZIP release in this GitHub repository."
+
+msgid "The ZIP’s plugin.json differs from the GitHub manifest you reviewed."
+msgstr "The ZIP’s plugin.json differs from the GitHub manifest you reviewed."
+
+msgid "This version is already installed."
+msgstr "This version is already installed."
+
+msgid "Only install plugins from publishers you trust. This plugin will start disabled."
+msgstr "Only install plugins from publishers you trust. This plugin will start disabled."
+
+msgid "Couldn’t read plugin.json from GitHub. Check your connection and try again."
+msgstr "Couldn’t read plugin.json from GitHub. Check your connection and try again."
 
 msgid "Loading plugins…"
 msgstr "Loading plugins…"
@@ -15038,9 +15065,6 @@ msgid "West pod 2"
 msgstr "West pod 2"
 
 #: game/plugins/host/manager.gd:723
-msgid "Open this plugin’s local page in the Linux or WSL desktop player."
-msgstr "Open this plugin’s local page in the Linux or WSL desktop player."
-
 #: game/plugins/host/package.gd:143
 msgid "Declare local_service with the loopback_http permission."
 msgstr "Declare local_service with the loopback_http permission."
@@ -15163,6 +15187,54 @@ msgstr "Surface for raised panels."
 
 msgid "Wear a device or enable a plugin to see its widget on the island."
 msgstr "Wear a device or enable a plugin to see its widget on the island."
+
+msgid "Actions"
+msgstr "Actions"
+
+msgid "A Builder model needs a valid catalog section."
+msgstr "A Builder model needs a valid catalog section."
+
+msgid "A Builder model must use a command declared by its plugin."
+msgstr "A Builder model must use a command declared by its plugin."
+
+msgid "Builder models require min_game_version %s or later."
+msgstr "Builder models require min_game_version %s or later."
+
+msgid "Waiting for an image"
+msgstr "Waiting for an image"
+
+msgid "Can’t reach the local companion."
+msgstr "Can’t reach the local companion."
+
+msgid "No image from the companion"
+msgstr "No image from the companion"
+
+msgid "Paused"
+msgstr "Paused"
+
+msgid "Connecting to the local service…"
+msgstr "Connecting to the local service…"
+
+msgid "Progress"
+msgstr "Progress"
+
+msgid "Saving…"
+msgstr "Saving…"
+
+msgid "Couldn’t save local settings."
+msgstr "Couldn’t save local settings."
+
+msgid "Waiting for the local service"
+msgstr "Waiting for the local service"
+
+msgid "Change local settings at %s"
+msgstr "Change local settings at %s"
+
+msgid "A local plugin window needs declared views and fixed loopback paths."
+msgstr "A local plugin window needs declared views and fixed loopback paths."
+
+msgid "Local plugin windows require min_game_version %s or later."
+msgstr "Local plugin windows require min_game_version %s or later."
 
 msgid "Island Tutorial"
 msgstr "Island Tutorial"

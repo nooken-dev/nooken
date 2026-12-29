@@ -1022,8 +1022,9 @@ static func primary(parent: Node, words: String, act: Callable, icon := "", heig
     return button(parent,words,act,ACTIVE,ACTIVE_INK,icon,height)
 
 
-static func secondary(parent: Node, words: String, act: Callable, icon := "", height: StringName = ACTION) -> Button:
-    return button(parent,words,act,FACE,INK,icon,height)
+static func secondary(parent: Node, words: String, act: Callable, icon := "", height: StringName = ACTION,
+        plugin := "") -> Button:
+    return button(parent,words,act,FACE,INK,icon,height,null,null,null,true,"",false,plugin)
 
 
 static func cancel(parent: Node, words: String, act: Callable, icon := "", height: StringName = ACTION) -> Button:
@@ -1068,7 +1069,8 @@ static func _button_control(height: Variant, px: Variant, symbol_size: Variant) 
 
 static func button(p: Node, words: String, act: Callable = Callable(), bg: Variant = FOG,
         fg: Variant = INK, icon: Variant = "", height: Variant = ACTION, padx: Variant = null,
-        r: Variant = null, px: Variant = null, themed := true, part := "", inset_focus := false) -> Button:
+        r: Variant = null, px: Variant = null, themed := true, part := "", inset_focus := false,
+        plugin := "") -> Button:
     var spec: Array = BUTTONS.get(height, BUTTONS[ACTION])
     if padx == null: padx = spec[0]
     if r == null: r = spec[1]
@@ -1092,7 +1094,7 @@ static func button(p: Node, words: String, act: Callable = Callable(), bg: Varia
         min_width(c,height)
         bind_appearance(c, ^"custom_maximum_size:x", control_size.bind(LIMIT))
 
-    style_button(c,bg,fg,r,padx,CLEAR,themed,null,0,part)
+    style_button(c,bg,fg,r,padx,CLEAR,themed,null,0,part,plugin)
     _attach_button(p,c,act,icon,fg,themed)
     if c.custom_maximum_size.x > 0 and c.get_minimum_size().x > c.custom_maximum_size.x:
         c.tooltip_text = words
@@ -1136,18 +1138,23 @@ static func _button_part(bg: Variant) -> String:
     return "button"
 
 
-static func _button_ink(part: String, state: String, fg: Variant) -> Color:
-    var custom: Variant = Palette.plugin_state(fg,state,"text")
+static func _button_ink(part: String, state: String, fg: Variant, scoped_ink: Variant = null) -> Color:
+    if scoped_ink == null: scoped_ink = fg
+    var custom: Variant = Palette.plugin_state(scoped_ink,state,"text")
+    if custom == null and scoped_ink != fg:
+        custom = Palette.plugin_state(scoped_ink,"","text")
     return _component_color(part,state,"ink",custom if custom is Color else fg,"text",fg)
 
 
 static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, padding: Variant = 0,
         edge: Variant = CLEAR, themed := true, line: Variant = null, depth: Variant = 0,
-        component := "") -> void:
+        component := "", plugin := "") -> void:
     var part := (component if component else _button_part(bg)) if themed else ""
     c.set_meta(&"paint_component",part)
+    var scoped_fill: Variant = "plugins." + plugin + ".mint" if plugin else bg
+    var scoped_ink: Variant = "plugins." + plugin + ".pine" if plugin else fg
     var focus := func(_usage: String) -> Color:
-        var custom: Variant = Palette.plugin_state(bg, "focus", "border")
+        var custom: Variant = Palette.plugin_state(scoped_fill, "focus", "border")
         return custom if custom is Color else _border(&"button_focus")
     c.add_theme_stylebox_override("focus",focus_ring(radius,focus,FOCUS,c.has_meta(&"inset_focus"),part))
     var action: bool = bg in ACTION_FILLS
@@ -1176,7 +1183,7 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
             c.button_down.connect(_press_button.bind(c,true))
             c.button_up.connect(_press_button.bind(c,false))
     for state in ["normal","hover","pressed","disabled","hover_pressed"]:
-        var fill := func(_usage: String) -> Color: return _button_color(state,bg,part)
+        var fill := func(_usage: String) -> Color: return _button_color(state,bg,part,scoped_fill)
         var border: Variant = &"quiet_outline" if action and state == "disabled" else edge
         var style := _component_face(fill,radius,padding,0,border,line,themed,part,state,bg)
         if raised:
@@ -1186,10 +1193,10 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
         c.add_theme_stylebox_override(state,style)
     for state in BUTTON_STATES:
         var key := &"font_color" if state == "normal" else StringName("font_" + state + "_color")
-        if themed: bind_appearance(c,NodePath("theme_override_colors/"+key),_button_ink.bind(part,state,fg))
-        else: c.add_theme_color_override(key,_button_ink(part,state,fg))
+        if themed: bind_appearance(c,NodePath("theme_override_colors/"+key),_button_ink.bind(part,state,fg,scoped_ink))
+        else: c.add_theme_color_override(key,_button_ink(part,state,fg,scoped_ink))
     var disabled_ink := func():
-        var custom: Variant = Palette.plugin_state(fg, "disabled", "text")
+        var custom: Variant = Palette.plugin_state(scoped_ink, "disabled", "text")
         if custom is Color: return custom
         return foreground(&"button_disabled_text") if background(bg).a >= .3 else Color(foreground(fg),.72)
     if themed: bind_appearance(c,^"theme_override_colors/font_disabled_color",
@@ -1235,10 +1242,12 @@ static func _tint_button(c: Button, state: StringName, duration := .12) -> void:
     var tween := motion(c,after.set_bg_color,start,after.tint_target,duration)
     if tween: after.transition = weakref(tween)
 
-static func _button_color(state: String, base_bg: Variant, part := "") -> Color:
-    var custom: Variant = Palette.plugin_state(base_bg, state, "surface")
+static func _button_color(state: String, base_bg: Variant, part := "", scoped_fill: Variant = null) -> Color:
+    if scoped_fill == null: scoped_fill = base_bg
+    var custom: Variant = Palette.plugin_state(scoped_fill, state, "surface")
     if custom is Color: return custom
-    var bg := _component_color(part,"normal","fill",base_bg,"surface")
+    var scoped: Variant = Palette.plugin_state(scoped_fill, "", "surface") if scoped_fill != base_bg else null
+    var bg := _component_color(part,"normal","fill",scoped if scoped is Color else base_bg,"surface",base_bg)
     var section := Palette.section()
     match state:
         "normal": return bg

@@ -1,0 +1,204 @@
+{
+  "monitor": {
+    "title": "Snapmaker U1",
+    "buttons": [
+      {
+        "label": "Printers",
+        "view": "printers",
+        "icon": "desktop"
+      },
+      {
+        "label": "Camera",
+        "view": "camera",
+        "icon": "video_camera",
+        "primary": true
+      },
+      {
+        "label": "Refresh",
+        "refresh": true
+      }
+    ],
+    "blocks": [
+      {
+        "type": "summary",
+        "title": "Toadstool cottage.gcode",
+        "status": "Printing",
+        "image": "preview",
+        "view": "preview",
+        "progress": 0.35,
+        "facts": [
+          {
+            "label": "Layer",
+            "value": "284 / 811"
+          },
+          {
+            "label": "Elapsed",
+            "value": "33m 50s"
+          },
+          {
+            "label": "Remaining",
+            "value": "1h 02m"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Temperatures & filament",
+        "columns": [
+          {
+            "label": "Heater"
+          },
+          {
+            "label": "Filament"
+          },
+          {
+            "label": "Current",
+            "numeric": true
+          },
+          {
+            "label": "Target",
+            "numeric": true
+          }
+        ],
+        "rows": [
+          {
+            "active": false,
+            "cells": [
+              {
+                "text": "Bed"
+              },
+              {
+                "text": null
+              },
+              "58 °C",
+              "58 °C"
+            ]
+          },
+          {
+            "active": true,
+            "cells": [
+              {
+                "text": "Tool 1",
+                "badge": "Active"
+              },
+              {
+                "text": "PLA",
+                "color": "#fff2bf"
+              },
+              "214 °C",
+              "215 °C"
+            ]
+          },
+          {
+            "active": false,
+            "cells": [
+              {
+                "text": "Tool 2"
+              },
+              {
+                "text": "PETG",
+                "color": "#27b4e2"
+              },
+              "34 °C",
+              "Off"
+            ]
+          },
+          {
+            "active": false,
+            "cells": [
+              {
+                "text": "Tool 3"
+              },
+              {
+                "text": "PLA+",
+                "color": "#2b9686"
+              },
+              "34 °C",
+              "Off"
+            ]
+          },
+          {
+            "active": false,
+            "cells": [
+              {
+                "text": "Tool 4"
+              },
+              {
+                "text": "PLA",
+                "color": "#ee5a64"
+              },
+              "34 °C",
+              "Off"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "facts",
+        "items": [
+          {
+            "label": "Print speed",
+            "value": "100%"
+          },
+          {
+            "label": "Model height",
+            "value": "209.0 mm"
+          },
+          {
+            "label": "Layer height",
+            "value": "0.26 mm"
+          },
+          {
+            "label": "Toolhead X",
+            "value": "162.3 mm"
+          },
+          {
+            "label": "Toolhead Y",
+            "value": "92.6 mm"
+          },
+          {
+            "label": "Toolhead Z",
+            "value": "73.2 mm"
+          }
+        ]
+      }
+    ]
+  },
+  "printers": {
+    "title": "Pair a printer",
+    "blocks": [
+      {
+        "type": "text",
+        "text": "This offline preview uses a sample printer. Enter a local IPv4 address, with a port if needed."
+      },
+      {
+        "type": "form",
+        "label": "Printer address",
+        "placeholder": "192.168.1.42",
+        "submit": "Pair"
+      },
+      {
+        "type": "select",
+        "label": "Saved printer",
+        "items": [{"label": "192.168.1.42:7125"}],
+        "submit": "Open",
+        "remove": {"submit": "Forget"}
+      },
+      {
+        "type": "select",
+        "label": "Printers saved in your slicer",
+        "items": [{"label": "Snapmaker U1"}],
+        "submit": "Pair"
+      }
+    ]
+  },
+  "camera": {
+    "title": "Printer camera",
+    "image": "camera",
+    "refresh": 0.5
+  },
+  "preview": {
+    "title": "Slicer preview",
+    "image": "preview"
+  }
+}

@@ -1101,16 +1101,16 @@ func back(restore_settings_focus := false):
     else:close_all()
 
 func refresh_shared_objects(collection := "") -> void:
-    _shared_objects_changed(db.refresh_shared_objects(collection))
+    object_art_changed(db.refresh_shared_objects(collection))
 
 func publish_shared_objects(collection: String, ticket: String) -> Dictionary:
     var result: Dictionary = db.shared_objects.publish(collection, ticket)
     if result.has("error"): return result
     db.apply_shared_objects(result.changed)
-    _shared_objects_changed(result.changed)
+    object_art_changed(result.changed)
     return result.collection
 
-func _shared_objects_changed(kinds: Array[String]) -> void:
+func object_art_changed(kinds: Array[String]) -> void:
     if kinds.is_empty(): return
     builder.shared_objects_changed(kinds)
     build_ui.collections_changed()

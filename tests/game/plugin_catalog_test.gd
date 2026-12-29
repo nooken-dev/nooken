@@ -1,5 +1,5 @@
 extends SceneTree
-## Add -- --live-catalog to exercise the public catalog and ZIP in a disposable profile.
+## Add -- --live-catalog or -- --live-github to exercise real downloads in a disposable profile.
 const Game := preload("res://runtime/island.gd")
 const Catalog := preload("res://plugins/host/catalog.gd")
 const Requests := preload("res://plugins/host/install_requests.gd")
@@ -9,6 +9,10 @@ var app
 var failures := 0
 var opened := ""
 var live := "--live-catalog" in OS.get_cmdline_user_args()
+var live_github := "--live-github" in OS.get_cmdline_user_args()
+var repository_manifest := Sample.GITHUB.duplicate(true)
+var release_zip := PackedByteArray()
+var downloads := 0
 
 
 func _initialize() -> void:
@@ -75,6 +79,10 @@ func _run() -> void:
     app.qa_path = folder.path_join("Island")
     root.add_child(app)
     await app.started
+    if live_github:
+        await _github()
+        _finish()
+        return
     if not live: app.modules.options.plugin_settings.sample_catalog = Sample.get_page
     app.shell_open_browser = func(link): opened = link; return OK
     var requests := Requests.new()
@@ -168,6 +176,7 @@ func _run() -> void:
     var bytes := FileAccess.get_file_as_bytes(Packages.PAINT_ZIP)
     _check(not app.plugins.install_download(bytes, Sample.SNAPMAKER, "").is_empty() and not app.plugins.installed_package_digest(Packages.PAINT),
         "Reject ZIP identity mismatches without installing")
+    if not live: await _github()
     if live:
         app.close_all()
         app.open("plugin_catalog")
@@ -181,6 +190,169 @@ func _run() -> void:
                 "Install live Hermes ZIP with activation pending")
             await _capture("installed")
     _finish()
+
+
+func _sample_response(url: String) -> Variant:
+    if url == Sample.MANIFEST_URL: return JSON.parse_string(JSON.stringify(repository_manifest))
+    if url == Sample.GITHUB.package_url:
+        downloads += 1
+        return release_zip
+    return Sample.get_page(url)
+
+
+func _archive(manifest: Dictionary) -> PackedByteArray:
+    var path: String = app.qa_path.path_join("release.zip")
+    var zip := ZIPPacker.new()
+    if zip.open(path) != OK: return PackedByteArray()
+    zip.start_file("plugin.json")
+    zip.write_file(JSON.stringify(manifest).to_utf8_buffer())
+    zip.close_file()
+    zip.start_file("snapmaker.wasm")
+    zip.write_file(FileAccess.get_file_as_bytes("res://qa/fixtures/plugin_qa.wasm"))
+    zip.close_file()
+    zip.close()
+    return FileAccess.get_file_as_bytes(path)
+
+
+func _paste(value: String) -> void:
+    var search := _find("DirectorySearch") as LineEdit
+    search.grab_focus()
+    search.text = value
+    search.caret_column = value.length()
+    search.text_changed.emit(value)
+
+
+func _github() -> void:
+    app.close_all()
+    if not live_github: app.modules.options.plugin_settings.sample_catalog = _sample_response
+    _check(Catalog.parse(Sample.REPOSITORY).is_empty(), "Copying a repository alone never triggers clipboard review")
+    app.open("settings", {"category": "integrations"})
+    _press("OpenPlugins")
+    await _capture("github-plugins")
+    _paste(Sample.REPOSITORY)
+    _check(app.mode == "plugin_install", "Pasting a GitHub URL in Plugins opens review")
+    if app.mode != "plugin_install" or not await _wait_for("ConfirmPluginInstall"): return
+    var detail: String = _find("PluginInstallDetail").text
+    _check(detail.contains(Sample.COMMUNITY_PATH) and detail.contains("127.0.0.1:37462/status")
+        and detail.contains("127.0.0.1:37462/dashboard"), "Review identifies the repository and both local endpoints")
+    _check(_find("CancelPluginInstall").has_focus(), "GitHub review starts on Cancel")
+    await _capture("github-review")
+    _press("CancelPluginInstall")
+    var id: String = Sample.GITHUB.id
+    _check(app.mode == "plugins" and downloads == 0 and not app.plugins.installed_package_digest(id),
+        "Cancel returns to Plugins without fetching or installing a ZIP")
+    if not live_github:
+        _press("BrowsePlugins")
+        for bad: String in ["https://github.com.invalid/milewski/demo", "https://github.com/user/repo/tree/main",
+                "https://github.com/user/..", "https://github.com/owner%2Frepo/name", "http://github.com/user/repo",
+                Sample.REPOSITORY + "#readme\nother", "https://github.com@other.example/user/repo"]:
+            _check(Catalog.github_repository(bad).is_empty(), "Ignore invalid GitHub repository " + bad.strip_escapes())
+            _paste(bad)
+            _check(_find("CatalogStatus").visible and not _find("ConfirmPluginInstall"), "Explain the invalid GitHub URL")
+            if app.mode == "plugin_install": app.back()
+        for patch: Dictionary in [{"api": 99}, {"min_game_version": "98.0.0"}, {"id": "someone.else"},
+                {"permissions": ["unknown"]}, {"package_url": null},
+                {"package_url": "https://github.com/other/repo/releases/download/v1/package.zip"},
+                {"package_url": Sample.REPOSITORY + "/releases/download/../package.zip"}]:
+            repository_manifest = Sample.GITHUB.merged(patch, true)
+            _paste(Sample.REPOSITORY + ".git/")
+            if not await _wait_for("RetryCatalog"): return
+            _check(not _find("ConfirmPluginInstall") and not downloads, "Reject invalid repository metadata before download")
+            app.back()
+        repository_manifest = Sample.GITHUB.merged({"icon": "missing.png"})
+        release_zip = _archive(repository_manifest)
+        _paste(Sample.REPOSITORY)
+        if not await _wait_for("ConfirmPluginInstall"): return
+        _press("ConfirmPluginInstall")
+        if not await _wait_for("RetryCatalog"): return
+        _check(not app.plugins.installed_package_digest(id), "A matching manifest still requires all declared files in the ZIP")
+        app.back()
+        repository_manifest = Sample.GITHUB.duplicate(true)
+        var interface := {
+            "entry": "overview",
+            "views": {"overview":{"title":"Overview","data":"/view"}, "image":{"title":"Image","image":"feed","refresh":0.5}},
+            "images": {"feed":{"path":"/feed","alt":"Feed"}},
+            "action": "/settings",
+            "widget": {"title":"Sample widget","shortcut":"image","image":"feed"},
+        }
+        repository_manifest.min_game_version = "0.2.1-beta"
+        repository_manifest.local_service.erase("page_path")
+        for invalid: Dictionary in [{"entry": "missing"}, {"action": "http://other.example/settings"},
+                {"action": "//other.example/settings"}, {"action": "/foo/../other"}, {"views": {}},
+                {"widget": {"title":"Example", "image":"/undeclared"}},
+                {"widget": {"title":"Example", "image":42}}]:
+            repository_manifest.local_service.ui = interface.merged(invalid, true)
+            _paste(Sample.REPOSITORY)
+            if not await _wait_for("RetryCatalog"): return
+            _check(not _find("ConfirmPluginInstall"), "Reject invalid local plugin views before approving access")
+            app.back()
+        repository_manifest.local_service.ui = interface
+        _paste(Sample.REPOSITORY)
+        if not await _wait_for("ConfirmPluginInstall"): return
+        var changed := repository_manifest.duplicate(true)
+        changed.local_service.ui.action = "/different-settings"
+        release_zip = _archive(changed)
+        _press("ConfirmPluginInstall")
+        if not await _wait_for("RetryCatalog"): return
+        _check(not app.plugins.installed_package_digest(id),
+            "Reject a ZIP that changes a local write endpoint after approval")
+        app.back()
+        release_zip = _archive(repository_manifest)
+        _paste(Sample.REPOSITORY)
+        if not await _wait_for("ConfirmPluginInstall"): return
+        _press("ConfirmPluginInstall")
+        _press("CancelPluginInstall")
+        await process_frame
+        _check(app.mode == "plugin_catalog" and not app.plugins.installed_package_digest(id),
+            "Leaving review ignores a pending ZIP response")
+        _paste("old search ".repeat(8))
+    _paste(Sample.REPOSITORY)
+    _check(app.mode == "plugin_install", "Pasting over an existing filter still opens review")
+    if app.mode != "plugin_install": return
+    if not await _wait_for("ConfirmPluginInstall"): return
+    await _capture("github-confirm")
+    _press("ConfirmPluginInstall")
+    if not await _wait_for("TogglePlugin"): return
+    _check(app.args.plugin == id and not _find("TogglePlugin").button_pressed and app.plugins.installed_package_digest(id) != "",
+        "Install the reviewed GitHub release with activation pending")
+    await _capture("github-installed")
+    _press("TogglePlugin")
+    await process_frame
+    _check(app.plugins.catalog_plugin(Sample.SNAPMAKER).get("active", false), "The player can enable the installed ZIP separately")
+    await _capture("github-enabled")
+    if not live_github: await _replacement(id)
+
+
+func _replacement(id: String) -> void:
+    var original: String = app.plugins.installed_package_digest(id)
+    var before := downloads
+    app.back()
+    _paste(Sample.REPOSITORY + "/?tab=readme")
+    if not await _wait_for("ConfirmPluginInstall"): return
+    _press("ConfirmPluginInstall")
+    _check(app.mode == "plugin_details" and downloads == before, "The same version opens settings without another download")
+    app.back()
+    repository_manifest.version = "1.2.0"
+    var search := _find("DirectorySearch") as LineEdit
+    for letter in Sample.REPOSITORY:
+        search.insert_text_at_caret(letter)
+        search.text_changed.emit(search.text)
+    _check(app.mode == "plugin_catalog", "Typing a repository waits for Enter")
+    search.text_submitted.emit(search.text)
+    if not await _wait_for("ConfirmPluginInstall"): return
+    var review: String = _find("PluginInstallTitle").text + _find("PluginInstallDetail").text
+    _check(review.contains("1.1.0") and review.contains("1.2.0"), "Replacement identifies the installed and proposed versions")
+    _press("ConfirmPluginInstall")
+    if not await _wait_for("RetryCatalog"): return
+    _check(app.plugins.installed_package_digest(id) == original and app.plugins.catalog_plugin(Sample.SNAPMAKER).active,
+        "A release with stale metadata leaves the active version and approval intact")
+    release_zip = _archive(repository_manifest)
+    _press("RetryCatalog")
+    if not await _wait_for("ConfirmPluginInstall"): return
+    _press("ConfirmPluginInstall")
+    if not await _wait_for("TogglePlugin"): return
+    _check(app.plugins.installed_package_digest(id) != original and not _find("TogglePlugin").button_pressed,
+        "A confirmed replacement starts disabled")
 
 
 func _finish() -> void:

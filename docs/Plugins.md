@@ -2,6 +2,10 @@
 
 Open **Settings → Integrations → Plugins → Browse plugins**. Search by name, publisher or ID and press Enter to review a result. **View on web** opens its [catalog listing](https://plugins.nooken.dev/). You can also paste a listing URL or install command into the search field.
 
+To install directly from GitHub, paste a public repository URL into **Plugins** or **Browse plugins**. Try `https://github.com/milewski/nooken-snapmaker-u1-plugin`. Press Enter if you type the URL. Copying a GitHub URL by itself leaves the game alone.
+
+Check the repository, version and requested access. **View on web** opens the repository. **Cancel** or **Esc** returns without downloading the ZIP. Choose **Install** or **Replace** to download and check the package. It starts disabled. Use **Enable plugin** in its settings when you're ready. For [Snapmaker U1](https://github.com/milewski/nooken-snapmaker-u1-plugin), **Review dependency setup** links to separate instructions for the printer companion.
+
 Use the plugin name on the website to search in Nooken, or run the listing’s install command in a terminal. If Nooken is running, copy the install command and return to the game. You can cancel without changing your plugins. To turn off automatic clipboard detection, set `detect_install_commands = false` under `[plugins]` in your local configuration.
 
 For extensions included in your build, review the included version and choose **Enable** or **Open settings**. For a catalog package, choose **Install**, review its permissions and select **Enable**. To use a ZIP you already have, choose **Install from ZIP** in Plugins.
@@ -44,6 +48,54 @@ nooken plugin install hermes
 The command and the matching `nooken://install/hermes` link open the same confirmation. If the player is closed, the launcher starts it. The command lives in `~/.local/bin`.
 
 For a local ZIP with agent tools enabled and one running island, use `~/.local/bin/nooken-mcp --install-plugin ./my-plugin.zip`. Review and enable the add-on in Plugins.
+
+## Publish a GitHub plugin
+
+Put the same `plugin.json` at the root of the default branch and at the root of the [plugin ZIP](#package-format). Use the lowercase GitHub owner and repository name separated by a dot for `id`. For example, the repository `harbor/lighthouse` uses `harbor.lighthouse`. Add a `package_url` such as `https://github.com/harbor/lighthouse/releases/download/v1.0.0/lighthouse.zip` and attach the ZIP to that release.
+
+The game checks the repository manifest, API, minimum game version and release URL before offering installation. After confirmation it checks the ZIP and its files, including that the two manifests have the same JSON content. Publish each update with a new version. A repository with only source code needs a packaged release before players can use this flow.
+
+### Add a model to Builder
+
+Set `min_game_version` to `0.2.1-beta` or later and add a `build` object to an entry in `models`.
+
+```json
+{
+  "id": "workshop-printer",
+  "name": "Workshop printer",
+  "asset": "models/printer.glb",
+  "icon": "icons/printer.png",
+  "build": {"section": "Studio", "command": "open-dashboard"}
+}
+```
+
+Choose Garden, Studio, Media, Storage or Homeware. The optional command must match an ID in the same manifest's `commands`. While the plugin is enabled, the item appears in Builder and clicking it on the island runs the command. A local dashboard command uses the plugin's declared and approved loopback service. ZIPs can supply a self-contained GLB in metres, up to 6 m wide, 4 m high and 6 m deep. The game uses its bounds for placement, selection and walking.
+
+Builder objects persist in the save. Keep the package and model IDs stable so updates can restore their appearance and actions. Disabling or removing the plugin takes it out of Builder and leaves existing pieces as movable placeholders with their saved dimensions. The `icon` at the root of the package manifest supplies the badge in the installed list and plugin settings. A model can supply its own Builder thumbnail.
+
+### Add a local window or HUD widget
+
+For Nooken 0.2.1-beta or later, a plugin with `loopback_http` can contribute a standalone window through `local_service.ui`. Set `entry` to a view ID from `views`. Each view declares a `title`, a fixed JSON `data` path or an `image` ID, and optionally `refresh` in seconds from 0.2 to 60. In `images`, each image ID maps to its approved `path` and accessible `alt` text. The declared `local_service.command` opens the entry view by returning `open_local_page`. The game's Paint controls inherit the player's interface theme.
+
+The service returns a JSON object under 16 KiB. Optional `buttons` link to declared `view` IDs or set `refresh: true`. Each button provides a `label` and can name an Ink `icon`. Mark one view button `primary: true` to highlight the main action. Refresh uses a round icon with the label as its accessible name. Use `blocks` to lay out the window.
+
+| Block type | Fields |
+| --- | --- |
+| `text` | `text` |
+| `summary` | `title`, `status`, `detail`, fractional `progress`, optional `facts` as below and optional `image`, `view` and image cache `key` |
+| `facts` | `items` with up to six short `label` and `value` pairs. The same array can appear under a summary as `facts`. |
+| `table` | Optional `title`, up to four `columns` with `label` and optional `numeric: true` for right alignment, and up to ten `rows` with `cells` and optional `active: true`. A cell is a string or an object with `text`, optional hex `color` and optional `badge`. |
+| `tiles` | `title`, `note`, and `items` with `label`, `value`, `note`, `detail`, hex `color`, `active` and `description` |
+| `form` | `label`, `placeholder`, `submit`, `action`, and optional next view ID in `next` |
+| `select` | `label`, `items` with `label` and `value`, `selected`, `submit`, `action`, `next`, and optional `remove` action |
+
+Send preformatted strings including units for facts and table cells. Use `null` for an unavailable reading. The host shows a dash and keeps zero values like `"0 °C"` visible.
+
+Forms and choices submit JSON with `action` and `value` to the fixed `ui.action` loopback path after the player submits. Return HTTP 200 for success or an `error` string in the response. Installation review lists the endpoint with write access. Data and images use redirect-free GET requests. Images must be PNGs up to 1024 pixels per side and 4 MiB. Image polling pauses when the player pauses or closes the view.
+
+Declare `ui.widget` with a `title` to register a card in **Edit HUD → Widgets** while the plugin is enabled. Its primary action opens the entry view. An optional `shortcut` view ID and `icon` add a second action. Return `widget` in the response to `status_path` with a `title` and optional `status`, `detail` and fractional `progress`. The status sits beside the percentage. The compact layout keeps the reading and shortcut visible and puts extra detail in the tooltip. The host applies the player's visibility, ordering and widget style. Add up to six short `notes` for hover and screen readers. Optional `tone` values `warning` and `error` change the status tint. In the standard HUD style, packages can supply scoped `widget_surface`, `widget_edge`, `widget_ink`, `widget_muted`, `widget_track`, `widget_accent`, `widget_warning` and `widget_error` colors. The player's **Use game theme** selection takes priority.
+
+For illustrated cards, set `ui.widget.image` to an ID in `ui.images`. At illustrated widths (360 px by default), the host reserves space above the card for transparent artwork. Send `"art": {"key": "af01"}` inside the status widget for a still, or add `"columns": 6, "rows": 5, "fps": 10` for a row-major sprite sheet. Use a new 1–64 digit hex key whenever the image or its layout changes. The host sends that key as a quoted `If-Match` tag to the declared image path. Return HTTP 412 if the tag is stale. The PNG must fit the normal 1024 × 1024 and 4 MiB limits and divide evenly into at most 64 cells at 1–24 frames per second. Hidden cards stop playback, reduced motion keeps a still frame, and missing artwork falls back to the package icon. No image URL comes from the status response.
 
 ## Package format
 
@@ -111,7 +163,7 @@ The host uses these strings for plugin names and descriptions, contribution name
 
 ### Models and wearables
 
-Export a self-contained binary glTF 2.0 (`.glb`) with one scene, static triangle meshes, core glTF materials, and embedded PNG textures. Turn off Blender custom properties, animations, skins, morph targets, cameras, and glTF extensions. Keep each GLB at most 8 MiB, with at most 48 nodes, 24 meshes, 40 surfaces, and 30,000 triangles including mesh instances. Embedded textures may be up to 1,024 pixels per edge and 2,097,152 pixels total per GLB.
+Export a self-contained binary glTF 2.0 (`.glb`) with one scene, static triangle meshes, core glTF materials, and embedded PNG textures. Turn off Blender custom properties, animations, skins, morph targets, cameras, and glTF extensions. Keep each GLB at most 8 MiB, with at most 48 nodes, 24 meshes, 40 surfaces, 90,000 vertices and 75,000 triangles including mesh instances. Each primitive can reference up to 90,000 indices. Playable characters keep the 30,000-triangle cap. Embedded textures may be up to 1,024 pixels per edge and 2,097,152 pixels total per GLB.
 
 The game scales down placed models to fit within 2.4 m in height and 0.66 m in horizontal radius. A wearable keeps its authored origin. Place that origin at the attachment point when modeling and keep the geometry within 0.34 m for a wrist or 0.62 m for the head. Placed and worn add-on models are temporary displays. They go away when their plugin is disabled or the play session ends.
 

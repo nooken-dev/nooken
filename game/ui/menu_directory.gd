@@ -7,10 +7,12 @@ var scroll: ScrollContainer
 var rows: VBoxContainer
 var _empty: Label
 var _params: Dictionary
+var _submit: Callable
 
 
-func setup(parent: Control, label: String, params: Dictionary) -> void:
+func setup(parent: Control, label: String, params: Dictionary, submit := Callable()) -> void:
     _params = params
+    _submit = submit
     var field := U.pad(parent, 0, 0)
     U.bind_appearance(field, ^"theme_override_constants/margin_right", U.scroll_thickness)
     search = U.input(field, label, params.get("filter", ""), U.ACTION)
@@ -52,6 +54,13 @@ func finish() -> void:
 
 
 func _filter(query: String) -> void:
+    # A complete link can also be a prefix of a longer one. Wait for Enter when typing.
+    if _submit.is_valid():
+        var previous: String = _params.get("filter", "")
+        # Replacing selected text can make the field shorter even on a paste.
+        var pasted := query.length() > previous.length() + 1 or (search.caret_column > 1
+            and not previous.begins_with(query.left(search.caret_column - 1)))
+        if pasted and _submit.call(query): return
     _params.filter = query
     var needle := query.strip_edges().to_lower()
     var matched := false
@@ -62,7 +71,8 @@ func _filter(query: String) -> void:
     _empty.visible = not matched
 
 
-func _open_first(_query: String) -> void:
+func _open_first(query: String) -> void:
+    if _submit.is_valid() and _submit.call(query): return
     for row in rows.get_children():
         if row.visible:
             row.pressed.emit()
