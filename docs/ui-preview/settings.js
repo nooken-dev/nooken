@@ -1151,13 +1151,16 @@ const installedSamples=new Set([samplePlugin.id])
 const hermesPlugin={...gameData.hermes,id:'hermes_settings',key:'hermesPlugin',label:gameData.hermes.name,
   ico:'agent',archive:'hermes.zip',summary:gameData.hermes.description,
   access:'Connect to a local HTTP service, http://127.0.0.1:37453/activity, http://127.0.0.1:37453/dashboard',
-  actions:()=>card('Commands',sub('Open Hermes dashboard','',act('Run','openHermesDashboard','play')))}
+  actions:()=>addonEntry('Open Hermes dashboard','Command','play','Run','openHermesDashboard')}
 const snapmakerPlugin={id:'snapmaker_settings',key:'snapmakerPlugin',label:'Snapmaker U1',ico:'group',
-  repo:'milewski/nooken-snapmaker-u1-plugin',archive:'snapmaker-u1.zip',version:'1.1.0',min_game_version:'0.1.0-beta',
+  image:gameData.snapmakerBadge,repo:'milewski/nooken-snapmaker-u1-plugin',
+  archive:'snapmaker-u1.zip',version:'1.2.0',min_game_version:'0.1.1-beta',
   summary:'Follow your Snapmaker U1 print in the HUD and open its camera, temperatures, and spool information.',
   access:'Connect to a local HTTP service, http://127.0.0.1:37462/status, http://127.0.0.1:37462/dashboard',
   setup:{ubuntu_packages:[],publisher:{name:'Rafael Milewski',url:'https://github.com/milewski/nooken-snapmaker-u1-plugin#start-the-companion'}},
-  actions:()=>card('Commands',sub('Open printer dashboard','',to('browser','Run','play')))}
+  actions:()=>addonEntry('Open printer dashboard','Command','play','Run','snapmakerDashboard')+
+    addonEntry('Snapmaker U1 printer','Model','group','Build','place:addon.milewski.nooken-snapmaker-u1-plugin.snapmaker-u1-model',snapmakerPlugin.image)}
+commands.snapmakerDashboard=()=>go('browser')
 let removingSamplePlugin=''
 let reviewingSampleSetup=''
 let pluginEditorScroll=0
@@ -1231,7 +1234,7 @@ const available=id=>{
   return routeAvailable(id)&&(!plugin||values[plugin.key])
 }
 const pluginLink=id=>{const p=pluginForDevice(id);return entry(p.id,'',p.label+' settings','settings')}
-const pluginBadge=p=>badge(p.art||p.ico)
+const pluginBadge=p=>p.image?`<img class="badge" src="${p.image}" alt="">`:badge(p.art||p.ico)
 function pluginSearchTerms(p){
   if(p===snapmakerPlugin)return [p.label,p.summary,p.repo.replace('/','.')].join(' ')
   if(p===hermesPlugin)return [p.label,p.summary,gameData.hermes.id].join(' ')
@@ -1314,8 +1317,8 @@ for(const p of plugins){
     card('',`<div class="plugin-title">${pluginBadge(p)}${set(p.key,p.themeId?'Enable '+p.label:'Enable plugin',p.summary)}</div>`,
       hint((p.archive?'Installed':'Built in')+' · '+release.version)+
       '<p class="plugin-minimum-version">Requires Nooken '+esc(release.min_game_version)+' or later</p>'+hint(p.access?'Access · '+p.access:''),
-      (p.setup?actions(act('Review dependency setup','reviewSampleSetup','check')):'')+
-      (values[p.key]?p.actions?.()||'':''))+
+      (p.setup?actions(act('Review dependency setup','reviewSampleSetup','check')):''))+
+    (values[p.key]&&p.actions?card('Actions',p.actions()):'')+
     (p.themeId?hint(activeInterfaceId()===p.themeId?'This interface is in use.':values[p.key]?
       'Another enabled interface takes precedence.':'Enable this plugin to use its interface.'):
       values[p.key]?(p.options?.()||''):hint('Enable this plugin to use its controls. Your preferences will be kept.'))+

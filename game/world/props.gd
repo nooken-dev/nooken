@@ -46,9 +46,10 @@ static func make(kind:String,style:int=0) -> Node3D:
     return Kit.make(kind,style)
 
 static func make_item(db, item: Dictionary) -> Node3D:
-    if item.kind.begins_with(db.SharedObjects.PREFIX):
-        var shared: Node3D = db.shared_objects.model(item.kind, item.shared_size)
-        return shared if shared else parcel(item.shared_size)
+    if db.sized_kind(item.kind):
+        var entry: Dictionary = db.addon_objects.get(item.kind, db.shared_objects.entries.get(item.kind, {}))
+        var model: Node3D = db.SharedObjects.instantiate_model(entry, item.shared_size)
+        return model if model else parcel(item.shared_size)
     var model := make(item.kind, int(item.style))
     if item.kind == "link":
         Compass.mount_glaze(model, db.link_icons, item.get("url", ""))

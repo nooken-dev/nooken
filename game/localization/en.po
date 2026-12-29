@@ -15065,9 +15065,6 @@ msgid "West pod 2"
 msgstr "West pod 2"
 
 #: game/plugins/host/manager.gd:723
-msgid "Open this plugin’s local page in the Linux or WSL desktop player."
-msgstr "Open this plugin’s local page in the Linux or WSL desktop player."
-
 #: game/plugins/host/package.gd:143
 msgid "Declare local_service with the loopback_http permission."
 msgstr "Declare local_service with the loopback_http permission."
@@ -15190,3 +15187,15 @@ msgstr "Surface for raised panels."
 
 msgid "Wear a device or enable a plugin to see its widget on the island."
 msgstr "Wear a device or enable a plugin to see its widget on the island."
+
+msgid "Actions"
+msgstr "Actions"
+
+msgid "A Builder model needs a valid catalog section."
+msgstr "A Builder model needs a valid catalog section."
+
+msgid "A Builder model must use a command declared by its plugin."
+msgstr "A Builder model must use a command declared by its plugin."
+
+msgid "Builder models require min_game_version %s or later."
+msgstr "Builder models require min_game_version %s or later."

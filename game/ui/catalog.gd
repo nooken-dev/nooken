@@ -129,7 +129,7 @@ func _label(group:String)->String:
     return words if group.begins_with(db.SharedObjects.PREFIX) else L10n.text(words)
 
 func _kinds() -> Array:
-    return U.Art.IDS + db.shared_objects.entries.keys()
+    return U.Art.IDS + db.shared_objects.entries.keys() + db.addon_objects.keys()
 
 func collections_changed() -> void:
     if app.mode != "build_catalog": return
@@ -337,6 +337,8 @@ func render():
             if category in ["Find","Pins"]:_results()
             else:_populate(list_row,category)
             dock.set_deferred("scroll_horizontal",scroll_position)
+            if db.addon_objects.has(b.kind) and buttons.has(b.kind):
+                dock.ensure_control_visible.call_deferred(buttons[b.kind])
     hint_shell=U.sheet(root,&"catalog.render_panel",U.R_CARD,U.LG,U.SM)
     hint_shell.mouse_filter=Control.MOUSE_FILTER_IGNORE
     hint=U.txt(hint_shell,"",U.SMALL,U.KEYCAP)
@@ -382,8 +384,8 @@ func _catalog_art(id:String,kind:String,style:int)->Texture2D:
     # The first three columns are the furnished plans. The last two
     # distinguish an in-place room from a house with a separate interior.
     if id=="room" and not db.kind_available("house"):return U.Art.icon("door",style)
-    if kind.begins_with(db.SharedObjects.PREFIX):
-        var shared: Texture2D = db.shared_objects.portrait(kind)
+    if db.sized_kind(kind):
+        var shared: Texture2D = db.sized_art(kind)
         return shared if shared else U.Art.icon("case")
     if id not in HOME_HELP:return U.Art.icon(kind,style)
     var column:int=b.home_plan if id=="project_home" else (3 if id=="room" else 4)
@@ -698,7 +700,7 @@ func _placement():
             U.icon_width(btn, U.BADGE)
             if b.tint==i:btn.add_theme_stylebox_override("normal",U.plate(U.MINT,U.R_SMALL,0,0,0,U.TEAL,U.FOCUS))
             buttons["swatch_"+str(i)]=btn
-    elif b.mode!="scrub" and not group_move and not b.kind.begins_with(db.SharedObjects.PREFIX):
+    elif b.mode!="scrub" and not group_move and not db.sized_kind(b.kind):
         var grid=U.grid(stack,6 if b.kind=="project_home" else 3,U.SNUG if b.kind=="project_home" else U.SM)
         grid.size_flags_horizontal=U.MID
         var colors=COLOURS if b.kind in b.Props.OUTDOOR or b.kind=="project_home" else SWATCHES

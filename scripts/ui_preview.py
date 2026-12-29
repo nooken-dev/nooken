@@ -717,6 +717,7 @@ def game_data(stock, asset, cursors):
             "portraits": {k: asset(ISLAND / f"world/people/portraits/{k}.webp") for k in characters},
         },
         "badges": {p.stem: asset(p) for p in sorted((ISLAND / "assets/badges").glob("*.svg"), key=lambda p: p.name)},
+        "snapmakerBadge": asset(SOURCE / "assets/snapmaker-u1.png"),
         "windowScenes": gd_literal(examples, "SCENES"),
         "tourArt": dict(re.findall(r'^const (\w+) := """(.*?)"""', source(ISLAND / "ui/tutorial_art.gd"), re.M | re.S)),
         "tourWindows": gd_literal(source(ISLAND / "ui/tutorial_windows.gd"), "LESSONS"),

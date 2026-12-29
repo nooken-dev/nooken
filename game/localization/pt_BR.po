@@ -15065,9 +15065,6 @@ msgid "West pod 2"
 msgstr "Estação oeste 2"
 
 #: game/plugins/host/manager.gd:723
-msgid "Open this plugin’s local page in the Linux or WSL desktop player."
-msgstr "Abra a página local deste plugin no aplicativo para Linux ou WSL."
-
 #: game/plugins/host/package.gd:143
 msgid "Declare local_service with the loopback_http permission."
 msgstr "Declare local_service junto com a permissão loopback_http."
@@ -15190,3 +15187,15 @@ msgstr "Superfície dos painéis elevados."
 
 msgid "Wear a device or enable a plugin to see its widget on the island."
 msgstr "Vista um dispositivo ou ative um plugin para ver seu widget na ilha."
+
+msgid "Actions"
+msgstr "Ações"
+
+msgid "A Builder model needs a valid catalog section."
+msgstr "Um modelo de construção precisa de uma categoria de catálogo válida."
+
+msgid "A Builder model must use a command declared by its plugin."
+msgstr "Um modelo de construção deve usar um comando declarado pelo plugin."
+
+msgid "Builder models require min_game_version %s or later."
+msgstr "Modelos de construção exigem min_game_version %s ou posterior."

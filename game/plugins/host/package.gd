@@ -8,6 +8,9 @@ const Release := preload("res://runtime/release_version.gd")
 const SetupRequirements := preload("res://plugins/host/setup_requirements.gd")
 
 const API := 1
+const BUILD_OBJECTS_MINIMUM := "0.1.1-beta"
+const BUILD_SECTIONS := ["Garden", "Studio", "Media", "Storage", "Homeware"]
+const BUILD_PREFIX := "addon."
 const FIRST_PARTY_ZIPS := ["nooken.hermes", "nooken.office"]
 const MAX_BYTES := 16 * 1024 * 1024
 const GROUPS := ["commands", "models", "characters", "playable_characters", "wearables", "viewers"]
@@ -157,6 +160,17 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
                 if not _reference(asset, ".glb", files, full):
                     return {"error": L10n.text("A plugin contribution is missing its GLB model.")}
                 item.asset = asset
+            if group == "models" and entry.has("build"):
+                var build: Variant = entry.build
+                if (not build is Dictionary or build.get("section") not in BUILD_SECTIONS
+                        or build.keys().any(func(key): return key not in ["section", "command"])):
+                    return {"error": L10n.text("A Builder model needs a valid catalog section.")}
+                var command: Variant = build.get("command", "")
+                if not command is String or (command and not _has_command(manifest, command)):
+                    return {"error": L10n.text("A Builder model must use a command declared by its plugin.")}
+                if Release.minimum_error(BUILD_OBJECTS_MINIMUM, manifest.min_game_version):
+                    return {"error": L10n.text("Builder models require min_game_version %s or later.") % BUILD_OBJECTS_MINIMUM}
+                item.build = {"section": build.section, "command": command}
             if group == "wearables":
                 var socket: Variant = entry.get("socket")
                 if not socket is String or not SOCKETS.has(socket):

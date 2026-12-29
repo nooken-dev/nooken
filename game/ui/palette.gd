@@ -209,6 +209,7 @@ static func plugin_state(paint: Variant, state: String, usage := "") -> Variant:
     var split := name.rfind(".")
     if split < 8 or not name.begins_with("plugins."): return null
     var role := name.substr(split + 1)
+    if state.is_empty(): return _plugin_color(name.substr(8, split - 8), role, usage)
     # Look for the ordinary pressed role in each layer before consulting
     # lower-priority colors for a pressed button under the pointer.
     var fallback := role + "_pressed" if state == "hover_pressed" else ""

@@ -2025,12 +2025,12 @@ frame.onload = async () => {
     get(enablePackage).click()
     const runCommand = get('#content [data-act=runSamplePlugin]')
     check(doc.body.dataset.view==='hello_settings' && get(enablePackage).getAttribute('aria-checked')==='true' &&
-          runCommand.closest('.bay-card') === get(enablePackage).closest('.bay-card'),
-          'Enabling the plugin reveals its command beside its settings')
+          runCommand.closest('.bay-card').querySelector('h3')?.textContent === 'Actions',
+          'Enabling the plugin reveals its command in the Actions card')
     const commandStyle = win.getComputedStyle(runCommand)
     const recipe = name => commandStyle.getPropertyValue('--'+name).trim()
     const paletteProbe = doc.createElement('span')
-    paletteProbe.style.cssText = 'color:var(--pine-ink);background:var(--tint)'
+    paletteProbe.style.cssText = 'color:var(--ink);background:var(--button-face)'
     runCommand.append(paletteProbe)
     const paletteStyle = win.getComputedStyle(paletteProbe)
     check(commandStyle.minHeight === recipe('compact') && commandStyle.paddingLeft === recipe('compact-button-inset') &&

@@ -47,6 +47,24 @@ Put the same `plugin.json` at the root of the default branch and at the root of 
 
 The game checks the repository manifest, API, minimum game version and release URL before offering installation. After confirmation it checks the ZIP and its files, including that the two manifests have the same JSON content. Publish each update with a new version. A repository with only source code needs a packaged release before players can use this flow.
 
+### Add a model to Builder
+
+Set `min_game_version` to `0.1.1-beta` or later and add a `build` object to an entry in `models`.
+
+```json
+{
+  "id": "workshop-printer",
+  "name": "Workshop printer",
+  "asset": "models/printer.glb",
+  "icon": "icons/printer.png",
+  "build": {"section": "Studio", "command": "open-dashboard"}
+}
+```
+
+Choose Garden, Studio, Media, Storage or Homeware. The optional command must match an ID in the same manifest's `commands`. While the plugin is enabled, the item appears in Builder and clicking it on the island runs the command. A local dashboard command uses the plugin's declared and approved loopback service. ZIPs can supply a self-contained GLB in metres, up to 6 m wide, 4 m high and 6 m deep. The game uses its bounds for placement, selection and walking.
+
+Builder objects persist in the save. Keep the package and model IDs stable so updates can restore their appearance and actions. Disabling or removing the plugin takes it out of Builder and leaves existing pieces as movable placeholders with their saved dimensions. The `icon` at the root of the package manifest supplies the badge in the installed list and plugin settings. A model can supply its own Builder thumbnail.
+
 ## Package format
 
 Put `plugin.json` at the root of a ZIP. This example declares one model and its icon.

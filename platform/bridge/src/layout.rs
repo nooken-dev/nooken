@@ -127,8 +127,24 @@ fn shared_kind(kind: &str) -> bool {
         .is_some_and(|(collection, object)| slug(collection) && slug(object))
 }
 
+fn package_kind(kind: &str) -> bool {
+    let Some((plugin, object)) = kind.strip_prefix("addon.").and_then(|rest| rest.rsplit_once('.')) else {
+        return false;
+    };
+    let slug = |part: &str| {
+        part.as_bytes().first().is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+            && part.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || b"-_".contains(&c))
+    };
+    plugin.len() <= 80 && plugin.contains('.') && plugin.split('.').all(slug)
+        && object.len() <= 40 && object.as_bytes().first().is_some_and(u8::is_ascii_lowercase) && slug(object)
+}
+
+fn sized_kind(kind: &str) -> bool {
+    shared_kind(kind) || package_kind(kind)
+}
+
 fn item_spec(kind: &str) -> Option<&'static Spec> {
-    ITEMS.get(kind).or_else(|| shared_kind(kind).then_some(&SHARED_OBJECT))
+    ITEMS.get(kind).or_else(|| sized_kind(kind).then_some(&SHARED_OBJECT))
 }
 
 // Parcel artwork dimensions in metres, shared with the game's PACKED_PROP bounds.
@@ -242,7 +258,7 @@ impl Item {
     }
 
     fn shared_size(&self) -> Option<[f32; 3]> {
-        if !shared_kind(&self.kind) {
+        if !sized_kind(&self.kind) {
             return None;
         }
 
@@ -907,7 +923,7 @@ impl Land {
 
             let spec = item_spec(&o.kind).ok_or("Unknown kind of object.")?;
 
-            if shared_kind(&o.kind) && o.shared_size().is_none() {
+            if sized_kind(&o.kind) && o.shared_size().is_none() {
                 return Err("A shared object needs its saved width, depth and height.".into());
             }
 
@@ -1789,6 +1805,27 @@ mod tests {
         assert_eq!(reopened["objects"].as_object().unwrap().len(), 2);
 
         assert!(reopened["objects"].get("u1").is_none());
+    }
+
+    #[test]
+    fn addon_objects_keep_their_collision_after_reopening_without_a_package() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let mut layout = Layout::default();
+        let kind = "addon.example.builder.furniture";
+        let piece = json!({"id":"fixture","kind":kind,"shared_size":[1.2,1.1,1.4]});
+        commit(&mut layout, root, json!({"put":[piece]})).unwrap();
+        assert!(!layout.can_stand("bay", Vec2::ZERO, 0.3));
+        assert!(layout.walk("bay", Vec2::new(0., 2.), Vec2::new(0., -4.), 0.3).y > 0.5);
+
+        let mut reopened = Layout::default();
+        let saved = reopened.read(root).unwrap();
+        assert_eq!(saved["objects"]["fixture"]["kind"], kind);
+        assert!(!reopened.can_stand("bay", Vec2::ZERO, 0.3));
+
+        for invalid in [json!({"id":"bad","kind":kind}), json!({"id":"bad","kind":"addon.example..missing"})] {
+            assert!(commit(&mut reopened, root, json!({"put":[invalid]})).is_err());
+        }
     }
 
     #[test]

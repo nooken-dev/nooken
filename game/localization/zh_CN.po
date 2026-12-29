@@ -15056,9 +15056,6 @@ msgid "West pod 2"
 msgstr "西舱 2"
 
 #: game/plugins/host/manager.gd:723
-msgid "Open this plugin’s local page in the Linux or WSL desktop player."
-msgstr "请在 Linux 或 WSL 桌面客户端中打开此插件的本地页面。"
-
 #: game/plugins/host/package.gd:143
 msgid "Declare local_service with the loopback_http permission."
 msgstr "请同时声明 local_service 和 loopback_http 权限。"
@@ -15181,3 +15178,15 @@ msgstr "凸起面板的表面。"
 
 msgid "Wear a device or enable a plugin to see its widget on the island."
 msgstr "佩戴设备或启用插件，即可在岛上看到相应的小组件。"
+
+msgid "Actions"
+msgstr "操作"
+
+msgid "A Builder model needs a valid catalog section."
+msgstr "建造模型需要有效的目录分类。"
+
+msgid "A Builder model must use a command declared by its plugin."
+msgstr "建造模型必须使用插件声明的命令。"
+
+msgid "Builder models require min_game_version %s or later."
+msgstr "建造模型要求 min_game_version 为 %s 或更高版本。"

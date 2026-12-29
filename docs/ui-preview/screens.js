@@ -1341,7 +1341,9 @@ group('Build','build')
 const extraPieces={project_home:['Project home','house',['Homes','Studio','Sets']],room:['Quick room','house',['Homes','Sets']],
   station:['Workstation','computer',['Studio','Sets']],atelier:['Print shop','plotter',['Studio','Sets']],
   screening:['Movie night','tv',['Media','Sets']],water:['Stream','water',['Garden']],meadow:['Meadow','meadow',['Garden']]}
+const snapmakerPiece='addon.milewski.nooken-snapmaker-u1-plugin.snapmaker-u1-model'
 function compatiblePiece(id){
+  if(id===snapmakerPiece)return installedSamples.has('snapmaker_settings')&&values.snapmakerPlugin
   const plan=savedLayouts.get(id)
   if(plan)return plan.pieces.every(piece=>compatiblePiece(piece.id))
   const spec=inventorySpec(id)
@@ -1354,7 +1356,7 @@ const reservedPocket=()=>`<button disabled class="choice pocket" aria-label="Res
 const sharedGroup='shared.harbor-workshop'
 const sharedPieces=[['shared.harbor-workshop.bench','Boardwalk bench',sharedGroup],
   ['shared.harbor-workshop.gateway','Carved gateway',sharedGroup]]
-const buildPieces=[...catalog,...sharedPieces]
+const buildPieces=[...catalog,...sharedPieces,[snapmakerPiece,'Snapmaker U1 printer','Studio']]
 const buildGroups=()=>[...(awayFromIsland()?[locationName()]:[]),...gameData.buildCategories,...(values.christmas?['Christmas']:[]),sharedGroup]
   .filter(group=>group==='Sets'||buildPieces.some(([id,,section])=>group===section&&compatiblePiece(id)))
 const groupTitle=group=>group===sharedGroup?'Harbor Workshop':awayFromIsland()&&group==='Homes'?'Rooms':group
@@ -1362,8 +1364,9 @@ const buildPins=new Set()
 // The CSS file lives one directory below the offline HTML entry point.
 body.style.setProperty('--build-home-atlas',`url("${new URL(gameData.buildHomeArt,document.baseURI).href}")`)
 let catalogGroup='Homes',catalogQuery=''
-const buildTitle=id=>savedLayouts.get(id)?.name||extraPieces[id]?.[0]||sharedPieces.find(([kind])=>kind===id)?.[1]||pocketTitle(id)
+const buildTitle=id=>id===snapmakerPiece?'Snapmaker U1 printer':savedLayouts.get(id)?.name||extraPieces[id]?.[0]||sharedPieces.find(([kind])=>kind===id)?.[1]||pocketTitle(id)
 function buildArt(id){
+  if(id===snapmakerPiece)return pluginBadge(snapmakerPlugin)
   if(savedLayouts.has(id))return pocketArt(savedLayouts.get(id).icon)
   if(id.startsWith('shared.'))return artTile('case',0)
   if(awayFromIsland()&&id==='room')return artTile('door')

@@ -783,7 +783,7 @@ const gameData = {
     "ambience": 57,
     "footsteps": 100
   },
-  "gameVersion": "0.1.0-beta",
+  "gameVersion": "0.1.1-beta",
   "buildPluginReleases": {
     "watch": {
       "version": "1.0.1",
@@ -1009,6 +1009,7 @@ const gameData = {
     "wechat": "../game/assets/badges/wechat.svg",
     "work": "../game/assets/badges/work.svg"
   },
+  "snapmakerBadge": "ui-preview/assets/snapmaker-u1.png",
   "windowScenes": {
     "dwindle": [
       [

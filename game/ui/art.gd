@@ -59,8 +59,8 @@ static func icon(kind:String,style:int=0)->Texture2D:
     return t
 
 static func item(db,o:Dictionary)->Texture2D:
-    if o.kind.begins_with(db.SharedObjects.PREFIX):
-        var shared: Texture2D = db.shared_objects.portrait(o.kind)
+    if db.sized_kind(o.kind):
+        var shared: Texture2D = db.sized_art(o.kind)
         return shared if shared else icon("case")
     if o.has("pattern") and o.kind in preload("res://features/patterns/kit.gd").IDS:
         var custom=preload("res://features/patterns/kit.gd").pocket(o)

@@ -18,7 +18,9 @@ const PACKED_PROP := {"name":"Packed item","size":[.48,.38,.26],"small":true}
 const Config := preload("res://config/game_config.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const SharedObjects := preload("res://features/objects/shared_objects.gd")
+const Package := preload("res://plugins/host/package.gd")
 var shared_objects := SharedObjects.new()
+var addon_objects := {}
 var link_icons := preload("res://features/objects/link_icons.gd").new()
 var pocket_slots := 6
 var auto_graphics_quality := -1
@@ -88,8 +90,10 @@ func setup(folder: String, practice := false) -> String:
     revision = int(load_result.revision)
     shared_objects.setup(root)
     refresh_shared_objects()
-    for item: Dictionary in objects.values():
-        if item.has("shared_size") and item.kind.begins_with(SharedObjects.PREFIX) and not catalog.has(item.kind):
+    var saved_objects: Array = objects.values()
+    for record: Dictionary in archive.values(): saved_objects.append(record.item)
+    for item: Dictionary in saved_objects:
+        if item.has("shared_size") and sized_kind(item.kind) and not catalog.has(item.kind):
             catalog[item.kind] = {"name": item.name if item.name else "Shared object",
                 "size": item.shared_size, "section": item.kind.get_slice(".", 0) + "." + item.kind.get_slice(".", 1),
                 "shared_missing": true}
@@ -265,10 +269,36 @@ func spec(id: String) -> Dictionary:
 
 func item_spec(o:Dictionary) -> Dictionary:
     var desc:Dictionary=catalog[o.kind]
-    if o.has("shared_size") and o.kind.begins_with(SharedObjects.PREFIX):
+    if o.has("shared_size") and sized_kind(o.kind):
         return desc.merged({"size": o.shared_size}, true)
     if not desc.get("resizable",false):return desc
     return desc.merged({"size":preload("res://features/objects/furniture/kit.gd").item_size(o,desc)},true)
+
+
+static func sized_kind(kind: String) -> bool:
+    return kind.begins_with(SharedObjects.PREFIX) or kind.begins_with(Package.BUILD_PREFIX)
+
+
+func sized_art(kind: String) -> Texture2D:
+    if kind.begins_with(Package.BUILD_PREFIX): return addon_objects.get(kind, {}).get("icon")
+    return shared_objects.portrait(kind)
+
+
+func publish_addon_objects(entries: Dictionary, removed: Array) -> Array[String]:
+    var kinds: Array[String] = []
+    for kind: String in removed:
+        addon_objects.erase(kind)
+        catalog[kind] = catalog[kind].merged({"shared_missing": true}, true)
+        kinds.append(kind)
+    for kind: String in entries:
+        addon_objects[kind] = entries[kind]
+        catalog[kind] = entries[kind].spec
+        if kind not in kinds: kinds.append(kind)
+    var ids := []
+    for item: Dictionary in objects.values():
+        if item.kind in kinds: ids.append(item.id)
+    if ids: changed.emit(ids, [])
+    return kinds
 
 func build_kind_enabled(kind:String,place:="") -> bool:
     return (kind_available(kind,place) and catalog[kind].has("section")
@@ -350,13 +380,13 @@ func title(id: String) -> String:
 
 func catalog_name(kind: String) -> String:
     var words: String = catalog.get(kind, {}).get("name", "")
-    return words if kind.begins_with(SharedObjects.PREFIX) else L10n.text(words)
+    return words if sized_kind(kind) else L10n.text(words)
 
 func create(kind: String, id: String="", at:=Vector2.ZERO, yaw:=0.0, style:=0, where:="") -> Dictionary:
     var item := {"id":id if id else native.uid(),"kind":kind,"area":where if where else area,
         "x":at.x,"y":2.64 if catalog[kind].get("roof",false) else 0.,"z":at.y,"yaw":yaw,
         "name":"","on":"","holder":"","group":"","slot":0,"style":style,"open":false}
-    if kind.begins_with(SharedObjects.PREFIX):
+    if sized_kind(kind):
         item.shared_size = catalog[kind].size.duplicate()
         item.name = catalog[kind].name
     return item

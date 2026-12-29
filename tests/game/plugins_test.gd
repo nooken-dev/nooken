@@ -99,9 +99,11 @@ func _run() -> void:
     await _walking_events()
 
     _open_details(ID)
-    var controls := _app.ui.find_child("PluginControls", true, false) as Control
-    _check(controls and controls.find_child(_action("hello"), true, false), "The command appears alongside the plugin settings")
+    var actions := _app.ui.find_child("PluginActions", true, false) as Control
+    _check(actions and actions.find_child(_action("hello"), true, false), "The command appears in the plugin actions card")
     await _live_plugin_metrics(config)
+    await _builder_objects(folder)
+    _open_details(ID)
     await _host_theme(folder, config)
     await _file_viewers(folder, config)
     _open_details(ID)
@@ -625,7 +627,7 @@ func _host_theme(folder: String, config: String) -> void:
         if not is_instance_valid(action): return
         var dark := mode == "dark"
         _check(native_state.bg_color == Color("353149" if dark else "f2ebff")
-            and addon_state.bg_color == Color("3b3653" if dark else "eee7fd"),
+            and addon_state.bg_color == native_state.bg_color,
             "Apply shared theme colors to both existing action styles in " + mode)
         _check(back.get_theme_font_size("font_size") == 17 and native_state.content_margin_left == 13
             and native_state.border_width_left == 2 and action.get_theme_font_size("font_size") == 17
@@ -648,6 +650,7 @@ func _host_theme(folder: String, config: String) -> void:
     var patch := FileAccess.open(config, FileAccess.WRITE)
     patch.store_string(original + "\n[ui.metrics]\nfont_caption = 14\nfont_small = 16\nspace_gap = 10\nline_focus = 2\n" +
         "\n[ui.palette.shared]\nbutton_face = \"#c7ace8\"\n" +
+        "\n[ui.palette.shared.plugins.example.qa]\nmint = \"$selected_surface_dark\"\n" +
         "\n[ui.palette.shared.settings]\nnavigation = \"#d4c1ef\"\n" +
         "\n[ui.colors]\nselected_surface_dark = \"#47546d\"\n")
     patch.close()
@@ -664,7 +667,7 @@ func _host_theme(folder: String, config: String) -> void:
     deadline = Time.get_ticks_msec() + 6000
     while action.get_theme_font_size("font_size") != 17 and Time.get_ticks_msec() < deadline:
         await create_timer(.025).timeout
-    _check(native_state.bg_color == Color("353149") and addon_state.bg_color == Color("3b3653")
+    _check(native_state.bg_color == Color("353149") and addon_state.bg_color == native_state.bg_color
         and focus_ring.border_width_top == 3 and navigation.bg_color == Color("423564"),
         "Removing the local patch returns to the approved theme")
     _check(plugins.remove_plugin(id).is_empty() and _entry(id).is_empty()
@@ -1095,6 +1098,63 @@ func _localized_package() -> void:
         _check(plugins._status_labels.has(ID) and plugins._status_labels[ID].text == expected_status,
             "Plugin HUD status uses the package translations in " + code)
     TranslationServer.set_locale(locale)
+
+
+func _builder_objects(folder: String) -> void:
+    var id := "example.builder"
+    var kind := Package.BUILD_PREFIX + id + ".furniture"
+    var path := folder.path_join("builder.zip")
+    var image := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
+    image.fill(Color.CORNFLOWER_BLUE)
+    var manifest := {"id": id, "name": "Builder fixture", "version": "1.0.0", "api": Package.API,
+        "min_game_version": Package.BUILD_OBJECTS_MINIMUM, "icon": "badge.png", "wasm": "guest.wasm",
+        "commands": [{"id": "hello", "name": "Say hello"}],
+        "models": [{"id": "furniture", "name": "Tall triangle", "asset": "model.glb",
+            "build": {"section": "Studio", "command": "hello"}}]}
+    var plugins = _app.plugins
+    var db = _app.db
+    var files := {"plugin.json": JSON.stringify(manifest).to_utf8_buffer(), "model.glb": _glb(.9),
+        "badge.png": image.save_png_to_buffer(), "guest.wasm": FileAccess.get_file_as_bytes(QA_GUEST)}
+    _check(_zip(path, files) and plugins.install_package(path).is_empty(), "Install a ZIP with a Builder model")
+    if _entry(id).is_empty(): return
+    _check(plugins.package_icon(id) != null and not db.build_kind_enabled(kind), "The icon is available while the Builder model is disabled")
+    _open_details(id)
+    var badge := _app.ui.overlay.find_child("PluginBadge", true, false) as TextureRect
+    _check(badge and badge.texture == plugins.package_icon(id), "Plugin settings use the package icon")
+    _app.open("plugins")
+    var tile: Node = _app.ui.overlay.find_child("Plugin_" + id.validate_node_name(), true, false)
+    var badges: Array[Node] = tile.find_children("*", "TextureRect", true, false) if tile else []
+    _check(badges.any(func(node: TextureRect): return node.texture == plugins.package_icon(id)), "The installed row uses the package icon")
+    _check(plugins.set_enabled(id, true).is_empty() and db.build_kind_enabled(kind), "Enable exposes the Builder model")
+    if not db.build_kind_enabled(kind): return
+    _app.open("build_catalog", {"section": "Studio"})
+    var offered: Array = _app.build_ui._kinds()
+    _check(kind in offered and db.sized_art(kind) != null, "Builder and its catalog use the installed model and artwork")
+    _app.open("build", {"kind": kind})
+    var placed := {}
+    for at in [Vector2(9, -2), Vector2(11, -4), Vector2(10, 7), Vector2(-5, 7)]:
+        var patch: Dictionary = _app.builder.placement(at)
+        if not patch.is_empty() and _app.builder.commit(patch):
+            placed = patch.put[0]
+            break
+    _check(not placed.is_empty(), "Place a plugin model with the normal Builder rules")
+    _app.close_all()
+    if placed.is_empty(): return
+    var at := Vector2(placed.x, placed.z)
+    var prop: String = placed.id
+    _check(_app.stage.nodes.has(prop) and not db.native.can_stand(db.area, at, .30), "The model is picked and collides like a saved prop")
+    _check(_app.label_for(prop) == "Say hello" and plugins.object_action(prop).has("use"), "Hover advertises the model's declared command")
+    _app.use(prop)
+    await process_frame
+    _check(plugins._jobs.any(func(job: Dictionary): return job.plugin == id)
+        or plugins._requests.values().any(func(job: Dictionary): return job.plugin == id)
+        or plugins._status_labels.has(id), "Using the prop dispatches the command to its plugin")
+    _check(plugins.set_enabled(id, false).is_empty() and not db.build_kind_enabled(kind)
+        and plugins.object_action(prop).is_empty(), "Disabling removes the catalog tile and interaction")
+    _check(db.objects.has(prop) and not db.native.can_stand(db.area, at, .30), "Disabling preserves the saved prop and its collision")
+    _check(plugins.set_enabled(id, true).is_empty() and _app.label_for(prop) == "Say hello", "Re-enabling restores the model and command")
+    db.change({"remove": [prop]})
+    plugins.remove_plugin(id)
 
 
 func _package(path: String, version: String, api := Package.API) -> bool:

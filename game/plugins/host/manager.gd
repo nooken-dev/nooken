@@ -145,6 +145,21 @@ func directory_keywords(id: String) -> String:
     return id + " " + _records[id].manifest.name
 
 
+func package_icon(id: String) -> Texture2D:
+    var record: Dictionary = _records.get(id, {})
+    var path: String = record.get("manifest", {}).get("icon", "")
+    if path.is_empty() or record.get("blocked", false): return null
+    if not record.has("icon"):
+        var icon := Assets.icon(asset_bytes(id, path))
+        if not icon and _archive and not _active.has(id):
+            var bytes := Package.bytes_at(record.get("package_path", _path(id)))
+            if not bytes.is_empty() and _digest(bytes) == record.digest:
+                var result: Dictionary = _archive.read_package(bytes, false)
+                icon = Assets.icon(result.get("files", {}).get(path, PackedByteArray()))
+        record.icon = icon
+    return record.icon
+
+
 func settings_sections(id := "") -> Array:
     if id:
         var record: Dictionary = _records.get(id, {})
@@ -167,6 +182,11 @@ func content_plugins() -> Array[Dictionary]:
 func draw_plugin_actions(parent: Control, id: String) -> void:
     if _active.has(id) and not _records[id].bundled:
         _content.draw_actions(parent, Package.display_manifest(_records[id].manifest))
+
+
+func has_plugin_actions(id: String) -> bool:
+    var manifest: Dictionary = _records[id].manifest
+    return Content.GROUPS.keys().any(func(group: String): return not manifest[group].is_empty())
 
 
 func asset_bytes(id: String, path: String) -> PackedByteArray:
@@ -238,6 +258,8 @@ func _inspect_package(bytes: PackedByteArray, reviewed := {}) -> Dictionary:
     if problem: return {"error": problem}
     problem = Assets.validate(manifest, data.files, true)
     if problem: return {"error": problem}
+    var prepared := Content.prepare_build_objects(manifest, data.files)
+    if prepared.has("error"): return prepared
     data.bytes = bytes
     data.digest = _digest(bytes)
     return data
@@ -270,7 +292,8 @@ func _install_package(data: Dictionary) -> String:
         return L10n.text("Could not install the plugin package.")
     # Approval is tied to the package bytes. A replacement starts disabled.
     _deactivate(id)
-    _records[id] = {"manifest": data.manifest, "bundled": false, "digest": data.digest, "error": ""}
+    var icon := Assets.icon(data.files.get(data.manifest.icon, PackedByteArray()))
+    _records[id] = {"manifest": data.manifest, "bundled": false, "digest": data.digest, "error": "", "icon": icon}
     changed.emit()
     return ""
 
@@ -415,6 +438,13 @@ func item_view(kind: String) -> Dictionary:
 
 func object_action(id: String) -> Dictionary:
     var item: Dictionary = _app.db.objects.get(id, {})
+    var entry: Dictionary = _app.db.addon_objects.get(item.get("kind", ""), {})
+    if entry.get("command", "") and not item.holder and not item.get("packed", false) and _active.has(entry.plugin):
+        var manifest: Dictionary = _records[entry.plugin].manifest
+        for command: Dictionary in manifest.commands:
+            if command.id == entry.command:
+                var label := Package.localized(manifest, command.name, 60)
+                return {"label": label, "world_label": label, "icon": "play", "use": _use_build_object.bind(id)}
     var provider: Variant = _app.db.location_areas.get(item.get("area", ""), {}).get("provider")
     if provider is LocationProvider:
         var action: Dictionary = provider.object_action(id)
@@ -422,6 +452,15 @@ func object_action(id: String) -> Dictionary:
     for action: Dictionary in call_hook(&"object_action", [id]):
         if action: return action
     return {}
+
+
+func _use_build_object(id: String) -> void:
+    var item: Dictionary = _app.db.objects.get(id, {})
+    if item.is_empty() or item.holder or item.get("packed", false) or not _app.db.item_available(id): return
+    var entry: Dictionary = _app.db.addon_objects.get(item.kind, {})
+    if not entry.get("command", ""): return
+    var problem := run_command(entry.plugin, entry.command)
+    if problem: _app.toast(problem, "help")
 
 
 func agent_plugins() -> Array:
@@ -614,6 +653,8 @@ func _activate(id: String) -> String:
     if not problem.is_empty(): return problem
     if data.manifest.wasm and not _open_runner():
         return L10n.text("WebAssembly plugins are unavailable in this build.")
+    var build_objects := Content.prepare_build_objects(data.manifest, data.files)
+    if build_objects.has("error"): return build_objects.error
     var visitor: Dictionary = data.manifest.visitor
     if not visitor.is_empty():
         problem = _visitors.prepare(id, data.files[visitor.asset])
@@ -631,6 +672,9 @@ func _activate(id: String) -> String:
             return problem
         _active[id].location = provider
     _records[id].manifest = manifest
+    if build_objects.entries:
+        _active[id].build_objects = build_objects.entries.keys()
+        _app.object_art_changed(_app.db.publish_addon_objects(build_objects.entries, []))
     for viewer: Dictionary in manifest.viewers:
         var icon := Assets.icon(asset_bytes(id, viewer.icon)) if viewer.icon else null
         file_viewers.register(id, viewer.id, Package.localized(manifest, viewer.name, 60), viewer.extensions, FileViewers.PAGE,
@@ -672,6 +716,8 @@ func _deactivate(id: String) -> void:
         instance.queue_free()
     else:
         _local_service.forget(id)
+        if active.has("build_objects") and not _stopping:
+            _app.object_art_changed(_app.db.publish_addon_objects({}, active.build_objects))
         if _records[id].manifest.get("visitor", {}): _visitors.forget(id)
         _content.forget(id)
         player_characters.forget(id)
@@ -772,8 +818,8 @@ func _open_local_page(id: String, service: Dictionary) -> void:
     var workspace = _app.monitors.workspace
     if _app.feeds.nested and is_instance_valid(workspace) and DisplayServer.get_name() != "headless":
         workspace.open_web(workspace.launch_owner(), PackedStringArray([service.origin + service.page_path]), false)
-    else:
-        _app.toast(L10n.text("Open this plugin’s local page in the Linux or WSL desktop player."), "help")
+    elif not _app.feeds.nested:
+        _app.open("browser", {"url": service.origin + service.page_path})
 
 
 func _enqueue(id: String, event: String, data: Dictionary, receive := Callable()) -> bool:
