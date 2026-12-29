@@ -26,7 +26,7 @@ Use an x86-64 Linux account with a working Wayland desktop and graphics driver. 
 
 If Ubuntu or Pop!_OS is missing `curl`, install it first with `sudo apt update && sudo apt install curl`.
 
-Run as the account that will play. The installer checks the release tag against the commit recorded in GitHub’s source tarball, then stages the player locally. Add `-s -- --check` after `bash` to check the host and release without changing anything.
+Run the [installer](https://sh.nooken.dev/install.sh) as the account that will play. It downloads the prebuilt Linux ZIP and verifies the archive checksum and player revision against the values pinned in the script. Add `-s -- --check` after `bash` to check the host and release availability without installing the player.
 
 ```sh
 curl -fsS https://sh.nooken.dev | bash
@@ -107,4 +107,4 @@ bash ~/.local/opt/nooken/player/current/platform/linux/install.sh --restore-desk
 sudo reboot
 ```
 
-If the game exits with an error, the session starts it again. A run of at least a minute resets the retry count. If the game fails three times in a row within a minute of starting, greetd returns to the text login prompt. Use another console for recovery. Read boot and session messages with `journalctl -b -u nooken-greeter.service`. Game launch output is in `~/.cache/nooken/terminal.log` with the standard XDG paths. [greetd configuration](https://manpages.ubuntu.com/manpages/noble/man5/greetd.5.html)
+If the game exits with an error, the session starts it again. A run of at least a minute resets the retry count. If the game fails three times in a row within a minute of starting, greetd returns to the text login prompt. Use another console for recovery. Read boot and session messages with `journalctl -b -u nooken-greeter.service`. Game launch output is in `~/.cache/nooken/terminal.log` with the standard XDG paths. [greetd configuration](https://manpages.debian.org/bookworm/greetd/greetd.5.en.html)
