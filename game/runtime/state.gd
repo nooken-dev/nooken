@@ -126,6 +126,8 @@ func setup(folder: String, practice := false) -> String:
     var onboarding := StartupChoices.read(folder)
     if onboarding.get("onboarding", false):
         settings.tutorial_step = 7 # Tutorial.Step.DONE
+        if onboarding.get("welcome_pending", false) and not settings.has("welcome_pending"):
+            settings.welcome_pending = true
         if onboarding.get("tutorial_agent", ""):
             settings.tutorial_agent = onboarding.tutorial_agent
         if onboarding.get("app_theme") in ["dark", "light", "system"]:

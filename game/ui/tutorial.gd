@@ -271,6 +271,7 @@ func _apply_plugins(choices: Dictionary) -> String:
     if _app.onboarding_destination:
         var next := choices.duplicate()
         next.onboarding = true
+        next.welcome_pending = true
         next.tutorial_agent = _app.db.settings.get("tutorial_agent", "")
         if _app.db.settings.has("app_theme"): next.app_theme = _app.db.settings.app_theme
         if _app.db.settings.has(L10n.KEY): next[L10n.KEY] = _app.db.settings[L10n.KEY]
