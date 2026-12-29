@@ -50,6 +50,7 @@ func _run() -> void:
         _check(network.permissions == [L10n.text("Read and control the local Tailscale client, use Taildrop, and open SSH sessions")],
             "The manifest explains Tailscale client access once")
     _model_budgets()
+    await _local_model()
     _model_cutaway()
     await _local_widget()
     _stock_furniture()
@@ -878,6 +879,97 @@ func _model_budgets() -> void:
     model.meshes[0].primitives = [surface, surface, surface, surface]
     _check(not Assets._check_glb(_binary_model(model, payload), false).is_empty(),
         "The static triangle budget also counts all surfaces")
+
+
+func _local_model() -> void:
+    var listener := TCPServer.new()
+    _check(listener.listen(0, "127.0.0.1") == OK, "Reserve a private port for a sample gallery")
+    var view := {"title": "Sculpture", "image": "poster", "model": "/gallery/object"}
+    var manifest := {"id": "example.gallery", "name": "Gallery", "api": 1, "version": "1.0.0",
+        "min_game_version": "0.2.1-beta", "wasm": "gallery.wasm", "permissions": ["loopback_http"],
+        "commands": [{"id": "show", "name": "Show"}],
+        "local_service": {"port": listener.get_local_port(), "command": "show", "ui": {"entry": "main",
+            "views": {"main": view}, "images": {"poster": {"path": "/poster", "alt": "Sculpture"}}}}}
+    _check(Package._manifest(manifest, {}, false).has("error"), "Model views declare the first compatible release")
+    manifest.min_game_version = "0.2.2-beta"
+    for invalid: Variant in ["", "https://example.org/object", "//example.org", "/../other", "/object?q=1", 3]:
+        view.model = invalid
+        _check(Package._manifest(manifest, {}, false).has("error"), "Model URLs use fixed loopback paths")
+    view.model = "/gallery/object"
+    view.refresh = 1
+    _check(Package._manifest(manifest, {}, false).has("error"), "Live images cannot repeatedly import models")
+    view.erase("refresh")
+    view.data = "/gallery/data"
+    _check(Package._manifest(manifest, {}, false).has("error"), "Model views do not also request a page of data")
+    view.erase("data")
+    view.image = "missing"
+    _check(Package._manifest(manifest, {}, false).has("error"), "The fallback must be a declared image")
+    view.image = "poster"
+    var clean := Package._manifest(manifest, {}, false)
+    _check(not clean.has("error"), "Accept a static model with a fallback image")
+    if clean.has("error"): return
+    var service: Dictionary = clean.local_service
+    _check(service.origin + "/gallery/object" in Package.access(clean), "Review includes the model endpoint")
+    for valid in [false, true]:
+        var body: Control = _app.ui.window("Gallery", roundi(U.px(U.BOOK_WIDTH)), 0)
+        var panel := preload("res://plugins/host/local_panel.gd").new()
+        panel.setup(body, service, service.ui.views.main, null, Callable(), func(): return true)
+        var photo := body.find_child("PluginWindowImage", true, false) as TextureRect
+        var deadline := Time.get_ticks_msec() + 5000
+        var paths := []
+        while not photo.texture and Time.get_ticks_msec() < deadline:
+            await process_frame
+            if not listener.is_connection_available(): continue
+            var peer := listener.take_connection()
+            var headers := ""
+            while not headers.contains("\r\n\r\n") and Time.get_ticks_msec() < deadline:
+                peer.poll()
+                if peer.get_available_bytes(): headers += peer.get_utf8_string(peer.get_available_bytes())
+                await process_frame
+            var path := headers.get_slice(" ", 1)
+            paths.append(path)
+            var payload := _glb(.5) if valid else "invalid".to_ascii_buffer()
+            if path == "/poster": payload = Image.create_empty(8, 8, false, Image.FORMAT_RGBA8).save_png_to_buffer()
+            if valid and paths.size() == 1: payload.clear()
+            var status := "202 Accepted" if payload.is_empty() else "200 OK"
+            var response := "HTTP/1.1 %s\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % [status, payload.size()]
+            peer.put_data(response.to_ascii_buffer() + payload)
+            peer.disconnect_from_host()
+        var viewport := photo.find_child("PluginWindowModel", true, false) as SubViewport
+        if valid:
+            _check(paths == ["/gallery/object", "/gallery/object"] and viewport != null and viewport.own_world_3d,
+                "A pending model becomes an isolated 3D view")
+            if viewport:
+                var camera := viewport.get_camera_3d()
+                var initial := camera.transform
+                var size := camera.size
+                var drag := InputEventMouseMotion.new()
+                drag.relative = Vector2(25, 12)
+                drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+                photo.gui_input.emit(drag)
+                _check(camera.transform != initial, "Drag turns the model view")
+                _press(body, "PluginModelZoomIn")
+                _check(camera.size < size, "Zoom in enlarges the model")
+                drag.shift_pressed = true
+                photo.gui_input.emit(drag)
+                _check(camera.h_offset < 0. and camera.v_offset > 0., "Shift-drag moves the enlarged view")
+                _press(body, "PluginModelReset")
+                _check(camera.transform.is_equal_approx(initial) and is_equal_approx(camera.size, size)
+                    and camera.h_offset == 0. and camera.v_offset == 0., "Reset restores the starting angle and fit")
+                var key := InputEventKey.new()
+                key.pressed = true
+                key.keycode = KEY_RIGHT
+                photo.gui_input.emit(key)
+                _check(not camera.transform.is_equal_approx(initial), "Arrow keys rotate the model")
+                key.keycode = KEY_HOME
+                photo.gui_input.emit(key)
+                _check(camera.transform.is_equal_approx(initial), "Home resets the model")
+        else:
+            _check(paths == ["/gallery/object", "/poster"] and photo.texture is ImageTexture and not viewport,
+                "Invalid geometry falls back to the approved image")
+        _app.close_all()
+        await process_frame
+    listener.stop()
 
 
 func _model_cutaway() -> void:
