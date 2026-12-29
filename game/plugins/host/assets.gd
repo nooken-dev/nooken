@@ -11,7 +11,8 @@ const MAX_IMAGE_PIXELS := 2 * IMAGE_EDGE * IMAGE_EDGE
 const MAX_GLB := 8 * 1024 * 1024
 const MAX_JSON := 256 * 1024
 const MAX_ACCESSOR_COUNT := 90_000
-const MAX_TRIANGLES := 30_000
+const MAX_STATIC_TRIANGLES := 75_000
+const MAX_CHARACTER_TRIANGLES := 30_000
 const MAX_VERTICES := 90_000
 const MAX_SURFACES := 40
 const TABLE_LIMITS := {"nodes": 48, "meshes": 24, "accessors": 128, "bufferViews": 128,
@@ -158,9 +159,10 @@ static func _check_glb(bytes: PackedByteArray, playable: bool, require_clips := 
         var problem := CharacterGLB.validate(data, bytes, binary)
         if problem: return problem
         if data.has("skins"): joint_count = data.skins[0].joints.size()
-    var costs := _mesh_costs(data, accessors, views, bytes, binary, joint_count)
-    if costs.is_empty() or not _check_nodes(data, costs):
-        return L10n.text("Use one scene with at most %d triangles and %d vertices.") % [MAX_TRIANGLES, MAX_VERTICES]
+    var triangle_limit := MAX_CHARACTER_TRIANGLES if playable else MAX_STATIC_TRIANGLES
+    var costs := _mesh_costs(data, accessors, views, bytes, binary, joint_count, triangle_limit)
+    if costs.is_empty() or not _check_nodes(data, costs, triangle_limit):
+        return L10n.text("Use one scene with at most %d triangles and %d vertices.") % [triangle_limit, MAX_VERTICES]
     return ""
 
 
@@ -261,7 +263,7 @@ static func _check_images(data: Dictionary, bytes: PackedByteArray, binary: int,
 
 
 static func _mesh_costs(data: Dictionary, accessors: Array, views: Array, bytes: PackedByteArray, binary: int,
-        joint_count: int) -> Array[Vector3i]:
+        joint_count: int, triangle_limit: int) -> Array[Vector3i]:
     var costs: Array[Vector3i] = []
     var total := Vector3i.ZERO
     var materials: Array = data.get("materials", [])
@@ -274,7 +276,7 @@ static func _mesh_costs(data: Dictionary, accessors: Array, views: Array, bytes:
             var cost := _primitive_cost(primitive, accessors, views, bytes, binary, joint_count)
             if cost == Vector3i.ZERO: return []
             mesh_cost += cost
-            if not _within_budget(total + mesh_cost): return []
+            if not _within_budget(total + mesh_cost, triangle_limit): return []
         total += mesh_cost
         costs.append(mesh_cost)
     return costs
@@ -317,7 +319,7 @@ static func _primitive_cost(primitive: Dictionary, accessors: Array, views: Arra
     return Vector3i(1, size / 3, vertices)
 
 
-static func _check_nodes(data: Dictionary, costs: Array[Vector3i]) -> bool:
+static func _check_nodes(data: Dictionary, costs: Array[Vector3i], triangle_limit: int) -> bool:
     var nodes: Array = data.get("nodes", [])
     var scenes: Variant = data.get("scenes")
     if not _objects(scenes, 1) or scenes.size() != 1 or data.get("scene", 0) != 0: return false
@@ -335,16 +337,16 @@ static func _check_nodes(data: Dictionary, costs: Array[Vector3i]) -> bool:
         if node.has("mesh"):
             if not _uint(node.mesh, costs.size() - 1): return false
             total += costs[int(node.mesh)]
-            if not _within_budget(total): return false
+            if not _within_budget(total, triangle_limit): return false
         var children: Variant = node.get("children", [])
         if not children is Array or children.size() > nodes.size(): return false
         pending.append_array(children)
     return total.x > 0 and visited.size() == nodes.size()
 
 
-static func _within_budget(cost: Vector3i) -> bool:
+static func _within_budget(cost: Vector3i, triangle_limit: int) -> bool:
     # X is draw surfaces, Y is triangles, and Z is vertices.
-    return cost.x <= MAX_SURFACES and cost.y <= MAX_TRIANGLES and cost.z <= MAX_VERTICES
+    return cost.x <= MAX_SURFACES and cost.y <= triangle_limit and cost.z <= MAX_VERTICES
 
 
 static func _node_transform(node: Dictionary) -> bool:

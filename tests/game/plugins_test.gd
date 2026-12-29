@@ -49,6 +49,7 @@ func _run() -> void:
     if not network.is_empty():
         _check(network.permissions == [L10n.text("Read and control the local Tailscale client, use Taildrop, and open SSH sessions")],
             "The manifest explains Tailscale client access once")
+    _model_budgets()
     await _local_widget()
     _stock_furniture()
     _retired_theme()
@@ -846,6 +847,36 @@ func _boot(profile: String) -> void:
     _app.qa_path = profile
     root.add_child(_app)
     await _app.started
+
+
+func _model_budgets() -> void:
+    # A reused indexed mesh costs the same on every instance.
+    var positions := PackedFloat32Array([0., 0., 0., 1., 0., 0., 0., 1., 0.]).to_byte_array()
+    var faces := PackedByteArray()
+    faces.resize(25_000 * 3)
+    for i in faces.size(): faces[i] = i % 3
+    var payload := positions + faces
+    var model := {"asset":{"version":"2.0"}, "scene":0, "scenes":[{"nodes":[0,1,2]}],
+        "nodes":[{"mesh":0},{"mesh":0},{"mesh":0}],
+        "meshes":[{"primitives":[{"attributes":{"POSITION":0},"indices":1}]}],
+        "buffers":[{"byteLength":payload.size()}],
+        "bufferViews":[{"buffer":0,"byteLength":positions.size()},
+            {"buffer":0,"byteOffset":positions.size(),"byteLength":faces.size()}],
+        "accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,0]},
+            {"bufferView":1,"componentType":5121,"count":faces.size(),"type":"SCALAR"}]}
+    var glb := _binary_model(model, payload)
+    _check(Assets._check_glb(glb, false).is_empty(), "Static indexed models allow 75,000 triangles")
+    _check(not Assets._check_glb(glb, true).is_empty(), "Playable models keep their smaller triangle budget")
+    model.nodes.append({"mesh":0})
+    model.scenes[0].nodes.append(3)
+    _check(not Assets._check_glb(_binary_model(model, payload), false).is_empty(),
+        "The static triangle budget counts repeated instances")
+    model.nodes = [{"mesh":0}]
+    model.scenes[0].nodes = [0]
+    var surface: Dictionary = model.meshes[0].primitives[0]
+    model.meshes[0].primitives = [surface, surface, surface, surface]
+    _check(not Assets._check_glb(_binary_model(model, payload), false).is_empty(),
+        "The static triangle budget also counts all surfaces")
 
 
 func _local_widget() -> void:
