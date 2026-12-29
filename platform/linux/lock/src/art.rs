@@ -6,6 +6,7 @@ const WAITING: [u8; 3] = [156, 216, 255];
 const REJECTED: [u8; 3] = [247, 118, 142];
 const FIELD_WIDTH: f32 = 286.;
 const FIELD_HEIGHT: f32 = 48.;
+const FIELD_GAP: f32 = 40.;
 
 pub struct Art {
     logo: sk::Pixmap,
@@ -28,16 +29,23 @@ impl Art {
     pub fn backdrop(&self, width: u32, height: u32, density: f32) -> Option<sk::Pixmap> {
         let mut canvas = sk::Pixmap::new(width, height)?;
         canvas.fill(color(BACKGROUND));
-        let (cx, _, _, logo_height) = prompt_layout(width, height, density);
-        let fit = logo_height / self.logo.height() as f32;
+        let layout = screen_layout(width, height, density);
+        let height_limit = (400. * layout.scale)
+            .min(height as f32 * 0.56)
+            .min(layout.logo_bottom - 24. * layout.scale);
+        let fit = (height_limit / self.logo.height() as f32)
+            .min(layout.logo_width_limit / self.logo.width() as f32);
         let logo_width = self.logo.width() as f32 * fit;
+        let logo_height = self.logo.height() as f32 * fit;
         canvas.draw_pixmap(
             0,
             0,
             self.logo.as_ref(),
             &sk::PixmapPaint::default(),
-            sk::Transform::from_scale(fit, fit)
-                .post_translate(cx - logo_width / 2., (height as f32 - logo_height) / 2.),
+            sk::Transform::from_scale(fit, fit).post_translate(
+                layout.center_x - logo_width / 2.,
+                layout.logo_bottom - logo_height,
+            ),
             None,
         );
         Some(canvas)
@@ -51,7 +59,10 @@ impl Art {
         count: usize,
         caps: bool,
     ) {
-        let (cx, cy, scale, _) = prompt_layout(canvas.width(), canvas.height(), density);
+        let layout = screen_layout(canvas.width(), canvas.height(), density);
+        let cx = layout.center_x;
+        let scale = layout.scale;
+        let cy = layout.logo_bottom + (FIELD_GAP + FIELD_HEIGHT / 2.) * scale;
         let field = sk::Rect::from_xywh(
             cx - FIELD_WIDTH * scale / 2.,
             cy - FIELD_HEIGHT * scale / 2.,
@@ -120,13 +131,25 @@ impl Art {
     }
 }
 
-fn prompt_layout(width: u32, height: u32, density: f32) -> (f32, f32, f32, f32) {
+struct ScreenLayout {
+    center_x: f32,
+    logo_bottom: f32,
+    logo_width_limit: f32,
+    scale: f32,
+}
+
+fn screen_layout(width: u32, height: u32, density: f32) -> ScreenLayout {
     let width = width as f32;
     let height = height as f32;
     let scale = density.min(width / 360.).min(height / 420.);
-    let logo_height = ((width - 80. * scale).min(810. * scale)) * (19. / 81.);
-    let field_center = (height + logo_height + FIELD_HEIGHT * scale) / 2. + 40. * scale;
-    (width / 2., field_center, scale, logo_height)
+    let logo_width_limit = (width - 80. * scale).min(810. * scale);
+    let logo_slot_height = logo_width_limit * (19. / 81.);
+    ScreenLayout {
+        center_x: width / 2.,
+        logo_bottom: (height + logo_slot_height) / 2.,
+        logo_width_limit,
+        scale,
+    }
 }
 
 fn color(rgb: [u8; 3]) -> sk::Color {
