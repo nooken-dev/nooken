@@ -197,6 +197,11 @@ const RULES := {
 
 static var _theme_metrics: Dictionary = {}
 static var _effective_theme_metrics: Dictionary = {}
+static var _cached_revision := -1
+static var _metrics: Dictionary[StringName, int] = {}
+static var _pixels: Dictionary[StringName, int] = {}
+static var _scales: Dictionary[String, float] = {}
+static var _smoothing: float
 
 
 static func set_theme_metrics(id: String, metrics: Dictionary) -> void:
@@ -211,12 +216,40 @@ static func set_theme_metrics(id: String, metrics: Dictionary) -> void:
 
 
 static func refresh_theme_metrics() -> void:
-    _effective_theme_metrics.clear()
+    var effective := {}
     for package: String in Interface.paint_order(_theme_metrics.keys()):
-        _effective_theme_metrics.merge(_theme_metrics[package])
+        effective.merge(_theme_metrics[package])
+    # A package can change sizes without a TOML edit. Color-only refreshes
+    # can keep both the unscaled values and the rounded pixel measurements.
+    if effective == _effective_theme_metrics: return
+    _effective_theme_metrics = effective
+    _metrics.clear()
+    _pixels.clear()
+
+
+# The loading screen can ask for sizes before a config watcher exists. Check
+# the snapshot on read and resolve only the named metrics actually requested.
+static func _refresh_sizing() -> void:
+    _metrics.clear()
+    _pixels.clear()
+    _scales = {
+        "font": Config.number("ui.sizing", "font_scale", 1., .75, 1.3),
+        "icon": Config.number("ui.sizing", "icon_scale", 1., .6, 1.3),
+        "control": Config.number("ui.sizing", "control_scale", 1., .8, 1.25),
+        "spacing": Config.number("ui.sizing", "spacing_scale", 1., .6, 1.35),
+        "corner": Config.number("ui.sizing", "corner_scale", 1., 0., 1.5),
+    }
+    _smoothing = Config.number("ui.paint", "outline_smoothing_px", 1.5, .75, 2.)
+    _cached_revision = Config.revision
 
 
 static func metric(token: StringName) -> int:
+    if _cached_revision != Config.revision: _refresh_sizing()
+    if not _metrics.has(token): _metrics[token] = _resolve_metric(token)
+    return _metrics[token]
+
+
+static func _resolve_metric(token: StringName) -> int:
     var local_key := _local_metric_key(token)
     if _effective_theme_metrics.has(token) and Config.local_value(METRICS, local_key) == null:
         return _effective_theme_metrics[token]
@@ -232,17 +265,20 @@ static func _local_metric_key(token: StringName) -> StringName:
 
 
 static func scale_for(kind: String) -> float:
-    match kind:
-        "font": return Config.number("ui.sizing", "font_scale", 1., .75, 1.3)
-        "icon": return Config.number("ui.sizing", "icon_scale", 1., .6, 1.3)
-        "control": return Config.number("ui.sizing", "control_scale", 1., .8, 1.25)
-        "spacing": return Config.number("ui.sizing", "spacing_scale", 1., .6, 1.35)
-        "corner": return Config.number("ui.sizing", "corner_scale", 1., 0., 1.5)
-    return 1.
+    if _cached_revision != Config.revision: _refresh_sizing()
+    return _scales.get(kind, 1.)
+
+
+static func outline_smoothing() -> float:
+    if _cached_revision != Config.revision: _refresh_sizing()
+    return _smoothing
 
 
 static func px(token: StringName) -> int:
-    return roundi(metric(token) * scale_for(RULES[token][3]))
+    if _cached_revision != Config.revision: _refresh_sizing()
+    if not _pixels.has(token):
+        _pixels[token] = roundi(metric(token) * scale_for(RULES[token][3]))
+    return _pixels[token]
 
 
 static func part_metric(part: String, state: String, field: String, fallback: Variant) -> Variant:
