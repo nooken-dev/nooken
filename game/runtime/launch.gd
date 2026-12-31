@@ -9,6 +9,13 @@ const Windows := preload("res://runtime/window_layout.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const TutorialPackage := preload("res://plugins/host/tutorial_package.gd")
 const GAME := "res://runtime/island.gd"
+# Direct island preloads whose dependencies are independent of RESOURCES.
+# Stage, sound and the plugin manager reach queued imports. Loading them
+# here could block a frame or create a cyclic ResourceLoader wait.
+const INDEPENDENT_SCRIPTS := [
+    "res://desktop/monitors.gd", "res://runtime/state.gd", "res://ui/hud.gd",
+    "res://runtime/build.gd", "res://ui/catalog.gd", "res://desktop/companion_displays.gd"
+]
 const RESOURCES := [
     # Queue the slowest actor imports first so they can overlap the rest of the batch.
     "res://world/people/bramble.glb","res://world/people/kitt_albedo.jpg","res://world/people/kitt_normal.jpg",
@@ -68,15 +75,15 @@ func _launch() -> void:
             choice.queue_free()
     var screen: Screen
     var assets: Array[Resource] = []
+    var scripts_ok := true
     if DisplayServer.get_name() != "headless":
         screen = Screen.new()
         add_child(screen)
         await RenderingServer.frame_post_draw
-        assets = await _prefetch(screen)
-    # The script graph initializes shared rendering resources. Keep its
-    # initialization on the main thread and prefetch the imported data instead.
+        scripts_ok = await _prefetch(screen, assets)
+    # Finish the graph only after all threaded requests have been collected.
     var script := load(GAME) as Script
-    if not script or not script.can_instantiate():
+    if not scripts_ok or not script or not script.can_instantiate():
         if screen: screen.failed(L10n.text("Nooken couldn’t load its game resources."))
         else: get_tree().quit(2)
         return
@@ -99,9 +106,10 @@ func _launch() -> void:
     queue_free()
 
 
-func _prefetch(screen: Screen) -> Array[Resource]:
+func _prefetch(screen: Screen, assets: Array[Resource]) -> bool:
     var pending: Array[String] = []
-    var assets: Array[Resource] = []
+    var next_script := 0
+    var scripts_ok := true
     for path: String in RESOURCES:
         if ResourceLoader.load_threaded_request(path) == OK: pending.append(path)
     while not pending.is_empty():
@@ -112,5 +120,12 @@ func _prefetch(screen: Screen) -> Array[Resource]:
             if resource: assets.append(resource)
             pending.remove_at(index)
         screen.progress(L10n.text("Loading game resources…"),.28*(1.-float(pending.size())/RESOURCES.size()))
-        if not pending.is_empty(): await get_tree().process_frame
-    return assets
+        if pending.is_empty(): break
+        # Scripts can initialize shared rendering resources. Warm the GDScript
+        # cache on the main thread, one dependency per frame while imports run.
+        if scripts_ok and next_script < INDEPENDENT_SCRIPTS.size():
+            var dependency := load(INDEPENDENT_SCRIPTS[next_script]) as Script
+            scripts_ok = dependency != null and dependency.can_instantiate()
+            next_script += 1
+        await get_tree().process_frame
+    return scripts_ok
