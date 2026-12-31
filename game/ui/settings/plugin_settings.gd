@@ -20,6 +20,7 @@ var _editor: Book
 var _prompt: VBoxContainer
 var _prompt_return: Button
 var _editor_scroll := 0
+var _local_review := {}
 var sample_package_picker := Callable()
 var sample_catalog := Callable()
 
@@ -32,7 +33,9 @@ func setup(options) -> void:
 
 
 func catalog(params: Dictionary) -> void:
-    CatalogPage.new().setup(_options, params, sample_catalog)
+    var candidate := _local_review
+    _local_review = {}
+    CatalogPage.new().setup(_options, params, sample_catalog, candidate)
 
 
 func submit_install(value: String) -> bool:
@@ -196,10 +199,21 @@ func _draw_details(entry: Dictionary) -> void:
         U.wrap(U.txt(intro, L10n.text("Access · ") + ", ".join(entry.permissions), U.SMALL, U.SOFT))
     if not entry.error.is_empty(): U.wrap(U.txt(intro, entry.error, U.SMALL, WARNING))
     if not entry.setup.is_empty():
+        if entry.setup.has("companion"):
+            var status := U.wrap(U.txt(intro, "", U.SMALL, U.SOFT))
+            status.name = "ManagedCompanionSummary"
+            var manager = _manager
+            var update := func():
+                var companion: Dictionary = manager.companion_status(entry.id)
+                status.text = L10n.text("Managed companion · ") + _companion_message(companion)
+            update.call()
+            manager.companion_status_changed.connect(update)
+            status.tree_exited.connect(func():
+                if is_instance_valid(manager): manager.companion_status_changed.disconnect(update), CONNECT_ONE_SHOT)
         var setup := U.secondary(Layout.flow(intro), L10n.text("Review dependency setup"), Callable(), "check")
         setup.name = "ReviewPluginSetup"
         setup.set_meta(&"agent_private", true)
-        setup.pressed.connect(_review_setup.bind(entry.name, entry.setup, setup))
+        setup.pressed.connect(_review_setup.bind(entry, setup))
     if entry.has_interface:
         var status := U.wrap(U.txt(_list, "", U.SMALL, U.SOFT))
         U.bind_appearance(status, ^"text", _interface_status.bind(entry.id, entry.active))
@@ -265,7 +279,13 @@ func _pick_package() -> void:
 
 
 func _install(path: String) -> void:
-    var error: String = _options.app.plugins.install_package(path)
+    var candidate: Dictionary = _options.app.plugins.prepare_package(path)
+    if candidate.has("companion"):
+        _local_review = candidate
+        _options.app.open("plugin_install", {"local_review": true})
+        _local_review = {}
+        return
+    var error: String = _options.app.plugins.install_prepared(candidate)
     _show_result(error, L10n.text("Plugin package installed."))
 
 
@@ -284,11 +304,14 @@ func _begin_prompt(return_to: Button) -> bool:
     return true
 
 
-func _review_setup(plugin_name: String, requirements: Dictionary, return_to: Button) -> void:
+func _review_setup(entry: Dictionary, return_to: Button) -> void:
     if not _begin_prompt(return_to): return
-    var card := section(_prompt, L10n.text("Dependencies for %s") % plugin_name)
+    var requirements: Dictionary = entry.setup
+    var card := section(_prompt, L10n.text("Dependencies for %s") % entry.name)
     var packages: Array = requirements.ubuntu_packages
     var publisher: Dictionary = requirements.publisher
+    if requirements.has("companion"):
+        _draw_companion_status(card, entry.id)
     if not packages.is_empty():
         U.wrap(U.txt(card, L10n.text("Ubuntu archive packages"), U.BODY, U.INK, U.HEAVY))
         U.wrap(U.txt(card, ", ".join(packages), U.SMALL, U.INK)).name = "UbuntuDependencyNames"
@@ -315,6 +338,48 @@ func _review_setup(plugin_name: String, requirements: Dictionary, return_to: But
     var back := U.cancel(Layout.flow(card), L10n.text("Back"), cancel_prompt)
     back.name = "ClosePluginSetup"
     _show_prompt(back)
+
+
+func _draw_companion_status(card: Control, id: String) -> void:
+    var companion: Dictionary = _manager.companion_status(id)
+    var state: String = companion.get("state", "unsupported")
+    var title := L10n.text("Managed companion · %s") % companion.get("name", L10n.text("Local service"))
+    U.wrap(U.txt(card, title, U.BODY, U.INK, U.HEAVY))
+    var status := U.wrap(U.txt(card, _companion_message(companion), U.SMALL, U.SOFT))
+    status.name = "ManagedCompanionStatus"
+    if state in ["missing", "error"]:
+        var install := U.primary(Layout.flow(card), L10n.text("Install companion"), Callable(), "download")
+        install.name = "RepairManagedCompanion"
+        install.set_meta(&"agent_private", true)
+        install.pressed.connect(_repair_companion.bind(id, _manager.installed_package_digest(id), install, status))
+
+
+func _companion_message(companion: Dictionary) -> String:
+    var error: String = companion.get("error", "")
+    if error: return error
+    match companion.get("state"):
+        "running": return L10n.text("Running under your account.")
+        "installed":
+            if companion.get("enabled", false): return L10n.text("Starting under your account…")
+            return L10n.text("Installed. Nooken starts it when you enable the plugin.")
+        "missing": return L10n.text("The managed companion needs to be installed.")
+        _: return L10n.text("The managed companion is unavailable.")
+
+
+func _repair_companion(id: String, digest: String, button: Button, status: Label) -> void:
+    button.disabled = true
+    status.text = L10n.text("Preparing the managed companion…")
+    U.font_color(status, U.SOFT)
+    _manager.repair_companion(id, digest, func(error: String):
+        if not is_instance_valid(button) or not button.is_inside_tree() or not is_instance_valid(status): return
+        if error:
+            status.text = error
+            U.font_color(status, WARNING)
+            button.disabled = false
+            button.text = L10n.text("Retry")
+        else:
+            status.text = L10n.text("Managed companion installed.")
+            button.hide())
 
 
 func _copy_setup(command: String) -> void:

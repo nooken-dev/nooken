@@ -10,6 +10,7 @@ const SetupRequirements := preload("res://plugins/host/setup_requirements.gd")
 const API := 1
 const BUILD_OBJECTS_MINIMUM := "0.2.1-beta"
 const MODEL_VIEW_MINIMUM := "0.2.2-beta"
+const COMPANION_MINIMUM := "0.2.4-beta"
 const BUILD_SECTIONS := ["Garden", "Studio", "Media", "Storage", "Homeware"]
 const BUILD_PREFIX := "addon."
 const FIRST_PARTY_ZIPS := ["nooken.hermes", "nooken.office"]
@@ -238,6 +239,11 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool, native :=
         manifest.visitor = {"name": label, "asset": asset, "command": command}
     var setup := SetupRequirements.read(data.get("setup", {}))
     if setup.has("error"): return setup
+    if setup.has("companion"):
+        if Release.minimum_error(COMPANION_MINIMUM, manifest.min_game_version):
+            return {"error": L10n.text("Managed companions require min_game_version %s or later.") % COMPANION_MINIMUM}
+        if manifest.local_service.get("status_path", "").is_empty():
+            return {"error": L10n.text("A managed companion needs a local service status endpoint.")}
     manifest.setup = setup
     if wasm.is_empty() and (not manifest.commands.is_empty() or not manifest.viewers.is_empty() or
             not events.is_empty() or not permissions.is_empty()):

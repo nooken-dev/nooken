@@ -2,6 +2,7 @@ extends SceneTree
 ## Add -- --live-catalog or -- --live-github to exercise real downloads in a disposable profile.
 const Game := preload("res://runtime/island.gd")
 const Catalog := preload("res://plugins/host/catalog.gd")
+const Package := preload("res://plugins/host/package.gd")
 const Requests := preload("res://plugins/host/install_requests.gd")
 const Sample := preload("res://qa/fixtures/plugin_catalog.gd")
 const Packages := preload("res://qa/fixtures/plugin_packages.gd")
@@ -13,6 +14,47 @@ var live_github := "--live-github" in OS.get_cmdline_user_args()
 var repository_manifest := Sample.GITHUB.duplicate(true)
 var release_zip := PackedByteArray()
 var downloads := 0
+
+
+class TestCompanions extends Node:
+    var requested := 0
+    var prepared := ""
+    var running := false
+    var expected_to_fail := true
+    var hold := false
+    var cancelled := false
+    var late_result := Callable()
+
+    func describe(id: String, key: String) -> Dictionary:
+        if id != Sample.GITHUB.id or key != "harbor-lens":
+            return {"error": "Unregistered companion"}
+        return {"name": "Harbor Lens companion", "platform": "Linux x86-64"}
+
+    func provision(_id: String, _key: String, digest: String, completed: Callable) -> void:
+        requested += 1
+        if hold:
+            late_result = completed
+            return
+        if expected_to_fail:
+            expected_to_fail = false
+            completed.call_deferred("Fixture download failed.")
+        else:
+            prepared = digest
+            completed.call_deferred("")
+
+    func cancel_provision(_id: String) -> void:
+        cancelled = true
+
+    func start(_id: String, _key: String, digest: String) -> String:
+        if prepared != digest: return "The package has no companion approval."
+        running = true
+        return ""
+
+    func stop(_id: String) -> void:
+        running = false
+
+    func status(_id: String, _key: String, digest: String) -> Dictionary:
+        return {"state": "running" if running else ("installed" if prepared == digest else "missing")}
 
 
 func _initialize() -> void:
@@ -184,7 +226,9 @@ func _run() -> void:
     var bytes := FileAccess.get_file_as_bytes(Packages.PAINT_ZIP)
     _check(not app.plugins.install_download(bytes, Sample.COMMUNITY, "").is_empty() and not app.plugins.installed_package_digest(Packages.PAINT),
         "Reject ZIP identity mismatches without installing")
-    if not live: await _github(Sample.REPOSITORY)
+    if not live:
+        await _github(Sample.REPOSITORY)
+        await _managed_companion()
     if live:
         app.close_all()
         app.modules.options.plugin_settings.sample_catalog = Callable()
@@ -366,6 +410,88 @@ func _replacement(id: String) -> void:
     if not await _wait_for("TogglePlugin"): return
     _check(app.plugins.installed_package_digest(id) != original and not _find("TogglePlugin").button_pressed,
         "A confirmed replacement starts disabled")
+
+
+func _managed_companion() -> void:
+    var companions := TestCompanions.new()
+    app.plugins._companions.queue_free()
+    app.plugins._companions = companions
+    app.plugins.add_child(companions)
+    var id: String = Sample.GITHUB.id
+    var old: String = app.plugins.installed_package_digest(id)
+    repository_manifest = Sample.GITHUB.merged({"version": "1.3.0", "min_game_version": "0.2.4-beta",
+        "setup": {"companion": "harbor-lens", "ubuntu_packages": ["python3"]}}, true)
+    release_zip = _archive(repository_manifest)
+    var unsafe := repository_manifest.duplicate(true)
+    unsafe.setup.companion = {"path": "/usr/local/bin/service"}
+    _check(Package.repository_manifest(unsafe, Sample.COMMUNITY_PATH).has("error"),
+        "Reject executable paths in companion metadata")
+    var staged: String = app.plugins.plugin_uploads_directory().path_join("managed.zip")
+    var file := FileAccess.open(staged, FileAccess.WRITE)
+    file.store_buffer(release_zip)
+    file.close()
+    var inspection: Dictionary = app.plugins.agent_install_package("managed.zip", "", "", false)
+    _check(inspection.get("requires_review", false)
+        and app.plugins.agent_install_package("managed.zip", inspection.get("digest", ""), old, true).has("error")
+        and companions.requested == 0, "The agent API can inspect a managed ZIP but cannot install its companion")
+    app.close_all()
+    app.open("plugins")
+    _paste(Sample.REPOSITORY)
+    if not await _wait_for("ConfirmPluginInstall"): return
+    _press("ConfirmPluginInstall")
+    if not await _wait_for("ConfirmCompanionInstall"): return
+    var review: String = _find("CompanionInstallDetail").text
+    _check(review.contains("Harbor Lens companion") and review.contains("Linux x86-64") and review.contains("python3"),
+        "Review the managed companion and Ubuntu package before downloading the companion")
+    _check(_find("CancelCompanionInstall").has_focus() and companions.requested == 0,
+        "The review starts on Cancel without a companion download")
+    await _capture("companion-review")
+    _press("CancelCompanionInstall")
+    _check(app.plugins.installed_package_digest(id) == old and companions.requested == 0,
+        "Cancel keeps the existing ZIP and skips companion setup")
+
+    var zip_path: String = app.qa_path.path_join("release.zip")
+    var settings = app.modules.options.plugin_settings
+    settings.sample_package_picker = func(picked: Callable): picked.call(zip_path)
+    _press("InstallPlugin")
+    if not await _wait_for("ConfirmCompanionInstall"): return
+    _press("ConfirmCompanionInstall")
+    await process_frame
+    await process_frame
+    _check(companions.requested == 1 and not companions.running and app.plugins.installed_package_digest(id) == old,
+        "A failed companion download leaves the existing plugin intact")
+    await _capture("companion-retry")
+    _press("ConfirmCompanionInstall")
+    if not await _wait_for("TogglePlugin"): return
+    _check(companions.requested == 2 and companions.prepared == app.plugins.installed_package_digest(id)
+        and not companions.running and not _find("TogglePlugin").button_pressed,
+        "Install both under one approval and leave the companion stopped")
+    _press("ReviewPluginSetup")
+    if not await _wait_for("ManagedCompanionStatus"): return
+    await _capture("companion-installed")
+    _press("ClosePluginSetup")
+    _press("TogglePlugin")
+    _check(companions.running, "Enabling the approved ZIP starts its companion")
+    await process_frame
+    await process_frame
+    _press("TogglePlugin")
+    _check(not companions.running, "Disabling the plugin stops its companion")
+
+    var installed: String = app.plugins.installed_package_digest(id)
+    repository_manifest.version = "1.4.0"
+    release_zip = _archive(repository_manifest)
+    app.open("plugin_install", {"github": Sample.REPOSITORY})
+    if not await _wait_for("ConfirmPluginInstall"): return
+    _press("ConfirmPluginInstall")
+    if not await _wait_for("ConfirmCompanionInstall"): return
+    companions.hold = true
+    _press("ConfirmCompanionInstall")
+    _press("CancelCompanionInstall")
+    companions.late_result.call_deferred("")
+    await process_frame
+    await process_frame
+    _check(companions.cancelled and app.plugins.installed_package_digest(id) == installed,
+        "Leaving the review cancels provisioning and ignores the stale response")
 
 
 func _finish() -> void:

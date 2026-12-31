@@ -1,6 +1,7 @@
 extends Node
 ## Owns enablement, contributions, and the boundary between packages and the game.
 signal changed
+signal companion_status_changed
 
 const U := preload("res://ui/paint.gd")
 const Package := preload("res://plugins/host/package.gd")
@@ -16,6 +17,7 @@ const PlayerCharacters := preload("res://plugins/host/player_characters.gd")
 const NativePackage := preload("res://plugins/host/native_package.gd")
 const Optional := preload("res://plugins/host/optional.gd")
 const LocalService := preload("res://plugins/host/local_service.gd")
+const Companions := preload("res://plugins/host/managed_companions.gd")
 const Visitors := preload("res://plugins/host/visitors.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const Release := preload("res://runtime/release_version.gd")
@@ -41,6 +43,9 @@ var _archive: RefCounted
 var _runner: RefCounted
 var _content := Content.new()
 var _local_service := LocalService.new()
+var _companions = Companions.new()
+var _companion_pending: Dictionary[String, int] = {}
+var _companion_ticket := 0
 var _visitors := Visitors.new()
 var file_viewers := FileViewers.new()
 var _timer := Timer.new()
@@ -83,6 +88,9 @@ static func bundled_definitions() -> Dictionary[String, Dictionary]:
 
 func setup(controller) -> void:
     _app = controller
+    add_child(_companions)
+    _companions.setup(_app)
+    _companions.status_changed.connect(companion_status_changed.emit)
     if ClassDB.class_exists("NookenPluginArchive"):
         _archive = ClassDB.instantiate("NookenPluginArchive")
     _records = bundled_definitions()
@@ -228,23 +236,104 @@ func catalog_plugin(item: Dictionary) -> Dictionary:
 
 
 func install_download(bytes: PackedByteArray, item: Dictionary, previous: String, reviewed := {}) -> String:
+    return install_prepared(prepare_download(bytes, item, previous, reviewed))
+
+
+func prepare_download(bytes: PackedByteArray, item: Dictionary, previous: String, reviewed := {}) -> Dictionary:
     var data := _inspect_package(bytes, reviewed)
-    if data.has("error"): return data.error
+    if data.has("error"): return data
     var id: String = data.manifest.id
     if id != item.manifest_id or data.manifest.version != item.version:
-        return L10n.text("The ZIP doesn’t match the plugin ID and version in the catalog.")
+        return {"error": L10n.text("The ZIP doesn’t match the plugin ID and version in the catalog.")}
     if _records.get(id, {}).get("bundled", false) or installed_package_digest(id) != previous:
-        return L10n.text("The installed plugin changed. Review it again.")
-    if previous == data.digest: return L10n.text("This package is already installed.")
-    return _install_package(data)
+        return {"error": L10n.text("The installed plugin changed. Review it again.")}
+    return _prepare_install(data, previous)
 
 
 func install_package(path: String) -> String:
+    return install_prepared(prepare_package(path))
+
+
+func prepare_package(path: String) -> Dictionary:
     var data := _read_package(path)
+    if data.has("error"): return data
+    return _prepare_install(data, installed_package_digest(data.manifest.id))
+
+
+func _prepare_install(data: Dictionary, previous: String) -> Dictionary:
+    if previous == data.digest: return {"error": L10n.text("This package is already installed.")}
+    data.previous = previous
+    var id: String = data.manifest.id
+    var companion: String = data.manifest.setup.get("companion", "")
+    if companion: data.companion = _companions.describe(id, companion)
+    return data
+
+
+func install_prepared(data: Dictionary) -> String:
     if data.has("error"): return data.error
-    if _records.get(data.manifest.id, {}).get("digest") == data.digest:
-        return L10n.text("This package is already installed.")
+    if data.has("companion"): return L10n.text("Review the managed companion in Plugins to install this ZIP.")
+    return _commit_install(data)
+
+
+func _commit_install(data: Dictionary) -> String:
+    if installed_package_digest(data.manifest.id) != data.previous:
+        return L10n.text("The installed plugin changed. Review it again.")
     return _install_package(data)
+
+
+func install_with_companion(data: Dictionary, completed: Callable) -> void:
+    var id: String = data.manifest.id
+    if installed_package_digest(id) != data.previous:
+        completed.call(L10n.text("The installed plugin changed. Review it again."))
+        return
+    _provision_companion(id, data.manifest.setup.companion, data.digest,
+        func(error: String):
+            var problem := error if error else _commit_install(data)
+            if completed.is_valid(): completed.call(problem))
+
+
+func companion_status(id: String) -> Dictionary:
+    var record: Dictionary = _records.get(id, {})
+    var companion: String = record.get("manifest", {}).get("setup", {}).get("companion", "")
+    if not companion: return {}
+    var status: Dictionary = _companions.describe(id, companion).merged(_companions.status(id, companion, record.digest), true)
+    status.enabled = _enabled(id)
+    return status
+
+
+func repair_companion(id: String, previous: String, completed: Callable) -> void:
+    var record: Dictionary = _records.get(id, {})
+    if record.is_empty() or record.digest != previous:
+        completed.call(L10n.text("The installed plugin changed. Review it again."))
+        return
+    _provision_companion(id, record.manifest.setup.companion, previous, func(error: String):
+        if not error and installed_package_digest(id) != previous:
+            error = L10n.text("The installed plugin changed. Review it again.")
+        if not error and _enabled(id):
+            error = _companions.start(id, record.manifest.setup.companion, previous) if _active.has(id) else set_enabled(id, true)
+        if completed.is_valid(): completed.call(error))
+
+
+func _provision_companion(id: String, companion: String, digest: String, completed: Callable) -> void:
+    if _companion_pending.has(id):
+        completed.call(L10n.text("The managed companion is already being prepared."))
+        return
+    var problem: String = _companions.describe(id, companion).get("error", "")
+    if problem:
+        completed.call(problem)
+        return
+    _companion_ticket += 1
+    var ticket := _companion_ticket
+    _companion_pending[id] = ticket
+    _companions.provision(id, companion, digest, func(error: String):
+        if _companion_pending.get(id) != ticket: return
+        _companion_pending.erase(id)
+        completed.call(error))
+
+
+func cancel_companion_install(id: String) -> void:
+    if not _companion_pending.erase(id): return
+    if _companions.has_method("cancel_provision"): _companions.cancel_provision(id)
 
 
 func _read_package(path: String) -> Dictionary:
@@ -327,12 +416,15 @@ func agent_install_package(filename: String, expected: String, replaces: String,
     var id: String = manifest.id
     var previous: Dictionary = _records.get(id, {})
     var current: String = previous.get("digest", "")
-    var review: bool = manifest.get("native", false) or not manifest.permissions.is_empty()
+    var companion: String = manifest.setup.get("companion", "")
+    var review: bool = manifest.get("native", false) or not manifest.permissions.is_empty() or not companion.is_empty()
     var result := {"id": id, "name": manifest.name, "version": manifest.version, "digest": data.digest,
         "min_game_version": manifest.min_game_version,
         "permissions": manifest.permissions, "requires_review": review,
         "installed_version": previous.get("manifest", {}).get("version", ""), "installed_digest": current}
     if expected.is_empty(): return result
+    if companion:
+        return {"error": L10n.text("Review the managed companion in Plugins to install this ZIP.")}
     if expected != data.digest:
         return {"error": L10n.text("The ZIP changed. Inspect it again before installing.")}
     if previous and current != data.digest and (current.is_empty() or current != replaces):
@@ -689,6 +781,12 @@ func _activate(id: String) -> String:
             provider.queue_free()
             return problem
         _active[id].location = provider
+    var companion: String = manifest.setup.get("companion", "")
+    if companion:
+        problem = _companions.start(id, companion, _records[id].digest)
+        if problem:
+            _deactivate(id)
+            return problem
     _records[id].manifest = manifest
     if build_objects.entries:
         _active[id].build_objects = build_objects.entries.keys()
@@ -705,6 +803,7 @@ func _activate(id: String) -> String:
 
 func _deactivate(id: String) -> void:
     if not _active.has(id): return
+    if _records[id].manifest.get("setup", {}).has("companion"): _companions.stop(id)
     var active := _active[id]
     var location: Node = active.get("location")
     if location:
