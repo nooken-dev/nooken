@@ -27,6 +27,8 @@ struct IslandBridge {
     #[cfg(target_os = "linux")]
     lock_watch: system::LockWatch,
     root: PathBuf,
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    companion: managed_companion::Companion,
     tasks: jobs::Jobs,
     movie: media::Media,
     land: layout::Layout,
@@ -291,6 +293,82 @@ impl IslandBridge {
     #[func]
     fn setup_info(&self) -> GString {
         answer(Ok(json!({"apps":host_apps::installed(),"studio":self.root.join("Studio")})))
+    }
+
+    /// Metadata for a curated native companion on a supported target.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    #[func]
+    fn companion_describe(&self, companion_id: GString, plugin_id: GString) -> GString {
+        answer(managed_companion::Companion::describe(
+            &companion_id.to_string(),
+            &plugin_id.to_string(),
+        ))
+    }
+
+    /// Checks the compiled-in companion and plugin identities.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    #[func]
+    fn companion_supported(&self, companion_id: GString, plugin_id: GString) -> bool {
+        managed_companion::Companion::supported(&companion_id.to_string(), &plugin_id.to_string())
+    }
+
+    /// Queues a download and verification for a reviewed plugin ZIP.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    #[func]
+    fn companion_provision(&mut self, companion_id: GString, plugin_id: GString, package_sha256: GString) -> GString {
+        if self.lock.is_none() {
+            return answer(Err("Open an island profile to install its companion.".into()));
+        }
+
+        answer(self.companion.provision(
+            &mut self.tasks,
+            &self.root,
+            &companion_id.to_string(),
+            &plugin_id.to_string(),
+            &package_sha256.to_string(),
+        ))
+    }
+
+    /// Queues verification and launch of an already installed companion.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    #[func]
+    fn companion_start(&mut self, companion_id: GString, plugin_id: GString, package_sha256: GString) -> GString {
+        if self.lock.is_none() {
+            return answer(Err("Open an island profile to start its companion.".into()));
+        }
+
+        answer(self.companion.start(
+            &mut self.tasks,
+            &self.root,
+            &companion_id.to_string(),
+            &plugin_id.to_string(),
+            &package_sha256.to_string(),
+        ))
+    }
+
+    /// Reads state for the approved ZIP without starting or downloading the companion.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    #[func]
+    fn companion_status(&self, companion_id: GString, plugin_id: GString, package_sha256: GString) -> GString {
+        let status = if self.lock.is_none() {
+            Err("Open an island profile to check its companion.".into())
+        } else {
+            self.companion.status(
+                &self.root,
+                &companion_id.to_string(),
+                &plugin_id.to_string(),
+                &package_sha256.to_string(),
+            )
+        };
+
+        answer(Ok(status.unwrap_or_else(|error| json!({"status":"error","error":error}))))
+    }
+
+    /// Stops only the companion owned by this bridge and profile.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    #[func]
+    fn companion_stop(&mut self, plugin_id: GString) -> GString {
+        answer(self.companion.stop(&plugin_id.to_string()))
     }
 
     #[func]

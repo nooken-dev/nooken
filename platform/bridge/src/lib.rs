@@ -36,6 +36,9 @@ mod handoff;
 mod host_apps;
 mod jobs;
 mod layout;
+#[cfg(all(target_os = "linux", target_arch = "x86_64", feature = "godot"))]
+#[path = "../../linux/bridge/src/managed_companion.rs"]
+mod managed_companion;
 mod media;
 mod plotter;
 #[cfg(feature = "godot")]
