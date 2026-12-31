@@ -45,6 +45,7 @@ func exercise():
     group_preview()
     await selection_finishes()
     await group_tray()
+    await localized_tray_hints()
     await display_moves()
     remove_cottage(tiles)
     await cancel_brush(ground)
@@ -226,6 +227,24 @@ func _redo_button() -> Button:
     for button: Button in game.ui.action.find_children("*", "Button", true, false):
         if button.get_meta(&"button_symbol", "") == "redo": return button
     return null
+
+func localized_tray_hints() -> void:
+    var ui = game.build_ui
+    var original := TranslationServer.get_locale()
+    for locale in ["pt_BR", "zh_CN"]:
+        TranslationServer.set_locale(locale)
+        b.refresh.emit()
+        await process_frame
+        var tray := game.ui.action.get_node("BuilderTray") as PanelContainer
+        var shell: Rect2 = ui.hint_shell.get_global_rect()
+        var label: Rect2 = ui.hint.get_global_rect()
+        b.refresh.emit()
+        await process_frame
+        check(is_instance_valid(tray) and game.ui.action.get_node("BuilderTray") == tray
+            and ui.hint_shell.get_global_rect() == shell and ui.hint.get_global_rect() == label,
+            "Retaining the tray preserves the exact hint and label bounds in " + locale)
+    TranslationServer.set_locale(original)
+    b.refresh.emit()
 
 func display_moves():
     b.selected=["left","right"]

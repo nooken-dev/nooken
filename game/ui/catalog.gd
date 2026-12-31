@@ -339,7 +339,8 @@ func render():
         U.style_shortcut(tool,active,U.R_FRAME)
         tool.disabled=t[2]=="move" and not b.selected
     if b.mode in ["place","move","brush","scrub","paint","room"]:_placement()
-    if tray:
+    var retained := tray != null
+    if retained:
         # Restore both draw/focus order and the public button order.
         root.move_child(tray,-1)
         buttons.merge(tray_buttons)
@@ -394,7 +395,7 @@ func render():
     hint_shell=U.sheet(root,&"catalog.render_panel",U.R_CARD,U.LG,U.SM)
     hint_shell.mouse_filter=Control.MOUSE_FILTER_IGNORE
     hint=U.txt(hint_shell,"",U.SMALL,U.KEYCAP)
-    _fit_tray(tray,hint_shell)
+    _fit_tray(tray,hint_shell,retained)
     _feedback("",true)
     if b.selected and b.mode=="select":
         _selection(done,hint_shell)
@@ -402,7 +403,7 @@ func render():
         if finish_button: finish_button.grab_focus.call_deferred()
     b.fingerprint=""
 
-func _fit_tray(tray:PanelContainer,instruction:PanelContainer):
+func _fit_tray(tray:PanelContainer,instruction:PanelContainer,retained:bool):
     var fit:=func():
         if not instruction.is_inside_tree():return
         var bottom:=U.px(U.XXL)
@@ -419,6 +420,9 @@ func _fit_tray(tray:PanelContainer,instruction:PanelContainer):
     if tray:tray.minimum_size_changed.connect(fit)
     U.watch_palette(instruction,fit)
     fit.call()
+    # A fresh tray signals its minimum size after _feedback fills the hint.
+    # A retained tray needs the same final fit with the translated text.
+    if retained: fit.call_deferred()
 
 func _feedback(words:String,valid:bool):
     if not is_instance_valid(hint):return
