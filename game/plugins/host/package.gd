@@ -6,11 +6,13 @@ const InterfaceSpec := preload("res://ui/interface_spec.gd")
 const LocationPackage := preload("res://plugins/host/location/package_location.gd")
 const Release := preload("res://runtime/release_version.gd")
 const SetupRequirements := preload("res://plugins/host/setup_requirements.gd")
+const LiveModel := preload("res://plugins/host/live_model.gd")
 
 const API := 1
 const BUILD_OBJECTS_MINIMUM := "0.2.1-beta"
 const MODEL_VIEW_MINIMUM := "0.2.2-beta"
 const COMPANION_MINIMUM := "0.2.4-beta"
+const LIVE_MODEL_MINIMUM := "0.2.5-beta"
 const BUILD_SECTIONS := ["Garden", "Studio", "Media", "Storage", "Homeware"]
 const BUILD_PREFIX := "addon."
 const FIRST_PARTY_ZIPS := ["nooken.hermes", "nooken.office"]
@@ -89,6 +91,9 @@ static func access(manifest: Dictionary, extra_permissions := {}) -> Array:
                 labels.append(L10n.text("Change local settings at %s") % (service.origin + ui.action))
         for path: String in paths:
             if not path.is_empty(): labels.append(service.origin + path)
+        for model: Dictionary in manifest.get("models", []):
+            var path: String = model.get("live", {}).get("preview", {}).get("path", "")
+            if path and not labels.has(service.origin + path): labels.append(service.origin + path)
     return labels.map(func(words): return L10n.text(words))
 
 
@@ -191,6 +196,11 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool, native :=
                 if Release.minimum_error(BUILD_OBJECTS_MINIMUM, manifest.min_game_version):
                     return {"error": L10n.text("Builder models require min_game_version %s or later.") % BUILD_OBJECTS_MINIMUM}
                 item.build = {"section": build.section, "command": command}
+            if group == "models" and entry.has("live"):
+                var live := _live_model(entry.live)
+                if live.is_empty():
+                    return {"error": L10n.text("A live model needs unique direct GLB part names and a fixed preview path.")}
+                item.live = live
             if group == "wearables":
                 var socket: Variant = entry.get("socket")
                 if not socket is String or not SOCKETS.has(socket):
@@ -245,6 +255,12 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool, native :=
         if manifest.local_service.get("status_path", "").is_empty():
             return {"error": L10n.text("A managed companion needs a local service status endpoint.")}
     manifest.setup = setup
+    var live_models: Array = manifest.models.filter(func(item): return item.has("live"))
+    if not live_models.is_empty():
+        if live_models.size() > LiveModel.MAX_MODELS or not setup.has("companion"):
+            return {"error": L10n.text("Declare up to four live models with a managed companion.")}
+        if Release.minimum_error(LIVE_MODEL_MINIMUM, manifest.min_game_version):
+            return {"error": L10n.text("Live models require min_game_version %s or later.") % LIVE_MODEL_MINIMUM}
     if wasm.is_empty() and (not manifest.commands.is_empty() or not manifest.viewers.is_empty() or
             not events.is_empty() or not permissions.is_empty()):
         return {"error": L10n.text("Commands, events, and permissions require a Wasm file.")}
@@ -265,6 +281,22 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool, native :=
         if theme.has("error"): return theme
         manifest.host_theme = theme
     return manifest
+
+
+static func _live_model(value: Variant) -> Dictionary:
+    if not value is Dictionary or value.keys().any(func(key): return key not in ["parts", "preview"]):
+        return {}
+    var parts: Variant = value.get("parts")
+    if not parts is Array or parts.is_empty() or parts.size() > LiveModel.MAX_PARTS: return {}
+    var unique := {}
+    for name: Variant in parts:
+        if not name is String or not _matches(name, "^[A-Za-z][A-Za-z0-9_]{0,47}$") or unique.has(name): return {}
+        unique[name] = true
+    if not value.has("preview"): return {"parts": parts}
+    var preview: Variant = value.preview
+    if not preview is Dictionary or preview.size() != 2 or not unique.has(preview.get("parent")) \
+            or not _local_path(preview.get("path")) or preview.path.is_empty(): return {}
+    return {"parts": parts, "preview": preview}
 
 
 static func _compatibility_error(api: Variant, minimum: Variant) -> String:

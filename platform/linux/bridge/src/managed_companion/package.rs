@@ -45,6 +45,7 @@ pub(super) struct VerifiedExecutable(Vec<u8>);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Release {
     companion_id: &'static str,
+    plugin_id: &'static str,
     display_name: &'static str,
     version: &'static str,
     package_sha256: &'static str,
@@ -55,6 +56,7 @@ pub(super) struct Release {
 
 const SNAPMAKER: Release = Release {
     companion_id: "snapmaker-u1",
+    plugin_id: "milewski.nooken-snapmaker-u1-plugin",
     display_name: "Snapmaker U1 companion",
     version: "1.2.1",
     package_sha256: "f77a5f611e1127bb73d146db1b47ea3ef00059c64f7a2bbba68b449dbc9e688b",
@@ -63,15 +65,29 @@ const SNAPMAKER: Release = Release {
     asset_size: 5_079_664,
 };
 
+const SNAPMAKER_LIVE: Release = Release {
+    version: "1.2.2",
+    package_sha256: "16dd52028c1b8e43b2ec4851c553179bd98d652a1e28f24d29c65c8b73a74842",
+    asset_url: "https://github.com/milewski/nooken-snapmaker-u1-plugin/releases/download/v1.2.2/snapmaker-u1-companion-linux-x86_64",
+    asset_sha256: "f061c45c015115185e36732c8ed879fc51de95a85bd25d03e9b03626c5ff89d1",
+    asset_size: 5_124_968,
+    ..SNAPMAKER
+};
+
+const RELEASES: &[Release] = &[SNAPMAKER, SNAPMAKER_LIVE];
+
 impl Release {
-    /// Looks up the single curated identity pair.
+    /// Looks up a curated companion and plugin identity pair.
     pub(super) fn for_plugin(companion_id: &str, plugin_id: &str) -> Option<Self> {
-        Self::for_plugin_id(plugin_id).filter(|release| release.companion_id == companion_id)
+        RELEASES
+            .iter()
+            .copied()
+            .find(|release| release.plugin_id == plugin_id && release.companion_id == companion_id)
     }
 
     /// Looks up the owned companion slot by the reviewed plugin's identity.
     pub(super) fn for_plugin_id(plugin_id: &str) -> Option<Self> {
-        (plugin_id == "milewski.nooken-snapmaker-u1-plugin").then_some(SNAPMAKER)
+        RELEASES.iter().copied().find(|release| release.plugin_id == plugin_id)
     }
 
     /// Selects the release authorized to provision and start for the exact reviewed ZIP digest.
@@ -79,13 +95,13 @@ impl Release {
     /// # Errors
     /// Rejects unsupported identities and any digest other than the published ZIP digest.
     pub(super) fn authorized(companion_id: &str, plugin_id: &str, package_sha256: &str) -> Result<Self, String> {
-        let release = Self::for_plugin(companion_id, plugin_id).ok_or("This plugin has no supported managed companion.")?;
-
-        if package_sha256 != release.package_sha256 {
-            return Err("This plugin package is not approved to install the Snapmaker U1 companion.".into());
-        }
-
-        Ok(release)
+        RELEASES
+            .iter()
+            .copied()
+            .find(|release| {
+                release.plugin_id == plugin_id && release.companion_id == companion_id && release.package_sha256 == package_sha256
+            })
+            .ok_or_else(|| "This plugin package is not approved to install the managed companion.".into())
     }
 
     /// Wire identity the child reports in readiness responses.

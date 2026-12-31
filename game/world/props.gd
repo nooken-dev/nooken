@@ -14,6 +14,7 @@ const Boards=preload("res://features/board/kit.gd")
 const Furniture=preload("res://features/objects/furniture/kit.gd")
 const PluginItems=preload("res://plugins/host/items.gd")
 const Workshop=preload("res://features/workshop/kit.gd")
+const LiveModel=preload("res://plugins/host/live_model.gd")
 const SURFACE=preload("res://assets/shaders/surface.gdshader")
 const CONTACT=preload("res://world/scenery/contact.gdshader")
 const OUTDOOR=["house","shop","pear_tree","fir","rock","bush","flowers","lamp","fence","mailbox"]+Garden.IDS
@@ -45,10 +46,12 @@ static func make(kind:String,style:int=0) -> Node3D:
     if kind in OUTDOOR:return Pieces.make(kind,style)
     return Kit.make(kind,style)
 
-static func make_item(db, item: Dictionary) -> Node3D:
+static func make_item(db, item: Dictionary, live := false) -> Node3D:
     if db.sized_kind(item.kind):
         var entry: Dictionary = db.addon_objects.get(item.kind, db.shared_objects.entries.get(item.kind, {}))
         var model: Node3D = db.SharedObjects.instantiate_model(entry, item.shared_size)
+        if live and model and entry.has("live"):
+            LiveModel.attach(model.get_child(0), entry.plugin, entry.contribution, entry.live, entry.bounds)
         return model if model else parcel(item.shared_size)
     var model := make(item.kind, int(item.style))
     if item.kind == "link":

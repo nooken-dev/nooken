@@ -15271,3 +15271,15 @@ msgstr "托管配套服务不可用。"
 
 msgid "Managed companion installed."
 msgstr "已安装托管配套服务。"
+
+msgid "Live model parts must match unique direct GLB nodes."
+msgstr "动态模型的部件必须与唯一的 GLB 直接节点匹配。"
+
+msgid "A live model needs unique direct GLB part names and a fixed preview path."
+msgstr "动态模型需要唯一的 GLB 直接部件名称和固定的预览路径。"
+
+msgid "Declare up to four live models with a managed companion."
+msgstr "使用托管配套服务时，最多可声明四个动态模型。"
+
+msgid "Live models require min_game_version %s or later."
+msgstr "动态模型要求 min_game_version 为 %s 或更高版本。"

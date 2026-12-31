@@ -17,6 +17,7 @@ const PlayerCharacters := preload("res://plugins/host/player_characters.gd")
 const NativePackage := preload("res://plugins/host/native_package.gd")
 const Optional := preload("res://plugins/host/optional.gd")
 const LocalService := preload("res://plugins/host/local_service.gd")
+const LiveFeed := preload("res://plugins/host/live_feed.gd")
 const Companions := preload("res://plugins/host/managed_companions.gd")
 const Visitors := preload("res://plugins/host/visitors.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
@@ -43,6 +44,8 @@ var _archive: RefCounted
 var _runner: RefCounted
 var _content := Content.new()
 var _local_service := LocalService.new()
+var _live_feed := LiveFeed.new()
+var _live_timer := Timer.new()
 var _companions = Companions.new()
 var _companion_pending: Dictionary[String, int] = {}
 var _companion_ticket := 0
@@ -110,6 +113,11 @@ func setup(controller) -> void:
     _visitors.app = _app
     add_child(_local_service)
     _local_service.response.connect(_local_response)
+    add_child(_live_feed)
+    add_child(_live_timer)
+    _live_timer.ignore_time_scale = true
+    _live_timer.wait_time = .25
+    _live_timer.timeout.connect(_poll_live_models)
     add_child(file_viewers)
     file_viewers.setup(_app, self)
     add_child(_timer)
@@ -630,6 +638,7 @@ func release_system_metrics(consumer: Variant) -> void:
 func shutdown() -> void:
     _stopping = true
     _timer.stop()
+    _live_timer.stop()
     _local_service.shutdown()
     for id: String in _active.keys():
         _deactivate(id)
@@ -795,6 +804,7 @@ func _activate(id: String) -> String:
             _deactivate(id)
             return problem
     _records[id].manifest = manifest
+    if manifest.models.any(func(model): return model.has("live")): _active[id].live_models = true
     if build_objects.entries:
         _active[id].build_objects = build_objects.entries.keys()
         _app.object_art_changed(_app.db.publish_addon_objects(build_objects.entries, []))
@@ -842,6 +852,7 @@ func _deactivate(id: String) -> void:
             child.queue_free()
         instance.queue_free()
     else:
+        if active.get("live_models", false): _live_feed.reset(id)
         _local_service.forget(id)
         if is_instance_valid(active.get("widget")): active.widget.unmount()
         if active.has("build_objects") and not _stopping:
@@ -925,13 +936,20 @@ func _notify_event(event: String, data: Dictionary) -> void:
 
 
 func _sync_timer() -> void:
+    var recurring := false
+    var live := false
     for id: String in _active:
         if _records[id].bundled: continue
         var manifest: Dictionary = _records[id].manifest
         if "interval" in manifest.events or manifest.local_service.get("status_path", ""):
-            if _timer.is_stopped() and _running and not _stopping: _timer.start()
-            return
-    _timer.stop()
+            recurring = true
+        live = live or _active[id].get("live_models", false)
+    if recurring and _running and not _stopping:
+        if _timer.is_stopped(): _timer.start()
+    else: _timer.stop()
+    if live and _running and not _stopping:
+        if _live_timer.is_stopped(): _live_timer.start()
+    else: _live_timer.stop()
 
 
 func _on_interval() -> void:
@@ -940,7 +958,16 @@ func _on_interval() -> void:
     for id: String in _active:
         if _records[id].bundled: continue
         var service: Dictionary = _records[id].manifest.local_service
-        if service: _poll_local(id, service)
+        if service and (not _active[id].get("live_models", false) or not _live_feed.fast(id)):
+            _poll_local(id, service)
+
+
+func _poll_live_models() -> void:
+    if _stopping: return
+    _live_feed.expire()
+    for id: String in _active:
+        if _active[id].get("live_models", false) and _live_feed.fast(id):
+            _poll_local(id, _records[id].manifest.local_service)
 
 
 func _local_ready(id: String) -> bool:
@@ -954,15 +981,22 @@ func _poll_local(id: String, service: Dictionary) -> void:
     if not _local_ready(id):
         var previously_available := _local_service.available(id)
         _local_service.forget(id)
+        if _active[id].get("live_models", false): _live_feed.reset(id)
         var widget: LocalWidget = _active[id].get("widget")
         if is_instance_valid(widget): widget.update(null)
         if previously_available: companion_status_changed.emit()
         return
-    _local_service.poll_service(id, service, _local_ready.bind(id))
+    var maximum := LiveFeed.STATUS_LIMIT if _active[id].get("live_models", false) else LocalService.MAX_BODY
+    _local_service.poll_service(id, service, _local_ready.bind(id), maximum)
 
 
 func _local_response(id: String, body: Variant) -> void:
     if not _running or not _local_ready(id): return
+    if _active[id].get("live_models", false):
+        body = _live_feed.accept(id, _records[id].manifest, body, _local_ready.bind(id))
+        var now := Time.get_ticks_msec()
+        if body != null and now - int(_active[id].get("local_delivery", -2000)) < 2000: return
+        _active[id].local_delivery = now
     var widget: LocalWidget = _active[id].get("widget")
     if is_instance_valid(widget): widget.update(body)
     _enqueue(id, "local_response", {"body": body})

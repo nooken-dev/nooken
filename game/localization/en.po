@@ -15280,3 +15280,15 @@ msgstr "The managed companion is unavailable."
 
 msgid "Managed companion installed."
 msgstr "Managed companion installed."
+
+msgid "Live model parts must match unique direct GLB nodes."
+msgstr "Live model parts must match unique direct GLB nodes."
+
+msgid "A live model needs unique direct GLB part names and a fixed preview path."
+msgstr "A live model needs unique direct GLB part names and a fixed preview path."
+
+msgid "Declare up to four live models with a managed companion."
+msgstr "Declare up to four live models with a managed companion."
+
+msgid "Live models require min_game_version %s or later."
+msgstr "Live models require min_game_version %s or later."

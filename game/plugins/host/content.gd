@@ -5,6 +5,7 @@ const U := preload("res://ui/paint.gd")
 const Package := preload("res://plugins/host/package.gd")
 const Assets := preload("res://plugins/host/assets.gd")
 const SharedObjects := preload("res://features/objects/shared_objects.gd")
+const LiveModel := preload("res://plugins/host/live_model.gd")
 const GROUPS := {"commands": ["Command", "play"], "models": ["Model", "group"],
     "characters": ["Character", "person"], "playable_characters": ["Playable character", "person"],
     "wearables": ["Wearable", "shirt"]}
@@ -74,6 +75,9 @@ static func prepare_build_objects(manifest: Dictionary, files: Dictionary) -> Di
         var size: Vector3 = model.bounds.size
         model.icon = Assets.icon(files.get(item.icon if item.icon else manifest.icon, PackedByteArray()))
         model.plugin = manifest.id
+        if item.has("live"):
+            model.live = item.live
+            model.contribution = item.id
         model.command = item.build.command
         model.spec = {"name": Package.localized(manifest, item.name, 60), "section": item.build.section,
             "size": [maxf(size.x, SharedObjects.MIN_EDGE), maxf(size.z, SharedObjects.MIN_EDGE),
@@ -138,16 +142,16 @@ func _perform(plugin: String, group: String, item: Dictionary, button: Button) -
             else: error = _wear(plugin, key, item)
         _:
             if _placed.has(key): _remove_model(key)
-            else: error = _place(plugin, key, item.asset)
+            else: error = _place(plugin, key, item)
     if not error.is_empty(): _app.toast(error, "help")
     if group != "commands":
         button.text = _action_label(group, key)
         button.accessibility_name = button.text + " " + item.name
 
 
-func _place(plugin: String, key: String, asset: String) -> String:
+func _place(plugin: String, key: String, item: Dictionary) -> String:
     if _placed.size() >= MAX_PLACED: return L10n.text("Remove an add-on model before placing another.")
-    var loaded := Assets.model(_manager.asset_bytes(plugin, asset))
+    var loaded := Assets.model(_manager.asset_bytes(plugin, item.asset))
     if loaded.has("error"): return loaded.error
     var scene: Node3D = loaded.scene
     var bounds: AABB = loaded.bounds
@@ -166,6 +170,7 @@ func _place(plugin: String, key: String, asset: String) -> String:
     node.position = Vector3(spot.x, _app.stage.altitude(spot), spot.y)
     node.rotation.y = _app.db.heading + PI
     node.add_child(scene)
+    LiveModel.attach(scene, plugin, item.id, item.get("live", {}), bounds)
     _world.add_child(node)
     _placed[key] = {"node": node, "area": _app.db.area, "at": spot, "radius": radius}
     return ""

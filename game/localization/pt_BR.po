@@ -15280,3 +15280,15 @@ msgstr "O serviço auxiliar gerenciado está indisponível."
 
 msgid "Managed companion installed."
 msgstr "Serviço auxiliar gerenciado instalado."
+
+msgid "Live model parts must match unique direct GLB nodes."
+msgstr "As partes do modelo dinâmico devem corresponder a nós diretos e únicos do GLB."
+
+msgid "A live model needs unique direct GLB part names and a fixed preview path."
+msgstr "Um modelo dinâmico precisa de nomes únicos para as partes diretas do GLB e de um caminho fixo para a prévia."
+
+msgid "Declare up to four live models with a managed companion."
+msgstr "Declare até quatro modelos dinâmicos com um serviço auxiliar gerenciado."
+
+msgid "Live models require min_game_version %s or later."
+msgstr "Os modelos dinâmicos exigem min_game_version %s ou posterior."

@@ -16,14 +16,12 @@ const FIXTURE: Release = Release {
 
 #[test]
 fn same_plugin_identity_cannot_authorize_a_repacked_zip() {
-    assert_eq!(
-        Release::authorized(
-            SNAPMAKER.companion_id,
-            "milewski.nooken-snapmaker-u1-plugin",
-            SNAPMAKER.package_sha256
-        ),
-        Ok(SNAPMAKER)
-    );
+    for release in RELEASES {
+        assert_eq!(
+            Release::authorized(release.companion_id, release.plugin_id, release.package_sha256),
+            Ok(*release)
+        );
+    }
 
     assert!(
         Release::authorized(
