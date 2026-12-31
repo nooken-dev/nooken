@@ -253,6 +253,8 @@ export class Studio {
       const box = new Box3().setFromObject(solo)
       box.getCenter(point)
       span = Math.max(.01, box.getSize(new Vector3()).length() * 1.16)
+    } else if (this.prop && this.subject.track) {
+      span = this.subject.track(point)
     } else if (!this.prop) {
       if (this.follow || !this.locked) this.locked = this.subject.focus(this.focus).clone()
       point.copy(this.locked)

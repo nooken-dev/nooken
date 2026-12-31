@@ -758,6 +758,11 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	var run := _gait.run
 	var idle := (1. - move) * (1. - _sit)
 	var stoop := _pickup * (1. - move) * (1. - uphill)
+	if _courier:
+		_courier.idle.advance(pose_dt, speed < .02 and move < .01 and action.is_empty()
+			and not seated and _sit < .01 and not _gesture and not _daily.active
+			and _interest < .02 and not knocked_out and _knockout < .01
+			and (not _walls or _walls.room_to_stretch))
 	var torso := _part[&"Body"]
 	var balance := sin(PI * _sit)
 	_rise = pelvis.y - .437
@@ -772,6 +777,9 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 			+ .067 * _wave + .17 * _stow + .023 * _work * sin(_age * 2.6),
 		(.084 if kind == "auk" else .036) * sway + .101 * _wave + .016 * idle * sin(_age * 1.7 + .26)
 			- .103 * _gait.turn + .088 * _sleepy - .065 * _thinking + .083 * _joy * sin(_age * 5.4))
+	if _courier:
+		torso.position += _courier.idle.shift
+		angles += _courier.idle.body
 	if _daily.active:
 		angles += _daily.body
 	if _walls:
@@ -870,6 +878,7 @@ func _head(breath: float, idle: float) -> void:
 			+ .127 * _thinking + .209 * _sleepy - .038 * _joy * sin(5.4 * _age - .38))
 	# The eyes lead a turn. Drop the chin slightly in the middle of the arc.
 	if _courier:
+		angles += _courier.idle.head
 		angles.x += .135 * absf(_eyes.x - _glance.x) * _interest
 	if _checking > .001:
 		angles = angles.lerp(Vector3(.293 + .017 * breath, -.20, -.057), _checking)
@@ -1003,6 +1012,10 @@ func _write_note(breath: float) -> void:
 	_nib = Transform3D(Basis(Quaternion(_BARREL.normalized(), direction)), tip)
 
 
+func _typing_beat(side: float) -> float:
+	return _focus * sin(_age * 17.32 + .73 * sin(3.6 * _age) + side * 1.22)
+
+
 func _typing_target(sign_x: float, tap: float) -> Vector3:
 	if _desk.view:
 		var strike := .077 + .03 * smoothstep(-.78, .94, tap)
@@ -1061,7 +1074,7 @@ func _arm(i: int, breath: float) -> void:
 	var hello := _wave if right else .0
 	var typing := .0
 	if _work > .0 or _phone > .0001:
-		typing = _focus * sin(_age * 17.32 + .73 * sin(3.6 * _age) + s * 1.22)
+		typing = _typing_beat(s)
 	var spread := lerpf(.52, .23, _gait.move) if kind == "player" else .276 + .068 * _gait.move
 	var idle_arm := Vector3(.03 + _gait.swing * s * (.56 + .227 * _gait.run) + .023 * breath + .07 * _gait.run,
 		.0, s * (spread + .029 * breath))
@@ -1069,6 +1082,11 @@ func _arm(i: int, breath: float) -> void:
 	if kind == "player":
 		# Let the forearm trail the shoulder through the change of direction.
 		idle_elbow.x += .12 * s * _gait.sway - .054 * _gait.move
+		if _courier:
+			var rest := _courier.idle
+			idle_arm.x += .31 * rest.stretch + .14 * rest.study
+			idle_arm.z += .23 * rest.reach + s * (.63 * rest.stretch + .098 * rest.study + .054 * rest.wonder)
+			idle_elbow.x -= .23 * rest.ease - .18 * s * rest.reach
 	# Stop the paw's backswing before bringing out the notebook.
 	if not right and _remote > .0:
 		idle_arm.x = lerpf(idle_arm.x, -.19, smoothstep(.0, .46, _remote))

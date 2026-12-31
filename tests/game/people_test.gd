@@ -3,6 +3,7 @@ extends SceneTree
 ## godot --headless --path island --script res://qa/people_test.gd
 
 const Actor := preload("res://world/people/actor.gd")
+const Clips := preload("res://world/people/character_clips.gd")
 const Clearance := preload("res://world/people/clearance.gd")
 const Visor := preload("res://plugins/bundled/visor/visor.gd")
 const DT := 1. / 60.
@@ -37,6 +38,8 @@ func check(ok: bool, condition: String) -> void:
 
 
 func run() -> void:
+	player_takes()
+	player_rest()
 	wall_support()
 	root.add_child(actor)
 	wall_hulls()
@@ -83,6 +86,191 @@ func run() -> void:
 	bramble()
 	print("People • ", checks, " checks, ", failed, " failures")
 	quit(1 if failed else 0)
+
+
+func player_rest() -> void:
+	var child := Actor.new()
+	root.add_child(child)
+	child.setup("player")
+	var skin := child._courier
+	var face := skin.face
+	var curious := false
+	var content := false
+	var focused := false
+	var fixed := true
+	var start := child.position
+	for f in 810:
+		child.pose(.0, "", DT)
+		fixed = fixed and not child.footfall and child.position == start
+		if f == 135:
+			curious = face.get_blend_shape_value(Actor.Courier.GASP) > .4 and child._part.Head.rotation.y > .3 \
+				and face.get_blend_shape_value(Actor.Courier.OOH) < .001 and face.get_blend_shape_value(Actor.Courier.JAW) < .001
+		if f == 385:
+			content = face.get_blend_shape_value(Actor.Courier.LAUGH) > .24 and skin._lids.x > .9 \
+				and face.get_blend_shape_value(Actor.Courier.JAW) < .04
+		if f == 635:
+			focused = face.get_blend_shape_value(Actor.Courier.WORRY) > .32 and face.get_blend_shape_value(Actor.Courier.WORRY) < .4 \
+				and face.get_blend_shape_value(Actor.Courier.FOCUS) > .27 and child._part.Head.rotation.x > .14
+	check(fixed and curious and content and focused, "look up, stretch and inspect the shoes without walking")
+	for f in 137: child.pose(.0, "", DT)
+	check(child._part.Head.rotation.y < -.3, "notice something on the other side next time")
+	for f in 13:
+		child.position.z += 2.94 * DT
+		child.pose(2.94, "", DT)
+	check(child._gait.move > .9 and face.get_blend_shape_value(Actor.Courier.GASP) < .001,
+		"walking interrupts an idle glance")
+	for f in 142: child.pose(.0, "", DT)
+	check(skin.idle.stretch > .8, "the next stop starts a different idle beat")
+	child.gesture("message")
+	for f in 14: child.pose(.0, "", DT)
+	check(child._daily.active and skin.idle.stretch == .0, "a delivery interrupts the stretch")
+	child.free()
+
+
+func shorts_fit(rig: Skeleton3D) -> bool:
+	# A half turn down the thigh can leave the shoes correctly positioned
+	# while collapsing the shared pelvis/thigh weights into a narrow ring.
+	for side in ["L", "R"]:
+		var thigh := rig.find_bone("Red_Thigh_" + side)
+		var shin := rig.find_bone("Red_Shin_" + side)
+		var axis := rig.get_bone_rest(shin).origin.normalized()
+		var rest := rig.get_bone_rest(thigh).basis.get_rotation_quaternion()
+		var delta := rest.inverse() * rig.get_bone_pose_rotation(thigh)
+		var spin := Vector3(delta.x, delta.y, delta.z).dot(axis)
+		if absf(spin) > .2: return false
+	return true
+
+
+func check_scramble(mixer: AnimationPlayer, rig: Skeleton3D, seconds: float) -> void:
+	var left := rig.find_bone("Red_Middle_2_L")
+	var right := rig.find_bone("Red_Middle_2_R")
+	var chest := rig.find_bone("Red_Chest")
+	var ankle := rig.find_bone("Red_Foot_R")
+	# The soles extend .111 below the ankle and curled fingers reach .068
+	# below the middle knuckle in the planted pose, before actor scaling.
+	mixer.seek(.08 * seconds, true)
+	check(absf(rig.get_bone_global_pose(ankle).origin.y - .111) < .01, "heel stays down through the lunge")
+	mixer.seek(.137 * seconds, true)
+	var a := rig.get_bone_global_pose(left).origin
+	var b := rig.get_bone_global_pose(right).origin
+	check(absf(a.y - .068) < .01 and absf(b.y - .068) < .01, "catch the fall on both palms")
+	mixer.seek(.177 * seconds, true)
+	check(rig.get_bone_global_pose(right).origin.distance_to(b) < .01
+		and rig.get_bone_global_pose(left).origin.y > a.y + .065, "hold the far hand while reaching")
+	mixer.seek(.205 * seconds, true)
+	var reach := rig.get_bone_global_pose(left).origin
+	check(reach.x < a.x - .24 and absf(reach.y - a.y) < .01, "plant the near hand further from the eye")
+	mixer.seek(.232 * seconds, true)
+	check(rig.get_bone_global_pose(left).origin.distance_to(reach) < .01
+		and rig.get_bone_global_pose(right).origin.y > b.y + .065, "transfer weight and reach again")
+	mixer.seek(.263 * seconds, true)
+	var second := rig.get_bone_global_pose(right).origin
+	check(second.x < b.x - .15 and absf(second.y - b.y) < .01
+		and rig.get_bone_global_pose(chest).origin.y < .26
+		and rig.get_bone_global_pose(ankle).origin.y > 1., "resist low as the heels lift")
+	mixer.seek(.313 * seconds, true)
+	check(rig.get_bone_global_pose(left).origin.y > .18
+		and rig.get_bone_global_pose(right).origin.y < .09, "the two hands lose their grip separately")
+
+
+func player_takes() -> void:
+	var player: Node3D = Actor.Courier.MODEL.instantiate()
+	root.add_child(player)
+	var mixer: AnimationPlayer = player.get_node("AnimationPlayer")
+	mixer.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	var rig: Skeleton3D = player.get_node("Kitt/Skeleton3D")
+	var top: MeshInstance3D = rig.get_node("Courier")
+	var arms: MeshInstance3D = rig.get_node("Limbs")
+	var joints := PackedInt32Array()
+	for i in rig.get_bone_count():
+		if String(rig.get_bone_name(i)).begins_with(Actor.Courier.SourceRig.PREFIX):
+			joints.append(i)
+	for socket in ["Head", "Body", "LeftWrist", "RightWrist", "Carry", "Phone"]:
+		check(player.get_node_or_null(socket + "Socket") is Node3D, socket + " attachment")
+	for key: StringName in Clips.ALLOWED:
+		check(mixer.has_animation(key), "shipped take " + key)
+		if not mixer.has_animation(key): continue
+		var clip := mixer.get_animation(key)
+		check(clip.length > .0, "nonempty " + key)
+		mixer.play(key)
+		var start: Array[Transform3D] = []
+		var previous: Array[Quaternion] = []
+		var moving := false
+		var closed := true
+		var stable := true
+		var dressed := true
+		var hips := rig.find_bone("Red_Hips")
+		var root_bone := rig.find_bone("Red_Root")
+		var last := Quaternion.IDENTITY
+		var turn_arc := .0
+		var stages := PackedInt32Array()
+		var rigid_head := true
+		var head := rig.find_bone("Red_Head")
+		var foot := rig.find_bone("Red_Foot_L")
+		var chest := rig.find_bone("Red_Chest")
+		var rebound := 1.
+		var squash := 1.
+		var steps := ceili(clip.length * 60.)
+		for frame in range(steps + 1):
+			mixer.seek(clip.length * frame / steps, true)
+			dressed = dressed and shorts_fit(rig)
+			if key == &"travel":
+				var turn := rig.get_bone_pose_rotation(hips)
+				if frame: turn_arc += turn.angle_to(last)
+				last = turn
+				var skull := rig.get_bone_global_pose(head)
+				if frame < steps * .73:
+					# Remove the uniform portal shrink. The face must keep its
+					# proportions even when a parent turns across the pull.
+					var scale := rig.get_bone_pose_scale(root_bone).x
+					var axes := skull.basis.scaled(Vector3.ONE / scale)
+					for axis in 3:
+						rigid_head = rigid_head and absf(axes[axis].length() - 1.) < .002 \
+							and absf(axes[axis].dot(axes[(axis + 1) % 3])) < .002
+				if frame < steps * .45:
+					var spine := rig.get_bone_global_pose(chest).origin - rig.get_bone_global_pose(hips).origin
+					match stages.size():
+						0: if rig.get_bone_global_pose(foot).origin.x > .50: stages.append(frame)
+						1: if spine.length() > .27: stages.append(frame)
+						2: if skull.origin.x > .20: stages.append(frame)
+				if frame > steps * .75:
+					var height := rig.get_bone_pose_scale(root_bone).y
+					rebound = maxf(rebound, height)
+					squash = minf(squash, height)
+			for j in joints.size():
+				var pose := rig.get_bone_pose(joints[j])
+				var rotation := pose.basis.get_rotation_quaternion()
+				if not frame:
+					start.append(pose)
+					previous.append(rotation)
+				if not pose.is_finite() or rotation.angle_to(previous[j]) > 1.0:
+					stable = false
+				previous[j] = rotation
+				if key != &"travel" and not pose.basis.get_scale().is_equal_approx(Vector3.ONE):
+					stable = false
+				var delta := rotation.angle_to(start[j].basis.get_rotation_quaternion())
+				var offset := pose.origin.distance_to(start[j].origin)
+				if offset > .0001 or delta > .003: moving = true
+				if frame == steps and (delta > .002 or offset > .0001): closed = false
+			for side in 2:
+				if absf(top.get_blend_shape_value(side) - arms.get_blend_shape_value(side)) > .001:
+					stable = false
+		check(dressed, "shorts stay untwisted through " + key)
+		check(moving, "visible rig moves in " + key)
+		check(stable, "continuous joints and matching sleeve correctives in " + key)
+		if key == &"travel":
+			check(stages.size() == 3 and stages[1] > stages[0] + 5 and stages[2] > stages[1] + 5,
+				"feet lead, chest follows and head crosses last")
+			check(rigid_head, "the pull preserves the face through turns and the tunnel")
+			check(turn_arc < 1.5 * TAU, "turn for landing without extra rolls")
+			check(squash < .8 and rebound > 1.08, "compress on impact and spring back")
+			check(rig.get_bone_pose_scale(root_bone).is_equal_approx(Vector3.ONE), "finish at natural height")
+			check_scramble(mixer, rig, clip.length)
+		if key not in Clips.SHOTS:
+			check(closed, "seamless loop " + key)
+		mixer.stop()
+		rig.reset_bone_poses()
+	player.free()
 
 
 func wall_hulls() -> void:
@@ -320,39 +508,38 @@ func courier() -> void:
 	var rig := skin.skeleton
 	var face := skin.face
 	var suit := skin.suit
-	var features := ["BlinkL", "BlinkR", "LiftL", "LiftR", "AimXPos", "AimXNeg",
-		"AimZPos", "AimZNeg", "Laugh", "Ooh", "Focus", "Worry", "JawOpen",
-		"LidSweepL", "LidSweepR", "SmileLidL", "SmileLidR"]
-	for i in features.size():
-		check(face.find_blend_shape_by_name(features[i]) == i, "facial control " + features[i])
-	check(skin.hands[0].find_blend_shape_by_name("GripL") == 0 and skin.hands[1].find_blend_shape_by_name("GripR") == 0,
-		"independent palm grips")
-	for side in 2:
-		check(valid_weights(skin.eyes[side], "mixamorig_Head"), "independent eye follows the Mixamo head")
-		check(skin.eyes[side].material_override != face.material_override, "eyes use separate paint")
+	check(face.get_blend_shape_count() == 42, "all sculpted face controls")
+	check(suit.find_blend_shape_by_name("Hem.L") == 10 and suit.find_blend_shape_by_name("Hem.R") == 11,
+		"left and right hem folds are bound to the jersey")
+	var features := {"JawOpen": Actor.Courier.JAW, "Pucker": Actor.Courier.OOH,
+		"Smile.L": Actor.Courier.LAUGH, "Frown.L": Actor.Courier.WORRY,
+		"Blink.L": Actor.Courier.BLINK_L, "Blink.R": Actor.Courier.BLINK_R,
+		"SmileEyes.L": Actor.Courier.SMILE_LID_L, "BrowUp.R": Actor.Courier.LIFT_R,
+		"CheekRaise.L": Actor.Courier.CHEEK, "LidTight.L": Actor.Courier.FOCUS,
+		"LookRight": Actor.Courier.RIGHT, "Gasp": Actor.Courier.GASP, "TrackGate": 35,
+		"LocksUp": Actor.Courier.LOCKS, "TipsDown": 39, "LocksLeft": 41}
+	for feature in features:
+		check(face.find_blend_shape_by_name(feature) == features[feature], "face control " + feature)
 	check(suit.is_visible_in_tree() and actor._part.Body.layers == 0 and actor._part.HandL.layers == 0,
-		"draw the layered skin without the contact hulls")
+		"draw the dressed player without the contact hulls")
 	var layers := rig.get_children().filter(func(c): return c is MeshInstance3D)
-	check(layers.size() == 24, "independent eyes, hair crown, cap, outfit, soles and laces")
-	for part in ["KittFace", "KittScalp", "KittCurls", "KittCap", "KittVisor", "KittStrap"]:
-		var layer := rig.get_node_or_null(part) as MeshInstance3D
-		var bone := "" if part == "KittFace" else "mixamorig_Head"
-		check(layer != null and valid_weights(layer, bone), "separate head layer " + part)
-	for side in ["L", "R"]:
-		check(rig.get_node_or_null("KittSleeve" + side) is MeshInstance3D, "independent sleeve " + side)
+	check(layers.size() == 9, "head, body, shirt, shorts, socks and trainers")
 	for layer in layers:
 		check(valid_weights(layer), "%s has normalized weights on the imported armature" % layer.name)
+		check(layer.mesh.surface_get_material(0).albedo_texture != null, "%s has embedded paint" % layer.name)
+	check(valid_weights(face, "Red_Head"), "face and cap follow the head")
+	check(suit.find_blend_shape_by_name("Sleeve lift.L") == 0 and suit.find_blend_shape_by_name("Shoulder arc.R") == 3
+		and skin.limbs.find_blend_shape_by_name("Upper arm lift.R") == 1, "paired shoulder and upper-arm correctives")
 	var source := 0
 	for i in rig.get_bone_count():
 		if String(rig.get_bone_name(i)).begins_with(Actor.Courier.SourceRig.PREFIX):
 			source += 1
 			var parent := rig.get_bone_parent(i)
-			check(parent == -1 if rig.get_bone_name(i) == &"mixamorig_Hips" else parent >= 0
+			check(parent == -1 if rig.get_bone_name(i) == &"Red_Root" else parent >= 0
 				and String(rig.get_bone_name(parent)).begins_with(Actor.Courier.SourceRig.PREFIX),
-				"preserve Mixamo parent for " + rig.get_bone_name(i))
-	check(source == 65, "all source joints include the fingers, clavicles and toe chains")
+				"preserve parent for " + rig.get_bone_name(i))
+	check(source == 46, "all Red Cap joints including the fingers, clavicles and toes")
 	watch_fit(rig)
-	check(face.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2] != null, "portrait UVs survive import")
 	settle("")
 	skin.expression(actor, .0, .0, .72, -.66)
 	var gaze := Vector2(face.get_blend_shape_value(Actor.Courier.RIGHT), face.get_blend_shape_value(Actor.Courier.DOWN))
@@ -361,13 +548,11 @@ func courier() -> void:
 	check(is_zero_approx(face.get_blend_shape_value(Actor.Courier.RIGHT))
 		and is_zero_approx(face.get_blend_shape_value(Actor.Courier.DOWN)), "closed lids take over the gaze loops")
 	skin.look(Vector2(.5, 1.), .75, Vector2(.4, .0), Vector2(.14, .62))
-	check(is_equal_approx(face.get_blend_shape_value(Actor.Courier.SWEEP_L), 1.)
-		and is_zero_approx(face.get_blend_shape_value(Actor.Courier.BLINK_L))
+	check(is_equal_approx(face.get_blend_shape_value(Actor.Courier.BLINK_L), .125)
+		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.SMILE_LID_L), .375)
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.BLINK_R), .25)
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.SMILE_LID_R), .75),
-		"the upper lid rounds the globe before the lashes meet on the chosen cheek arc")
-	check(is_equal_approx(skin.eyes[1].get_blend_shape_value(1), .75)
-		and is_zero_approx(skin.eyes[0].get_blend_shape_value(1)), "one lid closes over its own eye")
+		"a wink blends each eye independently between relaxed and smiling lids")
 	check(is_equal_approx(face.get_blend_shape_value(Actor.Courier.RIGHT), .4)
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.LIFT_L), .14)
 		and is_equal_approx(face.get_blend_shape_value(Actor.Courier.LIFT_R), .62),
@@ -383,11 +568,15 @@ func courier() -> void:
 		actor.pose(5.46, "", DT)
 		var phase := fposmod(.625 + actor._gait._cycle, 1.)
 		in_phase = in_phase and is_equal_approx(skin._run_at, phase * Actor.Courier.RUN.length)
-	var finger := rig.find_bone(&"mixamorig_RightHandIndex1")
-	check(rig.get_bone_pose_rotation(finger).angle_to(rig.get_bone_rest(finger).basis.get_rotation_quaternion()) > .15,
-		"running curls the imported index finger")
+	for suffix in ["L", "R"]:
+		var finger := rig.find_bone("Red_Index_1_" + suffix)
+		var curl := rig.get_bone_pose_rotation(finger).angle_to(rig.get_bone_rest(finger).basis.get_rotation_quaternion())
+		check(curl > .15 and curl < .38, "running curls the index finger clear of the palm " + suffix)
+		var thumb := rig.get_bone_global_pose(rig.find_bone("Red_Thumb_2_" + suffix)).origin
+		var tip := rig.get_bone_global_pose(rig.find_bone("Red_Index_2_" + suffix)).origin
+		check(thumb.distance_to(tip) > .051, "thumb clears the curled index finger " + suffix)
 	check(in_phase, "run track follows foot phase through acceleration and changing sway")
-	check(skin.hands[0].get_blend_shape_value(0) > .95 and skin.hands[1].get_blend_shape_value(0) > .95,
+	check(skin.grip.x > .95 and skin.grip.y > .95,
 		"compress both palms while running")
 	check(actor._part.ArmR.quaternion.angle_to(Actor.Courier.RUN.rotation_track_interpolate(0, skin._run_at)) < .005,
 		"running arms follow the Blender action at the current footfall phase")
@@ -396,12 +585,12 @@ func courier() -> void:
 		check(rig.to_global(joint.origin).distance_to(actor._part[key].global_position) < .0001,
 			"skin follows the fitted joint " + key)
 	settle("wave")
-	check(skin.hands[1].get_blend_shape_value(0) < .05 and face.get_blend_shape_value(Actor.Courier.LAUGH) > .4,
+	check(skin.grip.y < .05 and face.get_blend_shape_value(Actor.Courier.LAUGH) > .4,
 		"open palm and smile during a greeting")
 	check(actor._part.ArmR.quaternion.angle_to(Actor.Courier.WAVE.rotation_track_interpolate(3, skin._wave_at)) < .005,
 		"greeting uses the mirrored arm track")
 	settle("phone")
-	check(skin.hands[1].get_blend_shape_value(0) > .4 and skin.hands[0].get_blend_shape_value(0) < .15,
+	check(skin.grip.y > .4 and skin.grip.x < .15,
 		"only the holding palm tightens around the phone")
 	actor.position = Vector3.ZERO
 	settle("")
@@ -411,8 +600,8 @@ func watch_fit(rig: Skeleton3D) -> void:
 	var device := preload("res://plugins/bundled/watch/wristwatch.gd").new()
 	const ID := &"nooken.watch"
 	check(actor.attach_accessory(ID, &"ForearmL", device), "equip the watch")
-	var forearm := rig.find_bone("mixamorig_RightForeArm")
-	var hand := rig.find_bone("mixamorig_RightHand")
+	var forearm := rig.find_bone("Red_Forearm_R")
+	var hand := rig.find_bone("Red_Hand_R")
 	for action in ["", "inspect_wrist"]:
 		settle(action)
 		rig.force_update_all_bone_transforms()
@@ -570,23 +759,23 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 	grade = slope
 	actor.transform = Transform3D.IDENTITY
 	for i in 2:
-		var side := "Right" if i == 0 else "Left"
+		var side := "R" if i == 0 else "L"
 		var limb := {}
-		for key in ["UpLeg", "Leg", "Foot", "Hand", "Arm"]:
-			limb[key] = rig.find_bone("mixamorig_" + side + key)
+		var names := {"UpLeg":"Thigh", "Leg":"Shin", "Arm":"Upper_arm", "Hand":"Hand", "Foot":"Foot"}
+		for key in names:
+			limb[key] = rig.find_bone("Red_" + names[key] + "_" + side)
 		limbs.append(limb)
-		var suffix := "L" if i == 0 else "R"
-		for part in ["KittShoe", "KittSole", "KittLaces"]:
-			var layer := rig.get_node(part + suffix) as MeshInstance3D
-			check(valid_weights(layer, "mixamorig_" + side + "Foot"), "%s is rigid on the %s foot" % [part, side])
-		var sole := rig.get_node("KittSole" + suffix) as MeshInstance3D
+		var sole := rig.get_node("Trainer" + side) as MeshInstance3D
+		check(valid_weights(sole, "", "Red_"), "trainer skin weights " + side)
 		var points: PackedVector3Array = sole.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		soles.append(rig.get_bone_global_rest(limb.Foot).affine_inverse() * points)
 	var contact := .0
 	var air := .0
 	var lowest := INF
 	var drift := .0
-	var last := [Vector3.INF, Vector3.INF]
+	var last: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
+	var planted := [false, false]
+	var ground := normal.normalized()
 	var previous := [NAN, NAN]
 	var knee_rate := .0
 	var flex := INF
@@ -594,7 +783,17 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 	var ankle := .0
 	var swing := .0
 	var grin := .0
+	var lean := .0
+	var low := Vector3.INF
+	var high := -Vector3.INF
+	var roll := .0
+	var chest := rig.find_bone("Red_Neck")
+	var pelvis := rig.find_bone("Red_Hips")
+	var back := .0
 	var wrist_height := -INF
+	var trailing_heel := -INF
+	var low_hip := INF
+	var high_hip := -INF
 	var stride := .0
 	const HZ := 144
 	for frame in HZ * 2:
@@ -602,6 +801,16 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 		actor.position.y = altitude(Vector2(.0, actor.position.z))
 		actor.pose(speed, "", 1. / HZ)
 		if frame < HZ: continue
+		var center := rig.get_bone_global_pose(pelvis).origin
+		low_hip = minf(low_hip, center.y)
+		high_hip = maxf(high_hip, center.y)
+		var torso := rig.get_bone_global_pose(chest).origin - center
+		lean += rad_to_deg(atan2(torso.z, torso.y)) / HZ
+		var line := rig.get_bone_global_pose(limbs[1].UpLeg).origin - rig.get_bone_global_pose(limbs[0].UpLeg).origin
+		roll = maxf(roll, absf(line.normalized().y))
+		var curls := actor._courier.curls
+		low = low.min(curls)
+		high = high.max(curls)
 		grin = maxf(grin, actor._courier.face.get_blend_shape_value(Actor.Courier.LAUGH))
 		var bottom := INF
 		for i in 2:
@@ -615,12 +824,24 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 			bottom = minf(bottom, clearance)
 			if foot.planted:
 				contact = maxf(contact, absf(clearance))
-			if foot.planted and is_zero_approx(foot.pitch):
-				if last[i].is_finite(): drift = maxf(drift, last[i].distance_to(shoe.origin))
-				last[i] = shoe.origin
-			else:
-				last[i] = Vector3.INF
+			if foot.planted and planted[i]:
+				var delta := shoe.origin - last[i].origin
+				if speed > 3.:
+					# The fitted sneaker already rolls while the shared contact
+					# target stays level. Subtract the arc swept on the ground.
+					var turn := shoe.basis.get_rotation_quaternion() * last[i].basis.get_rotation_quaternion().inverse()
+					var depth := ground.dot(last[i].origin + shoe.origin) * .5
+					var axis := Vector3(turn.x, turn.y, turn.z)
+					var angle := 2. * atan2(axis.length(), absf(turn.w))
+					var arc := axis.normalized().cross(ground) * signf(turn.w) * angle * depth
+					drift = maxf(drift, (delta.slide(ground) - arc).length())
+				elif is_zero_approx(foot.pitch):
+					drift = maxf(drift, delta.length())
+			last[i] = shoe
+			planted[i] = foot.planted and (speed > 3. or is_zero_approx(foot.pitch))
 			var hip := rig.get_bone_global_pose(limb.UpLeg).origin
+			if pose.origin.z < hip.z - .16:
+				trailing_heel = maxf(trailing_heel, pose.origin.y - hip.y)
 			var knee := rig.get_bone_global_pose(limb.Leg).origin
 			var angle := rad_to_deg((knee - hip).angle_to(pose.origin - knee))
 			flex = minf(flex, angle)
@@ -638,10 +859,18 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 			wrist_height = maxf(wrist_height, wrist.y - arm.y)
 			swing += (wrist.z - arm.z) * (hip.z - pose.origin.z)
 			stride = maxf(stride, wrist.z - arm.z)
+			back = maxf(back, arm.z - wrist.z)
 		air = maxf(air, bottom)
 		lowest = minf(lowest, bottom)
 	var label := "visible %.2f m/s slope %s " % [speed, slope]
 	var running := speed > 3.
+	if running:
+		check(roll > .06 and roll < .21, label + "pelvis shifts between support legs")
+		var movement := high - low
+		check(movement[movement.min_axis_index()] > .55,
+			label + "both curl groups bounce and swing")
+	check(lean > 30. and lean < 42. if running else lean < 10., label + "forward lean %.1f degrees" % lean)
+	check(back > (.10 if running else .065), label + "wrist follows through behind the shoulder %.3f" % back)
 	check(grin < .001, label + "no automatic smile during locomotion")
 	check(contact < .0002 and lowest > -.0002, label + "sole contact %.5f, lowest %.5f" % [contact, lowest])
 	check(drift < .00025, label + "support drift %.5f" % drift)
@@ -652,8 +881,15 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 		check(peak_flex < (96. if running else 86.), label + "peak knee bend %.2f degrees" % peak_flex)
 		check(flex > 10. and knee_rate < (1500. if running else 1100.),
 			label + "minimum knee flex %.2f, peak rate %.2f degrees/s" % [flex, knee_rate])
-		check(air > .009 and air < .04 if running else air < .002,
-			label + "double flight %.5f m" % air)
+		# The cartoon run has a brief open silhouette at the top of each bound.
+		# Measure both soles in world space and the heel and hips in rig space.
+		if running:
+			check(air > .09 and air < .135, label + "flight clearance %.5f m" % air)
+			check(trailing_heel > -.20, label + "heel kicks up behind the shorts")
+			check(high_hip - low_hip > .04 and high_hip - low_hip < .06,
+				label + "hip excursion %.4f m" % (high_hip - low_hip))
+		else:
+			check(air < .002, label + "walking contact %.5f m" % air)
 
 
 func settle(action: String, seated := false) -> void:

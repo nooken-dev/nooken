@@ -1,76 +1,52 @@
 extends RefCounted
-## Mixamo Run sampled from the three.js Skeletal Animation Blending example.
-## Each half is aligned to heel strike and adapted to Kitt’s shorter limbs.
-## The island keeps the original foot contact and root movement.
+## One cycle between consecutive mid-stance poses of the same foot. Both arms
+## follow that clock even while the fraction spent on the ground changes.
 
-# Upper arm pitch, forearm pitch, chest yaw, and chest lean in radians.
-const POSES := [
-	Vector4(-0.53798, 0.89686, -0.31668, 0.14888),
-	Vector4(-0.34615, 1.05698, -0.1593, 0.1784),
-	Vector4(-0.12146, 1.20126, 0.00441, 0.20318),
-	Vector4(0.05848, 1.30548, 0.16249, 0.21196),
-	Vector4(0.16714, 1.40615, 0.31059, 0.2079),
-	Vector4(0.23879, 1.52109, 0.43725, 0.19377),
-	Vector4(0.30041, 1.63221, 0.53468, 0.17501),
-	Vector4(0.35478, 1.72061, 0.59897, 0.15543),
-	Vector4(0.37714, 1.75747, 0.62577, 0.13866),
-	Vector4(0.34487, 1.70339, 0.60813, 0.12716),
-	Vector4(0.26118, 1.57053, 0.54773, 0.12442),
-	Vector4(0.14211, 1.3988, 0.44979, 0.13065),
-	Vector4(0.00421, 1.2178, 0.31668, 0.14888),
-	Vector4(-0.13036, 1.0578, 0.1593, 0.1784),
-	Vector4(-0.25806, 0.92843, -0.00441, 0.20318),
-	Vector4(-0.39246, 0.81993, -0.16249, 0.21196),
-	Vector4(-0.53188, 0.7293, -0.31059, 0.2079),
-	Vector4(-0.64414, 0.65495, -0.43725, 0.19377),
-	Vector4(-0.72672, 0.59534, -0.53468, 0.17501),
-	Vector4(-0.78223, 0.55022, -0.59897, 0.15543),
-	Vector4(-0.81033, 0.54, -0.62577, 0.13866),
-	Vector4(-0.80613, 0.55383, -0.60813, 0.12716),
-	Vector4(-0.76364, 0.62847, -0.54773, 0.12442),
-	Vector4(-0.67577, 0.74759, -0.44979, 0.13065),
-]
-
-# Pelvis height adjustment in metres at the same phase.
-const RISE := [
-	-0.00224, -0.00585, -0.00789, -0.00748, -0.00473, -0.00084,
-	0.00281, 0.00553, 0.00695, 0.00686, 0.0051, 0.0018,
-	-0.00224, -0.00585, -0.00789, -0.00748, -0.00473, -0.00084,
-	0.00281, 0.00553, 0.00695, 0.00686, 0.0051, 0.0018,
-]
+# The fast walk still has a small jog component on the shared gait.
+static func weight(run: float) -> float:
+	return clampf((run - .055) / .945, .0, 1.)
 
 
-static func pose(phase: float) -> Vector4:
-	var at := fposmod(phase, 1.) * POSES.size()
-	var index := int(at)
-	return POSES[index].lerp(POSES[(index + 1) % POSES.size()], at - index)
+# Upper and lower arm pitch in the sagittal plane, then lateral slopes.
+static func arm(phase: float, run: float) -> Vector4:
+	# Hold the two open silhouettes a little longer and move briskly
+	# through the passing pose. The palm follows the elbow.
+	var drive := sin(phase + .08 + .18 * run)
+	var follow := sin(phase - lerpf(.22, -.085, run))
+	var front := smoothstep(.14, 1., follow)
+	var pump := drive + .26 * drive * (1. - drive * drive)
+	var upper := lerpf(-.17 + .46 * drive, -.562 + 1.126 * pump, run)
+	var bend := .86 + .56 * front - .191 * cos(phase)
+	var lower := lerpf(.18 + .49 * follow + .12 * front, upper + bend, run)
+	# The elbow clears the ribs, then folds as the palm rises towards the
+	# midline. Allow the wrist to settle back down just after the elbow.
+	var flare := lerpf(.52, .505, run) + .042 * cos(2. * phase)
+	var passing := (1. - smoothstep(.0, .67, absf(upper))) * run
+	flare += .085 * passing
+	var lateral := lerpf(.32 - .16 * front, .38 - .21 * smoothstep(.1, 1.85, lower), run)
+	lateral += .06 * passing
+	return Vector4(upper, lower, flare, lateral)
 
 
-static func height(phase: float) -> float:
-	var at := fposmod(phase, 1.) * RISE.size()
-	var index := int(at)
-	return lerpf(RISE[index], RISE[(index + 1) % RISE.size()], at - index)
-
-
-# Forward and vertical shape of the recorded swing, scaled at the foot.
-const SWING := [
-	Vector2(-0, 0),
-	Vector2(-0.00642, 0.02707),
-	Vector2(-0.02795, 0.1866),
-	Vector2(-0.02393, 0.47402),
-	Vector2(0.04323, 0.75),
-	Vector2(0.13861, 0.84459),
-	Vector2(0.21643, 0.72323),
-	Vector2(0.28795, 0.47958),
-	Vector2(0.3106, 0.24993),
-	Vector2(0.19769, 0.11587),
-	Vector2(0.08101, 0.04055),
-	Vector2(0.01292, 0.00409),
-	Vector2(0, 0),
-]
-
-
-static func recovery(phase: float) -> Vector2:
-	var at := clampf(phase, .0, 1.) * (SWING.size() - 1)
-	var index := mini(int(at), SWING.size() - 2)
-	return SWING[index].lerp(SWING[index + 1], at - index)
+# Offsets from the shared rolling footprint. During support the sneaker
+# rolls around its contact patch. The free ankle folds up behind the hips
+# and comes through low while the opposite knee takes the weight.
+static func sprint(stance: float, flight: float) -> Vector3:
+	const PLANT := -.111
+	var toe := 1. + 3.9 * flight if flight > .0 else stance
+	var pitch := .935 * smoothstep(.048, 1.19, toe)
+	if flight <= .0:
+		return Vector3(pitch, PLANT, .0)
+	var t := flight
+	# Snap the heel up behind the shorts. Pass the support shoe low
+	# and send the opposite knee ahead before opening out for landing.
+	var heel := smoothstep(.0, .214, t)
+	var pass_by := smoothstep(.278, .734, t)
+	var down := smoothstep(.742, 1., t)
+	pitch += .445 * heel - 1.38 * smoothstep(.171, .734, t)
+	pitch -= .169 * smoothstep(.66, .872, t) * (1. - smoothstep(.872, 1., t))
+	var sweep := -.136 * heel + .267 * pass_by - .131 * down
+	var rear := smoothstep(.0, .198, t) * (1. - smoothstep(.198, .409, t))
+	var front := smoothstep(.498, .725, t) * (1. - smoothstep(.725, 1., t))
+	var rise := .096 * rear + .105 * front + .004 * sin(PI * t)
+	return Vector3(pitch, sweep + PLANT, rise)

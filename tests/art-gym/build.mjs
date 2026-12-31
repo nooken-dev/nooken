@@ -36,9 +36,8 @@ collect('plugins')
 for (const name of ['beacon', 'blossom', 'cove', 'harvest', 'regatta', 'stillwater']) add('game/features/cinema/' + name + '.png')
 add('game/features/board/cork.png')
 add('game/assets/art/nooken-coast.png')
-for (const name of readdirSync(join(root, 'game/world/people'))) {
-  if (/^kitt_.*\.(jpg|png)$/.test(name)) add('game/world/people/' + name)
-}
+add('tests/game/fixtures/messenger_art/messenger.glb')
+add('tests/art-gym/tracks/red-cap-regions.bin')
 add('tests/art-gym/tracks/actors.bin')
 
 const ink = source('game/ui/ink.gd').toString().split('const STROKES := {')[1].split('}')[0]

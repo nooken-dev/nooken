@@ -49,15 +49,25 @@ async function kitt(io, style) {
 export async function loadCourier(io) {
   const { player, portal, paint, animations } = await kitt(io, 0)
   const mixer = new THREE.AnimationMixer(portal)
-  const take = THREE.AnimationClip.findByName(animations, 'GoThere')
+  const take = THREE.AnimationClip.findByName(animations, 'travel')
   mixer.clipAction(take).play()
   player.getObjectByName('Phone').visible = false
   function sample(seconds) {
     mixer.setTime(seconds)
     player.updateMatrixWorld(true)
   }
+  const hip = portal.getObjectByName('Red_Hips'), head = portal.getObjectByName('Red_Head')
+  // Aim just above the pelvis in body space. This follows both halves of
+  // the trip without zooming into the tiny silhouette inside the vortex.
+  function track(point) {
+    hip.getWorldPosition(point)
+    const face = head.getWorldPosition(new THREE.Vector3())
+    const spread = Math.abs(point.x - face.x)
+    point.lerp(face, .62)
+    return 2.08 + .84 * spread
+  }
   sample(0)
-  return { root: player, sample, duration: take.duration, dispose() { mixer.uncacheRoot(portal); paint.dispose() } }
+  return { root: player, sample, track, duration: take.duration, dispose() { mixer.uncacheRoot(portal); paint.dispose() } }
 }
 
 export async function loadActor(item, style, io) {
@@ -69,17 +79,36 @@ export async function loadActor(item, style, io) {
   const animations = clips(id)
   const times = Object.fromEntries(animations.map(c => [c.id, c.frames]))
   const extras = {}
-  let base, paint, rig
+  let base, paint, rig, station
   if (id === 'player') {
     const k = await kitt(io, style)
     base = k.player
     paint = k.paint
     rig = k.portal.getObjectByName('Courier').skeleton
+    // The glTF scene and the cap bone both normalize to Red_Cap.
+    // Resolve original joint names on the skeleton before scene lookups.
+    for (const bone of rig.bones) {
+      const name = bone.userData.name || bone.name
+      if (name.startsWith('Red_')) extras[name] = bone
+    }
     const item = objects.find(subject => subject.kind === 'wristwatch')
     const watch = (await loadObject(item, 0, io)).root.getObjectByName('Wristwatch')
     watch.name = 'NookenWatch'
     watch.visible = false
     base.add(watch)
+    if (take.station) {
+      // Keep the monitor out of the sightline when orbiting the hands.
+      station = new THREE.Group()
+      const [seat, keys] = take.station
+      const [chair, keyboard, desk] = await Promise.all(['chair', 'keyboard', 'desk'].map(async kind =>
+        (await loadObject(objects.find(item => item.kind === kind), 0, io)).root))
+      chair.position.fromArray(seat)
+      keyboard.position.fromArray(keys)
+      desk.position.set(0, seat[1], keys[2] + .28)
+      keyboard.rotation.y = desk.rotation.y = Math.PI
+      station.add(chair, keyboard, desk)
+      root.add(station)
+    }
   } else {
     const [animal, equipment, hermes, donor] = await Promise.all([
       model(io, id === 'hermes' ? 'otter' : id), model(io, 'field_kit'),
@@ -99,7 +128,7 @@ export async function loadActor(item, style, io) {
   root.add(base)
   const part = name => base.getObjectByName(name)
   const nodes = take.nodes.map(name => name === 'Model' ? base : extras[name] || part(name))
-  const v = new Float32Array(31 + 11 * nodes.length)
+  const v = new Float32Array(take.rows.idle.length)
   let pose
   function sample(clip, frame, options = {}) {
     if (!Object.hasOwn(times, clip)) clip = 'idle'
@@ -107,7 +136,7 @@ export async function loadActor(item, style, io) {
     const at = THREE.MathUtils.clamp(Math.floor(frame || 0), 0, times[clip] - 1)
     for (let i = 0; i < row.length; i++) {
       const p = row[i]
-      v[i] = values[p + 1 + (values[p] === 1 ? 0 : at)] / (i === 5 || i === 6 || i === 22 ? 8192 : 16384)
+      v[i] = values[p + 1 + (values[p] === 1 ? 0 : at)] / (i === 22 ? 2048 : i === 5 || i === 6 ? 8192 : 16384)
     }
     for (let i = 0; i < nodes.length; ++i) {
       const p = 31 + i * 11
@@ -117,7 +146,17 @@ export async function loadActor(item, style, io) {
       node.scale.fromArray(v, p + 7)
       node.visible = !!v[p + 10]
     }
+    if (station) {
+      station.visible = clip === 'work'
+      station.position.y = -take.station[0][1]
+      if (station.visible) base.position.y += station.position.y
+    }
     pose = poseAt(v)
+    if (id === 'player') {
+      pose.curls = v.slice(-6, -3)
+      pose.gasp = v.at(-3)
+      pose.knit = v.slice(-2)
+    }
     const current = { ...pose, ...options }
     if (options.jaw !== undefined) current.hermesJaw = options.jaw
     if (options.laugh !== undefined) current.hermesLaugh = options.laugh
@@ -129,7 +168,7 @@ export async function loadActor(item, style, io) {
   function joints() {
     const world = name => part(name).getWorldPosition(new THREE.Vector3())
     if (rig) {
-      const bones = rig.bones.filter(b => b.name.startsWith('mixamorig_'))
+      const bones = rig.bones.filter(b => b.name.startsWith('Red_'))
       const points = Object.fromEntries(bones.map(b => [b.name, b.getWorldPosition(new THREE.Vector3())]))
       points.chains = bones.filter(b => b.parent.isBone).map(b => [b.parent.name, b.name])
       return points
@@ -143,8 +182,8 @@ export async function loadActor(item, style, io) {
 
   function focus(key) {
     if (rig && /^(hand|foot)_/.test(key)) {
-      const side = key.endsWith('_l') ? 'Right' : 'Left'
-      const bone = 'mixamorig_' + side + (key.startsWith('hand') ? 'Hand' : 'Foot')
+      const side = key.endsWith('_l') ? 'R' : 'L'
+      const bone = 'Red_' + (key.startsWith('hand') ? 'Hand_' : 'Foot_') + side
       return rig.getBoneByName(bone).getWorldPosition(new THREE.Vector3())
     }
     const head = extras.HermesHead || part('Head')

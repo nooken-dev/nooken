@@ -12,7 +12,7 @@ export const cast = [
 ]
 
 const library = {
-  idle: {"frames":216,"group":"Expressions","id":"idle","label":"At rest","markers":{"0":"Rest","34":"Glance","101":"Blink"},"poster":23},
+  player_idle: {"frames":810,"group":"Expressions","id":"idle","label":"At rest","markers":{"0":"Rest","86":"Notice","136":"Look up","385":"Stretch","632":"Check shoes","760":"Settle"},"poster":23},
   blink: {"frames":78,"group":"Expressions","id":"blink","label":"Soft blink","markers":{"12":"Close","22":"Shut","36":"Open","55":"Quick blink"},"poster":22},
   asymmetric: {"frames":124,"group":"Expressions","id":"asymmetric","label":"Brow lift","markers":{"12":"Lift","30":"Left","62":"Switch","85":"Right"},"poster":30},
   look: {"frames":176,"group":"Expressions","id":"look","label":"Follow a point","markers":{"8":"Left","46":"Up","88":"Right","124":"Down","150":"Release"},"poster":76},
@@ -29,10 +29,12 @@ const library = {
   pickup: {"frames":59,"group":"Actions","id":"pickup","label":"Pick up","markers":{"6":"Reach","20":"Grip","39":"Release"},"poster":20},
   place: {"frames":68,"group":"Actions","id":"place","label":"Set down","markers":{"6":"Reach","24":"Place","45":"Release"},"poster":24},
   tap: {"frames":48,"group":"Actions","id":"tap","label":"Tap","markers":{"6":"Reach","16":"Tap","28":"Release"},"poster":16},
+  work: {"frames":240,"group":"Actions","id":"work","label":"Type at desk","markers":{"0":"Settle","36":"Type","120":"Glance down","163":"Read"},"poster":54},
   phone: {"frames":138,"group":"Actions","id":"phone","label":"Check phone","markers":{"6":"Lift","38":"Read","104":"Lower"},"poster":57},
   inspect_wrist: {"frames":108,"group":"Actions","id":"inspect_wrist","label":"Check wrist","markers":{"6":"Lift","36":"Check","74":"Lower"},"poster":45},
   hang: {"frames":82,"group":"Actions","id":"hang","label":"Hang a picture","markers":{"6":"Lift","30":"Hang","59":"Lower"},"poster":30},
   build: {"frames":80,"group":"Actions","id":"build","label":"Build","markers":{"6":"Ready","26":"Strike","41":"Strike"},"poster":41},
+  idle: {"frames":216,"group":"Expressions","id":"idle","label":"At rest","markers":{"0":"Rest","34":"Glance","101":"Blink"},"poster":23},
   walk: {"frames":117,"group":"Motion","id":"walk","label":"Walk","markers":{"4":"R heel","19":"L heel","34":"R heel","48":"L heel","63":"R heel","77":"L heel","92":"R heel","107":"L heel"},"poster":19},
   run: {"frames":121,"group":"Motion","id":"run","label":"Run","markers":{"11":"L heel","23":"R heel","35":"L heel","47":"R heel","59":"L heel","71":"R heel","83":"L heel","95":"R heel","108":"L heel","120":"R heel"},"poster":19},
   startled_run: {"frames":121,"group":"Motion","id":"startled_run","label":"Startled run","markers":{"11":"L heel","23":"R heel","59":"L heel","83":"L heel"},"poster":50},
@@ -44,7 +46,7 @@ const library = {
 }
 
 export function clips(id = "player") {
-  if (["player"].includes(id)) return ["idle","blink","asymmetric","look","wink","smile","wave","joy","thinking","sleepy","message","player_walk","player_run","fall","pickup","place","tap","phone","inspect_wrist","hang","build"].map(key => library[key])
+  if (["player"].includes(id)) return ["player_idle","blink","asymmetric","look","wink","smile","wave","joy","thinking","sleepy","message","player_walk","player_run","fall","pickup","place","tap","work","phone","inspect_wrist","hang","build"].map(key => library[key])
   if (["fox","owl","axolotl","red_panda","rabbit","otter","auk"].includes(id)) return ["idle","blink","asymmetric","look","smile","wave","joy","thinking","sleepy","walk","run","fall","startled_run","pickup","place","tap","search","read","reply","tool","confirm"].map(key => library[key])
   if (["hermes"].includes(id)) return ["idle","blink","asymmetric","look","wave","joy","thinking","sleepy","walk","run","fall","startled_run","pickup","place","tap","search","read","reply","tool","confirm"].map(key => library[key])
   return []

@@ -69,6 +69,8 @@ func _ready() -> void:
         node.custom_aabb = AABB(Vector3(-5.,-5.,-7.),Vector3(10.,10.,12.))
         node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         add_child(node)
+    _glow.light_specular = .08
+    _fill.light_specular = .08
     _glow.light_color = Color("52e2ff")
     _glow.omni_range = 3.75
     _glow.shadow_enabled = false
@@ -90,6 +92,17 @@ func reset() -> void:
     for entry in _plants:
         if is_instance_valid(entry[0]): entry[0].basis = entry[1]
     _plants.clear()
+
+
+func protect_face(camera: Camera3D, head: Transform3D) -> void:
+    var center := head*Vector3(.01,.138,.125)
+    var mask := Vector3.ZERO
+    if not camera.is_position_behind(center):
+        var size := camera.get_viewport().get_visible_rect().size
+        var uv := camera.unproject_position(center)/size
+        var point := center+camera.global_basis.y*.254*head.basis.y.length()
+        mask = Vector3(uv.x,uv.y,absf(camera.unproject_position(point).y/size.y-uv.y))
+    _flow.set_shader_parameter("face",mask)
 
 
 func gust(t: float, through: float, exiting: bool, anchor: Vector3) -> void:
@@ -137,16 +150,19 @@ func gust(t: float, through: float, exiting: bool, anchor: Vector3) -> void:
     _lens.set_shader_parameter("dive",through)
     _lens.set_shader_parameter("strength",smoothstep(.015,.94,opening))
     _glow.position = Vector3(0.,.13,1.46).lerp(Vector3(0.,-1.34,-.27),landing)
-    _glow.light_energy = air*(2.5+.19*sin(t*39.)) + burst*.81
-    _fill.position = Vector3(-1.8*side,.24,-1.05*side)
-    _fill.light_energy = air*1.65
+    # Keep the portal's blue rim off the lips and the undersides of the lids.
+    # Warm light from above holds the facial planes as the camera enters.
+    var crossing := smoothstep(.245,.37,t)*(1.-smoothstep(.64,.737,t))
+    _glow.light_energy = air*(1.43+.12*sin(t*39.))*(1.-.94*crossing) + burst*.81
+    _fill.position = Vector3(-1.8*side,.42,lerpf(-1.05*side,1.29,crossing))
+    _fill.light_energy = air*(1.62-.48*crossing)
     for i in LEAVES:
         var seed := fposmod(i*.618034,1.)
         var f := fposmod(i*.337+side*t*(1.84+seed*.92),1.)
         var spin := i*2.4 + (f*5.6+side*t*3.2)*(1.+.41*seed)
         var radius := sqrt(1.-f)*(.96+1.31*seed)
         var pos := Vector3(radius*cos(spin),radius*sin(spin),lerpf(-4.2,1.56,f))
-        var size_leaf := (.047+.081*seed)*sin(PI*f)*air*(1.-smoothstep(.53,.92,through))
+        var size_leaf := (.047+.081*seed)*sin(PI*f)*air*(1.-crossing)
         if i%3==0:
             var a := i*2.4+landing*1.1
             var r := .32+landing*(1.9+seed*1.59)

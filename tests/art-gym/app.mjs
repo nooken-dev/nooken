@@ -54,7 +54,11 @@ function remember() {
   history.replaceState(null, '', '#' + params)
 }
 
-function objectTakes() {
+function objectTakes(subject) {
+  if (object.kind === 'kitt_portal') {
+    return [{ id: 'action', label: 'Travel', frames: Math.round(subject.duration * 60), poster: 0,
+      markers: { 0: 'Start', 19: 'Catch', 33: 'Reach', 45: 'Slip', 56: 'Pull', 72: 'Portal', 89: 'Exit', 116: 'Land' } }, turn]
+  }
   const list = [turn]
   if (object.motion) list.unshift({ id: 'action', label: object.motion, frames: 360, poster: 0,
     markers: { 0: '0 s', 60: '1 s', 120: '2 s', 180: '3 s', 240: '4 s', 300: '5 s' } })
@@ -72,9 +76,9 @@ async function mount(id, frame, sameCamera = false) {
   try {
     const subject = await load(item, props(), style)
     if (job !== generation) return release(subject)
-    takes = props() ? objectTakes() : clips(item.id)
+    takes = props() ? objectTakes(subject) : clips(item.id)
     stage.mount(subject, props())
-    if (!sameCamera) frameSubject()
+    if (!sameCamera) frameSubject(undefined, id)
     overlay.marks.length = 0
     pending = false
     choose(id, frame)
@@ -138,7 +142,7 @@ function sample(at) {
   tick = Math.min(take.frames - 1, Math.max(0, Math.round(at)))
   if (props()) {
     if (take.id === 'turn') stage.yaw = baseYaw + tick
-    stage.subject.sample(tick / 60)
+    stage.subject.sample(take.id === 'turn' && stage.subject.track ? 0 : tick / 60)
   } else stage.subject.sample(take.id, tick, overrides)
   paint()
   reflect()
@@ -158,9 +162,10 @@ function resize() {
   if (take) markers()
 }
 
-function frameSubject(part = view === 'face' ? 'face' : 'body') {
+function frameSubject(part = view === 'face' ? 'face' : 'body', clip = take?.id) {
   spinning = false
-  stage.frame(part, props() ? object.angle : view === 'animation' ? [29, 6] : [-12, 6])
+  const angle = clip === 'work' ? [58, 21] : [29, 6]
+  stage.frame(part, props() ? object.angle : view === 'animation' ? angle : [-12, 6])
   baseYaw = stage.yaw
   if (!pending && take) {
     if (take.id === 'turn') stage.yaw += tick
@@ -520,7 +525,7 @@ function inspect(add) {
   if (stage.mode === 'weights') {
     const joint = stage.skin.joint
     add(heading('Bone influence'), picker('Bone influence',
-      stage.bones.map(b => [String(b.index), b.name.replace('mixamorig_', '') + ' · ' + b.count + ' vertices']), String(joint.value),
+      stage.bones.map(b => [String(b.index), b.name.replace('Red_', '') + ' · ' + b.count + ' vertices']), String(joint.value),
       value => { joint.value = Number(value); paint() }),
       tag('p', 'hint', 'Blue is zero, teal is half, red is full weight.'))
   }

@@ -49,6 +49,8 @@ static func clips(id: String = "player") -> Array[Dictionary]:
         _take("look", "Follow a point", "Expressions", 176, 76, {8: "Left", 46: "Up", 88: "Right", 124: "Down", 150: "Release"}),
     ]
     if id == "player":
+        takes[0] = _take("idle", "At rest", "Expressions", roundi(Actor.Courier.Idle.PERIOD / DT), 23,
+            {0: "Rest", 86: "Notice", 136: "Look up", 385: "Stretch", 632: "Check shoes", 760: "Settle"})
         takes.append(_take("wink", "Wink", "Expressions", 110, 30, {10: "Smile", 30: "Left", 54: "Open", 77: "Right"}))
     if id != "hermes":
         takes.append(_take("smile", "Smile", "Expressions", 108, 53, {10: "Lift", 42: "Smile", 64: "Release"}))
@@ -76,6 +78,7 @@ static func clips(id: String = "player") -> Array[Dictionary]:
     ])
     if id == "player":
         takes.append_array([
+            _take("work", "Type at desk", "Actions", 240, 54, {0: "Settle", 36: "Type", 120: "Glance down", 163: "Read"}),
             _take("phone", "Check phone", "Actions", 138, 57, {6: "Lift", 38: "Read", 104: "Lower"}),
             _take("inspect_wrist", "Check wrist", "Actions", 108, 45, {6: "Lift", 36: "Check", 74: "Lower"}),
             _take("hang", "Hang a picture", "Actions", 82, 30, {6: "Lift", 30: "Hang", 59: "Lower"}),
@@ -131,7 +134,9 @@ func mount(parent: Node3D, id: String, style: int = 0) -> Node3D:
     # as spring velocities, lid timers, foot contacts and the greeting clock.
     for item in [actor, actor._gait, actor._gait.feet[0], actor._gait.feet[1]]:
         _remember(item)
-    if actor._courier: _remember(actor._courier)
+    if actor._courier:
+        _remember(actor._courier)
+        _remember(actor._courier.idle)
     sample("idle", 0)
     return actor
 
@@ -177,6 +182,7 @@ func sample(clip: String, frame: int, options: Dictionary = {}) -> void:
     if clip != _clip or frame <= _frame or target != _target or actor.global_transform != _stage:
         _rewind()
         _clip = clip
+        if actor._courier: actor._courier.idle.enabled = clip == "idle"
         _stage = actor.global_transform
         _target = target
         if stride:
@@ -202,6 +208,8 @@ func _step(take: Dictionary, stride: bool) -> void:
         actor._gait._previous_origin -= shift
         for foot in actor._gait.feet:
             foot.mark -= shift
+    elif _clip == "work":
+        action = "work"
     elif _clip in Actor.PHOTO_POSES or _clip in ["phone", "inspect_wrist"]:
         if t >= 6 and t < take.frames - 34:
             action = _clip
@@ -232,7 +240,7 @@ func _step(take: Dictionary, stride: bool) -> void:
     elif _clip == "idle" and t >= 101 and t < 111:
         actor._blink = actor._age + DT - DT * (t - 101)
     actor.set_interest(point)
-    actor.pose(pace, action, DT, false, -1., _clip == "fall" and t >= 8 and t < 83)
+    actor.pose(pace, action, DT, _clip == "work", 1. if _clip == "work" else -1., _clip == "fall" and t >= 8 and t < 83)
     if _clip == "asymmetric": _brows(t)
     if _clip == "wink":
         var left := smoothstep(21.,30.,t) * (1. - smoothstep(36.,51.,t))

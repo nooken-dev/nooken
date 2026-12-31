@@ -109,5 +109,4 @@ if __name__ == "__main__":
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import courier
         parts = courier.fit(OUTPUT, RIG, WARDROBE)
-        export("kitt_portal", [RIG, SKIN], True)
         export("player", parts, False)

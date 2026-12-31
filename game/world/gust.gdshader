@@ -7,6 +7,7 @@ uniform float bank;
 uniform mat3 mouth;
 uniform float aperture;
 uniform float wind;
+uniform vec3 face; // Screen UV and radius in viewport heights.
 varying vec4 ink;
 varying flat float kind;
 
@@ -137,5 +138,10 @@ void fragment() {
         coverage *= smoothstep(.0,.1,min(UV.x,1.-UV.x));
     }
     ALBEDO = color;
+    // A foreground spark crossing a pupil reads like a broken eyelid.
+    if (face.z > 0.) {
+        float distance_to_face = length((SCREEN_UV-face.xy)*VIEWPORT_SIZE)/VIEWPORT_SIZE.y;
+        coverage *= smoothstep(.83,1.28,distance_to_face/face.z);
+    }
     ALPHA = clamp(ink.a*coverage,0.,1.);
 }

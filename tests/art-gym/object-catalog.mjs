@@ -317,7 +317,7 @@ shelf('Visitors', 'tests/game/fixtures/messenger_art', [
 ])
 
 shelf('Visitors', 'game/world/people', [
-  ['kitt_portal', 'Kitt · courier', 1, 'GoThere', [15, 12]],
+  ['kitt_portal', 'Kitt · courier', 1, 'travel', [15, 12]],
 ])
 
 shelf('Wardrobe', 'game/world/people', [

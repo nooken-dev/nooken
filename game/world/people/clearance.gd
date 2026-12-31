@@ -192,6 +192,7 @@ var _dressed := false
 var _travel := .0
 var _brace := .0
 var brace := .0
+var room_to_stretch := true
 var duck := .0
 var _nearby: Array = []
 var _last := Vector2.INF
@@ -445,6 +446,13 @@ func finish(actor, dt: float) -> void:
 	for slab: Slab in _nearby:
 		if not slab.guard:
 			_check(actor, slab)
+	# Decide before adding non-solid guard planes. A stretch beside a
+	# partition would otherwise make the fit move both planted shoes.
+	room_to_stretch = true
+	for plane in _planes:
+		if plane.w < .56 * actor._model.scale.y:
+			room_to_stretch = false
+			break
 	var near_wall := not _planes.is_empty()
 	if not _posed and not near_wall:
 		return

@@ -7,15 +7,11 @@ const Seating = preload("res://world/seating.gd")
 const State = preload("res://runtime/state.gd")
 const DT := 1. / 60.
 const PARTS := ["Body", "ArmL", "ArmR", "ForearmL", "ForearmR", "HandL", "HandR",
-	"FootL", "FootR", "ThighL", "ThighR", "Head", "HatPost", "HatStraw", "Phone",
-	"Locks", "LocksFree", "CalfL", "CalfR"]
-
-const HEAD_LAYERS := {"Head":"KittFace", "Locks":"KittCurls", "HatPost":"KittCap"}
-
+	"FootL", "FootR", "ThighL", "ThighR", "Head", "Phone", "CalfL", "CalfR"]
 
 func layer(id: String) -> MeshInstance3D:
-	if id in HEAD_LAYERS:
-		return actor._courier.skeleton.get_node(HEAD_LAYERS[id])
+	if id == "Head":
+		return actor._courier.face
 	return actor._part[id]
 
 
@@ -90,9 +86,9 @@ func collision(cushion := .51) -> String:
 		for id in PARTS:
 			var part := layer(id)
 			var tr := inv * part.global_transform
-			if id in HEAD_LAYERS:
+			if id == "Head":
 				var rig := actor._courier.skeleton
-				var bone := rig.find_bone(&"mixamorig_Head")
+				var bone := rig.find_bone(&"Red_Head")
 				tr *= rig.get_bone_global_pose(bone) * rig.get_bone_global_rest(bone).affine_inverse()
 			if not part.visible or not (tr * part.mesh.get_aabb()).intersects(bounds):
 				continue
@@ -156,6 +152,46 @@ func rest() -> void:
 	room.free()
 
 
+var fingers: Array = [[], []]
+
+
+func collect_fingers() -> void:
+	var mesh := actor._courier.limbs
+	var rig := actor._courier.skeleton
+	var data := mesh.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = data[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = data[Mesh.ARRAY_WEIGHTS]
+	fingers = [[], []]
+	for i in points.size():
+		var links := []
+		var side := -1
+		for j in 4:
+			var idx := i * 4 + j
+			if weights[idx] == .0: continue
+			var bind := indices[idx]
+			var joint := String(mesh.skin.get_bind_name(bind))
+			if joint.begins_with("Red_Index") or joint.begins_with("Red_Middle") or joint.begins_with("Red_Pinky") or joint.begins_with("Red_Thumb"):
+				side = 1 if joint.ends_with("_L") else 0
+			links.append([rig.find_bone(joint), mesh.skin.get_bind_pose(bind) * points[i], weights[idx]])
+		if side >= 0: fingers[side].append(links)
+
+
+func fingertip(side: int, target: Node3D) -> Vector3:
+	var rig := actor._courier.skeleton
+	var inv := target.global_transform.affine_inverse() * rig.global_transform
+	var poses: Array[Transform3D] = []
+	for i in rig.get_bone_count():
+		poses.append(inv * rig.get_bone_global_pose(i))
+	var result := Vector3.INF
+	for links in fingers[side]:
+		var pos := Vector3.ZERO
+		for link in links:
+			pos += (poses[link[0]] * link[1]) * link[2]
+		if pos.y < result.y: result = pos
+	return result
+
+
 func exercise() -> void:
 	var room := create_room()
 	var chair := prop(room, "_seat")
@@ -185,9 +221,13 @@ func exercise() -> void:
 	var keycaps: Dictionary = surfaces[0]
 	var screen := pc.get_node("Screen") as Node3D
 	var head := actor._part.Head
+	collect_fingers()
 	var eyes := -1.
 	var nod := .0
+	var contacts := [0, 0]
 	var touches := [0, 0]
+	var relaxed := [true, true]
+	var rig := actor._courier.skeleton
 	var high := [-Vector3.INF, -Vector3.INF]
 	var low := [Vector3.INF, Vector3.INF]
 	var planted := true
@@ -205,7 +245,19 @@ func exercise() -> void:
 		eyes = maxf(eyes, forward.dot(gaze))
 		nod = minf(nod, forward.y)
 		for side in 2:
-			var tip := lowest("HandL" if side == 0 else "HandR", keycaps.node)
+			var proxy := lowest("HandL" if side == 0 else "HandR", keycaps.node)
+			var contact: Dictionary = keycaps.shape.intersect_segment(proxy + Vector3.UP * .015, proxy - Vector3.UP * .015)
+			if contact and absf(proxy.y - contact.position.y) < .0027: contacts[side] += 1
+			# A bent wrist can hit every key while the elbows float above
+			# the shoulders. Check the visible chain in keyboard space too.
+			var suffix := "_L" if side else "_R"
+			var local := keys.global_transform.affine_inverse() * rig.global_transform
+			var wrist := local * rig.get_bone_global_pose(rig.find_bone("Red_Hand" + suffix)).origin
+			var elbow := local * rig.get_bone_global_pose(rig.find_bone("Red_Forearm" + suffix)).origin
+			var shoulder := local * rig.get_bone_global_pose(rig.find_bone("Red_Upper_arm" + suffix)).origin
+			relaxed[side] = relaxed[side] and elbow.y < shoulder.y and wrist.y < .166 \
+				and wrist.x * (-1. if side else 1.) > .115 and elbow.z > wrist.z
+			var tip := fingertip(side, keycaps.node)
 			low[side] = low[side].min(tip)
 			high[side] = high[side].max(tip)
 			var cast: Dictionary = keycaps.shape.intersect_segment(tip + Vector3.UP * .015, tip - Vector3.UP * .015)
@@ -216,6 +268,9 @@ func exercise() -> void:
 	var bottom := lowest("Body", actor._desk.view)
 	check(bottom.y > .486 and bottom.y < .508, "rests on cushion")
 	for side in 2:
+		check(relaxed[side], "hand %d keeps a low wrist and a dropped elbow" % side)
+		check(contacts[side] >= 8, "contact rig still taps the keycaps")
+		check(low[side].y >= .0777, "visible fingers stay above the keycaps")
 		check(touches[side] >= 8 and high[side].y >= .098, "hand %d taps and releases keycaps" % side)
 		check(high[side].x - low[side].x > .055 and low[side].z > .012 and high[side].z < .091,
 			"hand %d moves along letter row" % side)

@@ -10,14 +10,29 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/c
 
 ## Kitt
 
-The [Blender workshop](../../assets/characters/README.md#edit-kitt) holds the playable boy, his projected textures, 24 editable layers and 65-bone Mixamo armature. Reimport workshop output under `game/world/people` in Godot.
+The [workshop](../../assets/characters/README.md#edit-kitt) holds the editable Red Cap player. The visible skin, embedded materials, six attachment markers and all 31 animation clips ship in `game/world/people/kitt_portal.glb`. The game runs its own poses for live terrain and interactions. It plays the bundled `travel` clip during a trip. [The departure poses](drag.py) are solved in the floor plane. One heel stays down through the lunge, then the hands alternate before letting go. The knee arcs operate only between the shorts and socks. Check both hand plants and the final release in the Gym at frames 19, 26, 33 and 45. The game adds contact shadows and pushes the grass aside. Its camera tracks the portal as he slips.
 
-* `kitt_portal.glb` provides the dressed character and the `GoThere` action. Its skinned meshes use only the imported joints. The two grips and 17 facial keys share the same pose controls in Blender and the Gym.
-* `player.glb` provides the island motion targets, contact surfaces, phone and equipment sockets. The controller hides the old body artwork and shadows. Installed characters keep their own scale and animation inputs.
-* `gait.gd` sets the phase and terrain contact. `kitt_rig.gd` fits the actual sole profiles and solves the knees at their imported lengths. During a run, the body and swinging limbs follow the retargeted Mixamo cycle. Prop, work and gesture targets take over when active. `courier_run.tres` and `courier_wave.tres` still drive the island targets and expression timing.
-* `courier.gdshader` samples the packed color, normal and face projections. The earlier paintings in `Gaze.blend` belong to the original character.
+* `player.glb` supplies hidden contact targets, the phone and equipment. Installed characters retain their own scale and animation inputs.
+* `gait.gd` handles the stride and terrain contacts. `kitt_rig.gd` fits each shoe, solves the knees and reaches for the actual palm targets. `courier.gd` drives expressions and paired sleeve corrections.
+* To check desk work, select **Type at desk** in the Gym. The chair and keyboard use the shore layout. The monitor is omitted so you can orbit the hands. Check the wrist height and finger curl from the side. The island desk test checks both the visible fingertips and the equipment targets on all three layouts.
+* The shorts and shirt share hip weights at the waist. Each front corner of the hem folds in response to the angle of the thigh relative to the pelvis. Check the high knee and the seated pose from underneath after changing the bind mesh.
+* [The resting sequence](../../game/world/people/kitt_idle.gd) runs for 13.5 seconds. It gives way to movement, assigned actions and attention targets. In the Gym, check the glance at 136, the stretch at 385 and the shoe check at 632. Use the side view to check the runner’s forward lean, trailing heel and elbow swing.
+* [The run cycle](../../game/world/people/kitt_run_motion.gd) uses the same footprint and cadence as gameplay. Check the low passing pose and the opposite knee and wrist leading in flight. The side silhouette follows the proportions in [Mahmud Fajar Rosyadi’s six running poses](https://www.behance.net/gallery/30141961/Blue-Shirt-Boy-Game-Sprites). The chest, head and hands settle at different times. The visible soles have their own clearance test in `visible_stride` because the hidden contact targets stay closer to the ground.
+* [Travel expressions](expressions.py) add `Gasp` and `TrackGate` after the 34 workshop controls. The idle glance uses a fraction of the same lip opening with the pucker and jaw at rest. The lip loops and eye ranges depend on the exported vertex order. Inspect the UV seams, eyelid clearance and tongue after any mesh change.
+* Six more shapes move the side locks, fringe and nape. Keep `tests/art-gym/tracks/red-cap-regions.bin` in sync with the exported triangle order. The builder weights the curls by distance from the hairline along the welded surface. Check the tips against the collar at full speed and watch the hair settle when the player stops.
+* `assets/characters/sources/RedCap.glb` supplies the skin and face controls. The Blender workshop command above refreshes the separate `IslandMotion.glb` input from the original portal action.
 
-[Courier.blend](../../assets/people/Courier.blend) and [the original island rig](../../assets/people/Kitt.blend) remain references for the controller and portal. The legacy `scripts/people/export_kitt.py -- export` command overwrites workshop output with the old models.
+To rebuild from the repository root, use a prepared QA checkout, Godot 4.8 and Python 3.11+ with NumPy and SciPy. Start with the committed game GLB imported. Save intermediate motion outside the checkout.
+
+```sh
+godot --headless --path game --script ../scripts/people/record_red_cap.gd -- /tmp/red-cap.json
+python3 scripts/people/fit_red_cap.py /tmp/red-cap.json
+godot --headless --path game --import
+node tests/art-gym/actors-sample.mjs game godot
+npm run build --prefix tests/art-gym
+```
+
+Use an absolute temporary path appropriate to the host. The builder accepts `--output` for byte comparisons. Run the people and gust suites, then check the hand, face, foot and sleeve contacts in the Gym. The built-in asset uses facial morphs and follows the game's own import settings. External character packages still use their published limits.
 
 Run `bash scripts/launch/linux.sh --test-gust` for a real-time trip, including an indoor destination and an Escape interruption. Add `--record-gust` for a separate 48 FPS capture in the printed disposable test folder.
 
