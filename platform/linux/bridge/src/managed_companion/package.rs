@@ -79,7 +79,10 @@ const RELEASES: &[Release] = &[SNAPMAKER, SNAPMAKER_LIVE];
 impl Release {
     /// Looks up a curated companion and plugin identity pair.
     pub(super) fn for_plugin(companion_id: &str, plugin_id: &str) -> Option<Self> {
-        RELEASES.iter().copied().find(|release| release.plugin_id == plugin_id && release.companion_id == companion_id)
+        RELEASES
+            .iter()
+            .copied()
+            .find(|release| release.plugin_id == plugin_id && release.companion_id == companion_id)
     }
 
     /// Looks up the owned companion slot by the reviewed plugin's identity.
