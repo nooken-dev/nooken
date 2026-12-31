@@ -10,13 +10,14 @@ const MAX_FPS := 24
 var _fallback: Texture2D
 var _url: String
 var _request: HTTPRequest
+var _approved: Callable
 var _spec := {}
 var _sheet: AtlasTexture
 var _elapsed := 0.
 var _step := 0.
 
 
-func setup(service: Dictionary, badge: Texture2D) -> void:
+func setup(service: Dictionary, badge: Texture2D, approved := Callable()) -> void:
     name = "PluginWidgetArt"
     mouse_filter = Control.MOUSE_FILTER_IGNORE
     expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -24,6 +25,7 @@ func setup(service: Dictionary, badge: Texture2D) -> void:
     texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
     texture = badge
     _fallback = badge
+    _approved = approved
     set_process(false)
     var id: String = service.ui.widget.image
     if not id: return
@@ -67,7 +69,7 @@ func _cancel() -> void:
 
 func _sync() -> void:
     set_process(false)
-    if not is_visible_in_tree() or not _spec:
+    if not is_visible_in_tree() or not _spec or not _allowed():
         _cancel()
         return
     if _sheet:
@@ -91,7 +93,7 @@ func _received(result: int, code: int, _headers: PackedStringArray, bytes: Packe
     if _request != source: return
     _request.queue_free()
     _request = null
-    if result != HTTPRequest.RESULT_SUCCESS or code != 200: return
+    if result != HTTPRequest.RESULT_SUCCESS or code != 200 or not _allowed(): return
     var image := Assets.read_png(bytes, Assets.IMAGE_EDGE)
     if not image or image.get_width() % _spec.columns or image.get_height() % _spec.rows: return
     _sheet = AtlasTexture.new()
@@ -100,6 +102,10 @@ func _received(result: int, code: int, _headers: PackedStringArray, bytes: Packe
     _sheet.region = Rect2(Vector2.ZERO, _sheet.atlas.get_size() / Vector2(_spec.columns, _spec.rows))
     texture = _sheet
     _sync()
+
+
+func _allowed() -> bool:
+    return _approved.is_null() or (_approved.is_valid() and _approved.call())
 
 
 func _process(delta: float) -> void:

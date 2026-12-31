@@ -263,9 +263,7 @@ func prepare_package(path: String) -> Dictionary:
 func _prepare_install(data: Dictionary, previous: String) -> Dictionary:
     if previous == data.digest: return {"error": L10n.text("This package is already installed.")}
     data.previous = previous
-    var id: String = data.manifest.id
-    var companion: String = data.manifest.setup.get("companion", "")
-    if companion: data.companion = _companions.describe(id, companion)
+    if data.manifest.setup.has("companion"): data.companion = _describe_companion(data.manifest)
     return data
 
 
@@ -286,7 +284,7 @@ func install_with_companion(data: Dictionary, completed: Callable) -> void:
     if installed_package_digest(id) != data.previous:
         completed.call(L10n.text("The installed plugin changed. Review it again."))
         return
-    _provision_companion(id, data.manifest.setup.companion, data.digest,
+    _provision_companion(data.manifest, data.digest,
         func(error: String):
             var problem := error if error else _commit_install(data)
             if completed.is_valid(): completed.call(problem))
@@ -296,7 +294,9 @@ func companion_status(id: String) -> Dictionary:
     var record: Dictionary = _records.get(id, {})
     var companion: String = record.get("manifest", {}).get("setup", {}).get("companion", "")
     if not companion: return {}
-    var status: Dictionary = _companions.describe(id, companion).merged(_companions.status(id, companion, record.digest), true)
+    var description := _describe_companion(record.manifest)
+    if description.get("error", ""): return description.merged({"state": "unsupported"})
+    var status: Dictionary = description.merged(_companions.status(id, companion, record.digest), true)
     status.enabled = _enabled(id)
     return status
 
@@ -306,7 +306,7 @@ func repair_companion(id: String, previous: String, completed: Callable) -> void
     if record.is_empty() or record.digest != previous:
         completed.call(L10n.text("The installed plugin changed. Review it again."))
         return
-    _provision_companion(id, record.manifest.setup.companion, previous, func(error: String):
+    _provision_companion(record.manifest, previous, func(error: String):
         if not error and installed_package_digest(id) != previous:
             error = L10n.text("The installed plugin changed. Review it again.")
         if not error and _enabled(id):
@@ -314,18 +314,26 @@ func repair_companion(id: String, previous: String, completed: Callable) -> void
         if completed.is_valid(): completed.call(error))
 
 
-func _provision_companion(id: String, companion: String, digest: String, completed: Callable) -> void:
+func _describe_companion(manifest: Dictionary) -> Dictionary:
+    var description: Dictionary = _companions.describe(manifest.id, manifest.setup.companion)
+    if not description.get("error", "") and description.get("origin", "") != manifest.local_service.origin:
+        return {"error": L10n.text("The plugin’s local endpoint does not match its managed companion.")}
+    return description
+
+
+func _provision_companion(manifest: Dictionary, digest: String, completed: Callable) -> void:
+    var id: String = manifest.id
     if _companion_pending.has(id):
         completed.call(L10n.text("The managed companion is already being prepared."))
         return
-    var problem: String = _companions.describe(id, companion).get("error", "")
+    var problem: String = _describe_companion(manifest).get("error", "")
     if problem:
         completed.call(problem)
         return
     _companion_ticket += 1
     var ticket := _companion_ticket
     _companion_pending[id] = ticket
-    _companions.provision(id, companion, digest, func(error: String):
+    _companions.provision(id, manifest.setup.companion, digest, func(error: String):
         if _companion_pending.get(id) != ticket: return
         _companion_pending.erase(id)
         completed.call(error))
@@ -783,7 +791,8 @@ func _activate(id: String) -> String:
         _active[id].location = provider
     var companion: String = manifest.setup.get("companion", "")
     if companion:
-        problem = _companions.start(id, companion, _records[id].digest)
+        problem = _describe_companion(manifest).get("error", "")
+        if not problem: problem = _companions.start(id, companion, _records[id].digest)
         if problem:
             _deactivate(id)
             return problem
@@ -884,10 +893,10 @@ func _start_external(id: String) -> void:
         var link := _open_local_view.bind(id, shortcut) if shortcut else Callable()
         var label := Package.localized(manifest, ui.views[shortcut].title, 60) if shortcut else ""
         widget.mount(_app.ui.widgets, id, title, package_icon(id), _open_local_view.bind(id, ui.entry),
-            link, label, ui.widget.icon, manifest.local_service)
+            link, label, ui.widget.icon, manifest.local_service, _local_ready.bind(id))
         _active[id].widget = widget
     if manifest.wasm: _enqueue(id, "enabled", {})
-    if manifest.local_service: _local_service.poll_service(id, manifest.local_service)
+    if manifest.local_service: _poll_local(id, manifest.local_service)
     _sync_timer()
 
 
@@ -933,11 +942,27 @@ func _on_interval() -> void:
     for id: String in _active:
         if _records[id].bundled: continue
         var service: Dictionary = _records[id].manifest.local_service
-        if service: _local_service.poll_service(id, service)
+        if service: _poll_local(id, service)
+
+
+func _local_ready(id: String) -> bool:
+    if not _active.has(id) or _stopping: return false
+    var record: Dictionary = _records[id]
+    var companion: String = record.manifest.get("setup", {}).get("companion", "")
+    return not companion or _companions.status(id, companion, record.digest).get("state") == "running"
+
+
+func _poll_local(id: String, service: Dictionary) -> void:
+    if not _local_ready(id):
+        _local_service.forget(id)
+        var widget: LocalWidget = _active[id].get("widget")
+        if is_instance_valid(widget): widget.update(null)
+        return
+    _local_service.poll_service(id, service, _local_ready.bind(id))
 
 
 func _local_response(id: String, body: Variant) -> void:
-    if not _active.has(id) or not _running or _stopping: return
+    if not _running or not _local_ready(id): return
     var widget: LocalWidget = _active[id].get("widget")
     if is_instance_valid(widget): widget.update(body)
     _enqueue(id, "local_response", {"body": body})
@@ -952,6 +977,7 @@ func _open_local_page(id: String, service: Dictionary) -> void:
     if service.has("ui"):
         _open_local_view(id, service.ui.entry)
         return
+    if not _local_window_ready(id): return
     var manifest: Dictionary = _records[id].manifest
     if not manifest.get("setup", {}).is_empty() and not service.status_path.is_empty() and not _local_service.available(id):
         var title := L10n.text("%s settings") % Package.localized(manifest, manifest.name, 60)
@@ -966,7 +992,7 @@ func _open_local_page(id: String, service: Dictionary) -> void:
 
 
 func _open_local_view(id: String, view: String) -> void:
-    if not _active.has(id): return
+    if not _active.has(id) or not _local_window_ready(id): return
     var service: Dictionary = _records[id].manifest.local_service
     if not service.get("ui", {}).get("views", {}).has(view): return
     var page := "plugin_window" if view == service.ui.entry else "plugin_window_detail"
@@ -974,6 +1000,15 @@ func _open_local_view(id: String, view: String) -> void:
     if _app.trail and _app.trail.back()[0] == page and _app.trail.back()[1] == params:
         _app.back()
     else: _app.open(page, params)
+
+
+func _local_window_ready(id: String) -> bool:
+    if _local_ready(id): return true
+    var manifest: Dictionary = _records[id].manifest
+    var title := L10n.text("%s settings") % Package.localized(manifest, manifest.name, 60)
+    _app.open("plugin_details", {"plugin": id, "title": title})
+    _app.toast(L10n.text("Check dependency setup for the managed companion."), "help")
+    return false
 
 
 func _draw_local_view(args: Dictionary) -> void:
@@ -992,7 +1027,7 @@ func _draw_local_view(args: Dictionary) -> void:
     var panel := LocalPanel.new()
     var generation: int = _active[id].generation
     var approved := func() -> bool:
-        return _active.get(id, {}).get("generation") == generation and _app.ui.overlay.is_ancestor_of(panel)
+        return _active.get(id, {}).get("generation") == generation and _app.ui.overlay.is_ancestor_of(panel) and _local_ready(id)
     panel.setup(body, service, view, package_icon(id), func(next: String): _open_local_view(id, next), approved)
 
 

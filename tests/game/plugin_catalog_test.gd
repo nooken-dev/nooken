@@ -20,6 +20,7 @@ class TestCompanions extends Node:
     var requested := 0
     var prepared := ""
     var running := false
+    var stopped := 0
     var expected_to_fail := true
     var hold := false
     var cancelled := false
@@ -28,7 +29,7 @@ class TestCompanions extends Node:
     func describe(id: String, key: String) -> Dictionary:
         if id != Sample.GITHUB.id or key != "harbor-lens":
             return {"error": "Unregistered companion"}
-        return {"name": "Harbor Lens companion", "platform": "Linux x86-64"}
+        return {"name": "Harbor Lens companion", "platform": "Linux x86-64", "origin": "http://127.0.0.1:49152"}
 
     func provision(_id: String, _key: String, digest: String, completed: Callable) -> void:
         requested += 1
@@ -51,6 +52,7 @@ class TestCompanions extends Node:
         return ""
 
     func stop(_id: String) -> void:
+        stopped += 1
         running = false
 
     func status(_id: String, _key: String, digest: String) -> Dictionary:
@@ -426,6 +428,14 @@ func _managed_companion() -> void:
     unsafe.setup.companion = {"path": "/usr/local/bin/service"}
     _check(Package.repository_manifest(unsafe, Sample.COMMUNITY_PATH).has("error"),
         "Reject executable paths in companion metadata")
+    unsafe = repository_manifest.duplicate(true)
+    unsafe.local_service.port += 1
+    var wrong_service := _archive(unsafe)
+    var invalid: Dictionary = app.plugins.prepare_download(wrong_service,
+        {"manifest_id": id, "version": unsafe.version}, old)
+    _check(invalid.get("companion", {}).get("error", "").contains("local endpoint"),
+        "A managed ZIP cannot direct requests to a different local port")
+    release_zip = _archive(repository_manifest)
     var staged: String = app.plugins.plugin_uploads_directory().path_join("managed.zip")
     var file := FileAccess.open(staged, FileAccess.WRITE)
     file.store_buffer(release_zip)
@@ -472,10 +482,15 @@ func _managed_companion() -> void:
     _press("ClosePluginSetup")
     _press("TogglePlugin")
     _check(companions.running, "Enabling the approved ZIP starts its companion")
+    _check(app.plugins._local_ready(id), "A running owned companion allows local requests")
+    companions.running = false
+    app.plugins._poll_local(id, app.plugins._records[id].manifest.local_service)
+    _check(not app.plugins._local_ready(id) and not app.plugins._local_service._requests.has(id)
+        and not app.plugins._local_service._pending.has(id), "A stopped owned process cancels and blocks local HTTP")
     await process_frame
     await process_frame
     _press("TogglePlugin")
-    _check(not companions.running, "Disabling the plugin stops its companion")
+    _check(companions.stopped == 1, "Disabling the plugin stops its companion")
 
     var installed: String = app.plugins.installed_package_digest(id)
     repository_manifest.version = "1.4.0"
