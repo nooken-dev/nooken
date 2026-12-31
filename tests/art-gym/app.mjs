@@ -57,7 +57,7 @@ function remember() {
 function objectTakes(subject) {
   if (object.kind === 'kitt_portal') {
     return [{ id: 'action', label: 'Travel', frames: Math.round(subject.duration * 60), poster: 0,
-      markers: { 0: 'Start', 28: 'Shoes', 44: 'Torso', 56: 'Head', 72: 'Portal', 89: 'Exit', 116: 'Land' } }, turn]
+      markers: { 0: 'Start', 19: 'Catch', 33: 'Reach', 45: 'Slip', 56: 'Pull', 72: 'Portal', 89: 'Exit', 116: 'Land' } }, turn]
   }
   const list = [turn]
   if (object.motion) list.unshift({ id: 'action', label: object.motion, frames: 360, poster: 0,

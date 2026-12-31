@@ -101,6 +101,38 @@ func shorts_fit(rig: Skeleton3D) -> bool:
 	return true
 
 
+func check_scramble(mixer: AnimationPlayer, rig: Skeleton3D, seconds: float) -> void:
+	var left := rig.find_bone("Red_Middle_2_L")
+	var right := rig.find_bone("Red_Middle_2_R")
+	var chest := rig.find_bone("Red_Chest")
+	var ankle := rig.find_bone("Red_Foot_R")
+	# The soles extend .111 below the ankle and curled fingers reach .068
+	# below the middle knuckle in the planted pose, before actor scaling.
+	mixer.seek(.08 * seconds, true)
+	check(absf(rig.get_bone_global_pose(ankle).origin.y - .111) < .01, "heel stays down through the lunge")
+	mixer.seek(.137 * seconds, true)
+	var a := rig.get_bone_global_pose(left).origin
+	var b := rig.get_bone_global_pose(right).origin
+	check(absf(a.y - .068) < .01 and absf(b.y - .068) < .01, "catch the fall on both palms")
+	mixer.seek(.177 * seconds, true)
+	check(rig.get_bone_global_pose(right).origin.distance_to(b) < .01
+		and rig.get_bone_global_pose(left).origin.y > a.y + .065, "hold the far hand while reaching")
+	mixer.seek(.205 * seconds, true)
+	var reach := rig.get_bone_global_pose(left).origin
+	check(reach.x < a.x - .24 and absf(reach.y - a.y) < .01, "plant the near hand further from the eye")
+	mixer.seek(.232 * seconds, true)
+	check(rig.get_bone_global_pose(left).origin.distance_to(reach) < .01
+		and rig.get_bone_global_pose(right).origin.y > b.y + .065, "transfer weight and reach again")
+	mixer.seek(.263 * seconds, true)
+	var second := rig.get_bone_global_pose(right).origin
+	check(second.x < b.x - .15 and absf(second.y - b.y) < .01
+		and rig.get_bone_global_pose(chest).origin.y < .26
+		and rig.get_bone_global_pose(ankle).origin.y > 1., "resist low as the heels lift")
+	mixer.seek(.313 * seconds, true)
+	check(rig.get_bone_global_pose(left).origin.y > .18
+		and rig.get_bone_global_pose(right).origin.y < .09, "the two hands lose their grip separately")
+
+
 func player_takes() -> void:
 	var player: Node3D = Actor.Courier.MODEL.instantiate()
 	root.add_child(player)
@@ -143,8 +175,13 @@ func player_takes() -> void:
 				if frame: turn_arc += turn.angle_to(last)
 				last = turn
 				if frame < steps * .45 and stages.size() < 3:
-					var joint: String = ["Red_Shin_L", "Red_Chest", "Red_Head"][stages.size()]
-					var length := rig.get_bone_global_pose(rig.find_bone(joint)).basis.y.length()
+					# Leg and shirt stretch includes translation between joints.
+					var part: String = ["Red_Foot_L", "Red_Chest", "Red_Head"][stages.size()]
+					var joint := rig.get_bone_global_pose(rig.find_bone(part))
+					var length := joint.basis.y.length()
+					if stages.size() < 2:
+						length = joint.origin.distance_to(rig.get_bone_global_pose(hips).origin)
+						length /= .35 if stages.is_empty() else .216
 					if length > 1.25: stages.append(frame)
 				if frame > steps * .75:
 					var height := rig.get_bone_pose_scale(root_bone).y
@@ -177,6 +214,7 @@ func player_takes() -> void:
 			check(turn_arc < 1.5 * TAU, "turn for landing without extra rolls")
 			check(squash < .8 and rebound > 1.08, "compress on impact and spring back")
 			check(rig.get_bone_pose_scale(root_bone).is_equal_approx(Vector3.ONE), "finish at natural height")
+			check_scramble(mixer, rig, clip.length)
 		if key not in Clips.SHOTS:
 			check(closed, "seamless loop " + key)
 		mixer.stop()

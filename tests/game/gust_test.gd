@@ -65,15 +65,18 @@ func exercise():
     var jacket := rig.find_bone("Body")
     var boot := rig.find_bone("FootR")
     var mouth := rig.find_bone("Worry")
-    var ooh: int = flight._face.find_blend_shape_by_name("Pucker")
+    var wide: int = flight._face.find_blend_shape_by_name("EyeWide.L")
+    var look: int = flight._face.find_blend_shape_by_name("LookLeft")
     var jaw: int = flight._face.find_blend_shape_by_name("JawOpen")
     var surprised := false
+    var looks_back := false
     while flight.active and samples[-1]-samples[0] < 30000.:
         var t: float = flight.elapsed/flight.duration
         if not plant.basis.is_equal_approx(still): bent = true
-        var surprise: float = flight._face.get_blend_shape_value(ooh)
-        if surprise > .7:
-            surprised = is_equal_approx(flight._face.get_blend_shape_value(jaw), .32 * surprise)
+        var alarm: bool = flight._face.get_blend_shape_value(wide) > .8 and flight._face.get_blend_shape_value(jaw) > .8
+        if t < .12 and alarm: surprised = true
+        if t > .19 and t < .31 and alarm and flight._face.get_blend_shape_value(look) > .8:
+            looks_back = true
         if t<.09 or t>.89:
             var lens: ShaderMaterial = flight._wind.throat.material_override
             var wave: Vector2 = lens.get_shader_parameter("wavefront")
@@ -115,7 +118,8 @@ func exercise():
         frame += 1
         await process_frame
     process_frame.disconnect(sample)
-    check(surprised, "The lower jaw opens with the surprised lips in flight")
+    check(surprised, "He gasps and opens his eyes before catching himself")
+    check(looks_back, "He looks back and cries out when the vortex pulls his feet")
     check(precursor and afterglow,"The wave reaches the scene before the aperture opens and travels on after it closes")
     check(reached and inside and emerged,"Enter the eye and reappear across the bay before landing")
     if not record:

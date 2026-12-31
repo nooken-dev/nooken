@@ -9,6 +9,7 @@ uniform sampler2D weather_cover : hint_default_black, repeat_disable, filter_lin
 uniform float span;
 uniform int field_count;
 uniform vec2 feet = vec2(-50.);
+uniform vec3 slide = vec3(0.);
 uniform sampler2D preview_boxes : repeat_disable, filter_nearest;
 uniform int preview_count = 0;
 uniform vec2 precipitation = vec2(0.);
@@ -57,11 +58,15 @@ void vertex() {
 	if (detail) height *= 1.-smoothstep(4.,span*.5-1.2,distance(base,feet));
 	vec2 step_dir = contact_offset(base);
 	float pressure = 1.-smoothstep(PRESS_RADIUS,RELEASE_RADIUS,length(step_dir));
+	// Fold the blades over a wider area as the travelling courier braces.
+	if (slide.z > 0.) {
+		pressure = max(pressure,slide.z*(1.-smoothstep(.58,1.18,distance(base,slide.xy))));
+	}
 	float phase = TIME*1.74 + dot(base,vec2(.73,.54));
 	float wind = sin(phase) + .49*sin(phase*1.73+COLOR.g*.69);
 	vec2 lean = vec2(.203,.089)*wind + step_dir*pressure*1.56;
 	float blade = VERTEX.y * height;
-	float y = blade*(1.-pressure*.78) - .016 - (1.-level)/7.;
+	float y = blade*(1.-pressure*(.78+.18*slide.z)) - .016 - (1.-level)/7.;
 	vec2 pos = base + offset*min(1.,height*3.) + lean*blade;
 	VERTEX = vec3(pos.x,y,pos.y);
 	vec3 lawn = meadow_wash(field);

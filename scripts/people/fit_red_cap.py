@@ -10,8 +10,9 @@ import json
 import struct
 
 import numpy as np
-from scipy.interpolate import PchipInterpolator
 from scipy.spatial.transform import Rotation
+
+from drag import bow_legs, curve, scramble
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "assets/characters/sources"
@@ -230,6 +231,22 @@ def reactions(game, clip, samples, clock, t, blink):
     face[:, 8:10] = worry[:, None]
     face[:, 12:14] = blink[:, None]
     face[:, 16:18] = .66 * np.maximum(shock, worry)[:, None]
+    # Gasp, brace for impact, glance back at the tug, then cry out.
+    alarm = smooth(.014, .067, t) * (1. - smooth(.353, .435, t))
+    glance = smooth(.155, .209, t) * (1. - smooth(.274, .317, t))
+    cry = curve(t, [(0., 0.), (.068, .85), (.125, .24), (.176, .57),
+                    (.25, .97), (.296, .64), (.339, 1.), (.415, 0.)])
+    early = t < .45
+    face[early, 0] = 1.42 * cry[early]
+    face[early, 1] = cry[early]
+    face[early, 2] = alarm[early] * (.37 + .4 * (1. - smooth(.073, .146, t[early])))
+    face[early, 8:10] = alarm[early, None]
+    face[early, 16:18] = alarm[early, None] * [1., .92]
+    face[early, 20:22] = -.32 * cry[early, None]
+    face[:, 26] = .97 * glance
+    face[:, 28] = .495 * glance
+    face[:, 29] = .5 * alarm * (1. - glance)
+    face[:, 32:34] = (alarm * (1. - blink))[:, None]
     keyframes(game, clip, clock, indices["KittFace"], "weights", face)
 
     # Measure the swing in the torso frame. The rotation of the entire
@@ -248,7 +265,12 @@ def reactions(game, clip, samples, clock, t, blink):
         shirt[:, i] = np.maximum(lateral, forward)
         shirt[:, i+2] = shirt[:, i] * smooth(0., .31, y) * smooth(.19, .33, z)
     keyframes(game, clip, clock, indices["Courier"], "weights", shirt)
-    keyframes(game, clip, clock, indices["Limbs"], "weights", shirt[:, :2])
+    limbs = np.zeros((len(t), 4))
+    limbs[:, :2] = shirt[:, :2]
+    for side, delay in enumerate((.024, 0.)):
+        u = t - delay
+        limbs[:, 2 + side] = smooth(.13, .207, u) * (1. - smooth(.289, .374, u)) * (.79 + .21 * np.sin(39. * u))
+    keyframes(game, clip, clock, indices["Limbs"], "weights", limbs)
 
 
 def vortex(game, clip, rest):
@@ -280,15 +302,15 @@ def vortex(game, clip, rest):
         keyframes(game, clip, clock, indices["Red_" + name], "scale", scale)
 
     for suffix, lead in (("L", -.009), ("R", .009)):
-        ankle = 1. + 1.26 * pulse(.087 + lead, .201 + lead, .365)
-        thigh = 1. + .94 * pulse(.138 + lead, .251 + lead, .396)
+        ankle = 1. + .37 * pulse(.086 + lead, .186 + lead, .385)
+        thigh = 1. + .45 * pulse(.113 + lead, .256 + lead, .4)
         ankle += .83 * pulse(.507, .573 + lead, .665)
         thigh += .56 * pulse(.529, .596 + lead, .684)
         lengthen("Thigh_" + suffix, thigh)
         lengthen("Shin_" + suffix, ankle, thigh)
-    waist = 1. + 1.05 * pulse(.199, .299, .432) + .55 * pulse(.552, .609, .692)
-    chest = 1. + .91 * pulse(.239, .335, .458) + .53 * pulse(.569, .627, .701)
-    head = 1. + .67 * pulse(.295, .39, .487) + .37 * pulse(.585, .646, .706)
+    waist = 1. + .55 * pulse(.552, .609, .692)
+    chest = 1. + .58 * pulse(.302, .366, .429) + .53 * pulse(.569, .627, .701)
+    head = 1. + .63 * pulse(.336, .388, .479) + .37 * pulse(.585, .646, .706)
     lengthen("Spine", waist)
     lengthen("Chest", chest, waist)
     lengthen("Neck", head, chest)
@@ -296,24 +318,23 @@ def vortex(game, clip, rest):
     # Keep the anticipation and the recoil anchored at the floor. Only
     # the passage through the eye shrinks the whole character uniformly.
     transit = ramp(.372, .485) * (1. - ramp(.515, .623))
-    windup = pulse(0., .056, .104)
     impact = pulse(.751, .808, .85)
     bounce = pulse(.82, .865, .916)
-    height = 1. - .19 * windup
-    height -= .24 * impact - .105 * bounce + .054 * pulse(.884, .913, .966)
+    height = 1. - .24 * impact + .105 * bounce - .054 * pulse(.884, .913, .966)
     scale = np.column_stack((height**-.5, height, height**-.5))
     scale *= (1. - .997 * transit[:, None])
     center = game.field(hips["output"]).copy()
-    center[:, 1] += .004 * ramp(0., .068) * (1. - ramp(.068, .105))
-    center[:, 1] -= .003 * ramp(.718, .78)
+    center[:, 1] -= .00265 * ramp(.718, .78)
+    center[:, 1] += .011 * pulse(.761, .789, .817)
     # The island gate is fixed in world metres. Keep the pelvis moving
     # toward the eye even as the knees catch up with the leading shoes.
-    path = PchipInterpolator(
-        [0., .10, .17, .224, .276, .32, .37, .419, .479, .5],
-        [[0., .57], [-.05, .86], [.049, 1.5], [.236, 1.78], [.49, 1.908],
-         [.847, 1.964], [1.31, 2.002], [1.665, 2.027], [1.818, 2.03], [1.82, 2.03]])
-    entry = ramp(.071, .155) * (t < .5)
-    center[:, :2] += entry[:, None] * (path(np.minimum(t, .5)) / WORLD_SCALE - center[:, :2])
+    leaving = t < .5
+    center[leaving] = curve(t[leaving], [
+        (0., [0., .45, 0.]), (.046, [-.036, .43, 0.]), (.091, [-.079, .318, 0.]),
+        (.13, [-.09, .252, 0.]), (.164, [-.065, .293, 0.]), (.192, [-.037, .261, 0.]),
+        (.219, [.013, .314, 0.]), (.247, [.079, .315, 0.]), (.279, [.19, .405, 0.]),
+        (.309, [.316, .51, 0.]), (.345, [.594, .775, 0.]), (.387, [1.04, 1.29, 0.]),
+        (.421, [1.302, 1.535, 0.]), (.484, [1.82 / WORLD_SCALE, 2.03 / WORLD_SCALE, 0.])])
     exit_gate = (t > .5) * (1. - ramp(.605, .743))
     center *= 1. - (1. - 1. / WORLD_SCALE) * exit_gate[:, None]
     game.field(hips["output"])[:] = center
@@ -359,7 +380,8 @@ def vortex(game, clip, rest):
         swing("Shin", "x", .16 + .11 * flutter, flight)
         swing("Foot", "x", .10 + .07 * flutter, flight)
         flight_leg(game, samples, rest, suffix, sign)
-    blink = pulse(.008, .055, .105) + pulse(.333, .384, .59) + pulse(.757, .796, .862)
+    scramble(game, clip, rest, clock, t, center, ramp, pulse, keyframes, continuous)
+    blink = pulse(.105, .126, .149) + pulse(.333, .384, .59) + pulse(.757, .796, .862)
     reactions(game, clip, samples, clock, t, blink)
 
 
@@ -386,6 +408,8 @@ def assemble():
                 if (index := attrs["POSITION"]) not in scaled:
                     game.resize(index)
                     scaled.add(index)
+        if mesh["name"] == "Limbs":
+            bow_legs(game, mesh)
     old, = motion.doc["skins"]
     targets = [i for i in old["joints"] if not motion.doc["nodes"][i]["name"].startswith("mixamorig_")]
     targets_rest = motion.field(old["inverseBindMatrices"])[[old["joints"].index(i) for i in targets]]
@@ -478,6 +502,9 @@ def actions(game, captures):
                 keyframes(game, clip, time, index, key, values, take["loop"])
         for layer in frames[0]["weights"]:
             values = [row["weights"][layer] for row in frames]
+            if layer == "Limbs":
+                # The two knee arcs belong only to the travel take.
+                values = [v[:2] + [0., 0.] for v in values]
             keyframes(game, clip, time, indices[layer], "weights", values, take["loop"])
 
 

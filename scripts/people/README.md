@@ -10,7 +10,7 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P assets/c
 
 ## Kitt
 
-The [workshop](../../assets/characters/README.md#edit-kitt) holds the editable Red Cap player. The visible skin, embedded materials, six attachment markers and all 31 animation clips ship in `game/world/people/kitt_portal.glb`. The game runs its own poses for live terrain and interactions. It plays the bundled `travel` clip during a trip. Its root compresses and stretches around the pelvis only during the vortex.
+The [workshop](../../assets/characters/README.md#edit-kitt) holds the editable Red Cap player. The visible skin, embedded materials, six attachment markers and all 31 animation clips ship in `game/world/people/kitt_portal.glb`. The game runs its own poses for live terrain and interactions. It plays the bundled `travel` clip during a trip. [The departure poses](drag.py) are solved in the floor plane. One heel stays down through the lunge, then the hands alternate before letting go. The knee arcs operate only between the shorts and socks. Check both hand plants and the final release in the Gym at frames 19, 26, 33 and 45. The game adds contact shadows and pushes the grass aside. Its camera tracks the portal as he slips.
 
 * `player.glb` supplies hidden contact targets, the phone and equipment. Installed characters retain their own scale and animation inputs.
 * `gait.gd` handles the stride and terrain contacts. `kitt_rig.gd` fits each shoe, solves the knees and reaches for the actual palm targets. `courier.gd` drives expressions and paired sleeve corrections.

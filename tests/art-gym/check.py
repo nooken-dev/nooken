@@ -172,6 +172,8 @@ def main():
         pick(page, "#subject", "game/world/people/kitt_portal.glb")
         settle(page)
         require(page, "document.querySelector('#scrub').max === '143'")
+        pick(page, "#scrub", 38, "input")
+        capture("scramble")
         pick(page, "#scrub", 47, "input")
         capture("travel")
         pick(page, "#scrub", 116, "input")
