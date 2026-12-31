@@ -17,28 +17,32 @@ use std::{
 // the subagent projection for native children whose turn items have a NULL
 // run_id. An inline child has no thread of its own and shares the parent's
 // run, so only its own node can describe its work or ask for attention.
+//
+// A thread-first CROSS JOIN can make SQLite walk each open thread's
+// history. Ordinary joins let it discard completed work before looking up
+// threads, or use a selective per-thread index when one is available.
 const ACTIVE: &str = "
 WITH work(thread, parent, source, agent, phase, started, item_run, title) AS (
     SELECT t.thread_id,
            (SELECT s.thread_id FROM orchestration_v2_projection_subagents s
              WHERE s.child_thread_id=t.thread_id ORDER BY s.updated_at DESC LIMIT 1),
            r.run_id, 0, r.status, r.requested_at, r.run_id, t.title
-      FROM orchestration_v2_projection_threads t
-      CROSS JOIN orchestration_v2_projection_runs r ON r.thread_id=t.thread_id
-      WHERE t.deleted_at IS NULL AND t.archived_at IS NULL
-        AND r.status IN ('preparing','starting','running','waiting') AND r.completed_at IS NULL
+      FROM orchestration_v2_projection_runs r
+      JOIN orchestration_v2_projection_threads t ON r.thread_id=t.thread_id
+      WHERE r.completed_at IS NULL AND r.status IN ('preparing','starting','running','waiting')
+        AND t.deleted_at IS NULL AND t.archived_at IS NULL
     UNION ALL
     SELECT s.child_thread_id, s.thread_id, s.subagent_id, 1, s.status,
            COALESCE(s.started_at,s.updated_at), CASE WHEN s.child_thread_id IS NULL THEN s.run_id END,
            CASE WHEN s.child_thread_id IS NULL THEN t.title ELSE c.title END
-      FROM orchestration_v2_projection_threads t
-      CROSS JOIN orchestration_v2_projection_subagents s ON s.thread_id=t.thread_id
+      FROM orchestration_v2_projection_subagents s
+      JOIN orchestration_v2_projection_threads t ON s.thread_id=t.thread_id
       LEFT JOIN orchestration_v2_projection_threads c ON c.thread_id=s.child_thread_id
       LEFT JOIN orchestration_v2_projection_runs r ON r.run_id=s.run_id
-      WHERE t.deleted_at IS NULL AND t.archived_at IS NULL
+      WHERE s.completed_at IS NULL AND s.status IN ('pending','running','waiting')
+        AND t.deleted_at IS NULL AND t.archived_at IS NULL
         AND c.deleted_at IS NULL AND c.archived_at IS NULL
         AND (r.status IS NULL OR r.status NOT IN ('cancelled','interrupted','rolled_back'))
-        AND s.status IN ('pending','running','waiting') AND s.completed_at IS NULL
 )
 SELECT w.thread, w.parent, w.source, w.agent, w.phase,
        EXISTS (
@@ -720,6 +724,42 @@ mod tests {
 
         assert_eq!(watch.read(&path), Some("failed"));
         assert_eq!(Watch::default().read(&path), Some(""));
+    }
+
+    #[test]
+    fn overlapping_runs_share_one_slot_and_prioritize_pending_requests() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("statev2.sqlite");
+        let db = profile(&path);
+        let mut watch = Watch::default();
+
+        db.execute_batch(
+            "
+            INSERT INTO orchestration_v2_projection_runs VALUES
+                ('two-b','a','running',4,NULL), ('one','a','waiting',3,NULL), ('two-a','a','running',4,NULL),
+                ('ended','a','running',5,6), ('stopped','b','interrupted',7,NULL);
+            INSERT INTO orchestration_v2_projection_subagents VALUES
+                ('ended-child','a','one','b','running',5,6,6), ('stopped-child','a','one',NULL,'cancelled',7,7,NULL);
+            INSERT INTO orchestration_v2_projection_turn_items VALUES
+                ('a','two-b',NULL,'file_change','running',1), ('a','two-a',NULL,'file_read','running',1);
+            INSERT INTO orchestration_v2_projection_runtime_requests VALUES ('a','new','permission','pending');
+        ",
+        )
+        .unwrap();
+
+        // The older run needs attention even though two newer runs share its thread.
+        assert_eq!(watch.read(&path), Some("question"));
+        assert_eq!(watch.marker.workers.len(), 1);
+        assert!(!watch.marker.workers[0].preview);
+
+        db.execute_batch("UPDATE orchestration_v2_projection_runtime_requests SET status='resolved' WHERE node_id='new'")
+            .unwrap();
+
+        // With equal start times, source ID breaks the tie regardless of scan order.
+        assert_eq!(watch.read(&path), Some("read"));
+        assert_eq!(watch.marker.workers.len(), 1);
+        assert_eq!(watch.marker.workers[0].serial, 2);
+        assert!(watch.marker.workers[0].preview);
     }
 
     #[test]
