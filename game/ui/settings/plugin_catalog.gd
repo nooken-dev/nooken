@@ -18,10 +18,13 @@ var _seen := {}
 var _repository := ""
 var _reviewed := {}
 var _cancel_loading: Button
+var _decision: VBoxContainer
+var _provisioning := ""
 
 
-func setup(options, params: Dictionary, sample: Callable) -> void:
+func setup(options, params: Dictionary, sample: Callable, local_review := {}) -> void:
     _app = options.app
+    _app.screen_change.connect(_review_left)
     _sample = sample
     var browse: bool = _app.mode == "plugin_catalog"
     var title := L10n.text("Browse plugins") if browse else L10n.text("Review plugin")
@@ -45,6 +48,12 @@ func setup(options, params: Dictionary, sample: Callable) -> void:
     else:
         _cancel_loading = U.cancel(_box, L10n.text("Cancel"), _app.back)
         _cancel_loading.grab_focus()
+        if params.get("local_review", false):
+            if local_review.is_empty():
+                _error(L10n.text("Choose the plugin ZIP again to review it."), false)
+            else:
+                _review_companion(local_review)
+            return
         if params.has("github"):
             _repository = Catalog.github_repository(params.github)
             if not _repository:
@@ -173,7 +182,8 @@ func _confirm(item: Dictionary, website: String) -> void:
             detail += "\n" + L10n.text("Download from %s. Review the installed plugin before enabling it.") % Links.host(item.download_url)
     if access: detail += "\n" + L10n.text("Access · ") + ", ".join(access)
     if problem: detail += "\n" + problem
-    var actions := Layout.confirmation(_box, title, detail, "PluginInstall")
+    _decision = U.col(_box, 0)
+    var actions := Layout.confirmation(_decision, title, detail, "PluginInstall")
     var cancel := U.cancel(actions, L10n.text("Cancel"), _app.back)
     cancel.name = "CancelPluginInstall"
     _web_link(actions, website)
@@ -234,9 +244,83 @@ func _downloaded(result: int, code: int, headers: PackedStringArray, bytes: Pack
     if result != RESULT_SUCCESS or code != 200:
         _download_failed()
         return
-    var error: String = _app.plugins.install_download(bytes, item, previous, _reviewed)
+    var prepared: Dictionary = _app.plugins.prepare_download(bytes, item, previous, _reviewed)
+    if prepared.has("companion"):
+        _review_companion(prepared)
+        return
+    var error: String = _app.plugins.install_prepared(prepared)
     if error: _error(error)
     else: _settings(item.manifest_id, item.name)
+
+
+func _review_companion(prepared: Dictionary) -> void:
+    _status.hide()
+    _cancel_loading.hide()
+    if _decision:
+        _decision.hide()
+        _decision.queue_free()
+    _decision = U.col(_box, 0)
+    var manifest: Dictionary = prepared.manifest
+    var companion: Dictionary = prepared.companion
+    var title := L10n.text("Install %s and its companion?") % manifest.name
+    if prepared.previous: title = L10n.text("Replace %s and install its companion?") % manifest.name
+    var detail := "v%s · %s" % [manifest.version, manifest.description]
+    var problem: String = companion.get("error", "")
+    if problem:
+        detail += "\n" + problem
+    else:
+        detail += "\n" + (L10n.text("Managed companion · %s · %s") % [companion.name, companion.platform])
+        detail += "\n" + L10n.text("Nooken starts this program under your account when you enable the plugin.")
+    var access := Package.access(manifest)
+    if access: detail += "\n" + L10n.text("Access · ") + ", ".join(access)
+    if not manifest.setup.ubuntu_packages.is_empty():
+        detail += "\n" + (L10n.text("Ubuntu archive packages · %s") % ", ".join(manifest.setup.ubuntu_packages))
+        detail += "\n" + L10n.text("Review Ubuntu packages separately in plugin settings.")
+    var actions := Layout.confirmation(_decision, title, detail, "CompanionInstall")
+    var cancel := U.cancel(actions, L10n.text("Cancel"), _app.back)
+    cancel.name = "CancelCompanionInstall"
+    if not problem:
+        var install := U.primary(actions, L10n.text("Install plugin and companion"), Callable(), "download")
+        install.name = "ConfirmCompanionInstall"
+        install.set_meta(&"agent_private", true)
+        install.pressed.connect(_install_companion.bind(prepared, install))
+    cancel.grab_focus()
+
+
+func _install_companion(prepared: Dictionary, button: Button) -> void:
+    button.disabled = true
+    _status.text = L10n.text("Preparing the managed companion…")
+    U.font_color(_status, U.SOFT)
+    _status.show()
+    _provisioning = prepared.manifest.id
+    _app.plugins.install_with_companion(prepared, _companion_installed.bind(prepared.manifest, weakref(button)))
+
+
+func _companion_installed(error: String, manifest: Dictionary, retry_button: WeakRef) -> void:
+    _provisioning = ""
+    if not _active(): return
+    if error:
+        _error(error, false)
+        var button := retry_button.get_ref() as Button
+        if button:
+            button.disabled = false
+            button.text = L10n.text("Retry")
+        return
+    _settings(manifest.id, manifest.name)
+
+
+func _review_left(_previous: String, _next: String) -> void:
+    _cancel_provisioning()
+
+
+func _exit_tree() -> void:
+    _cancel_provisioning()
+
+
+func _cancel_provisioning() -> void:
+    if _provisioning and is_instance_valid(_app) and is_instance_valid(_app.plugins):
+        _app.plugins.cancel_companion_install(_provisioning)
+        _provisioning = ""
 
 
 func _download_failed() -> void:
