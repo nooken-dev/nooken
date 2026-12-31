@@ -39,6 +39,7 @@ func check(ok: bool, condition: String) -> void:
 
 func run() -> void:
 	player_takes()
+	player_rest()
 	wall_support()
 	root.add_child(actor)
 	wall_hulls()
@@ -85,6 +86,43 @@ func run() -> void:
 	bramble()
 	print("People • ", checks, " checks, ", failed, " failures")
 	quit(1 if failed else 0)
+
+
+func player_rest() -> void:
+	var child := Actor.new()
+	root.add_child(child)
+	child.setup("player")
+	var skin := child._courier
+	var face := skin.face
+	var curious := false
+	var content := false
+	var focused := false
+	var fixed := true
+	var start := child.position
+	for f in 810:
+		child.pose(.0, "", DT)
+		fixed = fixed and not child.footfall and child.position == start
+		if f == 135:
+			curious = face.get_blend_shape_value(Actor.Courier.OOH) > .6 and child._part.Head.rotation.y > .3
+		if f == 385:
+			content = face.get_blend_shape_value(Actor.Courier.LAUGH) > .35 and skin._lids.x > .9
+		if f == 635:
+			focused = face.get_blend_shape_value(Actor.Courier.WORRY) > .65 \
+				and face.get_blend_shape_value(Actor.Courier.FOCUS) > .27 and child._part.Head.rotation.x > .14
+	check(fixed and curious and content and focused, "look up, stretch and inspect the shoes without walking")
+	for f in 137: child.pose(.0, "", DT)
+	check(child._part.Head.rotation.y < -.3, "notice something on the other side next time")
+	for f in 13:
+		child.position.z += 2.94 * DT
+		child.pose(2.94, "", DT)
+	check(child._gait.move > .9 and face.get_blend_shape_value(Actor.Courier.OOH) < .001,
+		"walking interrupts an idle glance")
+	for f in 142: child.pose(.0, "", DT)
+	check(skin.idle.stretch > .8, "the next stop starts a different idle beat")
+	child.gesture("message")
+	for f in 14: child.pose(.0, "", DT)
+	check(child._daily.active and skin.idle.stretch == .0, "a delivery interrupts the stretch")
+	child.free()
 
 
 func shorts_fit(rig: Skeleton3D) -> bool:
@@ -164,6 +202,10 @@ func player_takes() -> void:
 		var last := Quaternion.IDENTITY
 		var turn_arc := .0
 		var stages := PackedInt32Array()
+		var rigid_head := true
+		var head := rig.find_bone("Red_Head")
+		var foot := rig.find_bone("Red_Foot_L")
+		var chest := rig.find_bone("Red_Chest")
 		var rebound := 1.
 		var squash := 1.
 		var steps := ceili(clip.length * 60.)
@@ -174,15 +216,21 @@ func player_takes() -> void:
 				var turn := rig.get_bone_pose_rotation(hips)
 				if frame: turn_arc += turn.angle_to(last)
 				last = turn
-				if frame < steps * .45 and stages.size() < 3:
-					# Leg and shirt stretch includes translation between joints.
-					var part: String = ["Red_Foot_L", "Red_Chest", "Red_Head"][stages.size()]
-					var joint := rig.get_bone_global_pose(rig.find_bone(part))
-					var length := joint.basis.y.length()
-					if stages.size() < 2:
-						length = joint.origin.distance_to(rig.get_bone_global_pose(hips).origin)
-						length /= .35 if stages.is_empty() else .216
-					if length > 1.25: stages.append(frame)
+				var skull := rig.get_bone_global_pose(head)
+				if frame < steps * .73:
+					# Remove the uniform portal shrink. The face must keep its
+					# proportions even when a parent turns across the pull.
+					var scale := rig.get_bone_pose_scale(root_bone).x
+					var axes := skull.basis.scaled(Vector3.ONE / scale)
+					for axis in 3:
+						rigid_head = rigid_head and absf(axes[axis].length() - 1.) < .002 \
+							and absf(axes[axis].dot(axes[(axis + 1) % 3])) < .002
+				if frame < steps * .45:
+					var spine := rig.get_bone_global_pose(chest).origin - rig.get_bone_global_pose(hips).origin
+					match stages.size():
+						0: if rig.get_bone_global_pose(foot).origin.x > .50: stages.append(frame)
+						1: if spine.length() > .27: stages.append(frame)
+						2: if skull.origin.x > .20: stages.append(frame)
 				if frame > steps * .75:
 					var height := rig.get_bone_pose_scale(root_bone).y
 					rebound = maxf(rebound, height)
@@ -210,7 +258,8 @@ func player_takes() -> void:
 		check(stable, "continuous joints and matching sleeve correctives in " + key)
 		if key == &"travel":
 			check(stages.size() == 3 and stages[1] > stages[0] + 5 and stages[2] > stages[1] + 5,
-				"feet stretch first, followed by chest and head")
+				"feet lead, chest follows and head crosses last")
+			check(rigid_head, "the pull preserves the face through turns and the tunnel")
 			check(turn_arc < 1.5 * TAU, "turn for landing without extra rolls")
 			check(squash < .8 and rebound > 1.08, "compress on impact and spring back")
 			check(rig.get_bone_pose_scale(root_bone).is_equal_approx(Vector3.ONE), "finish at natural height")
@@ -457,13 +506,13 @@ func courier() -> void:
 	var rig := skin.skeleton
 	var face := skin.face
 	var suit := skin.suit
-	check(face.get_blend_shape_count() == 34, "all sculpted face controls")
+	check(face.get_blend_shape_count() == 36, "all sculpted face controls")
 	var features := {"JawOpen": Actor.Courier.JAW, "Pucker": Actor.Courier.OOH,
 		"Smile.L": Actor.Courier.LAUGH, "Frown.L": Actor.Courier.WORRY,
 		"Blink.L": Actor.Courier.BLINK_L, "Blink.R": Actor.Courier.BLINK_R,
 		"SmileEyes.L": Actor.Courier.SMILE_LID_L, "BrowUp.R": Actor.Courier.LIFT_R,
 		"CheekRaise.L": Actor.Courier.CHEEK, "LidTight.L": Actor.Courier.FOCUS,
-		"LookRight": Actor.Courier.RIGHT}
+		"LookRight": Actor.Courier.RIGHT, "Gasp": 34, "TrackGate": 35}
 	for feature in features:
 		check(face.find_blend_shape_by_name(feature) == features[feature], "face control " + feature)
 	check(suit.is_visible_in_tree() and actor._part.Body.layers == 0 and actor._part.HandL.layers == 0,
@@ -715,7 +764,9 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 	var air := .0
 	var lowest := INF
 	var drift := .0
-	var last := [Vector3.INF, Vector3.INF]
+	var last: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
+	var planted := [false, false]
+	var ground := normal.normalized()
 	var previous := [NAN, NAN]
 	var knee_rate := .0
 	var flex := INF
@@ -723,6 +774,10 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 	var ankle := .0
 	var swing := .0
 	var grin := .0
+	var lean := .0
+	var chest := rig.find_bone("Red_Neck")
+	var pelvis := rig.find_bone("Red_Hips")
+	var back := .0
 	var wrist_height := -INF
 	var stride := .0
 	const HZ := 144
@@ -731,6 +786,8 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 		actor.position.y = altitude(Vector2(.0, actor.position.z))
 		actor.pose(speed, "", 1. / HZ)
 		if frame < HZ: continue
+		var torso := rig.get_bone_global_pose(chest).origin - rig.get_bone_global_pose(pelvis).origin
+		lean += rad_to_deg(atan2(torso.z, torso.y)) / HZ
 		grin = maxf(grin, actor._courier.face.get_blend_shape_value(Actor.Courier.LAUGH))
 		var bottom := INF
 		for i in 2:
@@ -744,11 +801,21 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 			bottom = minf(bottom, clearance)
 			if foot.planted:
 				contact = maxf(contact, absf(clearance))
-			if foot.planted and is_zero_approx(foot.pitch):
-				if last[i].is_finite(): drift = maxf(drift, last[i].distance_to(shoe.origin))
-				last[i] = shoe.origin
-			else:
-				last[i] = Vector3.INF
+			if foot.planted and planted[i]:
+				var delta := shoe.origin - last[i].origin
+				if speed > 3.:
+					# The fitted sneaker already rolls while the shared contact
+					# target stays level. Subtract the arc swept on the ground.
+					var turn := shoe.basis.get_rotation_quaternion() * last[i].basis.get_rotation_quaternion().inverse()
+					var depth := ground.dot(last[i].origin + shoe.origin) * .5
+					var axis := Vector3(turn.x, turn.y, turn.z)
+					var angle := 2. * atan2(axis.length(), absf(turn.w))
+					var arc := axis.normalized().cross(ground) * signf(turn.w) * angle * depth
+					drift = maxf(drift, (delta.slide(ground) - arc).length())
+				elif is_zero_approx(foot.pitch):
+					drift = maxf(drift, delta.length())
+			last[i] = shoe
+			planted[i] = foot.planted and (speed > 3. or is_zero_approx(foot.pitch))
 			var hip := rig.get_bone_global_pose(limb.UpLeg).origin
 			var knee := rig.get_bone_global_pose(limb.Leg).origin
 			var angle := rad_to_deg((knee - hip).angle_to(pose.origin - knee))
@@ -767,10 +834,13 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 			wrist_height = maxf(wrist_height, wrist.y - arm.y)
 			swing += (wrist.z - arm.z) * (hip.z - pose.origin.z)
 			stride = maxf(stride, wrist.z - arm.z)
+			back = maxf(back, arm.z - wrist.z)
 		air = maxf(air, bottom)
 		lowest = minf(lowest, bottom)
 	var label := "visible %.2f m/s slope %s " % [speed, slope]
 	var running := speed > 3.
+	check(lean > 30. and lean < 42. if running else lean < 10., label + "forward lean %.1f degrees" % lean)
+	check(back > (.10 if running else .065), label + "wrist follows through behind the shoulder %.3f" % back)
 	check(grin < .001, label + "no automatic smile during locomotion")
 	check(contact < .0002 and lowest > -.0002, label + "sole contact %.5f, lowest %.5f" % [contact, lowest])
 	check(drift < .00025, label + "support drift %.5f" % drift)

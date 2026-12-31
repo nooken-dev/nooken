@@ -117,7 +117,7 @@ export async function loadActor(item, style, io) {
     const at = THREE.MathUtils.clamp(Math.floor(frame || 0), 0, times[clip] - 1)
     for (let i = 0; i < row.length; i++) {
       const p = row[i]
-      v[i] = values[p + 1 + (values[p] === 1 ? 0 : at)] / (i === 5 || i === 6 || i === 22 ? 8192 : 16384)
+      v[i] = values[p + 1 + (values[p] === 1 ? 0 : at)] / (i === 22 ? 2048 : i === 5 || i === 6 ? 8192 : 16384)
     }
     for (let i = 0; i < nodes.length; ++i) {
       const p = 31 + i * 11

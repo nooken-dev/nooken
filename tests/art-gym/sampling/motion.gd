@@ -49,6 +49,8 @@ static func clips(id: String = "player") -> Array[Dictionary]:
         _take("look", "Follow a point", "Expressions", 176, 76, {8: "Left", 46: "Up", 88: "Right", 124: "Down", 150: "Release"}),
     ]
     if id == "player":
+        takes[0] = _take("idle", "At rest", "Expressions", roundi(Actor.Courier.Idle.PERIOD / DT), 23,
+            {0: "Rest", 86: "Notice", 136: "Look up", 385: "Stretch", 632: "Check shoes", 760: "Settle"})
         takes.append(_take("wink", "Wink", "Expressions", 110, 30, {10: "Smile", 30: "Left", 54: "Open", 77: "Right"}))
     if id != "hermes":
         takes.append(_take("smile", "Smile", "Expressions", 108, 53, {10: "Lift", 42: "Smile", 64: "Release"}))
@@ -131,7 +133,9 @@ func mount(parent: Node3D, id: String, style: int = 0) -> Node3D:
     # as spring velocities, lid timers, foot contacts and the greeting clock.
     for item in [actor, actor._gait, actor._gait.feet[0], actor._gait.feet[1]]:
         _remember(item)
-    if actor._courier: _remember(actor._courier)
+    if actor._courier:
+        _remember(actor._courier)
+        _remember(actor._courier.idle)
     sample("idle", 0)
     return actor
 
@@ -177,6 +181,7 @@ func sample(clip: String, frame: int, options: Dictionary = {}) -> void:
     if clip != _clip or frame <= _frame or target != _target or actor.global_transform != _stage:
         _rewind()
         _clip = clip
+        if actor._courier: actor._courier.idle.enabled = clip == "idle"
         _stage = actor.global_transform
         _target = target
         if stride:

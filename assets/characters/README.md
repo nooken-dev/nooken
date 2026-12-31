@@ -27,7 +27,7 @@ Open `RedCap.blend` for the player. Preserve the bind pose, UVs, skin weights an
 
 The [player builder](../../scripts/people/README.md#kitt) uses the reviewed interchange file `sources/RedCap.glb`. Keep the 46-joint hierarchy, mesh order, textures and relative shape keys intact when updating that export. The builder recovers rest transforms from the inverse bind matrices, since the gym opens on a pose. Changes to the head triangles also require refreshing the cap and hair face labels in `tests/art-gym/tracks/red-cap-regions.bin`.
 
-The shared island rig retains the original contact points for equipped items and installed characters. Kitt’s running motion uses the [Mixamo Run clip from the Three.js animation example](https://threejs.org/examples/webgl_animation_skinning_blending.html). The ankles follow the terrain and the palms reach for live targets. After changing a pose, rebuild the player and refresh the [Gym recordings](../../tests/art-gym/README.md).
+The shared island rig retains the original contact points for equipped items and installed characters. The Red Cap run uses [a phase-driven arm swing and shoe roll](../../game/world/people/kitt_run_motion.gd). The pose study follows the [Scottish Athletics acceleration sequence](https://www.scottishathletics.org.uk/wp-content/uploads/2014/04/JD-Accel-Scots-Ath-2016.pdf#page=10), adapted to the shorter legs and oversized sneakers. The ankles follow the terrain and the palms reach for live targets. After changing a pose, rebuild the player and refresh the [Gym recordings](../../tests/art-gym/README.md).
 
 ## Edit Bramble
 

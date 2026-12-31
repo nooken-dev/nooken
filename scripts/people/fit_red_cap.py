@@ -13,6 +13,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from drag import bow_legs, curve, scramble
+from expressions import add_expressions, smooth
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "assets/characters/sources"
@@ -211,42 +212,33 @@ def flight_leg(game, samples, rest, suffix, sign):
     keys(foot)[:] = continuous((lower.inv() * shoe).as_quat())
 
 
-def reactions(game, clip, samples, clock, t, blink):
-    """Bake the face and paired sleeve shapes for the same trip in every viewer."""
+def reactions(game, clip, samples, clock, t):
+    """Bake expression and cuff shapes for the visible skin."""
     indices = {n["name"]: i for i, n in enumerate(game.doc["nodes"])}
+    def blink(start, peak, end):
+        return smooth(start, peak, t) * (1. - smooth(peak, end, t))
 
-    def smooth(lo, hi, v):
-        u = np.clip((v - lo) / (hi - lo), 0., 1.)
-        return u*u*(3. - 2.*u)
-
-    def intensity(key):
-        track = samples[key, "scale"]
-        times = game.field(track["input"]).ravel()
-        return smooth(.02, 1., np.interp(t * times[-1], times, game.field(track["output"])[:, 0]))
-
-    shock, worry = intensity("Surprised"), intensity("Worry")
-    face = np.zeros((len(t), 34))
-    face[:, 2] = shock * (1. - worry)
-    face[:, 0] = .32 * face[:, 2]
-    face[:, 8:10] = worry[:, None]
-    face[:, 12:14] = blink[:, None]
-    face[:, 16:18] = .66 * np.maximum(shock, worry)[:, None]
-    # Gasp, brace for impact, glance back at the tug, then cry out.
-    alarm = smooth(.014, .067, t) * (1. - smooth(.353, .435, t))
-    glance = smooth(.155, .209, t) * (1. - smooth(.274, .317, t))
-    cry = curve(t, [(0., 0.), (.068, .85), (.125, .24), (.176, .57),
-                    (.25, .97), (.296, .64), (.339, 1.), (.415, 0.)])
-    early = t < .45
-    face[early, 0] = 1.42 * cry[early]
-    face[early, 1] = cry[early]
-    face[early, 2] = alarm[early] * (.37 + .4 * (1. - smooth(.073, .146, t[early])))
-    face[early, 8:10] = alarm[early, None]
-    face[early, 16:18] = alarm[early, None] * [1., .92]
-    face[early, 20:22] = -.32 * cry[early, None]
-    face[:, 26] = .97 * glance
-    face[:, 28] = .495 * glance
-    face[:, 29] = .5 * alarm * (1. - glance)
-    face[:, 32:34] = (alarm * (1. - blink))[:, None]
+    # Keep the grimace through the eye. A glance precedes the head turn,
+    # and the mouth closes on effort, opens again as the grip gives way.
+    alarm = smooth(.01, .063, t) * (1. - smooth(.689, .816, t))
+    glance = smooth(.143, .199, t) * (1. - smooth(.284, .333, t))
+    cry = curve(t, [(0., 0.), (.07, .84), (.121, .09), (.165, .53),
+                    (.245, 1.), (.294, .64), (.35, .82), (.39, .52), (.43, 1.),
+                    (.485, .82), (.552, .26), (.612, .79), (.682, .42),
+                    (.732, .14), (.792, 0.)])
+    closed = blink(.104, .124, .146) + blink(.285, .301, .318) + blink(.75, .784, .845)
+    face = np.zeros((len(t), 36))
+    face[:, 8:10] = (alarm * (1. - cry))[:, None]
+    face[:, 12:14] = closed[:, None]
+    face[:, 16:18] = (alarm * (1. - .52 * closed))[:, None] * [.99, .93]
+    face[:, 18:20] = (.57 * closed)[:, None]
+    face[:, 26] = .26 * (1. - glance) * alarm * (1. - smooth(.29, .368, t))
+    face[:, 27] = .65 * blink(.335, .393, .45) + .49 * blink(.534, .61, .708)
+    face[:, 29] = .61 * blink(.066, .14, .185) + .35 * blink(.306, .346, .412)
+    face[:, 28] = .61 * blink(.349, .409, .486)
+    face[:, 32:34] = (alarm * (.64 + .36 * cry) * (1. - closed))[:, None]
+    face[:, 34] = cry
+    face[:, 35] = glance * (1. - closed)
     keyframes(game, clip, clock, indices["KittFace"], "weights", face)
 
     # Measure the swing in the torso frame. The rotation of the entire
@@ -308,13 +300,6 @@ def vortex(game, clip, rest):
         thigh += .56 * pulse(.529, .596 + lead, .684)
         lengthen("Thigh_" + suffix, thigh)
         lengthen("Shin_" + suffix, ankle, thigh)
-    waist = 1. + .55 * pulse(.552, .609, .692)
-    chest = 1. + .58 * pulse(.302, .366, .429) + .53 * pulse(.569, .627, .701)
-    head = 1. + .63 * pulse(.336, .388, .479) + .37 * pulse(.585, .646, .706)
-    lengthen("Spine", waist)
-    lengthen("Chest", chest, waist)
-    lengthen("Neck", head, chest)
-
     # Keep the anticipation and the recoil anchored at the floor. Only
     # the passage through the eye shrinks the whole character uniformly.
     transit = ramp(.372, .485) * (1. - ramp(.515, .623))
@@ -381,8 +366,7 @@ def vortex(game, clip, rest):
         swing("Foot", "x", .10 + .07 * flutter, flight)
         flight_leg(game, samples, rest, suffix, sign)
     scramble(game, clip, rest, clock, t, center, ramp, pulse, keyframes, continuous)
-    blink = pulse(.105, .126, .149) + pulse(.333, .384, .59) + pulse(.757, .796, .862)
-    reactions(game, clip, samples, clock, t, blink)
+    reactions(game, clip, samples, clock, t)
 
 
 def assemble():
@@ -410,6 +394,8 @@ def assemble():
                     scaled.add(index)
         if mesh["name"] == "Limbs":
             bow_legs(game, mesh)
+        elif mesh["name"] == "KittFace":
+            add_expressions(game, mesh)
     old, = motion.doc["skins"]
     targets = [i for i in old["joints"] if not motion.doc["nodes"][i]["name"].startswith("mixamorig_")]
     targets_rest = motion.field(old["inverseBindMatrices"])[[old["joints"].index(i) for i in targets]]
@@ -502,9 +488,10 @@ def actions(game, captures):
                 keyframes(game, clip, time, index, key, values, take["loop"])
         for layer in frames[0]["weights"]:
             values = [row["weights"][layer] for row in frames]
-            if layer == "Limbs":
-                # The two knee arcs belong only to the travel take.
-                values = [v[:2] + [0., 0.] for v in values]
+            if layer in ("Limbs", "KittFace"):
+                # Workshop takes carry the base controls. Travel owns the last pair.
+                count = 2 if layer == "Limbs" else 34
+                values = [v[:count] + [0., 0.] for v in values]
             keyframes(game, clip, time, indices[layer], "weights", values, take["loop"])
 
 

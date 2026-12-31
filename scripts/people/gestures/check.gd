@@ -63,6 +63,8 @@ func run() -> void:
 func reset(action := "", seated := false) -> void:
 	for person in [actor, reference]:
 		person.transform = Transform3D.IDENTITY
+		# Both actors enter each comparison at the same idle beat.
+		person._courier.idle = Actor.Courier.Idle.new()
 		person._age = 2.
 		person._blink = 8.
 		for i in 90:
@@ -71,6 +73,9 @@ func reset(action := "", seated := false) -> void:
 
 func shape(which: String) -> void:
 	reset()
+	# Hold the comparison at the relaxed palm target. The uninterrupted
+	# reference would otherwise look around during the gesture.
+	reference._courier.idle.enabled = false
 	actor.gesture(which, Vector3(.43, HEIGHT[which], .93))
 	var shoe := actor._part.FootR.global_position
 	var drift := .0

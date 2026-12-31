@@ -189,6 +189,8 @@ func advance(dt: float) -> void:
     _wind.rotation.y = atan2(inward.x,inward.z)
     _wind.gust(t,through,_exit,anchor)
     _camera(t,dt,anchor,gate,forward,pull,spring,through,crawl)
+    var head := _skeleton.find_bone("Head" if _playable else "Red_Head")
+    _wind.protect_face(_world.camera,_skeleton.global_transform*_skeleton.get_bone_global_pose(head))
 
 
 func _ground_contacts(anchor: Vector3, crawl: float) -> void:

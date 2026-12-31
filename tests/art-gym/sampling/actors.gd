@@ -21,7 +21,8 @@ func _channels(a, name):
     var jaw := .0
     if c:
         lids = c._lids
-        gaze *= Vector2(90., 110.)
+        gaze = Vector2(c.face.get_blend_shape_value(C.RIGHT) - c.face.get_blend_shape_value(C.LEFT),
+            c.face.get_blend_shape_value(C.UP) - c.face.get_blend_shape_value(C.DOWN))
         brows = Vector2(c.face.get_blend_shape_value(C.LIFT_L), c.face.get_blend_shape_value(C.LIFT_R))
         mouth = Vector4(c.face.get_blend_shape_value(C.JAW), c.face.get_blend_shape_value(C.LAUGH),
             c.face.get_blend_shape_value(C.OOH), c.face.get_blend_shape_value(C.FOCUS))

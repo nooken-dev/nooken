@@ -7,6 +7,7 @@ const SOURCE := ["R", "L"]
 const Gait := preload("res://world/people/gait.gd")
 const RunMotion := preload("res://world/people/kitt_run_motion.gd")
 
+const ROLL_STEP := .02
 var skeleton: Skeleton3D
 var _index := {}
 var _rest: Array[Transform3D] = []
@@ -56,6 +57,15 @@ func _init(rig: Skeleton3D) -> void:
 			var offset := vertex - _rest[chain.Foot].origin
 			outline.append(Vector2(-offset.y, offset.z))
 		chain.profile = Geometry2D.convex_hull(outline)
+		# Integrate the distance the curved sole rolls as its contact
+		# moves from tread to toe. Switching pivots directly pops the knee.
+		var arc := PackedFloat32Array([.0])
+		var previous := _depth(chain.profile, .0)
+		for j in range(1, 76):
+			var height := _depth(chain.profile, j * ROLL_STEP)
+			arc.append(arc[-1] + (previous + height) * .5 * ROLL_STEP)
+			previous = height
+		chain.arc = arc
 		chain.upper = _span(chain.Thigh, chain.Shin)
 		chain.lower = _span(chain.Shin, chain.Foot)
 		chain.side = side
@@ -84,6 +94,14 @@ func _orient(i: int, parent: Basis, rotation: Basis) -> void:
 	skeleton.set_bone_pose_rotation(i, local.get_rotation_quaternion())
 
 
+static func _depth(profile: PackedVector2Array, pitch: float) -> float:
+	var edge := Vector2(cos(pitch), sin(pitch))
+	var height := .0
+	for point in profile:
+		height = maxf(height, point.dot(edge))
+	return height
+
+
 # Roll each sole around its own contact patch. Preserve the footprint on
 # the bank even though the imported ankle is higher than the shared target.
 func _ankle(chain: Dictionary, gait: Gait, seat: float) -> void:
@@ -104,23 +122,36 @@ func _ankle(chain: Dictionary, gait: Gait, seat: float) -> void:
 	roll_in += gait.run * (.64 - .53 * smoothstep(.04, .25, t))
 	var pitch := foot.pitch + roll_in * maxf(.0, foot.pitch) * gait.move
 	pitch += recovery * gait.move * (.07 - .06 * gait.run + .082 * smoothstep(.26, .54, t))
+	pitch += .188 * gait.run * smoothstep(.205, .45, t) * (1. - smoothstep(.45, .77, t))
+	var drive := RunMotion.weight(gait.run)
+	var phase := fposmod(gait._cycle + .5 * chain.side + gait.support, 1.)
+	var sprint := RunMotion.sprint(phase / maxf(.001, 2. * gait.support), t)
+	pitch = lerpf(pitch, sprint.x, drive)
 	var edge := Vector2(cos(pitch), sin(pitch))
 	var contact := Vector2.ZERO
 	for point: Vector2 in chain.profile:
 		if point.dot(edge) > contact.dot(edge):
 			contact = point
 	var roll := contact.x * edge.y + contact.y * (1. - edge.x)
+	if drive > .0:
+		var index := maxf(.0, pitch) / ROLL_STEP
+		var j := mini(int(index), chain.arc.size() - 2)
+		var distance := lerpf(chain.arc[j], chain.arc[j + 1], index - j)
+		roll = lerpf(roll, distance, drive)
 	var ground := foot.footprint
 	# Double support when walking, a distinct airborne beat when running.
 	var unload := smoothstep(.125, .40, minf(t, 1. - t))
-	var lift := lerpf(.35 * unload, 1. - .75 * smoothstep(.01, .23, t), gait.run)
-	ground.y -= foot.in_air * (1. - lift)
+	var lift := lerpf(.35 * unload, 1. - .67 * smoothstep(.01, .25, t), gait.run)
+	ground.y += lerpf(foot.in_air * lift, sprint.z, drive) - foot.in_air
 	var level := foot.sole * Basis(Vector3.RIGHT, -foot.pitch)
-	var swing := RunMotion.recovery(t) * gait.run
-	ground.y += .010 * swing.y
-	var shift := level.z * (roll + pivot.z - recovery * gait.move * .067 + .062 * swing.x)
+	var walk := -gait.move * (.010 + .067 * recovery)
+	var shift := level.z * (roll + pivot.z + lerpf(walk, sprint.y, drive))
 	ground += shift
-	ground.y += contact.dot(edge) * foot.incline.length() - foot.incline.dot(shift)
+	# On a bank the ankle rises perpendicular to the ground as the
+	# heel lifts. Raising it vertically would slide the sole downhill.
+	ground.y -= foot.incline.dot(shift)
+	var rise := Vector3.UP * foot.incline.length()
+	ground += rise.lerp(foot.incline.normalized(), drive) * contact.dot(edge)
 	chain.goal = ground.lerp(chain.goal, seat)
 	chain.shoe = (level * Basis(Vector3.RIGHT, pitch)).slerp(shoe, seat)
 
@@ -216,24 +247,14 @@ func _arms(actor, chest: Basis, chain: Dictionary, gait: Gait, free: float, run_
 	# trail the elbows and fold them on the drive into a run.
 	if gait and free * gait.move > .0:
 		var blend := free * gait.move
-		var phase := TAU * gait._cycle
-		var drive: float = -chain.sign * sin(phase + .1)
-		var trail: float = -chain.sign * sin(phase - .18)
-		var pump := RunMotion.pose(run_phase + float(chain.side) * .5)
-		var upper := lerpf(.49 * drive - .13, pump.x, gait.run)
-		var lower := lerpf(.49 * trail + .16, pump.y, gait.run)
-		# Open the elbow while the hand passes the hip. It can swing
-		# inward again once the forearm is clear of the shirt.
-		var passing := 1. - smoothstep(.32, .97, absf(trail))
-		var flare := lerpf(.86 + .27 * passing, .68 + .16 * passing, gait.run)
-		var spread := lerpf(.41 + .14 * passing - .27 * trail, .33 + .23 * (1. - smoothstep(.78, 1.42, lower)), gait.run)
-		var elbow := Vector3(chain.sign * flare, -cos(upper), sin(upper)).normalized()
-		var wrist := Vector3(chain.sign * spread, -cos(lower), sin(lower)).normalized()
+		var motion := RunMotion.arm(run_phase + chain.side * PI, gait.run)
+		var elbow := Vector3(chain.sign * motion.z, -cos(motion.x), sin(motion.x)).normalized()
+		var wrist := Vector3(chain.sign * motion.w, -cos(motion.y), sin(motion.y)).normalized()
 		var sleeve := Basis(Quaternion(axis, elbow))
 		var bend := Basis(Quaternion(sleeve * chain.forearm, wrist)) * sleeve
 		arm = arm.slerp(sleeve, blend)
 		forearm = forearm.slerp(bend, blend)
-		hand = hand.slerp(Basis(Vector3.RIGHT, .12 * gait.run) * bend, blend)
+		hand = hand.slerp(Basis(Vector3.RIGHT, .075 * cos(run_phase + chain.side * PI)) * bend, blend)
 	var open: float = (.26 * actor._stow if chain.side else .0) - .21 * actor._joy
 	if absf(open) > .0:
 		var widen := Basis(Vector3.BACK, chain.sign * open)
@@ -280,15 +301,27 @@ func apply(actor, grip: Vector2, gait: Gait, free: float, seat: float) -> void:
 	var chest := body
 	var run_phase := .0
 	var run_weight := .0
+	var drive := .0
 	if gait:
-		# Phase the clip from the same heel strike as the foot solver.
-		run_phase = gait._cycle + gait.support
+		run_phase = gait._cycle * TAU
 		run_weight = gait.run * free
-		var record := RunMotion.pose(run_phase)
-		chest = Basis.from_euler(Vector3(record.w * .47, record.z * .78, .0) * run_weight) * body
-		hip.y += RunMotion.height(run_phase) * run_weight
-		hip.z += .009 * run_weight
+		drive = RunMotion.weight(gait.run) * free
+		var stride := gait.move * free
+		# Let the pelvis follow the leading thigh while the shoulders
+		# counter-rotate. Keep the eye line independent of both.
+		var counter := sin(run_phase) * stride
+		var pelvis := -.113 * gait.swing * free - .055 * counter
+		body = Basis(Vector3.UP, pelvis) * body
+		chest = Basis(Vector3.UP, (.148 + .064 * gait.run) * counter) * body
+		# The pelvis tips with the first push. The upper spine rounds
+		# into the effort while the head keeps looking along the path.
+		body *= Basis(Vector3.RIGHT, .220 * drive)
+		chest *= Basis(Vector3.RIGHT, .036 * run_weight + (.578 + .033 * cos(2. * run_phase)) * drive)
+		# Weight settles on the support foot before the next push.
+		var arc := cos(2. * run_phase - .14)
+		var height := lerpf(.431 + .008 * arc, .437 - .012 * arc, gait.run)
 		hip.y += (.023 + .019 * gait.run) * gait.move * (1. - seat)
+		hip.y = lerpf(hip.y, height, stride)
 	# Keep a little knee bend at full reach, even when the foot is on a bank.
 	for chain in _limbs:
 		_ankle(chain, gait, seat)
@@ -302,8 +335,8 @@ func apply(actor, grip: Vector2, gait: Gait, free: float, seat: float) -> void:
 			hip.y -= (maxf(.0, delta.y - drop) + .25 * ease * ease / maxf(.00001, band)) * (1. - seat)
 	skeleton.set_bone_pose_position(_hips, hip)
 	skeleton.set_bone_pose_rotation(_hips, (body * _rest[_hips].basis).get_rotation_quaternion())
-	var head := _rotation(_look)
-	var spine := body.slerp(chest, .46)
+	var head := _rotation(_look) * Basis(Vector3.RIGHT, .260 * drive)
+	var spine := body.slerp(chest, .46 + .17 * drive)
 	_orient(_spine, body, spine)
 	_orient(_chest, spine, chest)
 	var neck := chest.slerp(head, .46 + .12 * run_weight)

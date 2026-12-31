@@ -105,8 +105,10 @@ def main():
         require(page, "location.protocol === 'file:' && subject.options.length === 9")
         require(page, "clip.value === 'idle' && scrub.value === '23'")
         page.evaluate("window.bodyView = model.toDataURL()")
-        pick(page, "#scrub", 10, "input")
-        require(page, "model.toDataURL() !== bodyView")
+        require(page, "scrub.max === '809'")
+        for frame in (136, 385, 632):
+            pick(page, "#scrub", frame, "input")
+            require(page, "model.toDataURL() !== bodyView")
         pick(page, "#scrub", 23, "input")
         require(page, "model.toDataURL() === bodyView")
         page.evaluate("document.body.dispatchEvent(new KeyboardEvent('keydown', {bubbles:true, key:'ArrowRight'}))")

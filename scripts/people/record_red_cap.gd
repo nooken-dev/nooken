@@ -27,6 +27,7 @@ func record() -> void:
 		actor._rng.seed = 912
 		actor._age = .0
 		actor._blink = 2.7
+		actor._courier.idle.enabled = key == &"idle"
 		var skeleton := actor._courier.skeleton
 		var names := PackedStringArray()
 		bones.clear()
@@ -53,9 +54,10 @@ func take(key: String) -> Dictionary:
 	if key.begins_with("carry"): act = "carry"
 	elif pace > .0 or shot or key == "idle": act = ""
 	var seconds := 2.4
-	if key == "idle": seconds = 4.
+	if key == "idle": seconds = Actor.Courier.Idle.PERIOD
 	if shot: seconds = Daily.LENGTH.get(key, Actor._LENGTH.get(key, .8))
-	for step in 90:
+	# Start the idle in the quiet lead-in before the eyes move.
+	for step in (30 if key == "idle" else 90):
 		actor.position.z += pace * DT
 		actor.pose(pace, act, DT, seated)
 	if pace > .0:

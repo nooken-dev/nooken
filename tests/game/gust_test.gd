@@ -66,17 +66,19 @@ func exercise():
     var boot := rig.find_bone("FootR")
     var mouth := rig.find_bone("Worry")
     var wide: int = flight._face.find_blend_shape_by_name("EyeWide.L")
-    var look: int = flight._face.find_blend_shape_by_name("LookLeft")
-    var jaw: int = flight._face.find_blend_shape_by_name("JawOpen")
+    var look: int = flight._face.find_blend_shape_by_name("TrackGate")
+    var gasp: int = flight._face.find_blend_shape_by_name("Gasp")
     var surprised := false
     var looks_back := false
+    var holds_fear := false
     while flight.active and samples[-1]-samples[0] < 30000.:
         var t: float = flight.elapsed/flight.duration
         if not plant.basis.is_equal_approx(still): bent = true
-        var alarm: bool = flight._face.get_blend_shape_value(wide) > .8 and flight._face.get_blend_shape_value(jaw) > .8
+        var alarm: bool = flight._face.get_blend_shape_value(wide) > .8 and flight._face.get_blend_shape_value(gasp) > .71
         if t < .12 and alarm: surprised = true
         if t > .19 and t < .31 and alarm and flight._face.get_blend_shape_value(look) > .8:
             looks_back = true
+        if t>.397 and t<.454 and alarm: holds_fear = true
         if t<.09 or t>.89:
             var lens: ShaderMaterial = flight._wind.throat.material_override
             var wave: Vector2 = lens.get_shader_parameter("wavefront")
@@ -99,7 +101,7 @@ func exercise():
             check(face.basis.get_scale().is_equal_approx(Vector3.ONE) or face.basis.get_scale().distance_to(Vector3.ONE)<.01,
                 "The attachment frame for the head remains rigid")
             check(flight._face.mesh == world.player._courier.face.mesh and
-                flight._face.get_blend_shape_value(flight._face.find_blend_shape_by_name("Frown.L")) > .9,
+                flight._face.get_blend_shape_value(gasp) > .52,
                 "The portal uses the equipped courier's face and animates its worried expression")
         if t>.49 and t<.511 and rig.get_bone_global_pose(head).basis.get_scale().x < .05:
             var throat: Node3D = flight._wind.throat
@@ -119,6 +121,7 @@ func exercise():
         await process_frame
     process_frame.disconnect(sample)
     check(surprised, "He gasps and opens his eyes before catching himself")
+    check(holds_fear, "He stays alert when crossing the rim")
     check(looks_back, "He looks back and cries out when the vortex pulls his feet")
     check(precursor and afterglow,"The wave reaches the scene before the aperture opens and travels on after it closes")
     check(reached and inside and emerged,"Enter the eye and reappear across the bay before landing")

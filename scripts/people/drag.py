@@ -91,30 +91,31 @@ def scramble(game, clip, rest, clock, t, center, ramp, pulse, keyframes, continu
 
     # Head lifts independently from the chest. Split the turn down the neck.
     glance = pulse(.021, .074, .126) + pulse(.161, .263, .331)
-    yaw = .07 + .4 * glance - .28 * pulse(.123, .15, .195)
-    tilt = .77 * flat + .095 * effort + .46 * ramp(.304, .418)
-    nod = -.24 * flat + .21 * pulse(.084, .13, .161) - .14 * glance
+    yaw = .05 + .31 * glance - .28 * pulse(.123, .15, .195) - .14 * ramp(.317, .393)
+    tilt = .71 * flat + .095 * effort + .59 * ramp(.304, .467)
+    nod = -.235 * flat + .21 * pulse(.084, .13, .161) - .065 * glance
     look = Rotation.from_euler("YZX", np.column_stack((yaw, tilt, nod)))
     turn = (hip.inv() * look).as_rotvec()
     for name, share in (("Neck", .61), ("Head", .39)):
-        put(name, "rotation", Rotation.from_rotvec(turn * share), ramp(0., .034) * (1. - ramp(.325, .413)))
+        put(name, "rotation", Rotation.from_rotvec(turn * share), ramp(0., .034) * (1. - ramp(.451, .522)))
 
     lift_head = ramp(.018, .119) * (1. - ramp(.344, .436))
     raised = hip.inv().apply([-.048, .072, .091])
-    clearance = .03 * pulse(.352, .39, .412) + .04 * pulse(.508, .588, .673)
+    clearance = .03 * pulse(.356, .452, .521) + .027 * pulse(.508, .588, .673)
     neck = bind("Neck") + raised * lift_head[:, None] + clearance[:, None] * [0., 1., 0.]
     put("Neck", "translation", neck, np.ones_like(t))
 
     # Increase the distance between ribs and pelvis. This keeps the head,
     # shoulder sockets and sleeve rims rigid while the shirt pulls taut.
-    extra = .23 * pulse(.189, .314, .412)
+    # Lengthen between joints to avoid shearing the skull as he turns.
+    extra = .26 * pulse(.189, .322, .437) + .093 * pulse(.552, .619, .692)
     ribs = bind("Chest") + extra[:, None] * [0., 1., 0.]
     put("Chest", "translation", ribs, np.ones_like(t))
     for side, sign in (("L", 1.), ("R", -1.)):
         near = sign > 0
         thigh, shin = (name + "_" + side for name in ("Thigh", "Shin"))
         delay = -.009 * sign
-        tug = pulse(.104 + delay, .271 + delay, .426)
+        tug = pulse(.104 + delay, .271 + delay, .473)
         # Aim the legs up the funnel. Lengthen between the cuff and sock
         # so the short legs can trail well beyond their usual reach.
         toe = curve(t - delay, [
@@ -123,15 +124,15 @@ def scramble(game, clip, rest, clock, t, center, ramp, pulse, keyframes, continu
             (.168, [.79, .57 - .117 * sign, .14 * sign]),
             (.25, [1.346, 1.068 - .124 * sign, .105 * sign]),
             (.323, [1.48, 1.285 - .077 * sign, .088 * sign]),
-            (.39, [1.62, 1.69, .1 * sign])])
+            (.39, [1.68, 1.69 + .108 * sign, -.052 + .096 * sign])])
         if not near:
             # Leave room for the arc of the planted heel between baked keys.
             toe[:, 1] = curve(t, [(0., .1117), (.041, .112), (.055, .115), (.069, .1218),
                                   (.082, .1205), (.096, .129), (.117, .215), (.177, .687),
-                                  (.259, 1.192), (.332, 1.362), (.399, 1.69)])
+                                  (.259, 1.192), (.332, 1.362), (.399, 1.582)])
         to_ankle = hip.inv().apply(toe - center) - bind(thigh)
         leg = swing(rest[indices[thigh]].apply([0., 1., 0.]), to_ankle) * rest[indices[thigh]]
-        hold = ramp(.0, .013) * (1. - ramp(.365, .425))
+        hold = ramp(.0, .013) * (1. - ramp(.388, .468))
         put(thigh, "rotation", leg, hold)
         put(shin, "rotation", Rotation.identity(), hold)
         shoe = "Foot_" + side
@@ -155,19 +156,28 @@ def scramble(game, clip, rest, clock, t, center, ramp, pulse, keyframes, continu
         clav, arm, fore, hand = (name + "_" + side for name in ("Clavicle", "Upper_arm", "Forearm", "Hand"))
         lift = pulse(.146, .177, .201) if near else pulse(.209, .231, .257)
         reach = ramp(.159, .20) if near else ramp(.214, .256)
-        slip = ramp(.247, .348) if near else ramp(.275, .366)
+        slip = ramp(.247, .348) if near else ramp(.287, .371)
         x = (-.218 if near else -.751) - (.298 if near else .192) * reach + .35 * slip
         z = (.51 if near else -.024) + .043 * lift
         y = .073 + .134 * lift + (.29 if near else .21) * slip**2 + .072 * (1. - ramp(.083, .129))
         wrist = np.column_stack((x, y, z))
-        weight = ramp(.019, .12 if near else .132) * (1. - ramp(.312 if near else .327, .406))
+        weight = ramp(.019, .12 if near else .132) * (1. - ramp(.526, .641 if near else .677))
+        release = ramp(.309 if near else .329, .385 if near else .406)[:, None]
         collar = put(clav, "rotation", rest[indices[clav]], weight)
         shoulder = bind("Spine") + ribs + bind(clav) + collar.apply(bind(arm))
         path = hip.inv().apply(wrist - center) - shoulder
+        # Carry the reach into the tunnel. One hand claws toward camera
+        # while the other trails his shoulder until the exit.
+        grasp = pulse(.335, .411, .553)
+        outward_reach = np.column_stack((sign * (.265 + .052 * grasp),
+                                         (.076 if near else .213) + .11 * grasp,
+                                         (.214 if near else .055) + .135 * grasp))
+        path = (1. - release) * path + release * outward_reach
         axis = unit(path)
         pole = hip.inv().apply([.38, .16, sign])
         outward = unit(pole - (axis * pole).sum(1)[:, None] * axis)
         elbow = .542 * path + outward * (.082 + .068 * lift - .067 * slip)[:, None]
+        elbow = (1. - release) * elbow + release * (.51 * path + [.049*sign, -.088, -.023])
         upper = swing(rest[indices[arm]].apply([0., 1., 0.]), elbow) * rest[indices[arm]]
         lower = upper * swing(np.array([0., 1., 0.]), upper.inv().apply(path - elbow))
         put(arm, "rotation", collar.inv() * upper, weight)
@@ -177,7 +187,8 @@ def scramble(game, clip, rest, clock, t, center, ramp, pulse, keyframes, continu
         fingers = unit(np.column_stack((-.72 - .16 * reach, -.08 - .29 * lift, .65 + .16 * reach)))
         thumb = unit(np.cross([0., -sign, 0.], fingers))
         palm = Rotation.from_matrix(np.stack((np.cross(fingers, thumb), fingers, thumb), axis=-1))
-        put(hand, "rotation", (hip * lower).inv() * palm, weight)
+        grip = swing(rest[indices[hand]].apply([0., 1., 0.]), path - elbow) * rest[indices[hand]]
+        put(hand, "rotation", blend((hip * lower).inv() * palm, grip, release[:, 0]), weight)
         put(hand, "scale", 1.22, weight)
         # Fan the fingertips and curl them under in the recovery stroke.
         for digit, spread in (("Index", .18), ("Middle", 0.), ("Pinky", -.225), ("Thumb", .23)):

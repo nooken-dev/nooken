@@ -14,6 +14,8 @@ The [workshop](../../assets/characters/README.md#edit-kitt) holds the editable R
 
 * `player.glb` supplies hidden contact targets, the phone and equipment. Installed characters retain their own scale and animation inputs.
 * `gait.gd` handles the stride and terrain contacts. `kitt_rig.gd` fits each shoe, solves the knees and reaches for the actual palm targets. `courier.gd` drives expressions and paired sleeve corrections.
+* [The resting sequence](../../game/world/people/kitt_idle.gd) runs for 13.5 seconds. It gives way to movement, assigned actions and attention targets. In the Gym, check the glance at 136, the stretch at 385 and the shoe check at 632. Use the side view to check the runner’s forward lean, trailing heel and elbow swing.
+* [Travel expressions](expressions.py) add `Gasp` and `TrackGate` after the 34 workshop controls. The lip loops and eye ranges depend on the exported vertex order. Inspect the UV seams, eyelid clearance and tongue after any mesh change.
 * `assets/characters/sources/RedCap.glb` supplies the skin and face controls. The Blender workshop command above refreshes the separate `IslandMotion.glb` input from the original portal action.
 
 To rebuild from the repository root, use a prepared QA checkout, Godot 4.8 and Python 3.11+ with NumPy and SciPy. Start with the committed game GLB imported. Save intermediate motion outside the checkout.

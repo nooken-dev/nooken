@@ -1,6 +1,7 @@
 extends RefCounted
 ## The existing contact targets also serve installed character plugins.
 ## Only the imported Red Cap bones carry weights on the visible player.
+const Idle = preload("res://world/people/kitt_idle.gd")
 const SourceRig = preload("res://world/people/kitt_rig.gd")
 const MODEL = preload("res://world/people/kitt_portal.glb")
 # The fitted model measures 1.41 m in rig space. Keep the original joint
@@ -17,6 +18,7 @@ const JOINTS := [&"Body", &"ArmL", &"ForearmL", &"HandL", &"ArmR", &"ForearmR", 
 	&"ThighL", &"CalfL", &"FootL", &"ThighR", &"CalfR", &"FootR", &"Head"]
 const FITTINGS := [&"Locks", &"LocksFree", &"HatPost"]
 
+var idle := Idle.new()
 var skeleton: Skeleton3D
 var source: SourceRig
 var limbs: MeshInstance3D
@@ -160,6 +162,10 @@ func expression(actor, blink: float, smile: float, x: float, y: float, other_eye
 	var laugh := clampf(.76 * smile + .22 * actor._joy, 0., 1.)
 	var raised := Vector2(lift + .59 * actor._thinking, lift)
 	var closed := Vector2(blink, blink if other_eye < .0 else other_eye)
+	raised += idle.brows
+	closed = closed.maxf(smoothstep(.28, .9, idle.stretch))
+	smile = maxf(smile, .84 * idle.ease)
+	laugh = maxf(laugh, .55 * idle.ease)
 	if _wave > .001:
 		closed = closed.maxf(_wave * WAVE.blend_shape_track_interpolate(ClipTrack.BLINK, _wave_at))
 		laugh = lerpf(laugh, WAVE.blend_shape_track_interpolate(ClipTrack.LAUGH, _wave_at), _wave)
@@ -172,15 +178,15 @@ func expression(actor, blink: float, smile: float, x: float, y: float, other_eye
 			RUN.blend_shape_track_interpolate(ClipTrack.LIFT_R, _run_at))
 	# Keep the pupil on its target while the upper lid passes over it.
 	closed.y = maxf(closed.y, .155 * actor._thinking)
-	look(closed, smoothstep(.26, .84, smile), Vector2(x, y), raised)
-	var purse: float = .51 * actor._thinking
-	var focus: float = .12 * _run + .23 * actor._work * (1. - minf(closed.x, closed.y))
+	look(closed, smoothstep(.26, .84, smile), Vector2(x, y) + idle.eyes, raised)
+	var purse: float = .51 * actor._thinking + .77 * idle.wonder
+	var focus: float = .35 * idle.study + .12 * _run + .23 * actor._work * (1. - minf(closed.x, closed.y))
 	# The lip corners lead the opening. Let the jaw settle after the smile.
 	var goal: float = smoothstep(.16, .97, laugh) * (.46 + .54 * actor._joy)
-	goal = maxf(goal, .17 * actor._thinking)
+	goal = maxf(goal, .17 * actor._thinking + .295 * idle.wonder)
 	_jaw = lerpf(_jaw, goal, _jaw_follow)
 	if absf(_jaw - goal) < .0001: _jaw = goal
-	mouth(laugh, purse, focus, .0, _jaw)
+	mouth(laugh, purse, focus, .81 * idle.study + .17 * idle.wonder, _jaw)
 
 
 func look(closed: Vector2, arch: float, gaze: Vector2, brows: Vector2) -> void:

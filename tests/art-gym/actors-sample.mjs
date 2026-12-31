@@ -36,9 +36,8 @@ function writeTracks(items, data) {
   // A channel is one local transform component or expression weight. Most
   // are constant or shared between actors, including entire walking cycles.
   const index = {}, channels = new Map(), packed = [], takes = new Map()
-  // Kitt's model scale changes the step period. Store his measured heel
-  // strikes without changing the clip IDs used by the player or residents.
-  const takeKey = (id, clip) => id === 'player' && ['walk', 'run'].includes(clip.id) ? 'player_' + clip.id : clip.id
+  // Kitt has a longer idle sequence and his own measured heel strikes.
+  const takeKey = (id, clip) => id === 'player' && ['idle', 'walk', 'run'].includes(clip.id) ? 'player_' + clip.id : clip.id
   let offset = 0
   for (const { id, nodes, clips } of items) {
     const width = 31 + 11 * nodes.length
@@ -49,8 +48,10 @@ function writeTracks(items, data) {
       if (takes.has(name) && JSON.stringify(take) !== JSON.stringify(takes.get(name))) throw new Error('Clip metadata conflict')
       takes.set(name, take)
       rows[take.id] = Array.from({ length: width }, (_, column) => {
+        // Allow up to 16 seconds on the clock while retaining joint precision.
+        const scale = column === 22 ? 2048 : column === 5 || column === 6 ? 8192 : 16384
         const channel = Int16Array.from({ length: frames }, (_, frame) => {
-          const value = Math.round(data[offset + frame * width + column] * (column === 22 || column === 5 || column === 6 ? 8192 : 16384))
+          const value = Math.round(data[offset + frame * width + column] * scale)
           if (!Number.isFinite(value) || Math.abs(value) > 32767) throw new Error('Channel outside encoding range: ' + value)
           return value
         })
