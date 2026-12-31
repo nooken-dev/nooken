@@ -52,9 +52,34 @@ impl Inbox {
             std::os::unix::fs::symlink("xdg-open", directory.path().join(name))?;
         }
 
+        // Browsers ask GIO to discover the scheme before starting the handler.
+        // Give each app a private registration, including on minimal WSL installs.
+        let applications = directory.path().join("applications");
+
+        fs::create_dir(&applications)?;
+        fs::write(
+            applications.join("nooken-session-plugin.desktop"),
+            "[Desktop Entry]\nType=Application\nName=Nooken\nNoDisplay=true\n\
+             Exec=xdg-open %u\nMimeType=x-scheme-handler/nooken;\n",
+        )?;
+        fs::write(
+            applications.join("mimeinfo.cache"),
+            "[MIME Cache]\nx-scheme-handler/nooken=nooken-session-plugin.desktop;\n",
+        )?;
+
+        let data_dirs = command
+            .get_envs()
+            .find(|(key, _)| *key == "XDG_DATA_DIRS")
+            .map_or_else(|| std::env::var_os("XDG_DATA_DIRS"), |(_, value)| value.map(ToOwned::to_owned))
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "/usr/local/share:/usr/share".into());
+        let data_search = std::env::join_paths(std::iter::once(directory.path().to_path_buf()).chain(std::env::split_paths(&data_dirs)))
+            .map_err(std::io::Error::other)?;
+
         for (key, saved) in [
             ("XDG_CONFIG_HOME", "NOOKEN_ASSOCIATIONS_XDG_CONFIG_HOME"),
             ("XDG_DATA_HOME", "NOOKEN_ASSOCIATIONS_XDG_DATA_HOME"),
+            ("XDG_DATA_DIRS", "NOOKEN_ASSOCIATIONS_XDG_DATA_DIRS"),
         ] {
             command.env(saved, std::env::var_os(key).unwrap_or_default());
         }
@@ -65,6 +90,7 @@ impl Inbox {
 
         command
             .env("PATH", search)
+            .env("XDG_DATA_DIRS", data_search)
             .env("BROWSER", &launcher)
             .env("GIO_LAUNCH_DESKTOP", directory.path().join("gio-launch-desktop"))
             .env("CHROME_USER_DATA_DIR", directory.path().join("chrome"))
@@ -110,6 +136,45 @@ impl Inbox {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "requires Linux desktop GIO bindings"]
+    fn gio_opens_plugin_link_in_hosted_session() {
+        let runtime = tempfile::tempdir().unwrap();
+        let mut app = Command::new("/usr/bin/python3");
+
+        app.env("HOME", runtime.path())
+            .env("XDG_CONFIG_HOME", runtime.path().join("config"))
+            .env("XDG_CONFIG_DIRS", runtime.path().join("system-config"))
+            .env("XDG_DATA_HOME", runtime.path().join("data"))
+            .env("XDG_DATA_DIRS", runtime.path().join("system-data"))
+            .env("DBUS_SESSION_BUS_ADDRESS", "disabled:")
+            .env("GIO_USE_PORTALS", "0");
+
+        let inbox = Inbox::install(&mut app, &runtime.path().join("wayland")).unwrap();
+        let link = "nooken://install/harbor-lens";
+        let status = app
+            .args([
+                "-I",
+                "-c",
+                concat!(
+                    "import sys\n",
+                    "from gi.repository import Gio\n",
+                    "assert Gio.AppInfo.get_default_for_uri_scheme('nooken') is not None\n",
+                    "assert Gio.AppInfo.launch_default_for_uri(sys.argv[1])",
+                ),
+                link,
+            ])
+            .status()
+            .unwrap();
+
+        assert!(status.success());
+
+        inbox.socket.set_nonblocking(false).unwrap();
+        inbox.socket.set_read_timeout(Some(std::time::Duration::from_secs(5))).unwrap();
+
+        assert!(matches!(inbox.next(), Some(Request::Item(item)) if item["plugin_install"] == link));
+    }
 
     #[test]
     fn only_plain_app_links_with_a_handler_are_accepted() {

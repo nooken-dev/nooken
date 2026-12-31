@@ -469,7 +469,7 @@ class Portal:
                     raise ValueError
             elif not re.match("[A-Za-z][A-Za-z0-9+.-]*:", target):
                 raise ValueError
-            if target.startswith("/") or target.lower().startswith(("http://", "https://")):
+            if target.startswith("/") or target.lower().startswith(("http://", "https://", "nooken://install/")):
                 data = target.encode("utf-8")
                 if len(data) > 8192:
                     raise ValueError

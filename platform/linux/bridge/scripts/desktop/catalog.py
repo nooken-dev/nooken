@@ -29,7 +29,7 @@ LINK_LIMIT = 32 * 1024
 if opening:
     # Resolve choices from the user's regular desktop configuration even
     # when the requesting application has a separate profile.
-    for key in ("XDG_CONFIG_HOME", "XDG_DATA_HOME"):
+    for key in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_DATA_DIRS"):
         original = os.environ.get(f"NOOKEN_ASSOCIATIONS_{key}")
         if original:
             os.environ[key] = original
