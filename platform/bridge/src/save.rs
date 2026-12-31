@@ -70,9 +70,11 @@ pub fn island<T: serde::Serialize + Sync>(root: &Path, previous: Option<&T>, cur
             // Each writer owns its endpoint. An early error or panic releases its peer,
             // leaving the original I/O results to decide whether to retry.
             let (written, ready) = mpsc::sync_channel(0);
+
             let backup_written = move || {
                 let _ = written.send(());
             };
+
             let primary_written = move || {
                 let _ = ready.recv();
             };
@@ -423,6 +425,7 @@ mod tests {
         }
 
         let (done, wait) = std::sync::mpsc::channel();
+
         let writer = std::thread::spawn(move || {
 
             let dir = tempfile::tempdir().unwrap();
@@ -432,6 +435,7 @@ mod tests {
 
             assert!(island(root, Some(&broken), &valid).is_err());
             assert!(std::panic::catch_unwind(|| island(root, Some(&valid), &broken)).is_err());
+
             assert_eq!(fs::read_dir(root).unwrap().count(), 0);
 
             island(root, Some(&valid), &Snapshot(Some(2))).unwrap();
