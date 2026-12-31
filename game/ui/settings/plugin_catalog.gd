@@ -3,6 +3,7 @@ extends HTTPRequest
 const U := preload("res://ui/paint.gd")
 const Layout := preload("res://ui/menu_layout.gd")
 const Directory := preload("res://ui/menu_directory.gd")
+const Art := preload("res://ui/settings/plugin_catalog_art.gd")
 const Catalog := preload("res://plugins/host/catalog.gd")
 const Package := preload("res://plugins/host/package.gd")
 const Links := preload("res://features/board/cards.gd")
@@ -10,6 +11,7 @@ const Links := preload("res://features/board/cards.gd")
 var _app
 var _box: VBoxContainer
 var _directory: Directory
+var _art: Art
 var _status: Label
 var _sample: Callable
 var _seen := {}
@@ -32,6 +34,9 @@ func setup(options, params: Dictionary, sample: Callable) -> void:
         _directory = Directory.new()
         _directory.setup(_box, L10n.text("Search plugins or paste a GitHub URL or install command"),
             params, options.plugin_settings.submit_install)
+        _art = Art.new()
+        _art.sample = sample
+        add_child(_art)
     _status = U.wrap(U.txt(_box, L10n.text("Loading plugins…"), U.SMALL, U.SOFT))
     _status.name = "CatalogStatus"
     if browse:
@@ -120,6 +125,7 @@ func _list(response: Dictionary, page: int) -> void:
         var tile := _directory.entry(item.name, summary, _app.ui.badge(entry.get("badge", "group")),
             _review.bind(item.slug), " ".join([item.slug, item.manifest_id, item.get("category", "")]))
         tile.name = "Catalog_" + item.slug.validate_node_name()
+        _art.show_thumbnail(tile.get_node("Line/Artwork"), item.get("thumbnail_url"))
     _directory.finish()
     var meta: Variant = response.get("meta")
     if meta is Dictionary and page < int(meta.get("last_page", 1)) and response.data.size() == 100:
