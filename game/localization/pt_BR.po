@@ -678,8 +678,8 @@ msgstr "Adicionar separadores"
 msgid "Add shortcut"
 msgstr "Adicionar atalho"
 
-msgid "Add softer lighting and bokeh at Ultra in Forward+. On the Moon, Cinematic lighting uses a lower, warmer sun and a cool rim light. The lunar surface stays sharp. Applies immediately."
-msgstr "Adiciona iluminação mais suave e bokeh na qualidade Ultra com Forward+. Na Lua, a iluminação cinematográfica usa um sol mais baixo e quente e uma luz de contorno fria. A superfície lunar permanece nítida. Aplica-se imediatamente."
+msgid "Add softer lighting and bokeh at Ultra in Forward+. Applies immediately."
+msgstr "Adiciona iluminação mais suave e bokeh na qualidade Ultra com Forward+. Aplica-se imediatamente."
 
 msgid "Add to queue"
 msgstr "Adicionar à fila"
@@ -1061,9 +1061,6 @@ msgstr "Largura mínima do interruptor. Deve acomodar os dois rótulos traduzido
 
 msgid "Modifiers"
 msgstr "Teclas modificadoras"
-
-msgid "Moon base"
-msgstr "Base lunar"
 
 msgid "Move selection"
 msgstr "Mover seleção"
@@ -1455,9 +1452,6 @@ msgstr "Um agente pode ajudá-lo a explorar, criar, alterar configurações e tr
 
 msgid "An empty cottage you can enter and furnish."
 msgstr "Uma casa vazia que você pode visitar e mobiliar."
-
-msgid "An existing item already uses this lunar building ID."
-msgstr "Um item existente já usa essa identificação de construção lunar."
 
 msgid "An interface ZIP may only contain its declared UI assets and documentation."
 msgstr "Uma interface ZIP só pode conter seus ativos e documentação de interface declarados."
@@ -2041,8 +2035,8 @@ msgstr "Bluetooth"
 msgid "Bluetooth."
 msgstr "Bluetooth."
 
-msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. On the Moon, distance blur uses the High effect when available. Applies immediately."
-msgstr "Desfoque o cenário distante nos níveis Alto e Ultra, incluindo a vista do escritório. Em GPUs integradas no Linux com Forward+, o desfoque de distância está disponível no nível Ultra. No Wayland com NVK, o desfoque de distância exige tela cheia para evitar cores desbotadas no modo de área de trabalho. Na Lua, o desfoque de distância usa o efeito do nível Alto quando disponível. Aplica-se imediatamente."
+msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. Applies immediately."
+msgstr "Desfoque o cenário distante nos níveis Alto e Ultra, incluindo a vista do escritório. Em GPUs integradas no Linux com Forward+, o desfoque de distância está disponível no nível Ultra. No Wayland com NVK, o desfoque de distância exige tela cheia para evitar cores desbotadas no modo de área de trabalho. Aplica-se imediatamente."
 
 msgid "Board saved as Markdown in "
 msgstr "Placa salva como Markdown em "
@@ -2341,9 +2335,6 @@ msgstr "Construa no Office"
 msgid "Build Leave build mode."
 msgstr "Construção. Sai do modo de construção."
 
-msgid "Build on the Moon"
-msgstr "Construir na Lua"
-
 msgid "Build on this device"
 msgstr "Compilar neste dispositivo"
 
@@ -2472,9 +2463,6 @@ msgstr "Cartas e azulejos (0 a 28)."
 
 msgid "Cards stay with this work corner. Bring a selection over from the browser to keep the passage and its source together."
 msgstr "Os cartões ficam neste canto de trabalho. Traga um trecho selecionado no navegador para guardar o texto junto com a fonte."
-
-msgid "Cargo crate"
-msgstr "Caixa de carga"
 
 msgid "Carry items and files"
 msgstr "Carregar itens e arquivos"
@@ -3779,9 +3767,6 @@ msgstr "Não consegui abrir o perfil do computador."
 msgid "Couldn’t open this project"
 msgstr "Não consegui abrir este projeto."
 
-msgid "Couldn’t prepare the landing site. "
-msgstr "Não pude preparar o local de pouso. "
-
 msgid "Couldn’t prepare this model for placement."
 msgstr "Não pude preparar esse modelo para a colocação."
 
@@ -4748,9 +4733,6 @@ msgstr "Expandir"
 msgid "Expand log"
 msgstr "Expandir log"
 
-msgid "Expedition flag"
-msgstr "Bandeira da expedição"
-
 msgid "Explore"
 msgstr "Explorar"
 
@@ -5128,9 +5110,6 @@ msgstr "Escova de chão"
 
 msgid "Flooring"
 msgstr "Piso"
-
-msgid "Fly to a tiny moon, furnish a lunar habitat and explore the far side."
-msgstr "Voe para uma pequena lua, forneça um habitat lunar e explore o outro lado."
 
 msgid "Focus a screen in 3D while wearing the VR headset."
 msgstr "Concentre uma tela em 3D enquanto usa o fone de ouvido VR."
@@ -6398,12 +6377,6 @@ msgstr "Tonalidade de terra no mapa de Coral Cove."
 msgid "Land hue on the Misty Inlet map card."
 msgstr "Tonalidade de terra no cartão do mapa de Misty Inlet."
 
-msgid "Landing beacon"
-msgstr "Sinalizador de aterragem"
-
-msgid "Landing site"
-msgstr "Local de aterrissagem"
-
 msgid "Landscape"
 msgstr "Paisagem"
 
@@ -6875,12 +6848,6 @@ msgstr "A menor fração do ambiente da costa ouvida no interior, de 0 a 1."
 msgid "Lowest GPU load. Simple shadows for longer desktop sessions."
 msgstr "Baixa carga de GPU. Sombras simples para sessões de desktop mais longas."
 
-msgid "Lunar habitat"
-msgstr "Habitat lunar"
-
-msgid "Lunar rover"
-msgstr "Rover lunar."
-
 msgid "M / Esc"
 msgstr "M / Esc"
 
@@ -7207,15 +7174,6 @@ msgstr "segunda-feira"
 
 msgid "Monitors are closed."
 msgstr "Os monitores estão fechados."
-
-msgid "Moon"
-msgstr "Lua"
-
-msgid "Moon badge, gray location button and matching menu choice. Repaint on save."
-msgstr "Emblema da lua, botão de localização cinza e opção de menu correspondente."
-
-msgid "Moon ribbon in the dock and location list. Repaints on save."
-msgstr "Fita lunar na doca e na lista de locais."
 
 msgid "More"
 msgstr "Mais"
@@ -7771,9 +7729,6 @@ msgstr "Desligado · O relógio é ajustado manualmente."
 msgid "Offer a trial or installation in the portable player and desktop setup in supported native Linux builds. Existing permanent islands skip setup. Applies at startup (true or false)."
 msgstr "Ofereça uma versão de avaliação ou instalação no player portátil e na configuração da área de trabalho no nativo suportado Linux builds. As ilhas permanentes existentes pulam a configuração. Aplica-se na inicialização (verdadeiro ou falso)."
 
-msgid "Offer Moon, its rocket flights and Builder collection (true or false, default true). Read at startup if no choice is saved. Plugins applies changes immediately. Switching it off returns you to Island and keeps your lunar buildings and furniture."
-msgstr "Ofereça Moon, seus vôos de foguete e coleção Builder (verdadeiro ou falso, padrão verdadeiro). Leia na inicialização se nenhuma escolha for salva. Plugins aplica alterações imediatamente. Desligá-lo devolve a ilha e mantém seus edifícios lunares e móveis."
-
 msgid "Offer Tailscale when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
 msgstr "Disponibiliza o Tailscale se a extensão estiver incluída. Desativado por padrão. O jogo lê este valor ao iniciar a ilha. As alterações em Configurações → Integrações → Plugins têm efeito imediato."
 
@@ -8196,9 +8151,6 @@ msgstr "Acentos laranjas em painéis e rótulos compartilhados."
 
 msgid "Orbit, pitch and zoom response in inverse seconds, 1–80. Higher follows input more closely."
 msgstr "Resposta da órbita, da inclinação e do zoom, em segundos inversos, de 1 a 80. Quanto maior o valor, mais de perto a câmera acompanha os comandos."
-
-msgid "Orchard dome"
-msgstr "Dome de pomar"
 
 msgid "Ordinary log message text."
 msgstr "Mensagem de log comum."
@@ -9563,9 +9515,6 @@ msgstr "Voltar ao log flutuante"
 msgid "Return to island"
 msgstr "Voltar para a ilha"
 
-msgid "Return to landing site"
-msgstr "Voltar ao local de pouso"
-
 msgid "Return to main save"
 msgstr "Voltar para salvar principal"
 
@@ -10919,9 +10868,6 @@ msgstr "Acentos de conversação suaves e distintos em bolhas de fala escuras."
 msgid "Soften distant scenery at High or Ultra quality."
 msgstr "Suavize o cenário distante em alta ou ultra qualidade."
 
-msgid "Solar array"
-msgstr "Array solar"
-
 msgid "Some levels are managed in the game configuration."
 msgstr "Alguns níveis são gerenciados na configuração do jogo."
 
@@ -11012,8 +10958,8 @@ msgstr "Multiplicador da velocidade das ondas, da espuma e dos detalhes pintados
 msgid "Speed multiplier for slow cloud rotation around the island, 0–4."
 msgstr "Multiplicador da velocidade da rotação lenta das nuvens em torno da ilha, de 0 a 4."
 
-msgid "Speed multiplier for the next map trip, Office spell, Moon rocket or indoor transfer, 0.5–3."
-msgstr "Multiplicador de velocidade para a próxima viagem de mapa, feitiço de escritório, foguete lunar ou transferência interna, 0,5-3."
+msgid "Speed multiplier for the next map trip, Office spell or location transfer, 0.5–3."
+msgstr "Multiplicador de velocidade para a próxima viagem pelo mapa, feitiço do escritório ou transferência entre locais, de 0,5 a 3."
 
 msgid "Speed multiplier for the rocking of moored boats, 0–4."
 msgstr "Multiplicador da velocidade do balanço dos barcos atracados, de 0 a 4."
@@ -11201,8 +11147,8 @@ msgstr "Força da luz ambiente durante o dia e dentro dos quartos, 0-5."
 msgid "Strength of outdoor ambient light at night, 0–5."
 msgstr "Força da luz ambiente ao ar livre à noite, 0-5."
 
-msgid "Strength of the optional outdoor depth-of-field blur, 0–0.5. On the Moon at High, the blur radius is 57 times this strength in render pixels, capped at 6 px."
-msgstr "Intensidade do desfoque opcional de profundidade de campo ao ar livre, de 0 a 0,5. Na Lua, na qualidade Alta, o raio do desfoque é 57 vezes essa intensidade em pixels renderizados, limitado a 6 px."
+msgid "Strength of the optional outdoor depth-of-field blur, 0–0.5."
+msgstr "Intensidade do desfoque opcional de profundidade de campo ao ar livre, de 0 a 0,5."
 
 msgid "Strength of the screen-edge vignette inside rooms, 0–0.5."
 msgstr "Intensidade da vinheta nas bordas da tela dentro dos cômodos, de 0 a 0.5."
@@ -12286,9 +12232,6 @@ msgstr "Rastreie atrás do polegar da barra de rolagem. Transparente por padrão
 
 msgid "Track of the progress ring around the app icon."
 msgstr "Rastreio do anel de progresso em torno do ícone do aplicativo."
-
-msgid "Tracking dish"
-msgstr "Prato de rastreamento"
 
 msgid "Trackpad scroll preserves both pixel deltas at the cursor"
 msgstr "O trackpad scroll preserva os dois deltas de pixels no cursor"
@@ -14359,9 +14302,6 @@ msgstr "%d × %d pixels"
 msgid "%s Hz"
 msgstr "%s hertz"
 
-msgid "%s or arrow keys"
-msgstr "%s ou teclas de seta"
-
 msgid "A display changed. Review the connected displays and try again."
 msgstr "Um monitor mudou. Confira os monitores conectados e tente novamente."
 
@@ -14374,17 +14314,11 @@ msgstr "Organize os monitores nas Configurações do Windows."
 msgid "Arrange monitors in your desktop’s display settings."
 msgstr "Organize os monitores nas configurações de vídeo do seu sistema."
 
-msgid "Arrow keys"
-msgstr "Teclas de seta"
-
 msgid "Choose the game display and check connected monitors."
 msgstr "Escolha o monitor do jogo e veja os monitores conectados."
 
 msgid "Connected display"
 msgstr "Monitor conectado"
-
-msgid "Couldn’t park the rover."
-msgstr "Não foi possível estacionar o veículo lunar."
 
 msgid "Display %d"
 msgstr "Monitor %d"
@@ -15176,8 +15110,8 @@ msgstr "Volume das máquinas próximas em relação à mixagem do ambiente, de 0
 msgid "Pan water, machinery and garden sounds based on their position around the camera."
 msgstr "Distribui os sons da água, das máquinas e do jardim conforme sua posição em relação à câmera."
 
-msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
-msgstr "Exibe imediatamente os menus, as páginas e os estados dos controles ao passar o cursor, pressionar ou alternar. Mantém parados os indicadores de abertura de apps e pula a rotação do expositor. Na chuva, os ajudantes seguram um guarda-chuva ou levantam uma pata. Desativa relâmpagos, batidas, a tocha do balão e a garrafa de fada, inclusive a voz. Aplica-se imediatamente. Atualiza os medidores do relógio sem animação. Pula as animações ao mover ou redimensionar janelas da área de trabalho e ao rolar entre colunas. Mantém parados os brinquedos de Natal, as luzes e as chamas e oculta os fogos de artifício. Usa uma transição curta nas balsas, nos foguetes lunares e ao entrar ou sair de interiores. Oculta a poeira lunar e pausa os cometas e as antenas de rastreamento. As marcas do veículo lunar continuam visíveis."
+msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries and location transfers."
+msgstr "Exibe imediatamente os menus, as páginas e os estados dos controles ao passar o cursor, pressionar ou alternar. Mantém parados os indicadores de abertura de apps e pula a rotação do expositor. Na chuva, os ajudantes seguram um guarda-chuva ou levantam uma pata. Desativa relâmpagos, batidas, a tocha do balão e a garrafa de fada, inclusive a voz. Aplica-se imediatamente. Atualiza os medidores do relógio sem animação. Pula as animações ao mover ou redimensionar janelas da área de trabalho e ao rolar entre colunas. Mantém parados os brinquedos de Natal, as luzes e as chamas e oculta os fogos de artifício. Usa uma transição curta nas balsas e nas viagens entre locais."
 
 msgid "Standard width reference for illustrated layouts (320 to 400)."
 msgstr "Largura de referência para layouts ilustrados (320 a 400)."
@@ -15241,3 +15175,18 @@ msgstr "Tutorial da ilha"
 
 msgid "Practice walking, building and using apps before opening your first island."
 msgstr "Pratique caminhar, construir e usar aplicativos antes de abrir sua primeira ilha."
+
+msgid "Could not load the verified native plugin."
+msgstr "Não foi possível carregar o plugin nativo verificado."
+
+msgid "Restart Nooken to load the updated native plugin."
+msgstr "Reinicie o Nooken para carregar o plugin nativo atualizado."
+
+msgid "Run verified first-party code with the same access as the game"
+msgstr "Executar código oficial verificado com o mesmo acesso do jogo"
+
+msgid "This player does not trust this native plugin."
+msgstr "Esta versão do jogo não confia neste plugin nativo."
+
+msgid "The native plugin package is incomplete."
+msgstr "O pacote do plugin nativo está incompleto."

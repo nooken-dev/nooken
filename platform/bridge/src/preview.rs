@@ -8,7 +8,7 @@ use std::{
 
 impl Land {
     /// Return the proposed item only when it cannot affect room dimensions,
-    /// mounts, storage, groups, rover parking or the archive. Account for every
+    /// mounts, storage, groups, vehicle parking or the archive. Account for every
     /// patch field so a new operation cannot silently bypass its validation.
     pub(super) fn standalone_put<'a>(&self, patch: &'a Patch) -> Option<&'a Item> {
         let Patch {
@@ -23,7 +23,7 @@ impl Land {
             tiles,
             player,
             revision: _,
-            drive_rover: None,
+            drive_vehicle: None,
         } = patch
         else {
             return None;
@@ -50,7 +50,7 @@ impl Land {
             || spec.wall
             || spec.under
             || !spec.accept.is_empty()
-            || item.kind == "moon_rover"
+            || spec.vehicle
             || !valid_id(&item.id)
             || item.id == "bag"
             || outdoors(&item.id)
@@ -281,7 +281,7 @@ mod tests {
             json!({"put":[chair],"shelve":{"stored":"Pockets"}}),
             json!({"put":[chair],"retrieve":{"file":null}}),
             json!({"put":[chair],"spill":true}),
-            json!({"put":[chair],"drive_rover":"rover"}),
+            json!({"put":[chair],"drive_vehicle":"vehicle"}),
             json!({"put":[chair],"player":["home",2,0]}),
             json!({"put":[chair,{"id":"another","kind":"chair","x":2,"z":7.5}]}),
             json!({"put":[{"id":"file","kind":"chair"}]}),

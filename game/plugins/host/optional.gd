@@ -2,7 +2,7 @@ extends RefCounted
 ## Optional first-party extensions are staged by the build with their assets.
 ## Trusted local extensions use `local.<name>` IDs. Installed profile ZIPs use Package.
 const ROOT := "res://plugins/external/"
-const NAMES := ["christmas", "office", "moon", "tailscale"]
+const NAMES := ["christmas", "office", "tailscale"]
 const LOCAL_PREFIX := "local."
 const Package := preload("res://plugins/host/package.gd")
 const BUILD_API := Package.API
@@ -39,7 +39,7 @@ static func names() -> Array[String]:
 static func definition(name: String) -> Dictionary:
     var record := _metadata(name).duplicate()
     if record.is_empty(): return {}
-    record.default_enabled = not record.blocked and GameConfig.flag("plugins", name + "_enabled", name in ["moon", "office"])
+    record.default_enabled = not record.blocked and GameConfig.flag("plugins", name + "_enabled", name == "office")
     if record.blocked: return record
     var entry := script(name + "/plugin.gd")
     if not entry: return {}

@@ -40,10 +40,6 @@ agent_tools_enabled = true
 # Read at startup if no choice is saved. Changing this in Plugins takes effect immediately.
 # Switching it off returns you to Island and keeps both furnished floors in the save.
 office_enabled = true
-# Offer Moon, its rocket flights and Builder collection (true or false, default true).
-# Read at startup if no choice is saved. Plugins applies changes immediately.
-# Switching it off returns you to Island and keeps your lunar buildings and furniture.
-moon_enabled = true
 # Default for the bundled Nooken Watch on profiles that haven't made a Plugins choice.
 # Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.
 watch_enabled = true
@@ -81,10 +77,9 @@ render_percent = 100
 # Blur distant scenery at High and Ultra, including the Office skyline.
 # On Linux Forward+ integrated GPUs, distance blur is available at Ultra.
 # On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode.
-# On the Moon, distance blur uses the High effect when available. Applies immediately.
+# Applies immediately.
 focus = true
-# Add softer lighting and bokeh at Ultra in Forward+. On the Moon, Cinematic lighting
-# uses a lower, warmer sun and a cool rim light. The lunar surface stays sharp. Applies immediately.
+# Add softer lighting and bokeh at Ultra in Forward+. Applies immediately.
 cinematic = true
 # VSync in the regular renderer. Use "on", "off" or "auto" for the platform default.
 vsync = "auto"
@@ -102,7 +97,7 @@ glove_cursor = false
 # Update Watch meters instantly.
 # Skip animations when moving or resizing desktop windows and scrolling between columns.
 # Keep Christmas toys, lights and flames still and hide the firework bursts.
-# Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible.
+# Use a short fade for harbor ferries and location transfers.
 reduced_motion = false
 # Appearance of Nooken and supported hosted apps. Use "light" (default), "dark" or "system".
 app_theme = "light"
@@ -479,7 +474,7 @@ trail_half_width = 0.145
 character_gesture_speed = 1.0
 # Footstep frequency multiplier, 0.8–1.6. The stride adapts to preserve walking and running speeds.
 footstep_cadence = 1.0
-# Speed multiplier for the next map trip, Office spell, Moon rocket or indoor transfer, 0.5–3.
+# Speed multiplier for the next map trip, Office spell or location transfer, 0.5–3.
 travel_speed = 1.0
 # Duration in seconds for the next door, gate or elevator door animation, 0.05–3.
 door_seconds = 0.32
@@ -573,8 +568,7 @@ ultra_msaa = 8
 ultra_shadow_samples = 32
 # Distance in metres over which the optional outdoor depth-of-field blur ramps in, 0.1–40.
 focus_transition = 8.0
-# Strength of the optional outdoor depth-of-field blur, 0–0.5. On the Moon at High,
-# the blur radius is 57 times this strength in render pixels, capped at 6 px.
+# Strength of the optional outdoor depth-of-field blur, 0–0.5.
 focus_amount = 0.049
 # Cinematic close-up blur strength, 0–0.24 (up to roughly 15 pixels of radius).
 # The Office skyline uses 37% of this strength or standard distance blur, whichever is stronger.

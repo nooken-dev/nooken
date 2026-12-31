@@ -176,6 +176,7 @@ func badge(id: String, glyph_paint: Variant = U.PINE) -> Texture2D:
 
 
 func location_badge(place: Dictionary) -> Texture2D:
+    if place.has("badge_texture"): return place.badge_texture
     if place.has("badge_path"): return U.badge_texture(place.badge_path)
     return badge(place.get("badge", place.icon), U.KEYCAP)
 

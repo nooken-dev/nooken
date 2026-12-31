@@ -164,10 +164,30 @@ func exercise() -> void:
     DirAccess.make_dir_recursive_absolute(OUT)
     var path := profile_root().path_join("moon-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
     await boot(path)
+    var zip := OS.get_environment("NOOKEN_QA_MOON_PACKAGE")
+    var bytes := FileAccess.get_file_as_bytes(zip)
+    var item := {"manifest_id": ID, "version": "1.2.0"}
+    check(game.plugins.plugin(ID) == null and not db.catalog.has("moon_habitat"), "Fresh player has no extension or lunar catalog")
+    var altered := bytes.duplicate()
+    altered.append(42)
+    check(not game.plugins.install_download(altered,item,"").is_empty(), "Repacked native ZIP cannot claim first-party trust")
+    var error: String = game.plugins.install_download(bytes,item,"")
+    check(error.is_empty(), "Install the official ZIP through the catalog: " + error)
+    check(game.plugins.plugin(ID) == null and not FileAccess.file_exists("res://plugins/native/moon/plugin.gd"),
+        "Installing does not mount or enable code")
+    if not error: error = game.plugins.set_enabled(ID,true)
+    check(error.is_empty(),"Enable the verified plugin: " + error)
+    if error:
+        await done()
+        return
     game.force_input = true
     var stage = game.stage
     check(db.area=="bay" and not db.objects.has("moon_home"),"No buildings until the first visit")
     check(game.locations.options().any(func(e):return e.id=="moon"),"Moon is installed")
+    var locale := TranslationServer.get_locale()
+    TranslationServer.set_locale("zh_CN")
+    check(L10n.text("Moon base") != "Moon base", "Location translations load from the package")
+    TranslationServer.set_locale(locale)
     if _film and "--comets" in args:
         db.settings.merge({"quality":3,"cinematic":true,"focus":true},true)
         stage.apply_graphics()
@@ -215,7 +235,7 @@ func exercise() -> void:
         return
     await _crew_grounding()
     var entry: Dictionary = game.locations.current_entry()
-    check(U.badge_texture(entry.badge_path)!=null and entry.ribbon==&"desktop.dock_moon","Repaintable Moon dock badge and gray ribbon")
+    check(entry.badge_texture is Texture2D and entry.ribbon==&"plugins.nooken.moon.ribbon","Plugin-owned Moon badge and ribbon")
     var globe = stage.surface
     _check_regolith(globe)
     var at := Vector2(1.4,1.8)
@@ -574,7 +594,7 @@ func _rover_highlands() -> void:
     var seam := Vector2(58.1,20.)
     var parked: Dictionary = db.objects[id].duplicate()
     parked.merge({"x":seam.x,"z":seam.y,"yaw":PI*.5},true)
-    check(db.change({"put":[parked],"drive_rover":id}).is_empty(),"Park near the far-side seam for a crossing")
+    check(db.change({"put":[parked],"drive_vehicle":id}).is_empty(),"Park near the far-side seam for a crossing")
     stage.arrive("@moon",seam+Vector2.UP*1.65,0.)
     game.use_world(id)
     await wait_for_walk()
@@ -622,7 +642,11 @@ func _house(path: String) -> void:
     game.queue_free()
     db=null
     await process_frame
+    var layout_dir := path.path_join("Plugins/Layouts")
+    for metadata: String in DirAccess.get_files_at(layout_dir):
+        if metadata.ends_with(".json"): DirAccess.remove_absolute(layout_dir.path_join(metadata))
     await boot(path)
+    check(not DirAccess.get_files_at(layout_dir).is_empty(), "Recover missing placement data from a verified ZIP before opening the save")
     game.force_input=true
     check(db.area=="moon_home" and db.objects.size()==count and db.objects.has("qa_beacon"),"Reopen the furnished cabin and preserve edits")
     var rover: Dictionary = db.objects.get("qa_rover",{})
@@ -647,3 +671,14 @@ func _house(path: String) -> void:
         await _trip("moon")
     check(game.plugins.set_enabled(ID,false)=="" and db.area=="bay" and db.objects.has("qa_beacon"),"Disable safely without losing furnishings")
     check(game.plugins.set_enabled(ID,true)=="" and db.objects.size()==count,"Re-enable without duplicating the outpost")
+    check(game.plugins.remove_plugin(ID).is_empty() and not game.plugins.plugin(ID),"Uninstall the native ZIP")
+    await game.shutdown()
+    game.queue_free()
+    db = null
+    await process_frame
+    await boot(path)
+    check(db.area == "bay" and db.objects.has("qa_beacon") and not game.plugins.plugin(ID),
+        "Reopen without the package and preserve saved placement metadata")
+    check(game.plugins.install_package(OS.get_environment("NOOKEN_QA_MOON_PACKAGE")).is_empty()
+        and game.plugins.set_enabled(ID,true).is_empty() and db.objects.size()==count,
+        "Reinstall the ZIP from disk without duplicating the outpost")

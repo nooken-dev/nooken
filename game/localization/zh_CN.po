@@ -673,8 +673,8 @@ msgstr "添加分隔符"
 msgid "Add shortcut"
 msgstr "添加快捷方式"
 
-msgid "Add softer lighting and bokeh at Ultra in Forward+. On the Moon, Cinematic lighting uses a lower, warmer sun and a cool rim light. The lunar surface stays sharp. Applies immediately."
-msgstr "在 Forward+ 的极高画质下使用更柔和的光照与散景。在月球上，电影光效使用角度更低、色调更暖的阳光和冷色轮廓光。月面保持清晰。立即生效。"
+msgid "Add softer lighting and bokeh at Ultra in Forward+. Applies immediately."
+msgstr "在 Forward+ 的极高画质下使用更柔和的光照与散景。立即生效。"
 
 msgid "Add to queue"
 msgstr "添加到队列"
@@ -1056,9 +1056,6 @@ msgstr "开关的最小宽度，应能容纳两种状态的译文和滑块（80 
 
 msgid "Modifiers"
 msgstr "修饰键"
-
-msgid "Moon base"
-msgstr "月球基地"
 
 msgid "Move selection"
 msgstr "移动选中物件"
@@ -1450,9 +1447,6 @@ msgstr "智能体可以帮你探索、建造、更改设置和使用应用。请
 
 msgid "An empty cottage you can enter and furnish."
 msgstr "可以进入并布置的空小屋。"
-
-msgid "An existing item already uses this lunar building ID."
-msgstr "已有的物品已经使用此月球建筑 ID。"
 
 msgid "An interface ZIP may only contain its declared UI assets and documentation."
 msgstr "ZIP接口只能包含其申报的UI资产和文件。"
@@ -2036,8 +2030,8 @@ msgstr "蓝牙"
 msgid "Bluetooth."
 msgstr "Bluetooth号"
 
-msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. On the Moon, distance blur uses the High effect when available. Applies immediately."
-msgstr "在高画质和超高画质下模糊远景，包括办公室外的天际线。在 Linux Forward+ 集成显卡上，远景模糊仅在超高画质下可用。在使用 NVK 的 Wayland 会话中，远景模糊需要全屏模式，以避免桌面模式下画面颜色过亮。在月球上，远景模糊会在可用时采用高画质效果。立即生效。"
+msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. Applies immediately."
+msgstr "在高画质和超高画质下模糊远景，包括办公室外的天际线。在 Linux Forward+ 集成显卡上，远景模糊仅在超高画质下可用。在使用 NVK 的 Wayland 会话中，远景模糊需要全屏模式，以避免桌面模式下画面颜色过亮。立即生效。"
 
 msgid "Board saved as Markdown in "
 msgstr "棋盘已保存为标记在 "
@@ -2336,9 +2330,6 @@ msgstr "在办公室内建立"
 msgid "Build Leave build mode."
 msgstr "构建休假构建模式。"
 
-msgid "Build on the Moon"
-msgstr "以月亮为起点"
-
 msgid "Build on this device"
 msgstr "在本机编译"
 
@@ -2467,9 +2458,6 @@ msgstr "牌和瓷砖(0至28)。"
 
 msgid "Cards stay with this work corner. Bring a selection over from the browser to keep the passage and its source together."
 msgstr "卡片留在这个工作角。 从浏览器中选择一个选项, 以保持通道及其源头的连接。"
-
-msgid "Cargo crate"
-msgstr "货箱"
 
 msgid "Carry items and files"
 msgstr "携带物品和文件"
@@ -3774,9 +3762,6 @@ msgstr "无法打开此计算机的配置。"
 msgid "Couldn’t open this project"
 msgstr "无法打开此工程"
 
-msgid "Couldn’t prepare the landing site. "
-msgstr "无法准备着陆场。 "
-
 msgid "Couldn’t prepare this model for placement."
 msgstr "无法准备这个模式,"
 
@@ -4743,9 +4728,6 @@ msgstr "展开"
 msgid "Expand log"
 msgstr "展开日志"
 
-msgid "Expedition flag"
-msgstr "远征旗"
-
 msgid "Explore"
 msgstr "探索"
 
@@ -5123,9 +5105,6 @@ msgstr "地板刷"
 
 msgid "Flooring"
 msgstr "地板"
-
-msgid "Fly to a tiny moon, furnish a lunar habitat and explore the far side."
-msgstr "飞到小月亮上提供月球栖息地探索远方"
 
 msgid "Focus a screen in 3D while wearing the VR headset."
 msgstr "戴上VR耳机聚焦屏幕3D"
@@ -6393,12 +6372,6 @@ msgstr "珊瑚湾地图卡上的陆地潮流"
 msgid "Land hue on the Misty Inlet map card."
 msgstr "迷雾口袋地图卡上的陆地图案"
 
-msgid "Landing beacon"
-msgstr "着陆信标"
-
-msgid "Landing site"
-msgstr "着陆点"
-
 msgid "Landscape"
 msgstr "景观"
 
@@ -6870,12 +6843,6 @@ msgstr "最低比例的海岸喜怒无常的内陆, 从0到1。"
 msgid "Lowest GPU load. Simple shadows for longer desktop sessions."
 msgstr "GPU 负载最低。使用简化阴影，适合长时间使用桌面。"
 
-msgid "Lunar habitat"
-msgstr "月球生境"
-
-msgid "Lunar rover"
-msgstr "月球漫游者"
-
 msgid "M / Esc"
 msgstr "M / Esc"
 
@@ -7202,15 +7169,6 @@ msgstr "星期一"
 
 msgid "Monitors are closed."
 msgstr "监视器关闭了"
-
-msgid "Moon"
-msgstr "月球"
-
-msgid "Moon badge, gray location button and matching menu choice. Repaint on save."
-msgstr "月亮徽章、灰色位置按钮和匹配的菜单选择。"
-
-msgid "Moon ribbon in the dock and location list. Repaints on save."
-msgstr "月光丝带在码头和位置列表中重新油漆在保存中"
 
 msgid "More"
 msgstr "更多"
@@ -7765,9 +7723,6 @@ msgstr "已关闭 · 手动设置时间。"
 msgid "Offer a trial or installation in the portable player and desktop setup in supported native Linux builds. Existing permanent islands skip setup. Applies at startup (true or false)."
 msgstr "在支持的本地 Linux 的便携式播放器和桌面设置中提供试运行或安装。 现有的永久岛屿跳过设置。 启动时应用( 真实或虚假 )。"
 
-msgid "Offer Moon, its rocket flights and Builder collection (true or false, default true). Read at startup if no choice is saved. Plugins applies changes immediately. Switching it off returns you to Island and keeps your lunar buildings and furniture."
-msgstr "提供月球、 其火箭飞行和构建器收藏( 真实或错误, 默认为真实 )。 启动时如果没有选择, 将会读取。 插件会立即应用更改。 切换后您返回岛并保留您的月球建筑和家具。"
-
 msgid "Offer Tailscale when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
 msgstr "包含 Tailscale 扩展时可启用该插件，默认关闭。进入岛屿时读取此设置。在“设置 → 集成 → 插件”中更改会立即生效。"
 
@@ -8190,9 +8145,6 @@ msgstr "橙色口音在共享面板和标签。"
 
 msgid "Orbit, pitch and zoom response in inverse seconds, 1–80. Higher follows input more closely."
 msgstr "轨道、 倾斜和缩放响应以反秒, 1- 80。 高点更接近输入。"
-
-msgid "Orchard dome"
-msgstr "果园穹顶"
 
 msgid "Ordinary log message text."
 msgstr "普通日志消息文本。"
@@ -9555,9 +9507,6 @@ msgstr "返回浮动日志"
 msgid "Return to island"
 msgstr "回到岛上"
 
-msgid "Return to landing site"
-msgstr "返回着陆场"
-
 msgid "Return to main save"
 msgstr "返回主存档"
 
@@ -10911,9 +10860,6 @@ msgstr "柔软的谈话口音在暗色的言语泡泡。"
 msgid "Soften distant scenery at High or Ultra quality."
 msgstr "在高或极高画质下柔化远处的景物。"
 
-msgid "Solar array"
-msgstr "太阳阵列"
-
 msgid "Some levels are managed in the game configuration."
 msgstr "部分音量由游戏配置管理。"
 
@@ -11004,8 +10950,8 @@ msgstr "海洋膨胀、泡沫和油漆水的速率乘数为0-4。 零能维持�
 msgid "Speed multiplier for slow cloud rotation around the island, 0–4."
 msgstr "岛上缓慢云旋速的乘数0 -4"
 
-msgid "Speed multiplier for the next map trip, Office spell, Moon rocket or indoor transfer, 0.5–3."
-msgstr "下次地图旅行、办公室拼写、月球火箭或室内传送的速度乘数,0.5-3。"
+msgid "Speed multiplier for the next map trip, Office spell or location transfer, 0.5–3."
+msgstr "下次地图旅行、办公室魔法或地点转场的速度倍率，范围为 0.5–3。"
 
 msgid "Speed multiplier for the rocking of moored boats, 0–4."
 msgstr "锚定船的振动速度乘数 0 -4"
@@ -11193,8 +11139,8 @@ msgstr "日间和室内环境光亮的强度0比5"
 msgid "Strength of outdoor ambient light at night, 0–5."
 msgstr "夜间室外环境光亮的强度 0 -5"
 
-msgid "Strength of the optional outdoor depth-of-field blur, 0–0.5. On the Moon at High, the blur radius is 57 times this strength in render pixels, capped at 6 px."
-msgstr "室外可选的景深模糊强度，范围为 0–0.5。在月球上使用高画质时，模糊半径为此强度的 57 倍，以渲染像素计，上限为 6 像素。"
+msgid "Strength of the optional outdoor depth-of-field blur, 0–0.5."
+msgstr "室外可选的景深模糊强度，范围为 0–0.5。"
 
 msgid "Strength of the screen-edge vignette inside rooms, 0–0.5."
 msgstr "房内银幕的威力 0比0.5"
@@ -12278,9 +12224,6 @@ msgstr "跟踪滚动条拇指后面。 默认透明, 并重新装入保存。"
 
 msgid "Track of the progress ring around the app icon."
 msgstr "进度跟踪环绕应用程序图标。"
-
-msgid "Tracking dish"
-msgstr "跟踪天线"
 
 msgid "Trackpad scroll preserves both pixel deltas at the cursor"
 msgstr "跟踪程序滚动在光标上保存两个像素三角形"
@@ -14351,9 +14294,6 @@ msgstr "%d × %d 像素"
 msgid "%s Hz"
 msgstr "%s 赫兹"
 
-msgid "%s or arrow keys"
-msgstr "%s 或方向键"
-
 msgid "A display changed. Review the connected displays and try again."
 msgstr "显示器连接已变化。请检查已连接的显示器并重试。"
 
@@ -14366,17 +14306,11 @@ msgstr "在 Windows 设置中排列显示器。"
 msgid "Arrange monitors in your desktop’s display settings."
 msgstr "在桌面环境的显示设置中排列显示器。"
 
-msgid "Arrow keys"
-msgstr "方向键"
-
 msgid "Choose the game display and check connected monitors."
 msgstr "选择游戏显示器并查看已连接的显示器。"
 
 msgid "Connected display"
 msgstr "已连接的显示器"
-
-msgid "Couldn’t park the rover."
-msgstr "无法停放月球车。"
 
 msgid "Display %d"
 msgstr "显示器 %d"
@@ -15167,8 +15101,8 @@ msgstr "附近机器相对于环境音混音的音量，范围为 0 到 1。"
 msgid "Pan water, machinery and garden sounds based on their position around the camera."
 msgstr "根据水声、机器声和花园声源相对于镜头的位置调整声像。"
 
-msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
-msgstr "立即显示菜单、页面切换以及悬停、按下和开关状态。保持应用启动指示静止，跳过展示架旋转。助手在雨中会撑伞或抬起爪子。停用闪电、敲门声、热气球火焰和精灵瓶（包括语音）。更改立即生效。手表读数即时更新。移动桌面窗口、调整窗口大小或在各列之间滚动时跳过动画。圣诞玩具、灯光和火焰保持静止，隐藏烟花。港口渡轮、月球火箭和室内转场使用短暂的淡入淡出。隐藏月尘，暂停彗星和跟踪天线的运动。月球车的车辙仍然可见。"
+msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries and location transfers."
+msgstr "立即显示菜单、页面切换以及悬停、按下和开关状态。保持应用启动指示静止，跳过展示架旋转。助手在雨中会撑伞或抬起爪子。停用闪电、敲门声、热气球火焰和精灵瓶（包括语音）。更改立即生效。手表读数即时更新。移动桌面窗口、调整窗口大小或在各列之间滚动时跳过动画。圣诞玩具、灯光和火焰保持静止，隐藏烟花。港口渡轮和地点转场使用短暂的淡入淡出。"
 
 msgid "Standard width reference for illustrated layouts (320 to 400)."
 msgstr "带插图布局的标准参考宽度（320 至 400）。"
@@ -15232,3 +15166,18 @@ msgstr "岛屿教程"
 
 msgid "Practice walking, building and using apps before opening your first island."
 msgstr "在打开第一座岛屿之前，练习行走、建造和使用应用。"
+
+msgid "Could not load the verified native plugin."
+msgstr "无法加载已验证的原生插件。"
+
+msgid "Restart Nooken to load the updated native plugin."
+msgstr "重启 Nooken 以加载更新后的原生插件。"
+
+msgid "Run verified first-party code with the same access as the game"
+msgstr "运行已验证的官方代码，权限与游戏相同"
+
+msgid "This player does not trust this native plugin."
+msgstr "此版本的游戏不信任该原生插件。"
+
+msgid "The native plugin package is incomplete."
+msgstr "原生插件包不完整。"

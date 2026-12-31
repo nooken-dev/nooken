@@ -44,14 +44,13 @@ func render_all():
     var furniture_only:="--furniture" in OS.get_cmdline_user_args()
     var christmas_only:="--christmas" in OS.get_cmdline_user_args()
     var office_only:="--office" in OS.get_cmdline_user_args()
-    var moon_only:="--moon" in OS.get_cmdline_user_args()
     var single:="debug_console" if "--console" in OS.get_cmdline_user_args() else ""
     var ids:=Art.BASE
     var kit:GDScript
     var collection:Image
     var arrangements:Array=[]
-    var plugin:="moon" if moon_only else ("office" if office_only else "christmas")
-    if office_only or moon_only or christmas_only:
+    var plugin:="office" if office_only else "christmas"
+    if office_only or christmas_only:
         kit=Optional.script(plugin+"/kit.gd")
         if not kit:
             push_error("Stage the %s plugin before rendering its miniatures."%plugin)
@@ -72,7 +71,7 @@ func render_all():
             var obj:Node3D
             if kind in arrangements:
                 obj=arrangement(arrangements.find(kind),style)
-            elif office_only or moon_only:
+            elif office_only:
                 obj=kit.make(kind,style)
             elif kind in ["otter","auk"]:
                 obj=Actor.new()

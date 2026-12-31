@@ -79,6 +79,7 @@ func setup(folder: String, practice := false) -> String:
     var ready: Dictionary = JSON.parse_string(native.configure(folder))
     if ready.has("error"): return ready.error
     catalog = JSON.parse_string(native.catalog())
+    if catalog.has("error"): return catalog.error
     info = _setup_info()
     var load_result: Dictionary = JSON.parse_string(native.load_island())
     if load_result.has("error"): return load_result.error

@@ -6,7 +6,7 @@ project=$(cd -- "$1" && pwd -P)
 selection=$2
 qa=$3
 source=${NOOKEN_PLUGIN_SOURCE:-$repo/plugins/plugins}
-known=(christmas office moon tailscale)
+known=(christmas office tailscale)
 selected=()
 test -f "$project/project.godot"
 python3 "$repo/plugins/scripts/package_tutorial.py" "$project"
@@ -21,7 +21,7 @@ case "$selection" in
   *)
     IFS=, read -r -a selected <<<"$selection"
     for name in "${selected[@]}"; do
-      case "$name" in christmas|office|moon|tailscale) ;; *) echo "Unknown external plugin: $name" >&2; exit 2;; esac
+      case "$name" in christmas|office|tailscale) ;; *) echo "Unknown external plugin: $name" >&2; exit 2;; esac
     done
     ;;
 esac

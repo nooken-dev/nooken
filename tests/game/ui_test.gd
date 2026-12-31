@@ -10,6 +10,13 @@ func profile_root(other:="")->String:
     var parent:=OS.get_environment("NOOKEN_QA_PROFILES")
     return parent if parent.is_absolute_path() else (other if other else OUT)
 
+func install_moon() -> bool:
+    var problem: String = game.plugins.install_package(OS.get_environment("NOOKEN_QA_MOON_PACKAGE"))
+    if not problem: problem = game.plugins.set_enabled("nooken.moon", true)
+    check(problem.is_empty(), "Install and enable NOOKEN_QA_MOON_PACKAGE: " + problem)
+    return problem.is_empty()
+
+
 func computer_profile(id: String) -> String:
     return game.monitors.workspace.sessions.for_desk(id)
 func boot(dir:="",prepare := Callable()):

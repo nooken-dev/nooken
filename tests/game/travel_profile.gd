@@ -14,6 +14,9 @@ func exercise() -> void:
         return
     var path := profile_root().path_join("travel-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
     await boot(path)
+    if not install_moon():
+        await done()
+        return
     game.force_input = true
     print("TRAVEL_ENV ", JSON.stringify({
         "adapter": RenderingServer.get_video_adapter_name(),

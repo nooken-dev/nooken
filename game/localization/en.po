@@ -678,8 +678,8 @@ msgstr "Add separators"
 msgid "Add shortcut"
 msgstr "Add shortcut"
 
-msgid "Add softer lighting and bokeh at Ultra in Forward+. On the Moon, Cinematic lighting uses a lower, warmer sun and a cool rim light. The lunar surface stays sharp. Applies immediately."
-msgstr "Add softer lighting and bokeh at Ultra in Forward+. On the Moon, Cinematic lighting uses a lower, warmer sun and a cool rim light. The lunar surface stays sharp. Applies immediately."
+msgid "Add softer lighting and bokeh at Ultra in Forward+. Applies immediately."
+msgstr "Add softer lighting and bokeh at Ultra in Forward+. Applies immediately."
 
 msgid "Add to queue"
 msgstr "Add to queue"
@@ -1061,9 +1061,6 @@ msgstr "Minimum switch width. Both translated labels and the thumb must fit (80 
 
 msgid "Modifiers"
 msgstr "Modifiers"
-
-msgid "Moon base"
-msgstr "Moon base"
 
 msgid "Move selection"
 msgstr "Move selection"
@@ -1455,9 +1452,6 @@ msgstr "An agent can help you explore, build, change settings and work with apps
 
 msgid "An empty cottage you can enter and furnish."
 msgstr "An empty cottage you can enter and furnish."
-
-msgid "An existing item already uses this lunar building ID."
-msgstr "An existing item already uses this lunar building ID."
 
 msgid "An interface ZIP may only contain its declared UI assets and documentation."
 msgstr "An interface ZIP may only contain its declared UI assets and documentation."
@@ -2041,8 +2035,8 @@ msgstr "Bluetooth"
 msgid "Bluetooth."
 msgstr "Bluetooth."
 
-msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. On the Moon, distance blur uses the High effect when available. Applies immediately."
-msgstr "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. On the Moon, distance blur uses the High effect when available. Applies immediately."
+msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. Applies immediately."
+msgstr "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. Applies immediately."
 
 msgid "Board saved as Markdown in "
 msgstr "Board saved as Markdown in "
@@ -2341,9 +2335,6 @@ msgstr "Build in Office"
 msgid "Build Leave build mode."
 msgstr "Build Leave build mode."
 
-msgid "Build on the Moon"
-msgstr "Build on the Moon"
-
 msgid "Build on this device"
 msgstr "Build on this device"
 
@@ -2472,9 +2463,6 @@ msgstr "Cards and tiles (0 to 28)."
 
 msgid "Cards stay with this work corner. Bring a selection over from the browser to keep the passage and its source together."
 msgstr "Cards stay with this work corner. Bring a selection over from the browser to keep the passage and its source together."
-
-msgid "Cargo crate"
-msgstr "Cargo crate"
 
 msgid "Carry items and files"
 msgstr "Carry items and files"
@@ -3779,9 +3767,6 @@ msgstr "Couldn’t open this computer’s profile."
 msgid "Couldn’t open this project"
 msgstr "Couldn’t open this project"
 
-msgid "Couldn’t prepare the landing site. "
-msgstr "Couldn’t prepare the landing site. "
-
 msgid "Couldn’t prepare this model for placement."
 msgstr "Couldn’t prepare this model for placement."
 
@@ -4748,9 +4733,6 @@ msgstr "Expand"
 msgid "Expand log"
 msgstr "Expand log"
 
-msgid "Expedition flag"
-msgstr "Expedition flag"
-
 msgid "Explore"
 msgstr "Explore"
 
@@ -5128,9 +5110,6 @@ msgstr "Floor brush"
 
 msgid "Flooring"
 msgstr "Flooring"
-
-msgid "Fly to a tiny moon, furnish a lunar habitat and explore the far side."
-msgstr "Fly to a tiny moon, furnish a lunar habitat and explore the far side."
 
 msgid "Focus a screen in 3D while wearing the VR headset."
 msgstr "Focus a screen in 3D while wearing the VR headset."
@@ -6398,12 +6377,6 @@ msgstr "Land hue on the Coral Cove map card."
 msgid "Land hue on the Misty Inlet map card."
 msgstr "Land hue on the Misty Inlet map card."
 
-msgid "Landing beacon"
-msgstr "Landing beacon"
-
-msgid "Landing site"
-msgstr "Landing site"
-
 msgid "Landscape"
 msgstr "Landscape"
 
@@ -6875,12 +6848,6 @@ msgstr "Lowest fraction of shore ambience heard inland, from 0 to 1."
 msgid "Lowest GPU load. Simple shadows for longer desktop sessions."
 msgstr "Lowest GPU load. Simple shadows for longer desktop sessions."
 
-msgid "Lunar habitat"
-msgstr "Lunar habitat"
-
-msgid "Lunar rover"
-msgstr "Lunar rover"
-
 msgid "M / Esc"
 msgstr "M / Esc"
 
@@ -7207,15 +7174,6 @@ msgstr "Monday"
 
 msgid "Monitors are closed."
 msgstr "Monitors are closed."
-
-msgid "Moon"
-msgstr "Moon"
-
-msgid "Moon badge, gray location button and matching menu choice. Repaint on save."
-msgstr "Moon badge, gray location button and matching menu choice. Repaint on save."
-
-msgid "Moon ribbon in the dock and location list. Repaints on save."
-msgstr "Moon ribbon in the dock and location list. Repaints on save."
 
 msgid "More"
 msgstr "More"
@@ -7771,9 +7729,6 @@ msgstr "Off · The clock is set manually."
 msgid "Offer a trial or installation in the portable player and desktop setup in supported native Linux builds. Existing permanent islands skip setup. Applies at startup (true or false)."
 msgstr "Offer a trial or installation in the portable player and desktop setup in supported native Linux builds. Existing permanent islands skip setup. Applies at startup (true or false)."
 
-msgid "Offer Moon, its rocket flights and Builder collection (true or false, default true). Read at startup if no choice is saved. Plugins applies changes immediately. Switching it off returns you to Island and keeps your lunar buildings and furniture."
-msgstr "Offer Moon, its rocket flights and Builder collection (true or false, default true). Read at startup if no choice is saved. Plugins applies changes immediately. Switching it off returns you to Island and keeps your lunar buildings and furniture."
-
 msgid "Offer Tailscale when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
 msgstr "Offer Tailscale when the extension is included. Off by default. Read at island startup. Settings → Integrations → Plugins applies changes immediately."
 
@@ -8196,9 +8151,6 @@ msgstr "Orange accents in shared panels and labels."
 
 msgid "Orbit, pitch and zoom response in inverse seconds, 1–80. Higher follows input more closely."
 msgstr "Orbit, pitch and zoom response in inverse seconds, 1–80. Higher follows input more closely."
-
-msgid "Orchard dome"
-msgstr "Orchard dome"
 
 msgid "Ordinary log message text."
 msgstr "Ordinary log message text."
@@ -9563,9 +9515,6 @@ msgstr "Return to floating log"
 msgid "Return to island"
 msgstr "Return to island"
 
-msgid "Return to landing site"
-msgstr "Return to landing site"
-
 msgid "Return to main save"
 msgstr "Return to main save"
 
@@ -10919,9 +10868,6 @@ msgstr "Soft, distinct conversation accents on dark speech bubbles."
 msgid "Soften distant scenery at High or Ultra quality."
 msgstr "Soften distant scenery at High or Ultra quality."
 
-msgid "Solar array"
-msgstr "Solar array"
-
 msgid "Some levels are managed in the game configuration."
 msgstr "Some levels are managed in the game configuration."
 
@@ -11012,8 +10958,8 @@ msgstr "Speed multiplier for ocean swells, foam and painted water detail, 0–4.
 msgid "Speed multiplier for slow cloud rotation around the island, 0–4."
 msgstr "Speed multiplier for slow cloud rotation around the island, 0–4."
 
-msgid "Speed multiplier for the next map trip, Office spell, Moon rocket or indoor transfer, 0.5–3."
-msgstr "Speed multiplier for the next map trip, Office spell, Moon rocket or indoor transfer, 0.5–3."
+msgid "Speed multiplier for the next map trip, Office spell or location transfer, 0.5–3."
+msgstr "Speed multiplier for the next map trip, Office spell or location transfer, 0.5–3."
 
 msgid "Speed multiplier for the rocking of moored boats, 0–4."
 msgstr "Speed multiplier for the rocking of moored boats, 0–4."
@@ -11201,8 +11147,8 @@ msgstr "Strength of ambient light by day and inside rooms, 0–5."
 msgid "Strength of outdoor ambient light at night, 0–5."
 msgstr "Strength of outdoor ambient light at night, 0–5."
 
-msgid "Strength of the optional outdoor depth-of-field blur, 0–0.5. On the Moon at High, the blur radius is 57 times this strength in render pixels, capped at 6 px."
-msgstr "Strength of the optional outdoor depth-of-field blur, 0–0.5. On the Moon at High, the blur radius is 57 times this strength in render pixels, capped at 6 px."
+msgid "Strength of the optional outdoor depth-of-field blur, 0–0.5."
+msgstr "Strength of the optional outdoor depth-of-field blur, 0–0.5."
 
 msgid "Strength of the screen-edge vignette inside rooms, 0–0.5."
 msgstr "Strength of the screen-edge vignette inside rooms, 0–0.5."
@@ -12286,9 +12232,6 @@ msgstr "Track behind the scrollbar thumb. Transparent by default and reloads on 
 
 msgid "Track of the progress ring around the app icon."
 msgstr "Track of the progress ring around the app icon."
-
-msgid "Tracking dish"
-msgstr "Tracking dish"
 
 msgid "Trackpad scroll preserves both pixel deltas at the cursor"
 msgstr "Trackpad scroll preserves both pixel deltas at the cursor"
@@ -14359,9 +14302,6 @@ msgstr "%d × %d px"
 msgid "%s Hz"
 msgstr "%s Hz"
 
-msgid "%s or arrow keys"
-msgstr "%s or arrow keys"
-
 msgid "A display changed. Review the connected displays and try again."
 msgstr "A display changed. Review the connected displays and try again."
 
@@ -14374,17 +14314,11 @@ msgstr "Arrange monitors in Windows Settings."
 msgid "Arrange monitors in your desktop’s display settings."
 msgstr "Arrange monitors in your desktop’s display settings."
 
-msgid "Arrow keys"
-msgstr "Arrow keys"
-
 msgid "Choose the game display and check connected monitors."
 msgstr "Choose the game display and check connected monitors."
 
 msgid "Connected display"
 msgstr "Connected display"
-
-msgid "Couldn’t park the rover."
-msgstr "Couldn’t park the rover."
 
 msgid "Display %d"
 msgstr "Display %d"
@@ -15176,8 +15110,8 @@ msgstr "Nearby machinery volume relative to the ambience mixer, from 0 to 1."
 msgid "Pan water, machinery and garden sounds based on their position around the camera."
 msgstr "Pan water, machinery and garden sounds based on their position around the camera."
 
-msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
-msgstr "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries, Moon rockets and indoor transfers. Hide lunar dust and pause comets and tracking dishes. Rover tracks remain visible."
+msgid "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries and location transfers."
+msgstr "Show menus, page changes, hover, press and switch states immediately. Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw. Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately. Update Watch meters instantly. Skip animations when moving or resizing desktop windows and scrolling between columns. Keep Christmas toys, lights and flames still and hide the firework bursts. Use a short fade for harbor ferries and location transfers."
 
 msgid "Standard width reference for illustrated layouts (320 to 400)."
 msgstr "Standard width reference for illustrated layouts (320 to 400)."
@@ -15241,3 +15175,18 @@ msgstr "Island Tutorial"
 
 msgid "Practice walking, building and using apps before opening your first island."
 msgstr "Practice walking, building and using apps before opening your first island."
+
+msgid "Could not load the verified native plugin."
+msgstr "Could not load the verified native plugin."
+
+msgid "Restart Nooken to load the updated native plugin."
+msgstr "Restart Nooken to load the updated native plugin."
+
+msgid "Run verified first-party code with the same access as the game"
+msgstr "Run verified first-party code with the same access as the game"
+
+msgid "This player does not trust this native plugin."
+msgstr "This player does not trust this native plugin."
+
+msgid "The native plugin package is incomplete."
+msgstr "The native plugin package is incomplete."

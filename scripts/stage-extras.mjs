@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)))
 const source = process.env.NOOKEN_PLUGIN_SOURCE || join(root, 'plugins', 'plugins')
 const project = join(root, 'game')
-const known = ['christmas', 'office', 'moon', 'tailscale']
+const known = ['christmas', 'office', 'tailscale']
 const buildApi = 1
 const pluginDirectory = name => join(source, name)
 const tutorialSource = join(root, 'plugins', 'plugins', 'tutorial')

@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 GAME = Path(__file__).resolve().parents[2]
 OFFICIAL_PLUGINS = "https://github.com/nooken-dev/nooken-plugins.git"
 GAME_REPOSITORY = "https://github.com/nooken-dev/nooken.git"
-BUILD_INPUTS = ("christmas", "moon", "office", "tailscale")
+BUILD_INPUTS = ("christmas", "office", "tailscale")
 
 
 def main() -> None:

@@ -9,9 +9,6 @@ mkdir -p "$stage"
 git ls-files -z -- LICENSE game platform/bridge platform/linux platform/window-manager \
   scripts/launch scripts/stage-extras.sh tests/game/update_smoke.gd \
   | tar -cf - --null -T - | tar -xf - -C "$stage"
-# The Linux bridge embeds these files even when optional plugins are disabled.
-moon_metadata=plugins/plugins/moon/godot
-install -D -m 644 -t "$stage/$moon_metadata" "$moon_metadata/catalog.json" "$moon_metadata/areas.json"
 install -D -m 644 -t "$stage/plugins/scripts" plugins/scripts/package_tutorial.py
 cp -R plugins/plugins/tutorial "$stage/plugins/plugins/tutorial"
 git rev-parse HEAD > "$stage/.revision"

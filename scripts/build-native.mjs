@@ -120,7 +120,7 @@ if(!flags.has('--publish-only')){
         godot('portraits',portraits)
         for (const group of ['console','furniture']) godot(group+'-portraits',[...portraits,'--','--'+group])
         // Refresh plugin portraits only when using the bundled development collection.
-        if (!process.env.NOOKEN_PLUGIN_SOURCE) for (const plugin of ['christmas','office','moon']) {
+        if (!process.env.NOOKEN_PLUGIN_SOURCE) for (const plugin of ['christmas','office']) {
             if (!staged.includes(plugin)) continue
             godot(plugin+'-portraits',[...portraits,'--','--'+plugin])
             copyFileSync(join(root,'game','plugins','external',plugin,'miniatures.png'),join(root,'plugins','plugins',plugin,'godot','miniatures.png'))

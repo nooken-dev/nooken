@@ -145,8 +145,8 @@ func _onboarding(test_root: String) -> void:
     var picker: InstallChoice = tour._picker
     var enabled: Array = picker._plugin_choices.keys().filter(func(id): return picker._plugin_choices[id])
     enabled.sort()
-    check(enabled == ["nooken.office","nooken.moon","nooken.visor","nooken.watch"],
-        "The chooser enables exactly the four requested plugins")
+    check(enabled == ["nooken.office","nooken.visor","nooken.watch"],
+        "The chooser enables only the included default plugins")
     if "--captures" in OS.get_cmdline_user_args(): await capture("tutorial-plugins")
     await _review_plugins(picker, enabled.size())
     var focus := root.gui_get_focus_owner()

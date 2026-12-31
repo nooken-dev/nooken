@@ -98,7 +98,18 @@ impl IslandBridge {
 
     #[func]
     fn catalog(&self) -> GString {
-        GString::from(layout::CATALOG.as_str())
+        match layout::location_catalog::catalog(&self.root) {
+            Ok(catalog) => GString::from(catalog.as_str()),
+            Err(error) => answer(Err(error)),
+        }
+    }
+
+    #[func]
+    fn install_location_layout(&self, data: GString) -> GString {
+        if self.lock.is_none() {
+            return answer(Err("Configure an island before installing a location.".into()));
+        }
+        answer(layout::location_catalog::install(&self.root, data.to_string().as_bytes()))
     }
 
     #[func]

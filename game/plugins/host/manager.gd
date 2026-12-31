@@ -13,6 +13,7 @@ const LocalPanel := preload("res://plugins/host/local_panel.gd")
 const LocalWidget := preload("res://plugins/host/local_widget.gd")
 const FileViewers := preload("res://plugins/host/file_viewers.gd")
 const PlayerCharacters := preload("res://plugins/host/player_characters.gd")
+const NativePackage := preload("res://plugins/host/native_package.gd")
 const Optional := preload("res://plugins/host/optional.gd")
 const LocalService := preload("res://plugins/host/local_service.gd")
 const Visitors := preload("res://plugins/host/visitors.gd")
@@ -326,7 +327,7 @@ func agent_install_package(filename: String, expected: String, replaces: String,
     var id: String = manifest.id
     var previous: Dictionary = _records.get(id, {})
     var current: String = previous.get("digest", "")
-    var review: bool = not manifest.permissions.is_empty()
+    var review: bool = manifest.get("native", false) or not manifest.permissions.is_empty()
     var result := {"id": id, "name": manifest.name, "version": manifest.version, "digest": data.digest,
         "min_game_version": manifest.min_game_version,
         "permissions": manifest.permissions, "requires_review": review,
@@ -393,7 +394,7 @@ func set_enabled(id: String, enabled: bool) -> String:
 
 
 func _location_busy(id: String) -> bool:
-    return _app.busy and _active.get(id, {}).has("location")
+    return _app.busy and _active.has(id) and (_active[id].has("location") or _records[id].manifest.get("native", false))
 
 
 func _location_busy_message() -> String:
@@ -630,26 +631,39 @@ static func _digest(bytes: PackedByteArray) -> String:
     return hash.finish().hex_encode()
 
 
+func _activate_script(id: String, script: GDScript) -> String:
+    var instance: Node = script.new()
+    _active[id] = {"node": instance, "pages": {}, "nodes": []}
+    _app.db.active_plugins[id] = true
+    if _records[id].manifest.get("native", false):
+        _active[id].translations = L10n.add_messages(_records[id].manifest.translations)
+    add_child(instance)
+    var problem: Variant = instance.activate(_app, self)
+    if problem is String and not problem.is_empty():
+        _deactivate(id)
+        return problem
+    return ""
+
+
 func _activate(id: String) -> String:
     if _records[id].get("blocked", false): return _records[id].error
     if _active.has(id): return ""
     if _records[id].has("script"):
-        var instance: Node = _records[id].script.new()
-        _active[id] = {"node": instance, "pages": {}, "nodes": []}
-        _app.db.active_plugins[id] = true
-        add_child(instance)
-        var problem: Variant = instance.activate(_app, self)
-        if problem is String and not problem.is_empty():
-            _active.erase(id)
-            _app.db.active_plugins.erase(id)
-            instance.queue_free()
-            return problem
-        return ""
+        return _activate_script(id, _records[id].script)
     var bytes := Package.bytes_at(_records[id].get("package_path", _path(id)))
     var data := Package.read(bytes, _archive, true)
     if data.has("error"): return data.error
     if data.manifest.id != id or _digest(bytes) != _records[id].digest:
         return L10n.text("The package changed on disk. Reinstall it to review the new version.")
+    if data.manifest.get("native", false):
+        var installed: Dictionary = JSON.parse_string(_app.db.native.install_location_layout(
+            data.files["layout.json"].get_string_from_utf8()))
+        if installed.has("error"): return installed.error
+        var entry := NativePackage.entry(id, _records[id].digest, data.files["native.zip"])
+        if entry.has("error"): return entry.error
+        _app.catalog.merge(installed)
+        U.set_plugin_appearance(id, data.manifest.colors, data.manifest.color_overrides)
+        return _activate_script(id, entry.script)
     # Packages installed before animated clips were required can still use the host rig.
     var problem := Assets.validate(data.manifest, data.files)
     if not problem.is_empty(): return problem
@@ -701,6 +715,9 @@ func _deactivate(id: String) -> void:
     if instance:
         _app.db.active_plugins.erase(id)
         instance.deactivate()
+        if active.has("translations"):
+            L10n.remove_messages(active.translations)
+            U.set_plugin_appearance(id, {}, {})
         for hook: StringName in _hooks.keys():
             var remaining: Array = _hooks[hook].filter(func(entry: Dictionary): return entry.id != id)
             if remaining.is_empty(): _hooks.erase(hook)

@@ -184,7 +184,7 @@ func _depart(target:Dictionary,build:bool,from_map:=false):
     if db.area!=target.area:_remember_landing()
     var destination:String=db.location_of(target.area)
     var provider=app.locations.current_entry().get("provider")
-    # Moon uses a fade for long moves within the same location. A service
+    # Use a fade for long moves within the same location. A service
     # with an explicit route, such as the Office spell, only runs between endpoints.
     var local_fade:bool=destination==app.locations.current() and provider \
         and provider.has_method("travel_to_area") and not provider.has_method("can_travel")
