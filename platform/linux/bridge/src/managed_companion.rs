@@ -19,6 +19,7 @@ use std::{
 };
 
 const PORT: u16 = 37462;
+const ORIGIN: &str = "http://127.0.0.1:37462";
 const HEALTH_URL: &str = "http://127.0.0.1:37462/status";
 const CANCELLED: &str = "The companion start was canceled.";
 const STOPPED: &str = "The Snapmaker U1 companion stopped before it was ready.";
@@ -64,7 +65,7 @@ impl Companion {
     pub(crate) fn describe(companion_id: &str, plugin_id: &str) -> Result<Value, String> {
         let release = Release::for_plugin(companion_id, plugin_id).ok_or("This plugin has no supported managed companion.")?;
 
-        Ok(json!({"name":release.display_name(),"platform":"Linux x86-64"}))
+        Ok(json!({"name":release.display_name(),"platform":"Linux x86-64","origin":ORIGIN}))
     }
 
     /// Accepts only a compiled-in companion and plugin identity pair.
