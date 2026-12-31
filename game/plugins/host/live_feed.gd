@@ -110,7 +110,11 @@ func _download(key: String, url: String, approved: Callable) -> void:
     var request := HTTPRequest.new()
     request.max_redirects = 0
     request.accept_gzip = false
-    request.timeout = 2.0
+    # Decode remains on the game thread, but reading a multi-megabyte model
+    # should not consume one transfer chunk per rendered frame.
+    request.use_threads = true
+    request.download_chunk_size = 256 * 1024
+    request.timeout = 5.0
     request.body_size_limit = Assets.MAX_GLB
     entry.request = request
     entry.attempts += 1
