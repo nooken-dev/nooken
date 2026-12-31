@@ -76,6 +76,14 @@ int pb_poll_covered(void *server);
  * NULL means that no committed frame is available. */
 const unsigned char *pb_frame(void *server, int *width, int *height,
                               unsigned long long *serial);
+/* Optional synchronous texture read. Start with the returned base image.
+ * Where region->pixels is non-NULL, replace bounds [x1,y1,x2,y2) with
+ * tightly packed rows in the same byte order. This rectangle can be larger
+ * than pb_damage(). Read both before the next poll of any sibling, pb_frame,
+ * pb_present, release or destruction. Pass NULL for a packed pb_frame read. */
+struct pb_frame_region { const unsigned char *pixels; int bounds[4]; };
+const unsigned char *pb_frame_parts(void *server, int *width, int *height,
+                                    unsigned long long *serial, struct pb_frame_region *region);
 /* Output-space [x1,y1,x2,y2) relative to the immediately preceding
  * compositor serial. Only meaningful with the matching pb_frame buffer. */
 int pb_damage(void *server, unsigned long long serial, int bounds[4]);

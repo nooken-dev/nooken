@@ -90,7 +90,7 @@ impl PixelOrder {
     }
 }
 
-/// One complete, tightly packed image. Field order drops Pixman before its mapping.
+/// Storage for one tightly packed image. Field order drops Pixman before its mapping.
 pub(super) struct Pixels {
     /// This image can only be bound mutably through an exclusively owned slot.
     image: Image<'static, 'static>,
@@ -100,7 +100,7 @@ pub(super) struct Pixels {
     pub(super) file: OwnedFd,
     /// Verified extents of the backing allocation.
     pub(super) dimensions: Dimensions,
-    /// The scene revision painted into this slot.
+    /// The last published serial for this slot, including any mapped region.
     pub(super) serial: u64,
 }
 
@@ -195,7 +195,9 @@ impl Frames {
         self.damage = None;
     }
 
-    /// Retrieve the last complete frame, including while a configure awaits pixels.
+    /// Retrieve the published slot, including while a configure awaits pixels.
+    /// A texture read can override part of it with a mapped GPU region. Packed
+    /// reads and presenter loans resolve that region before exposing the slot.
     pub(super) fn current(&self) -> Option<&Rc<Pixels>> {
         self.slots.first().filter(|frame| frame.serial != 0)
     }
