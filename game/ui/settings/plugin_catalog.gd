@@ -2,7 +2,7 @@ extends HTTPRequest
 ## A request belongs to one Settings page. Leaving the page cancels any pending download.
 const U := preload("res://ui/paint.gd")
 const Layout := preload("res://ui/menu_layout.gd")
-const Directory := preload("res://ui/menu_directory.gd")
+const Directory := preload("res://ui/settings/plugin_catalog_directory.gd")
 const Art := preload("res://ui/settings/plugin_catalog_art.gd")
 const Catalog := preload("res://plugins/host/catalog.gd")
 const Package := preload("res://plugins/host/package.gd")
