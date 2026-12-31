@@ -39,7 +39,7 @@ func entry(title: String, summary: String, art: Texture2D, action: Callable, key
     var line := U.row(tile, U.MD)
     line.name = "Line"
     U.fill(line, U.GAP)
-    U.texture(line, art, U.ICON_FEATURE)
+    U.texture(line, art, U.ICON_FEATURE).name = "Artwork"
     var text := U.col(line, U.XXS, BoxContainer.ALIGNMENT_CENTER)
     text.name = "Text"
     U.stretch(text)

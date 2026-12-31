@@ -109,6 +109,11 @@ func _run() -> void:
     if not await _wait_for(row):
         _finish()
         return
+    await process_frame
+    for entry: String in [row, "Catalog_office"]:
+        var icon := _find(entry).get_node("Line").get_child(0) as TextureRect
+        _check(icon.texture != null and icon.texture != app.ui.badge("group"),
+            "Render the published thumbnail for " + entry)
     await _capture("catalog")
     var search := _find("DirectorySearch") as LineEdit
     search.text = "harbor"
