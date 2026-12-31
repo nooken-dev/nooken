@@ -748,6 +748,7 @@ mod tests {
 
         assert_eq!(watch.read(&path), Some("read"));
         assert_eq!(watch.marker.workers.len(), 1);
+
         assert!(watch.marker.workers[0].preview);
 
         db.execute_batch(
@@ -769,6 +770,7 @@ mod tests {
         assert_eq!(watch.read(&path), Some("question"));
         assert_eq!(watch.marker.workers.len(), 1);
         assert_eq!(watch.marker.workers[0].serial, 2);
+
         assert!(!watch.marker.workers[0].preview);
     }
 
@@ -796,6 +798,7 @@ mod tests {
         // The older run needs attention even though two newer runs share its thread.
         assert_eq!(watch.read(&path), Some("question"));
         assert_eq!(watch.marker.workers.len(), 1);
+
         assert!(!watch.marker.workers[0].preview);
 
         db.execute_batch("UPDATE orchestration_v2_projection_runtime_requests SET status='resolved' WHERE node_id='new'")
@@ -805,6 +808,7 @@ mod tests {
         assert_eq!(watch.read(&path), Some("read"));
         assert_eq!(watch.marker.workers.len(), 1);
         assert_eq!(watch.marker.workers[0].serial, 2);
+
         assert!(watch.marker.workers[0].preview);
     }
 
