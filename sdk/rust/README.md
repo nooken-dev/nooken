@@ -69,6 +69,47 @@ Use the SDK's `location` types to author a saved Travel destination for Nooken 0
 
 A package can supply one location with up to four floors. Give each floor a stable ID, name, size, lobby spawn and up to 200 editable stock Builder pieces. Choose a normal room or a waterfront environment. Waterfront floors can declare an elevator destination on another floor of the same location. Nooken owns travel, placement checks and saved furnishings. [Office example](https://github.com/nooken-dev/nooken-plugins/tree/main/plugins/office)
 
+## Managed local companions
+
+On Linux x86-64, Nooken 0.2.4-beta and later can provision a reviewed companion when the player installs its ZIP. Set `setup.companion` to the companion’s registry ID and declare the approved loopback endpoint under `local_service`. The Nooken host registry binds that ID to the publisher’s plugin ID, exact ZIP digest, and executable release. The game starts the verified executable under the player’s account when they enable the plugin and stops it when they disable the plugin.
+
+## Live Builder models
+
+On Nooken 0.2.5-beta or later, a plugin with a managed companion can update an authored Builder model from its approved loopback status response. Declare `live` on up to four entries in `models`. For example, add this model entry to a manifest that already declares its Wasm guest, `loopback_http` permission, and status endpoint.
+
+```json
+{
+  "id": "kinetic-display",
+  "name": "Kinetic Display",
+  "asset": "model.glb",
+  "live": {
+    "parts": ["Arm", "Platform", "Wheel"],
+    "preview": { "path": "/geometry", "parent": "Platform" }
+  }
+}
+```
+
+Declare at most 16 unique names of direct GLB parts per model. Names are case-sensitive and contain up to 48 ASCII letters, digits, or underscores, starting with a letter. Return the current part values from the approved status endpoint, keyed by model ID.
+
+```json
+{
+  "models": {
+    "kinetic-display": {
+      "active": true,
+      "parts": {
+        "Arm": { "offset": [0.2, 0, 0], "rotation": [0, 0.1, 0] },
+        "Wheel": { "color": "#f05b2a", "visible": true }
+      },
+      "preview": { "key": "job-1", "offset": [0, 0.04, 0], "size": [0.3, 0.2, 0.3], "progress": 0.42 }
+    }
+  }
+}
+```
+
+Position offsets are in metres and rotation offsets are in radians relative to the authored pose. Provide colors as `#RRGGBB` and visibility as a boolean. Omitted values reset to the authored pose. Visible active models update up to four times per second, with interpolation between samples. Set `active` to false when motion stops.
+
+The optional preview uses the fixed path declared in the manifest and sits under the named GLB part. Serve an 8 MiB or smaller GLB with `Content-Type: model/gltf-binary` and `X-Nooken-Preview-Key` matching the snapshot key, or return HTTP 202 while building it. Keys contain 1–64 lowercase ASCII letters, digits, hyphens, or underscores. Supply positive dimensions in metres that fit within the declared parent footprint. The host clips the local Y axis by `progress` in the range 0–1. The live-model status envelope is limited to 16 KiB.
+
 ## Develop the SDK
 
 On Nooken 0.1.0-beta, ZIPs can declare `Permission::LoopbackHttp` for a local companion. Match `Event::LocalResponse` to read its status and return `Reply::open_local_page` from the matching player command. `Reply::visitors` renders session-only island visitors from a declared GLB. [Manifest validation](../../game/plugins/host/package.gd)

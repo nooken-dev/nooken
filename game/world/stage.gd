@@ -649,7 +649,7 @@ func _prop_in_area(o: Dictionary, where: String) -> bool:
     return not o.holder and (db.objects[o.on].area if o.on else o.area) == where
 
 func _make_prop(o: Dictionary, dim: Array) -> Node3D:
-    return Props.parcel(dim) if o.get("packed", false) else Props.make_item(db, o)
+    return Props.parcel(dim) if o.get("packed", false) else Props.make_item(db, o, true)
 
 func _add(o:Dictionary, obj:Node3D=null, incoming:ArrivalModels=null) -> void:
     var where: String = incoming.area if incoming else db.area
