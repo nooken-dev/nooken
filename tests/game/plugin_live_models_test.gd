@@ -131,7 +131,11 @@ func exercise() -> void:
         camera.position = live._scene.global_position + Vector3(2.1, 1.35, 2.1)
         camera.look_at(live._scene.global_position + Vector3.UP * .28)
         camera.current = true
-    service.geometry = _glb([{"name": "PreviewFixture", "mesh": 0}])
+    service.geometry = _glb([{"name": "PreviewFixture", "mesh": 0, "scale": [220., 240., 200.]}])
+    check(not Feed._pack_preview(service.geometry).is_empty(),
+        "Accept bounded raw millimetre dimensions independently of the furniture limit")
+    var oversized := _glb([{"name": "PreviewFixture", "mesh": 0, "scale": [1010., 240., 200.]}])
+    check(Feed._pack_preview(oversized).is_empty(), "Reject geometry above the raw preview envelope")
     var updates := {"active": true, "parts": {
         "Arm": {"offset": [.4, 0., 0.], "rotation": [0., .8, 0.]},
         "Wheel": {"color": "#f05b2a"}},
@@ -151,9 +155,9 @@ func exercise() -> void:
         updates.preview.progress = .82
         updates.preview.offset[0] = .1
         updates.parts.Wheel.visible = false
-        check(await _until(func(): return not live._materials.is_empty()
-            and live._materials[0].get_shader_parameter("cutoff") > cutoff),
-            "Move the same cached geometry and grow its clipped portion")
+        var growing := func() -> bool:
+            return not live._materials.is_empty() and live._materials[0].get_shader_parameter("cutoff") > cutoff
+        check(await _until(growing), "Move the same cached geometry and grow its clipped portion")
         check(service.downloads == downloaded and not wheel.visible, "Pause without extra downloads and apply declared visibility")
         updates.parts.Wheel.visible = true
         if DisplayServer.get_name() != "headless":

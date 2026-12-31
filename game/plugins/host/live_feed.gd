@@ -3,8 +3,8 @@ extends Node
 
 const Model := preload("res://plugins/host/live_model.gd")
 const Assets := preload("res://plugins/host/assets.gd")
-const SharedObjects := preload("res://features/objects/shared_objects.gd")
 const STATUS_LIMIT := 16 * 1024
+const MAX_RAW_EDGE := 1000.
 const MAX_PREVIEWS := 4
 const MAX_REQUESTS := 2
 const MAX_INSTANCES := 32
@@ -135,8 +135,8 @@ func _loaded(result: int, status: int, headers: PackedStringArray, bytes: Packed
             "x-nooken-preview-key": response_key = value
             "content-type": media_type = value.to_lower().get_slice(";", 0).strip_edges()
     if response_key != entry.key or media_type != "model/gltf-binary": return
-    var model := SharedObjects.pack_model(bytes)
-    if not model.has("error") and model.bounds.size.y > .0001: entry.cache = model
+    var model := _pack_preview(bytes)
+    if not model.is_empty(): entry.cache = model
 
 
 func _release(entry: Dictionary) -> void:
@@ -166,6 +166,18 @@ static func _preview(data: Variant) -> Dictionary:
     if offset == null or size == null or minf(size.x, minf(size.y, size.z)) <= 0. \
             or not (progress is int or progress is float) or not is_finite(progress) or progress < 0. or progress > 1.: return {}
     return {"key": key, "offset": offset, "size": size, "progress": float(progress)}
+
+
+static func _pack_preview(bytes: PackedByteArray) -> Dictionary:
+    var decoded := Assets.model(bytes)
+    if decoded.has("error"): return {}
+    var bounds: AABB = decoded.bounds
+    var size := bounds.size
+    if size.y <= .0001 or maxf(size.x, maxf(size.y, size.z)) > MAX_RAW_EDGE:
+        decoded.scene.free()
+        return {}
+    var packed := Assets.pack_static(decoded)
+    return {} if packed.has("error") else packed
 
 
 static func _key(plugin: String, model: String) -> String:
