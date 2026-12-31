@@ -361,11 +361,12 @@ def export(path):
         yield from paint()
         return
     scene = bpy.context.scene
-    for role, image in scene.get("tripo_textures", {}).items():
-        packed = bpy.data.images[image]
-        yield f"game/world/people/kitt_{role}{Path(packed.filepath).suffix}", packed.packed_file.data
     for relative, (doc, bindings) in json.loads(zlib.decompress(scene["export_bindings"])).items():
         destination = "tests/game/fixtures/messenger_art/messenger.glb" if path.stem == "messenger" else relative
+        # The workshop supplies the original motion and contact frames.
+        # Only fit_red_cap.py writes the dressed player in the game.
+        if destination == "game/world/people/kitt_portal.glb":
+            destination = "assets/characters/sources/IslandMotion.glb"
         yield destination, build(scene, relative, doc, bindings)
 
 

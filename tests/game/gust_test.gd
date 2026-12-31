@@ -61,10 +61,11 @@ func exercise():
         .492:"portal",.585:"emerge",.621:"exit",.679:"release",.8:"impact",.863:"rebound"}
     var rig: Skeleton3D = flight._skeleton
     var head := rig.find_bone("Head")
+    var skin := rig.find_bone("Red_Root")
     var jacket := rig.find_bone("Body")
     var boot := rig.find_bone("FootR")
     var mouth := rig.find_bone("Worry")
-    var ooh: int = flight._face.find_blend_shape_by_name("Ooh")
+    var ooh: int = flight._face.find_blend_shape_by_name("Pucker")
     var jaw: int = flight._face.find_blend_shape_by_name("JawOpen")
     var surprised := false
     while flight.active and samples[-1]-samples[0] < 30000.:
@@ -83,6 +84,9 @@ func exercise():
             reached = true
             check(db.player == start and world.player.position.is_equal_approx(initial) and not world.player.visible,
                 "Flight never moves the actual walker through the terrain")
+            var stretch := rig.get_bone_pose_scale(rig.find_bone("Red_Thigh_L"))
+            check(stretch.y > 1.25 and stretch.x < .94 and stretch.z < .94,
+                "The visible leg stretches toward the portal and narrows across it")
             var body := rig.get_bone_global_pose(jacket)
             var foot := rig.get_bone_global_pose(boot)
             var face := rig.get_bone_global_pose(head)
@@ -90,13 +94,13 @@ func exercise():
                 and rig.get_bone_global_pose(mouth).basis.get_scale().x > .96,
                 "The imported action leads with the boots, stretches the jacket and changes expression")
             check(face.basis.get_scale().is_equal_approx(Vector3.ONE) or face.basis.get_scale().distance_to(Vector3.ONE)<.01,
-                "The head maintains its dimensions during the pull")
+                "The attachment frame for the head remains rigid")
             check(flight._face.mesh == world.player._courier.face.mesh and
-                flight._face.get_blend_shape_value(flight._face.find_blend_shape_by_name("Worry")) > .9,
+                flight._face.get_blend_shape_value(flight._face.find_blend_shape_by_name("Frown.L")) > .9,
                 "The portal uses the equipped courier's face and animates its worried expression")
         if t>.49 and t<.511 and rig.get_bone_global_pose(head).basis.get_scale().x < .05:
             var throat: Node3D = flight._wind.throat
-            inside = throat.is_visible_in_tree() and world.camera.position.distance_to(throat.global_position)<.75 and is_zero_approx(game.ui.fade.modulate.a)
+            inside = rig.get_bone_pose_scale(skin).length() < .12 and throat.is_visible_in_tree() and world.camera.position.distance_to(throat.global_position)<.75 and is_zero_approx(game.ui.fade.modulate.a)
         if t>.605 and t<.69:
             emerged = emerged or (flight._actor.position.distance_to(initial)>10. and db.player==start
                 and rig.get_bone_global_pose(head).basis.get_scale().x > .75)
@@ -121,6 +125,8 @@ func exercise():
         print("Go there timing %d frames, %.0f ms elapsed, %.2f ms p95, %.2f ms worst" %
             [delta.size(), samples[-1]-samples[0],delta[int(delta.size()*.95)],delta[-1]])
         check(delta.size() >= 40 and delta[-1] < 150., "Continuous real-time playback including the first click")
+    check(rig.get_bone_pose_scale(skin).is_equal_approx(Vector3.ONE) and world.player._courier.skeleton.get_bone_pose_scale(skin).is_equal_approx(Vector3.ONE),
+        "Both the flight mesh and the walker are back to normal proportions")
     check(not flight.active and not game.busy and game.ui.play.visible, "Landing restores control")
     check(landing.is_equal_approx(db.player) and is_equal_approx(db.heading,dest.yaw+PI), "Lands in the original safe spot facing the object")
     check(bent and plant.basis.is_equal_approx(still), "The gust bends the tree and restores its transform")

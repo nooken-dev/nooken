@@ -520,7 +520,7 @@ function inspect(add) {
   if (stage.mode === 'weights') {
     const joint = stage.skin.joint
     add(heading('Bone influence'), picker('Bone influence',
-      stage.bones.map(b => [String(b.index), b.name.replace('mixamorig_', '') + ' · ' + b.count + ' vertices']), String(joint.value),
+      stage.bones.map(b => [String(b.index), b.name.replace('Red_', '') + ' · ' + b.count + ' vertices']), String(joint.value),
       value => { joint.value = Number(value); paint() }),
       tag('p', 'hint', 'Blue is zero, teal is half, red is full weight.'))
   }

@@ -114,7 +114,7 @@ def main():
         activate(page, "Inspect", "#tabs")
         activate(page, "Cage edges")
         capture("cage")
-        for mesh in ("KittFace", "KittEyeL", "KittEyeR", "KittCap", "KittVisor", "KittCurls", "KittScalp", "KittShoeL", "KittSoleL", "KittLacesL"):
+        for mesh in ("KittFace", "Limbs", "Neckline", "Socks", "Stripes", "Courier", "Shorts", "TrainerL", "TrainerR"):
             pick(page, '[aria-label="Isolate mesh"]', mesh)
             require(page, "document.querySelector('dl dd').textContent === '1'")
         pick(page, '[aria-label="Isolate mesh"]', '')
@@ -167,7 +167,7 @@ def main():
         page.evaluate("document.getElementById('reset').click()")
         settle(page)
         capture("objects", """document.querySelector('[data-view="objects"]').click()""")
-        require(page, "subject.options.length === 259")
+        require(page, "subject.options.length === 254")
         pick(page, "input[type=search]", "zzzzzzz", "input")
         require(page, "!document.querySelector('.library img')")
         pick(page, "input[type=search]", "computer", "input")

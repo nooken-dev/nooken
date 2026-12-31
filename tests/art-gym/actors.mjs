@@ -49,7 +49,7 @@ async function kitt(io, style) {
 export async function loadCourier(io) {
   const { player, portal, paint, animations } = await kitt(io, 0)
   const mixer = new THREE.AnimationMixer(portal)
-  const take = THREE.AnimationClip.findByName(animations, 'GoThere')
+  const take = THREE.AnimationClip.findByName(animations, 'travel')
   mixer.clipAction(take).play()
   player.getObjectByName('Phone').visible = false
   function sample(seconds) {
@@ -129,7 +129,7 @@ export async function loadActor(item, style, io) {
   function joints() {
     const world = name => part(name).getWorldPosition(new THREE.Vector3())
     if (rig) {
-      const bones = rig.bones.filter(b => b.name.startsWith('mixamorig_'))
+      const bones = rig.bones.filter(b => b.name.startsWith('Red_'))
       const points = Object.fromEntries(bones.map(b => [b.name, b.getWorldPosition(new THREE.Vector3())]))
       points.chains = bones.filter(b => b.parent.isBone).map(b => [b.parent.name, b.name])
       return points
@@ -143,8 +143,8 @@ export async function loadActor(item, style, io) {
 
   function focus(key) {
     if (rig && /^(hand|foot)_/.test(key)) {
-      const side = key.endsWith('_l') ? 'Right' : 'Left'
-      const bone = 'mixamorig_' + side + (key.startsWith('hand') ? 'Hand' : 'Foot')
+      const side = key.endsWith('_l') ? 'R' : 'L'
+      const bone = 'Red_' + (key.startsWith('hand') ? 'Hand_' : 'Foot_') + side
       return rig.getBoneByName(bone).getWorldPosition(new THREE.Vector3())
     }
     const head = extras.HermesHead || part('Head')

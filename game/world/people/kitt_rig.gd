@@ -1,10 +1,9 @@
 extends RefCounted
-## Drive the FBX armature from island motion targets. The imported local bone
-## lengths and roll are kept for every joint, including the phalanges and toes.
-const PREFIX := "mixamorig_"
+## Map the island contact targets onto the Red Cap bind pose. Positive X
+## is the model's left side and is called R by the island's contact rig.
+const PREFIX := "Red_"
 const SIDES := ["L", "R"]
-# The player faces +Z in Nooken. Mixamo names the sides anatomically.
-const SOURCE := ["Right", "Left"]
+const SOURCE := ["R", "L"]
 const Gait := preload("res://world/people/gait.gd")
 const RunMotion := preload("res://world/people/kitt_run_motion.gd")
 
@@ -16,8 +15,7 @@ var _limbs: Array[Dictionary] = []
 var _fingers: Array[Dictionary] = []
 var _hips: int
 var _spine: int
-var _spine1: int
-var _spine2: int
+var _chest: int
 var _neck: int
 var _head: int
 var _body: int
@@ -35,8 +33,7 @@ func _init(rig: Skeleton3D) -> void:
 			_targets[key] = i
 	_hips = _index.Hips
 	_spine = _index.Spine
-	_spine1 = _index.Spine1
-	_spine2 = _index.Spine2
+	_chest = _index.Chest
 	_neck = _index.Neck
 	_head = _index.Head
 	_body = _targets.Body
@@ -45,28 +42,30 @@ func _init(rig: Skeleton3D) -> void:
 		var name: String = SOURCE[side]
 		var suffix: String = SIDES[side]
 		var chain := {}
-		for key in ["Shoulder", "Arm", "ForeArm", "Hand", "UpLeg", "Leg", "Foot"]:
-			chain[key] = _index[name + key]
+		for key in ["Clavicle", "Upper_arm", "Forearm", "Hand", "Thigh", "Shin", "Foot"]:
+			chain[key] = _index[key + "_" + name]
 		for key in ["Arm", "Forearm", "Hand", "Foot"]:
 			chain["target" + key] = _targets[key + suffix]
-		chain.axis = _span(chain.Arm, chain.ForeArm).normalized()
-		chain.forearm = _span(chain.ForeArm, chain.Hand).normalized()
-		var sole := rig.get_node("KittSole" + suffix) as MeshInstance3D
+		chain.a = _span(chain.Upper_arm, chain.Forearm).length()
+		chain.b = _span(chain.Forearm, chain.Hand).length()
+		chain.axis = _span(chain.Upper_arm, chain.Forearm).normalized()
+		chain.forearm = _span(chain.Forearm, chain.Hand).normalized()
+		var sole := rig.get_node("Trainer" + name) as MeshInstance3D
 		var outline := PackedVector2Array()
 		for vertex: Vector3 in sole.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 			var offset := vertex - _rest[chain.Foot].origin
 			outline.append(Vector2(-offset.y, offset.z))
 		chain.profile = Geometry2D.convex_hull(outline)
-		chain.upper = _span(chain.UpLeg, chain.Leg)
-		chain.lower = _span(chain.Leg, chain.Foot)
+		chain.upper = _span(chain.Thigh, chain.Shin)
+		chain.lower = _span(chain.Shin, chain.Foot)
 		chain.side = side
 		chain.sign = -1. if side == 0 else 1.
 		_limbs.append(chain)
-		for digit in ["Index", "Middle", "Ring", "Pinky", "Thumb"]:
+		for digit in ["Index", "Middle", "Pinky", "Thumb"]:
 			for joint in [1, 2]:
-				var i: int = _index[name + "Hand" + digit + str(joint)]
+				var i: int = _index[digit + "_" + str(joint) + "_" + name]
 				var axis := _rest[i].basis.inverse() * Vector3.BACK
-				var angle := .09 if digit == "Thumb" else .19
+				var angle := .09 if digit == "Thumb" else .42
 				_fingers.append({ "bone":i, "side":side, "axis":axis.normalized(),
 					"angle":-chain.sign * angle, "bind":rig.get_bone_rest(i).basis.get_rotation_quaternion() })
 
@@ -98,9 +97,13 @@ func _ankle(chain: Dictionary, gait: Gait, seat: float) -> void:
 	var t := foot.flight
 	# Roll around the sneaker's toe. Keep the toe down as the knee
 	# passes the support leg, then ease into heel strike.
-	var recovery := smoothstep(.0, .29, t) * (1. - smoothstep(.34, .78, t))
-	var pitch := foot.pitch + .52 * maxf(.0, foot.pitch) * gait.move
-	pitch += recovery * gait.move * (.07 - .045 * gait.run + .14 * smoothstep(.26, .54, t))
+	var recovery := smoothstep(.0, .29, t) * (1. - smoothstep(.29, .91, t))
+	# The rounded toe starts rolling sooner at a sprint. Release it
+	# gradually as the trailing knee passes under the body.
+	var roll_in := .62 - .26 * smoothstep(.13, .36, t)
+	roll_in += gait.run * (.64 - .53 * smoothstep(.04, .25, t))
+	var pitch := foot.pitch + roll_in * maxf(.0, foot.pitch) * gait.move
+	pitch += recovery * gait.move * (.07 - .06 * gait.run + .082 * smoothstep(.26, .54, t))
 	var edge := Vector2(cos(pitch), sin(pitch))
 	var contact := Vector2.ZERO
 	for point: Vector2 in chain.profile:
@@ -110,12 +113,12 @@ func _ankle(chain: Dictionary, gait: Gait, seat: float) -> void:
 	var ground := foot.footprint
 	# Double support when walking, a distinct airborne beat when running.
 	var unload := smoothstep(.125, .40, minf(t, 1. - t))
-	var lift := lerpf(.64 * unload, 1. - .71 * smoothstep(.01, .23, t), gait.run)
+	var lift := lerpf(.35 * unload, 1. - .75 * smoothstep(.01, .23, t), gait.run)
 	ground.y -= foot.in_air * (1. - lift)
 	var level := foot.sole * Basis(Vector3.RIGHT, -foot.pitch)
 	var swing := RunMotion.recovery(t) * gait.run
 	ground.y += .010 * swing.y
-	var shift := level.z * (roll + pivot.z - recovery * gait.move * .05 + .062 * swing.x)
+	var shift := level.z * (roll + pivot.z - recovery * gait.move * .067 + .062 * swing.x)
 	ground += shift
 	ground.y += contact.dot(edge) * foot.incline.length() - foot.incline.dot(shift)
 	chain.goal = ground.lerp(chain.goal, seat)
@@ -123,7 +126,7 @@ func _ankle(chain: Dictionary, gait: Gait, seat: float) -> void:
 
 
 func _legs(hip: Vector3, body: Basis, chain: Dictionary) -> void:
-	var start := hip + body * _span(_hips, chain.UpLeg)
+	var start := hip + body * _span(_hips, chain.Thigh)
 	var goal: Vector3 = chain.goal
 	var axis := start.direction_to(goal)
 	var upper: Vector3 = chain.upper
@@ -138,15 +141,69 @@ func _legs(hip: Vector3, body: Basis, chain: Dictionary) -> void:
 	var calf := axis * reach - thigh
 	var top := Basis(Quaternion(upper.normalized(), thigh.normalized()))
 	var knee := Basis(Quaternion(lower.normalized(), calf.normalized()))
-	_orient(chain.UpLeg, body, top)
-	_orient(chain.Leg, top, knee)
+	_orient(chain.Thigh, body, top)
+	_orient(chain.Shin, top, knee)
 	_orient(chain.Foot, knee, chain.shoe)
 
 
-func _arms(chest: Basis, chain: Dictionary, gait: Gait, free: float, run_phase: float) -> void:
+# Solve to the palm on this skin. The island targets were made for a
+# longer forearm and a shorter hand, so copying their angles folds the
+# fingers into the chest or through the other hand on close reaches.
+func _reach(actor, chain: Dictionary, shoulder: Vector3, arm: Basis, forearm: Basis, hand: Basis) -> Array[Basis]:
+	var side: int = chain.side
+	var s: float = chain.sign
+	var hello: float = actor._wave if side else .0
+	var lap: float = maxf(.0, actor._sit - actor._work - actor._phone - actor._thinking -
+		actor._sleepy - actor._carry - actor._joy - hello - actor._checking)
+	var task: float = actor._daily.palms[side].w if actor._daily.active else .0
+	var weight := clampf(actor._work + actor._phone + actor._carry + actor._thinking +
+		actor._sleepy + lap + actor._pickup + actor._place + (actor._tap if side else .0) + task, .0, 1.)
+	if weight < .0001: return [arm, forearm, hand]
+	var goal: Vector3 = actor._palms[side]
+	var finger := Vector3(-.16 * s, -.15, 1.)
+	# The palms face one another around the parcel. Roll inward only when
+	# the fingertips need to lie on a keyboard or rest on a knee.
+	var flat: float = actor._work + .6 * lap
+	var chin: float = actor._thinking if side else .0
+	var phone: float = actor._phone
+	var sleep: float = actor._sleepy
+	goal.x += s * (.019 * lap + .024 * actor._work + .014 * actor._carry + .016 * phone)
+	goal.z += .018 * lap + .042 * actor._thinking + .024 * phone
+	goal.z += .022 * sleep - (.031 + .018 * actor._sit) * chin
+	# As a hand leaves the lap, move it clear of the sleeve before
+	# bringing it in towards the cheek.
+	goal.z += .28 * lap * (sleep + actor._thinking)
+	goal.z += (.061 if actor._desk.view else .102) * actor._work
+	goal.y += (.014 * actor._sit - .008) * chin + .014 * sleep - .013 * lap
+	goal.x += .036 * sleep
+	finger = finger.lerp(Vector3(.0, -.43, 1.), flat)
+	finger = finger.lerp(Vector3(-.28 * s, .12, 1.), phone)
+	finger = finger.lerp(Vector3(-.13, .96, .25), chin)
+	finger = finger.lerp(Vector3(-.28, .73, .76), sleep).normalized()
+	var desk := smoothstep(.8, 1., actor._work) if actor._desk.view else .0
+	if desk > .0:
+		goal.x += (.36 * (goal.x - s * .13) - s * .017) * desk
+	var wrist := goal - finger * .077
+	var delta := wrist - shoulder
+	var axis := delta.normalized()
+	var a: float = chain.a
+	var b: float = chain.b
+	var reach := clampf(delta.length(), absf(a - b) + .01, a + b - .002)
+	var along := (a*a + reach*reach - b*b) / (2. * reach)
+	var pole := Vector3(s, -.77, .05).slide(axis).normalized()
+	var elbow := axis * along + pole * sqrt(maxf(.0, a*a - along*along))
+	var top := Basis(Quaternion(chain.axis, elbow.normalized()))
+	var lower := Basis(Quaternion(top * chain.forearm, (axis * reach - elbow).normalized())) * top
+	var outside := Vector3.RIGHT.slide(finger).normalized()
+	var palm := Basis(outside, -finger, outside.cross(-finger)) * Basis(Vector3.BACK, -.38 * s)
+	palm = Basis(finger, 1.32 * s * flat) * palm
+	return [arm.slerp(top, weight), forearm.slerp(lower, weight), hand.slerp(palm, weight)]
+
+
+func _arms(actor, chest: Basis, chain: Dictionary, gait: Gait, free: float, run_phase: float) -> void:
 	# Rest is an A-pose. Remove only its lateral angle, leaving the original
 	# elbow bend and a little space for the sleeve and hand beside the torso.
-	var offset := Basis(Vector3.BACK, -.34 * chain.sign)
+	var offset := Basis(Vector3.BACK, -(.34 + .13 * free) * chain.sign)
 	var arm := _rotation(chain.targetArm) * offset
 	var forearm := _rotation(chain.targetForearm) * offset
 	var hand := _rotation(chain.targetHand) * offset
@@ -177,14 +234,47 @@ func _arms(chest: Basis, chain: Dictionary, gait: Gait, free: float, run_phase: 
 		arm = arm.slerp(sleeve, blend)
 		forearm = forearm.slerp(bend, blend)
 		hand = hand.slerp(Basis(Vector3.RIGHT, .12 * gait.run) * bend, blend)
-	var shoulder := chest.slerp(arm, .24)
-	_orient(chain.Shoulder, chest, shoulder)
-	_orient(chain.Arm, shoulder, arm)
-	_orient(chain.ForeArm, arm, forearm)
+	var open: float = (.26 * actor._stow if chain.side else .0) - .21 * actor._joy
+	if absf(open) > .0:
+		var widen := Basis(Vector3.BACK, chain.sign * open)
+		arm = widen * arm
+		forearm = widen * forearm
+		hand = widen * hand
+	var shoulder := chest.slerp(arm, .09)
+	var protract := Basis.IDENTITY
+	if actor._desk.view:
+		protract = Basis(Vector3.UP, -.17 * chain.sign * actor._work)
+	var pivot := skeleton.get_bone_global_pose(chain.Clavicle).origin + protract * shoulder * _span(chain.Clavicle, chain.Upper_arm)
+	var reach := _reach(actor, chain, pivot, arm, forearm, hand)
+	arm = reach[0]
+	forearm = reach[1]
+	hand = reach[2]
+	# Lead with the elbow as the wrist crosses the front of the jersey.
+	# The raised hand can then return to the cheek without cutting the cuff.
+	var across: float = actor._sleepy if chain.side else actor._thinking + actor._checking
+	if across > .0:
+		var path := 4. * across * (1. - across)
+		var sweep: float = .28 * path + (.19 * actor._thinking + .16 * actor._checking if not chain.side else .0)
+		arm = Basis(Vector3.UP, sweep * chain.sign) * Basis(Vector3.BACK, .24 * path * chain.sign) * arm
+	shoulder = protract * chest.slerp(arm, .09)
+	_orient(chain.Clavicle, chest, shoulder)
+	_orient(chain.Upper_arm, shoulder, arm)
+	_orient(chain.Forearm, arm, forearm)
+	if actor._desk.view and actor._work > .8:
+		# Roll around the solved wrist. The visible finger pads are offset
+		# from the shared palm centre and rise independently between taps.
+		var keys: Node3D = actor._desk.keyboard
+		var wrist := skeleton.get_bone_global_pose(chain.Hand).origin
+		var target := keys.to_local(skeleton.to_global(actor._palms[chain.side]))
+		var joint := keys.to_local(skeleton.to_global(wrist))
+		var lift := clampf(target.y - .1645, .0, .03)
+		var gap := joint.y - (.1114 if chain.side else .1084) - (.0784 + lift)
+		var angle := clampf(gap / .108, -.21, .21) * smoothstep(.8, 1., actor._work)
+		hand = Basis(Vector3.RIGHT, angle) * hand
 	_orient(chain.Hand, forearm, hand)
 
 
-func apply(grip := Vector2.ZERO, gait: Gait = null, free := .0, seat := .0) -> void:
+func apply(actor, grip: Vector2, gait: Gait, free: float, seat: float) -> void:
 	var body := _rotation(_body)
 	var hip := skeleton.get_bone_pose(_body).origin + body * _span(_body, _hips)
 	var chest := body
@@ -198,32 +288,30 @@ func apply(grip := Vector2.ZERO, gait: Gait = null, free := .0, seat := .0) -> v
 		chest = Basis.from_euler(Vector3(record.w * .47, record.z * .78, .0) * run_weight) * body
 		hip.y += RunMotion.height(run_phase) * run_weight
 		hip.z += .009 * run_weight
-		hip.y += (.017 + .024 * gait.run) * gait.move * (1. - seat)
+		hip.y += (.023 + .019 * gait.run) * gait.move * (1. - seat)
 	# Keep a little knee bend at full reach, even when the foot is on a bank.
 	for chain in _limbs:
 		_ankle(chain, gait, seat)
 		if gait and seat < 1.:
-			var offset := body * _span(_hips, chain.UpLeg)
+			var offset := body * _span(_hips, chain.Thigh)
 			var delta: Vector3 = hip + offset - chain.goal
 			var reach: float = chain.upper.length() + chain.lower.length() - .0024
 			var drop := sqrt(maxf(.0, reach * reach - delta.x * delta.x - delta.z * delta.z))
-			var band := .022 * gait.move
+			var band := .029 * gait.move
 			var ease := maxf(0., band - absf(delta.y - drop))
 			hip.y -= (maxf(.0, delta.y - drop) + .25 * ease * ease / maxf(.00001, band)) * (1. - seat)
 	skeleton.set_bone_pose_position(_hips, hip)
 	skeleton.set_bone_pose_rotation(_hips, (body * _rest[_hips].basis).get_rotation_quaternion())
 	var head := _rotation(_look)
-	var spine := body.slerp(chest, .32)
-	var upper_spine := body.slerp(chest, .70)
+	var spine := body.slerp(chest, .46)
 	_orient(_spine, body, spine)
-	_orient(_spine1, spine, upper_spine)
-	_orient(_spine2, upper_spine, chest)
+	_orient(_chest, spine, chest)
 	var neck := chest.slerp(head, .46 + .12 * run_weight)
 	_orient(_neck, chest, neck)
 	_orient(_head, neck, head)
 	for chain in _limbs:
 		_legs(hip, body, chain)
-		_arms(chest, chain, gait, free, run_phase)
+		_arms(actor, chest, chain, gait, free, run_phase)
 	for joint in _fingers:
 		var turn := Quaternion(joint.axis, joint.angle * grip[joint.side])
 		skeleton.set_bone_pose_rotation(joint.bone, joint.bind * turn)

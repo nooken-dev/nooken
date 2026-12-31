@@ -30,8 +30,6 @@ var _animation: AnimationPlayer
 var _scene: PackedScene
 var _playable: PlayableModel
 var _face: MeshInstance3D
-var _surprise: int
-var _worry: int
 var _was_visible := true
 
 
@@ -45,14 +43,11 @@ func prepare(player) -> void:
     _animation = _actor.get_node("AnimationPlayer")
     _animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     _skeleton = _actor.get_node("Kitt/Skeleton3D")
-    Courier.dress_layers(_skeleton, player._courier.material, AABB(Vector3(-3.,-.4,-2.),Vector3(6.,4.,4.)))
-    _surprise = _skeleton.find_bone("Surprised")
-    _worry = _skeleton.find_bone("Worry")
+    Courier.dress_layers(_skeleton, AABB(Vector3(-3.3,-.4,-2.),Vector3(6.6,4.,4.)))
     _face = _skeleton.get_node("KittFace")
-    _face.set_instance_shader_parameter(&"lids", Vector3.ZERO)
     _actor.position = player.position + Vector3.UP*.7
     _actor.scale = Vector3.ONE*.002
-    _animation.play("GoThere")
+    _animation.play("travel")
     _animation.advance(0.)
     RenderingServer.frame_post_draw.connect(_primed,CONNECT_ONE_SHOT)
 
@@ -94,7 +89,7 @@ func start(game, target: Dictionary) -> void:
     var outside: bool = game.db.outdoors(target.area)
     _final = Vector3(target.yaw,_world.walking_pitch(outside),_world.walking_zoom(outside))
     _to = Vector3.INF
-    _clip_length = _animation.get_animation("GoThere").length
+    _clip_length = _animation.get_animation("travel").length
     duration = (_clip_length+.52)/Config.number("world.animation","travel_speed",1.,.5,3.)
     if game.db.area == target.area:
         var spot: Vector2 = _world.free_spot(target.area,target.spot)
@@ -102,7 +97,7 @@ func start(game, target: Dictionary) -> void:
     _was_visible = _world.player.visible
     _world.player.hide()
     _actor.scale = _world.player._model.scale
-    _animation.play("GoThere")
+    _animation.play("travel")
     _wind.gather(_world)
     if game.feeds.nested: game.monitors.workspace.refresh_dock()
     game.sound.gust(duration)
@@ -154,23 +149,12 @@ func advance(dt: float) -> void:
     var aft := maxf(0.,t-.795)
     var spring := exp(-aft*17.)*sin(49.*aft)*(1.-smoothstep(.95,1.,t))
     # Only stage the clip at the departure / arrival anchors. Its bones,
-    # expression, squash and stretch all come from the Blender action.
+    # expression, sleeve corrections and staged stretch come from the travel clip.
     _actor.position = anchor
     _actor.rotation.y = lerp_angle(_heading,orbit,smoothstep(.0,.167,t)) if not _exit else orbit
     _animation.seek(t*_clip_length,true)
     _show_character(_world.player.playable_scene)
     if _playable: _playable.travel(t)
-    # The original action keys these expression joints to reveal each mouth.
-    # Drive the painted lips, tongue and brows on the new face in sync.
-    var shock := smoothstep(.02,1.,_skeleton.get_bone_pose_scale(_surprise).x)
-    var worry := smoothstep(.02,1.,_skeleton.get_bone_pose_scale(_worry).x)
-    var surprise := shock * (1. - worry)
-    _face.set_instance_shader_parameter(&"lips", Vector2(.32 * surprise, surprise))
-    _face.set_blend_shape_value(Courier.OOH, surprise)
-    _face.set_blend_shape_value(Courier.JAW, .32 * surprise)
-    _face.set_blend_shape_value(Courier.WORRY,worry)
-    _face.set_blend_shape_value(Courier.LIFT_L,.66 * maxf(shock,worry))
-    _face.set_blend_shape_value(Courier.LIFT_R,.66 * maxf(shock,worry))
     # The spread hands and portal are wider than the usual walking pose.
     focus = anchor + Vector3.UP*lerpf(.88,1.62,pull)
     _left = focus - forward*1.91*pull

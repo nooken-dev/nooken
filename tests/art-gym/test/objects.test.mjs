@@ -16,7 +16,8 @@ const read = path => readFileSync(join(base, path))
 test('every library entry has an unambiguous selection and an authored style', () => {
   assert.equal(new Set(objects.map(item => item.id)).size, objects.length)
   for (const item of objects) {
-    assert.match(item.path, /^(game|plugins)\/.+\.glb$/)
+    if (item.kind === 'messenger') assert.equal(item.path, 'tests/game/fixtures/messenger_art/messenger.glb')
+    else assert.match(item.path, /^(game|plugins)\/.+\.glb$/)
     assert.ok(item.group && item.label && item.kind)
     assert.ok(Number.isInteger(item.styles) && item.styles > 0, item.id)
     assert.equal(item.angle.length, 2)
@@ -34,18 +35,24 @@ test('every object and style mounts, isolates its assembly and seeks both ways',
   })
   const { loadObject } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'))
   const loader = new GLTFLoader()
-  // Verify embedded PNG signatures here. The browser provides image decoding.
+  // Verify embedded image signatures here. The browser provides image decoding.
   loader.register(parser => ({
     name: 'Embedded artwork',
     async loadTexture(index) {
       const image = parser.json.images[parser.json.textures[index].source]
       const bytes = await parser.getDependency('bufferView', image.bufferView)
-      assert.equal(Buffer.from(bytes).toString('ascii', 1, 4), 'PNG')
+      const body = Buffer.from(bytes)
+      if (image.mimeType === 'image/jpeg') assert.equal(body.readUInt16BE(), 0xffd8)
+      else {
+        assert.equal(image.mimeType, 'image/png')
+        assert.equal(body.toString('ascii', 1, 4), 'PNG')
+      }
       return new Texture()
     }
   }))
   const io = {
     data: { objects: prepareObjects(base) },
+    bytes: read,
     async image(path) {
       const bytes = read(path)
       if (path.endsWith('.jpg')) assert.equal(bytes.readUInt16BE(), 0xffd8)
