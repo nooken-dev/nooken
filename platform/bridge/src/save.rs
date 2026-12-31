@@ -55,24 +55,34 @@ pub fn island<T: serde::Serialize + Sync>(root: &Path, previous: Option<&T>, cur
 
     #[cfg(target_os = "linux")]
     {
-        use std::io;
+        use std::{convert::identity, io, sync::mpsc};
 
-        // Overlap the two syncs. TempPath keeps each closed file private and
-        // removes it if either preparation or the backup publication fails.
-        let prepare = |path: &Path, snapshot: &T| {
-
+        // TempPath removes each closed file if preparation or backup publication fails.
+        fn prepare(path: &Path, snapshot: &impl serde::Serialize, before_sync: impl FnOnce()) -> io::Result<tempfile::TempPath> {
             let bytes = serde_json::to_vec(snapshot).map_err(io::Error::other)?;
 
-            stage_file(path, &bytes, std::convert::identity, |tmp| tempfile::TempPath::try_from_path(tmp))
-
-        };
+            stage_file(path, &bytes, before_sync, identity, |tmp| tempfile::TempPath::try_from_path(tmp))
+        }
 
         let pair = std::thread::scope(|scope| {
 
+            // Start both syncs together so the filesystem can flush both writes at once.
+            // Each writer owns its endpoint. An early error or panic releases its peer,
+            // leaving the original I/O results to decide whether to retry.
+            let (written, ready) = mpsc::sync_channel(0);
+
+            let backup_written = move || {
+                let _ = written.send(());
+            };
+
+            let primary_written = move || {
+                let _ = ready.recv();
+            };
+
             let worker = std::thread::Builder::new()
-                .spawn_scoped(scope, || prepare(&backup, previous))
+                .spawn_scoped(scope, || prepare(&backup, previous, backup_written))
                 .ok()?;
-            let next = prepare(&path, current);
+            let next = prepare(&path, current, primary_written);
             let last = worker
                 .join()
                 .unwrap_or_else(|_| Err(io::Error::other("The island backup writer stopped.")));
@@ -170,12 +180,13 @@ pub fn document(path: &Path, data: &[u8], reviewed: Option<&[u8]>) -> Result<(),
 }
 
 fn staged(path: &Path, data: &[u8], publish: impl FnOnce(&Path) -> Result<(), String>) -> Result<(), String> {
-    stage_file(path, data, |e| e.to_string(), publish)
+    stage_file(path, data, || {}, |e| e.to_string(), publish)
 }
 
 fn stage_file<T, E>(
     path: &Path,
     data: &[u8],
+    before_sync: impl FnOnce(),
     io_error: impl Fn(std::io::Error) -> E,
     finish: impl FnOnce(&Path) -> Result<T, E>,
 ) -> Result<T, E> {
@@ -199,7 +210,9 @@ fn stage_file<T, E>(
 
     let write = (|| {
 
-        file.write_all(data).and_then(|_| file.sync_all()).map_err(io_error)?;
+        file.write_all(data).map_err(&io_error)?;
+        before_sync();
+        file.sync_all().map_err(io_error)?;
         drop(file);
         finish(&tmp)
 
@@ -398,6 +411,45 @@ mod tests {
             assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
 
         }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn island_writers_finish_after_either_serializer_panics() {
+        struct Snapshot(Option<u8>);
+
+        impl serde::Serialize for Snapshot {
+            fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                serializer.serialize_u8(self.0.expect("simulated snapshot panic"))
+            }
+        }
+
+        let (done, wait) = std::sync::mpsc::channel();
+
+        let writer = std::thread::spawn(move || {
+
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path();
+            let valid = Snapshot(Some(1));
+            let broken = Snapshot(None);
+
+            assert!(island(root, Some(&broken), &valid).is_err());
+            assert!(std::panic::catch_unwind(|| island(root, Some(&valid), &broken)).is_err());
+
+            assert_eq!(fs::read_dir(root).unwrap().count(), 0);
+
+            island(root, Some(&valid), &Snapshot(Some(2))).unwrap();
+
+            assert_eq!(fs::read(root.join("island.last.json")).unwrap(), b"1");
+            assert_eq!(fs::read(root.join("island.json")).unwrap(), b"2");
+
+            done.send(()).unwrap();
+
+        });
+
+        wait.recv_timeout(std::time::Duration::from_secs(10))
+            .expect("the snapshot writers did not finish");
+        writer.join().unwrap();
     }
 
     #[cfg(feature = "godot")]
