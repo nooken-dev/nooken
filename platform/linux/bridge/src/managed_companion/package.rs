@@ -56,11 +56,11 @@ pub(super) struct Release {
 const SNAPMAKER: Release = Release {
     companion_id: "snapmaker-u1",
     display_name: "Snapmaker U1 companion",
-    version: "1.2.0",
-    package_sha256: "5053d86f6c7541a402b0e24d2997b913d494ac0dfd545058ccdaee5ff8e9f5d9",
-    asset_url: "https://github.com/milewski/nooken-snapmaker-u1-plugin/releases/download/v1.2.0/snapmaker-u1-companion-linux-x86_64",
-    asset_sha256: "eb8cedec301b6a65e4952d09ce74a64f1653041d6b894261dacd4418cdef8932",
-    asset_size: 5_078_560,
+    version: "1.2.1",
+    package_sha256: "f77a5f611e1127bb73d146db1b47ea3ef00059c64f7a2bbba68b449dbc9e688b",
+    asset_url: "https://github.com/milewski/nooken-snapmaker-u1-plugin/releases/download/v1.2.1/snapmaker-u1-companion-linux-x86_64",
+    asset_sha256: "9881070e3ca161a4be1a8a681b3d7ebd86a1c0f636e1444cd50740d3ad897b2e",
+    asset_size: 5_079_664,
 };
 
 impl Release {
