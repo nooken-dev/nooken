@@ -54,7 +54,9 @@ struct Surface {
 pub(crate) mod location_catalog;
 
 fn sphere_radius(area: &str) -> Option<f32> {
-    location_catalog::surface(area_template(area))?.circumference.map(|length| length / std::f32::consts::TAU)
+    location_catalog::surface(area_template(area))?
+        .circumference
+        .map(|length| length / std::f32::consts::TAU)
 }
 
 fn area_template(area: &str) -> &str {
@@ -104,7 +106,8 @@ impl Shelves {
     }
 }
 
-static ITEMS: LazyLock<BTreeMap<String, Spec>> = LazyLock::new(|| serde_json::from_str(include_str!("../catalog.json")).expect("island catalog"));
+static ITEMS: LazyLock<BTreeMap<String, Spec>> =
+    LazyLock::new(|| serde_json::from_str(include_str!("../catalog.json")).expect("island catalog"));
 
 static SHARED_OBJECT: LazyLock<Spec> =
     LazyLock::new(|| serde_json::from_str(r#"{"name":"Shared object","placement":{"allow":["dry"]}}"#).expect("shared object spec"));
@@ -149,7 +152,10 @@ fn sized_kind(kind: &str) -> bool {
 }
 
 fn item_spec(kind: &str) -> Option<&'static Spec> {
-    ITEMS.get(kind).or_else(|| location_catalog::item(kind)).or_else(|| sized_kind(kind).then_some(&SHARED_OBJECT))
+    ITEMS
+        .get(kind)
+        .or_else(|| location_catalog::item(kind))
+        .or_else(|| sized_kind(kind).then_some(&SHARED_OBJECT))
 }
 
 // Parcel artwork dimensions in metres, shared with the game's PACKED_PROP bounds.
@@ -512,7 +518,14 @@ impl GroundItem<'_> {
                 center: Vec2::ZERO,
                 ..bounds
             }
-            .touches(spherical_footprint(other.bounds, bounds.center, sphere_radius(&self.item.area).expect("spherical parking")), margin)
+            .touches(
+                spherical_footprint(
+                    other.bounds,
+                    bounds.center,
+                    sphere_radius(&self.item.area).expect("spherical parking"),
+                ),
+                margin,
+            )
         } else {
             bounds.touches(other.bounds, margin)
         };
@@ -809,17 +822,21 @@ impl Land {
 
     fn parked_vehicle_blocks(&self, area: &str, at: Vec2, radius: f32) -> bool {
         let Some(map_radius) = sphere_radius(area) else { return false };
-        self
-                .objects
-                .values()
-                .filter(|item| item.area == area && item.surface_vehicle())
-                .any(|item| {
 
-                    let bounds = item.bounds(false);
+        self.objects
+            .values()
+            .filter(|item| item.area == area && item.surface_vehicle())
+            .any(|item| {
 
-                    !self.fits_build_area(item, bounds) && spherical_footprint(bounds, at, map_radius).expel(Vec2::ZERO, radius).length_squared() > 0.000002
+                let bounds = item.bounds(false);
 
-                })
+                !self.fits_build_area(item, bounds)
+                    && spherical_footprint(bounds, at, map_radius)
+                        .expel(Vec2::ZERO, radius)
+                        .length_squared()
+                        > 0.000002
+
+            })
     }
 
     fn dimensions(&self, area: &str) -> Option<Vec2> {
@@ -2338,6 +2355,7 @@ mod tests {
     #[test]
     fn plugin_build_limits_and_room_ownership_survive_reload() {
         location_catalog::example();
+
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         let mut layout = Layout::default();
@@ -2379,6 +2397,7 @@ mod tests {
     #[test]
     fn a_driven_vehicle_can_park_beyond_the_build_belt_and_reload() {
         location_catalog::example();
+
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         let mut layout = Layout::default();

@@ -21,7 +21,9 @@ impl NookenPluginArchive {
         // Only the exact outer bytes reviewed with the player may carry
         // executable resources. Never trust the ID, download URL or manifest.
         let native = crate::plugins::trusted_archive(data.as_slice());
+
         result.set("native", &native.to_variant());
+
         match read_package(data.as_slice(), manifest_only, native) {
             Ok(files) => result.set("files", &files.to_variant()),
             Err(error) => result.set("error", &GString::from(&error).to_variant()),

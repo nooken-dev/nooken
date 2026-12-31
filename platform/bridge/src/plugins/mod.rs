@@ -14,5 +14,6 @@ pub(crate) const RELEASES: &[Release] = &[Release {
 
 pub(crate) fn trusted_archive(data: &[u8]) -> bool {
     let digest = blake3::hash(data).to_hex();
+
     RELEASES.iter().any(|release| release.archive == digest.as_str())
 }

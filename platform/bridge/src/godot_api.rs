@@ -109,6 +109,7 @@ impl IslandBridge {
         if self.lock.is_none() {
             return answer(Err("Configure an island before installing a location.".into()));
         }
+
         answer(layout::location_catalog::install(&self.root, data.to_string().as_bytes()))
     }
 
