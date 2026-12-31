@@ -156,12 +156,14 @@ impl Runtime {
     }
 
     /// Share a single published image between texture uploads and direct presentation.
-    pub(super) fn host_view(&mut self, identifier: ViewId) -> Option<&mut View> {
+    pub(super) fn host_view(&mut self, identifier: ViewId, split: bool) -> Option<&mut View> {
         let view = self.shell.views.get_mut(identifier)?;
+        #[cfg(not(feature = "gpu"))]
+        let _ = split;
         #[cfg(feature = "gpu")]
         if !view.failed()
             && let Some(renderer) = &mut self.shell.graphics.renderer
-            && let Err(error) = view.frames.acquire(renderer)
+            && let Err(error) = view.frames.acquire(renderer, split)
         {
             eprintln!("Could not publish a completed window image: {error}");
             view.fail();

@@ -90,6 +90,14 @@ type ScrollFrom = unsafe extern "C" fn(Server, f64, f64, i32);
 type Bounds = unsafe extern "C" fn(Server, u64, *mut i32) -> i32;
 type Poll = unsafe extern "C" fn(Server) -> i32;
 type Label = unsafe extern "C" fn(Server) -> *const c_char;
+type FrameParts = unsafe extern "C" fn(Server, *mut i32, *mut i32, *mut u64, *mut FrameRegion) -> *const u8;
+
+#[derive(Default)]
+#[repr(C)]
+struct FrameRegion {
+    pixels: *const u8,
+    bounds: [i32; 4],
+}
 
 struct Api {
     create: Create,
@@ -114,6 +122,7 @@ struct Api {
     take_minimize: unsafe extern "C" fn(Server) -> i32,
     take_move: Option<Poll>,
     frame: unsafe extern "C" fn(Server, *mut i32, *mut i32, *mut u64) -> *const u8,
+    frame_parts: Option<FrameParts>,
     resize: Pair,
     focus: Flag,
     set_num_lock: Option<Flag>,
@@ -187,6 +196,7 @@ impl Api {
                 take_minimize: sym!("take_minimize"),
                 take_move: lib.get::<Poll>(b"pb_take_move\0").ok().map(|s| *s),
                 frame: sym!("frame"),
+                frame_parts: native.as_ref().and_then(|_| lib.get::<FrameParts>(b"pb_frame_parts\0").ok().map(|s| *s)),
                 bounds: lib.get::<Bounds>(b"pb_damage\0").ok().map(|s| *s),
                 resize: sym!("resize"),
                 focus: sym!("focus"),
@@ -211,20 +221,25 @@ const LEGACY_COVERAGE_BITS: usize = 10;
 #[cfg(feature = "godot")]
 const WEB_VISIT: Duration = Duration::from_secs(15 * 60);
 
-/// Borrow a new compositor buffer only until the next poll. Both renderers
-/// can copy directly into their respective destination, exactly once.
+/// The base and optional replacement rows are borrowed together. Finish
+/// copying before another frame request, direct presentation or dispatch.
 pub(crate) struct Commit<'a> {
     pub width: i32,
     pub height: i32,
     pub sequence: u64,
     pixels: &'a [u8],
+    readback: Option<pixels::Readback<'a>>,
     damage: Option<pixels::Damage>,
     bgra: bool,
 }
 
-#[cfg(feature = "godot")]
+#[cfg(any(feature = "godot", test))]
 impl Commit<'_> {
     fn copy_rgba(&self, out: &mut [u8]) {
+        if let Some(readback) = self.readback {
+            return readback.copy_rgba(self.pixels, self.width, out);
+        }
+
         if !self.bgra {
 
             out.copy_from_slice(self.pixels);
@@ -1063,11 +1078,16 @@ impl Client {
 
         let (mut w, mut h, mut serial) = (0, 0, 0);
 
-        // SAFETY: the compositor lends one packed 32-bit buffer of the reported
-        // size until its next dispatch. Copy it only once per new commit.
+        // SAFETY: the compositor lends a packed base and optionally a packed
+        // BGRA rectangle until the next poll, packed read or presentation.
+        // Only the read-only damage query follows while borrowing the client.
         unsafe {
 
-            let pixels = (self.api.frame)(self.server, &mut w, &mut h, &mut serial);
+            let mut region = FrameRegion::default();
+            let pixels = match self.api.frame_parts {
+                Some(parts) => parts(self.server, &mut w, &mut h, &mut serial, &mut region),
+                None => (self.api.frame)(self.server, &mut w, &mut h, &mut serial),
+            };
 
             if pixels.is_null() || !(1..=8192).contains(&w) || !(1..=8192).contains(&h) || w * h > 8192 * 4320 {
                 return None;
@@ -1081,6 +1101,12 @@ impl Client {
             if self.serial == serial {
                 return None;
             }
+
+            let replacement = if region.pixels.is_null() {
+                None
+            } else {
+                Some(pixels::Damage::from_bounds((w, h), region.bounds)?)
+            };
 
             if self.serial != 0 && !restored {
                 self.dropped += serial.saturating_sub(self.serial).saturating_sub(1);
@@ -1097,6 +1123,7 @@ impl Client {
                 }
 
                 pixels::Damage::checked((w, h), rect, self.serial, serial)
+                    .filter(|area| replacement.is_none_or(|source| source.contains(*area)))
 
             });
 
@@ -1109,6 +1136,10 @@ impl Client {
                 height: h,
                 sequence: self.frames,
                 damage,
+                readback: replacement.map(|area| pixels::Readback {
+                    area,
+                    bytes: std::slice::from_raw_parts(region.pixels, area.len()),
+                }),
                 bgra: self.api.bgra,
                 pixels: std::slice::from_raw_parts(pixels, (w * h * 4) as usize),
             })
@@ -1549,7 +1580,14 @@ impl Desktop {
         }
 
         if let Some(area) = damage {
-            area.copy(commit.pixels, commit.width, payload.as_mut_slice(), commit.bgra);
+
+            let (area, source, stride) = match commit.readback {
+                Some(readback) => readback.patch(area),
+                None => (area, commit.pixels, commit.width),
+            };
+
+            area.copy(source, stride, payload.as_mut_slice(), commit.bgra);
+
         } else {
             commit.copy_rgba(payload.as_mut_slice());
         }

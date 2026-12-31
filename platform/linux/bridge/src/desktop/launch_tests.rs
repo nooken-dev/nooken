@@ -272,20 +272,16 @@ subprocess.Popen(["/usr/bin/python3", "-I", "-B", {:?}, "--client"])
 
     // A static page must publish its new pixels after a resize, even without
     // animation or input to trigger another repaint.
-    for (width, height, mut expected) in [(977, 691, [50, 120, 148, 255]), (1220, 790, [162, 75, 25, 255])] {
+    for (width, height, expected) in [(977, 691, [50, 120, 148, 255]), (1220, 790, [162, 75, 25, 255])] {
 
         desktop.command(0, "resize", 0, &format!("{width}x{height}")).unwrap();
-
-        if desktop.client(0).unwrap().api.bgra {
-            expected.swap(0, 2);
-        }
 
         let centre = ((width * (height / 2) + width / 2) * 4) as usize;
         let start = Instant::now();
 
         while !desktop
             .changed(0)
-            .is_some_and(|frame| (frame.width, frame.height) == (width, height) && frame.pixels[centre..centre + 4] == expected)
+            .is_some_and(|frame| (frame.width, frame.height) == (width, height) && frame.rgba_vec()[centre..centre + 4] == expected)
         {
 
             assert!(start.elapsed() < Duration::from_secs(5), "Missing pixels at {width}x{height}");

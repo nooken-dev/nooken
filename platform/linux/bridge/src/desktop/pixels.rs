@@ -205,26 +205,33 @@ pub(super) struct Damage {
 }
 
 impl Damage {
-    pub fn checked((width, height): (i32, i32), [x, y, right, bottom]: [i32; 4], previous: u64, serial: u64) -> Option<Self> {
-        if previous == 0
-            || previous.checked_add(1) != Some(serial)
-            || x < 0
-            || y < 0
-            || right <= x
-            || bottom <= y
-            || right > width
-            || bottom > height
-        {
+    pub fn from_bounds((width, height): (i32, i32), [x, y, right, bottom]: [i32; 4]) -> Option<Self> {
+        if x < 0 || y < 0 || right <= x || bottom <= y || right > width || bottom > height {
             return None;
         }
 
-        // The extra GPU copy is only worthwhile for small updates.
-        let rect = Self {
+        Some(Self {
             x,
             y,
             width: right - x,
             height: bottom - y,
-        };
+        })
+    }
+
+    pub fn contains(self, inner: Self) -> bool {
+        self.x <= inner.x
+            && self.y <= inner.y
+            && inner.x + inner.width <= self.x + self.width
+            && inner.y + inner.height <= self.y + self.height
+    }
+
+    pub fn checked((width, height): (i32, i32), bounds: [i32; 4], previous: u64, serial: u64) -> Option<Self> {
+        if previous == 0 || previous.checked_add(1) != Some(serial) {
+            return None;
+        }
+
+        // The extra GPU copy is only worthwhile for small updates.
+        let rect = Self::from_bounds((width, height), bounds)?;
 
         (rect.width * rect.height <= width * height / 4).then_some(rect)
     }
@@ -252,9 +259,110 @@ impl Damage {
     }
 }
 
+/// Packed native GPU pixels overriding part of the slot. The readback covers
+/// the current damage plus any updates missed while another slot was in use.
+#[derive(Clone, Copy)]
+pub(super) struct Readback<'a> {
+    pub area: Damage,
+    pub bytes: &'a [u8],
+}
+
+#[cfg(any(feature = "godot", test))]
+impl<'a> Readback<'a> {
+    /// Convert each output pixel once, reading only the margins from the base.
+    pub fn copy_rgba(self, base: &[u8], width: i32, out: &mut [u8]) {
+        let stride = width as usize * 4;
+        let start = self.area.y as usize * stride;
+        let end = start + self.area.height as usize * stride;
+        let row = self.area.width as usize * 4;
+
+        swizzle(&base[..start], &mut out[..start]);
+        swizzle(&base[end..], &mut out[end..]);
+
+        if row == stride {
+            return swizzle(self.bytes, &mut out[start..end]);
+        }
+
+        let left = self.area.x as usize * 4;
+        let right = left + row;
+
+        for (index, source) in self.bytes.chunks_exact(row).enumerate() {
+
+            let offset = start + index * stride;
+            let original = &base[offset..offset + stride];
+            let target = &mut out[offset..offset + stride];
+
+            swizzle(&original[..left], &mut target[..left]);
+            swizzle(source, &mut target[left..right]);
+            swizzle(&original[right..], &mut target[right..]);
+
+        }
+    }
+
+    /// The damage query verified that the entire patch lies in this mapping.
+    pub fn patch(self, mut damage: Damage) -> (Damage, &'a [u8], i32) {
+        damage.x -= self.area.x;
+        damage.y -= self.area.y;
+
+        (damage, self.bytes, self.area.width)
+    }
+}
+
 #[cfg(test)]
 mod updates {
     use super::*;
+
+    #[test]
+    fn mapped_rows_replace_only_their_rectangle_in_a_full_packet_or_patch() {
+        let size = (37, 13);
+        let base: Vec<u8> = (0..37 * 13 * 4).map(|byte| (byte * 13 + 5) as u8).collect();
+
+        for bounds in [[0, 0, 37, 13], [0, 3, 37, 11], [2, 1, 35, 12], [0, 0, 7, 9], [36, 12, 37, 13]] {
+
+            let area = Damage::from_bounds(size, bounds).unwrap();
+            let bytes: Vec<u8> = (0..area.len()).map(|byte| (byte * 29 + 17) as u8).collect();
+            let readback = Readback { area, bytes: &bytes };
+            let mut expected = base.clone();
+
+            for row in 0..area.height {
+
+                let start = ((area.y + row) * size.0 + area.x) as usize * 4;
+                let len = area.width as usize * 4;
+                let source = row as usize * len;
+
+                expected[start..start + len].copy_from_slice(&bytes[source..source + len]);
+
+            }
+
+            for pixel in expected.chunks_exact_mut(4) {
+                pixel.swap(0, 2);
+            }
+
+            let mut full = vec![0; base.len()];
+
+            readback.copy_rgba(&base, size.0, &mut full);
+
+            assert_eq!(full, expected);
+
+            let patch = Damage::checked(size, [bounds[2] - 1, bounds[3] - 1, bounds[2], bounds[3]], 7, 8).unwrap();
+            let offset = ((patch.y * size.0 + patch.x) * 4) as usize;
+
+            assert!(area.contains(patch));
+
+            let (local, source, stride) = readback.patch(patch);
+            let mut pixel = [0; 4];
+
+            local.copy(source, stride, &mut pixel, true);
+
+            assert_eq!(pixel, expected[offset..offset + 4]);
+
+        }
+
+        let interior = Damage::from_bounds(size, [1, 1, 35, 11]).unwrap();
+
+        assert!(!interior.contains(Damage::from_bounds(size, [0, 1, 2, 3]).unwrap()));
+        assert!(!interior.contains(Damage::from_bounds(size, [1, 1, 36, 11]).unwrap()));
+    }
 
     #[test]
     fn copy_only_a_contiguous_clipped_window_update() {
