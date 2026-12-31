@@ -74,10 +74,14 @@ func _init(rig: Skeleton3D) -> void:
 		for digit in ["Index", "Middle", "Pinky", "Thumb"]:
 			for joint in [1, 2]:
 				var i: int = _index[digit + "_" + str(joint) + "_" + name]
-				var axis := _rest[i].basis.inverse() * Vector3.BACK
-				var angle := .09 if digit == "Thumb" else .42
+				# Curl the tips farther than the knuckles. The thumb sweeps
+				# in front of the index finger as the hand closes.
+				var bend: Vector3 = Vector3.BACK * (-chain.sign * (.30 if joint == 1 else .37))
+				if digit == "Thumb":
+					bend = Vector3(-.16, .0, -.09 * chain.sign)
+				var axis := _rest[i].basis.inverse() * bend
 				_fingers.append({ "bone":i, "side":side, "axis":axis.normalized(),
-					"angle":-chain.sign * angle, "bind":rig.get_bone_rest(i).basis.get_rotation_quaternion() })
+					"angle":bend.length(), "bind":rig.get_bone_rest(i).basis.get_rotation_quaternion() })
 
 
 func _span(a: int, b: int) -> Vector3:
@@ -364,5 +368,5 @@ func apply(actor, grip: Vector2, gait: Gait, free: float, seat: float) -> void:
 		_legs(hip, body, chain)
 		_arms(actor, chest, chain, gait, free, run_phase)
 	for joint in _fingers:
-		var turn := Quaternion(joint.axis, joint.angle * grip[joint.side] * (1. + .36 * drive))
+		var turn := Quaternion(joint.axis, joint.angle * grip[joint.side])
 		skeleton.set_bone_pose_rotation(joint.bone, joint.bind * turn)

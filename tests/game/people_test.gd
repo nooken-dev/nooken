@@ -564,9 +564,13 @@ func courier() -> void:
 		actor.pose(5.46, "", DT)
 		var phase := fposmod(.625 + actor._gait._cycle, 1.)
 		in_phase = in_phase and is_equal_approx(skin._run_at, phase * Actor.Courier.RUN.length)
-	var finger := rig.find_bone(&"Red_Index_1_R")
-	check(rig.get_bone_pose_rotation(finger).angle_to(rig.get_bone_rest(finger).basis.get_rotation_quaternion()) > .15,
-		"running curls the imported index finger")
+	for suffix in ["L", "R"]:
+		var finger := rig.find_bone("Red_Index_1_" + suffix)
+		var curl := rig.get_bone_pose_rotation(finger).angle_to(rig.get_bone_rest(finger).basis.get_rotation_quaternion())
+		check(curl > .15 and curl < .38, "running curls the index finger clear of the palm " + suffix)
+		var thumb := rig.get_bone_global_pose(rig.find_bone("Red_Thumb_2_" + suffix)).origin
+		var tip := rig.get_bone_global_pose(rig.find_bone("Red_Index_2_" + suffix)).origin
+		check(thumb.distance_to(tip) > .051, "thumb clears the curled index finger " + suffix)
 	check(in_phase, "run track follows foot phase through acceleration and changing sway")
 	check(skin.grip.x > .95 and skin.grip.y > .95,
 		"compress both palms while running")
