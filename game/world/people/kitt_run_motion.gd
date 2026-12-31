@@ -41,5 +41,5 @@ static func sprint(stance: float, flight: float) -> Vector3:
 	pitch += .28 * heel - 1.215 * smoothstep(.23, .79, t)
 	var sweep := -.103 * heel + .189 * pass_by - .086 * down
 	var drive := smoothstep(.49, .70, t) * (1. - smoothstep(.70, 1., t))
-	var rise := .027 * heel * (1. - smoothstep(.25, .47, t)) + .072 * drive + .006 * sin(PI * t)
+	var rise := .027 * heel * (1. - smoothstep(.25, .47, t)) + .059 * drive + .006 * sin(PI * t)
 	return Vector3(pitch, sweep + PLANT, rise)

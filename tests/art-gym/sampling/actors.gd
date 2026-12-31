@@ -113,6 +113,9 @@ func _capture():
                     var p := t.origin
                     var q := t.basis.get_rotation_quaternion()
                     buffer.append_array(PackedFloat32Array([p.x,p.y,p.z,q.x,q.y,q.z,q.w,1.,1.,1.,1.]))
+                if actor._courier:
+                    var curls: Vector3 = actor._courier.curls
+                    buffer.append_array(PackedFloat32Array([curls.x, curls.y, curls.z]))
             data.store_buffer(buffer.to_byte_array())
         catalog.append(entry)
         actor.free()

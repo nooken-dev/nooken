@@ -12,13 +12,18 @@ const WAVE: Animation = preload("res://world/people/courier_wave.tres")
 # The sculpt has paired shapes in anatomical L/R order. The island's
 # targets are labelled from the viewer's left to right.
 enum { JAW = 0, OOH = 2, LAUGH = 6, WORRY = 8, BLINK_L = 12, BLINK_R, SMILE_LID_L,
-	SMILE_LID_R, LIFT_L, LIFT_R, CHEEK = 22, LEFT = 26, RIGHT, UP, DOWN, FOCUS = 30 }
+	SMILE_LID_R, LIFT_L, LIFT_R, CHEEK = 22, LEFT = 26, RIGHT, UP, DOWN, FOCUS = 30, LOCKS = 36 }
 enum ClipTrack { LAUGH = 6, BLINK, LIFT_L, LIFT_R }
 const JOINTS := [&"Body", &"ArmL", &"ForearmL", &"HandL", &"ArmR", &"ForearmR", &"HandR",
 	&"ThighL", &"CalfL", &"FootL", &"ThighR", &"CalfR", &"FootR", &"Head"]
 const FITTINGS := [&"Locks", &"LocksFree", &"HatPost"]
 
 var idle := Idle.new()
+var curls := Vector3.ZERO
+var _last_pitch := .0
+var _last_yaw := .0
+var _last_speed := .0
+var _follow := .0
 var skeleton: Skeleton3D
 var source: SourceRig
 var limbs: MeshInstance3D
@@ -97,6 +102,7 @@ func advance(actor, dt: float) -> void:
 	# At frame 11 of Air Mail the left shoe is in mid-stance. Resample the
 	# arms at the actual gait phase instead of running a separate clock.
 	var gait = actor._gait
+	_follow = 1. - exp(-dt * 34.)
 	_wave = actor._wave
 	_jaw_follow = 1. - exp(-26. * dt)
 	_run = gait.run * maxf(0., 1. - _wave - actor._joy - actor._sleepy - actor._thinking)
@@ -136,8 +142,34 @@ func pose(actor) -> void:
 		actor._wave + actor._joy + actor._sleepy + actor._thinking + actor._checking +
 		actor._stow + actor._remote + actor._sit + actor._knockout, .0, 1.)
 	source.apply(actor, grip, actor._gait, free, actor._sit)
+	_hair(actor)
 	sleeves(skeleton, suit, limbs)
 	watch_mount.transform = skeleton.get_bone_global_pose(_watch_bone) * _watch_fit
+
+
+# Each footfall lifts the side locks. The longer tips follow the first
+# bend, and head turns pull the fringe sideways before it settles back.
+func _hair(actor) -> void:
+	var gait = actor._gait
+	var phase: float = TAU * gait._cycle
+	var neck: Vector3 = actor._part.Head.rotation
+	if _follow == .0:
+		_last_pitch = neck.x
+		_last_yaw = neck.y
+		_last_speed = gait.speed
+	var lift: float = (.27 + .54 * gait.run) * gait.move
+	var bounce := -cos(2. * phase - PI * gait.run) * lift
+	var drag: float = .12 * (_last_speed - gait.speed) + 2.1 * (neck.x - _last_pitch)
+	var turn: float = .47 * gait.turn + 2.6 * (neck.y - _last_yaw)
+	_last_pitch = lerpf(_last_pitch, neck.x, _follow * .48)
+	_last_yaw = lerpf(_last_yaw, neck.y, _follow * .48)
+	_last_speed = lerpf(_last_speed, gait.speed, _follow * .42)
+	var sway: float = (.22 + .33 * gait.run) * gait.move * sin(phase - .38)
+	var loose := Vector3(bounce + drag, .77 * curls.x + .36 * lift * sin(2. * phase), sway + turn)
+	curls = curls.lerp(loose.clampf(-1., 1.), _follow)
+	for i in 3:
+		face.set_blend_shape_value(LOCKS + i * 2, maxf(.0, curls[i]))
+		face.set_blend_shape_value(LOCKS + i * 2 + 1, maxf(.0, -curls[i]))
 
 
 # Use the actual upper arm direction, including manual and IK poses. These

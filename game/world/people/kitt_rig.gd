@@ -247,14 +247,14 @@ func _arms(actor, chest: Basis, chain: Dictionary, gait: Gait, free: float, run_
 	# trail the elbows and fold them on the drive into a run.
 	if gait and free * gait.move > .0:
 		var blend := free * gait.move
-		var motion := RunMotion.arm(run_phase + chain.side * PI, gait.run)
+		var motion := RunMotion.arm(run_phase + chain.side * PI + .053 * chain.sign * gait.run, gait.run)
 		var elbow := Vector3(chain.sign * motion.z, -cos(motion.x), sin(motion.x)).normalized()
 		var wrist := Vector3(chain.sign * motion.w, -cos(motion.y), sin(motion.y)).normalized()
 		var sleeve := Basis(Quaternion(axis, elbow))
 		var bend := Basis(Quaternion(sleeve * chain.forearm, wrist)) * sleeve
 		arm = arm.slerp(sleeve, blend)
 		forearm = forearm.slerp(bend, blend)
-		hand = hand.slerp(Basis(Vector3.RIGHT, .075 * cos(run_phase + chain.side * PI)) * bend, blend)
+		hand = hand.slerp(Basis(Vector3.RIGHT, (.075 + .071 * gait.run) * cos(run_phase + chain.side * PI - .25)) * bend, blend)
 	var open: float = (.26 * actor._stow if chain.side else .0) - .21 * actor._joy
 	if absf(open) > .0:
 		var widen := Basis(Vector3.BACK, chain.sign * open)
@@ -309,17 +309,28 @@ func apply(actor, grip: Vector2, gait: Gait, free: float, seat: float) -> void:
 		var stride := gait.move * free
 		# Let the pelvis follow the leading thigh while the shoulders
 		# counter-rotate. Keep the eye line independent of both.
+		# The pelvis leads the push. The free side drops as weight
+		# crosses the planted shoe, then rises as the knee comes through.
+		var load := cos(run_phase - .16)
+		var cross := sin(run_phase + .18)
 		var counter := sin(run_phase) * stride
 		var pelvis := -.113 * gait.swing * free - .055 * counter
 		body = Basis(Vector3.UP, pelvis) * body
 		chest = Basis(Vector3.UP, (.148 + .064 * gait.run) * counter) * body
 		# The pelvis tips with the first push. The upper spine rounds
 		# into the effort while the head keeps looking along the path.
-		body *= Basis(Vector3.RIGHT, .220 * drive)
+		hip.x -= load * (.006 * stride + .009 * drive)
+		hip.z += .007 * sin(2. * run_phase - .67) * drive
+		var roll := -load * (.055 * stride + .067 * drive)
+		body = Basis.from_euler(Vector3((.220 + .038 * cos(2. * run_phase)) * drive,
+			-cross * (.037 * stride + .063 * drive), roll)) * body
+		chest = Basis(Vector3.BACK, -.42 * roll) * chest
 		chest *= Basis(Vector3.RIGHT, .036 * run_weight + (.578 + .033 * cos(2. * run_phase)) * drive)
 		# Weight settles on the support foot before the next push.
-		var arc := cos(2. * run_phase - .14)
-		var height := lerpf(.431 + .008 * arc, .437 - .012 * arc, gait.run)
+		var arc := cos(2. * run_phase - .32)
+		# A brief compression and a longer float. Keep the two steps
+		# slightly different in strength without changing foot timing.
+		var height := lerpf(.431 + .008 * arc, .440 - .012 * arc - .003 * cos(4. * run_phase - 1.) + .002 * load, gait.run)
 		hip.y += (.023 + .019 * gait.run) * gait.move * (1. - seat)
 		hip.y = lerpf(hip.y, height, stride)
 	# Keep a little knee bend at full reach, even when the foot is on a bank.
@@ -335,11 +346,17 @@ func apply(actor, grip: Vector2, gait: Gait, free: float, seat: float) -> void:
 			hip.y -= (maxf(.0, delta.y - drop) + .25 * ease * ease / maxf(.00001, band)) * (1. - seat)
 	skeleton.set_bone_pose_position(_hips, hip)
 	skeleton.set_bone_pose_rotation(_hips, (body * _rest[_hips].basis).get_rotation_quaternion())
-	var head := _rotation(_look) * Basis(Vector3.RIGHT, .260 * drive)
+	var nod := .260 + .034 * sin(2. * run_phase - .47)
+	var head := _rotation(_look) * Basis.from_euler(Vector3(nod,
+		.022 * sin(run_phase - .18), -.035 * cos(run_phase - .6)) * drive)
 	var spine := body.slerp(chest, .46 + .17 * drive)
 	_orient(_spine, body, spine)
 	_orient(_chest, spine, chest)
 	var neck := chest.slerp(head, .46 + .12 * run_weight)
+	# Reach forward from the base of the neck on the drive so the
+	# bouncing nape clears the jersey even at the bottom of a stride.
+	var base := skeleton.get_bone_rest(_neck).origin
+	skeleton.set_bone_pose_position(_neck, base * (1. + .18 * drive))
 	_orient(_neck, chest, neck)
 	_orient(_head, neck, head)
 	for chain in _limbs:

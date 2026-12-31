@@ -506,13 +506,14 @@ func courier() -> void:
 	var rig := skin.skeleton
 	var face := skin.face
 	var suit := skin.suit
-	check(face.get_blend_shape_count() == 36, "all sculpted face controls")
+	check(face.get_blend_shape_count() == 42, "all sculpted face controls")
 	var features := {"JawOpen": Actor.Courier.JAW, "Pucker": Actor.Courier.OOH,
 		"Smile.L": Actor.Courier.LAUGH, "Frown.L": Actor.Courier.WORRY,
 		"Blink.L": Actor.Courier.BLINK_L, "Blink.R": Actor.Courier.BLINK_R,
 		"SmileEyes.L": Actor.Courier.SMILE_LID_L, "BrowUp.R": Actor.Courier.LIFT_R,
 		"CheekRaise.L": Actor.Courier.CHEEK, "LidTight.L": Actor.Courier.FOCUS,
-		"LookRight": Actor.Courier.RIGHT, "Gasp": 34, "TrackGate": 35}
+		"LookRight": Actor.Courier.RIGHT, "Gasp": 34, "TrackGate": 35,
+		"LocksUp": Actor.Courier.LOCKS, "TipsDown": 39, "LocksLeft": 41}
 	for feature in features:
 		check(face.find_blend_shape_by_name(feature) == features[feature], "face control " + feature)
 	check(suit.is_visible_in_tree() and actor._part.Body.layers == 0 and actor._part.HandL.layers == 0,
@@ -775,6 +776,9 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 	var swing := .0
 	var grin := .0
 	var lean := .0
+	var low := Vector3.INF
+	var high := -Vector3.INF
+	var roll := .0
 	var chest := rig.find_bone("Red_Neck")
 	var pelvis := rig.find_bone("Red_Hips")
 	var back := .0
@@ -788,6 +792,11 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 		if frame < HZ: continue
 		var torso := rig.get_bone_global_pose(chest).origin - rig.get_bone_global_pose(pelvis).origin
 		lean += rad_to_deg(atan2(torso.z, torso.y)) / HZ
+		var line := rig.get_bone_global_pose(limbs[1].UpLeg).origin - rig.get_bone_global_pose(limbs[0].UpLeg).origin
+		roll = maxf(roll, absf(line.normalized().y))
+		var curls := actor._courier.curls
+		low = low.min(curls)
+		high = high.max(curls)
 		grin = maxf(grin, actor._courier.face.get_blend_shape_value(Actor.Courier.LAUGH))
 		var bottom := INF
 		for i in 2:
@@ -839,6 +848,11 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 		lowest = minf(lowest, bottom)
 	var label := "visible %.2f m/s slope %s " % [speed, slope]
 	var running := speed > 3.
+	if running:
+		check(roll > .06 and roll < .21, label + "pelvis shifts between support legs")
+		var movement := high - low
+		check(movement[movement.min_axis_index()] > .55,
+			label + "both curl groups bounce and swing")
 	check(lean > 30. and lean < 42. if running else lean < 10., label + "forward lean %.1f degrees" % lean)
 	check(back > (.10 if running else .065), label + "wrist follows through behind the shoulder %.3f" % back)
 	check(grin < .001, label + "no automatic smile during locomotion")

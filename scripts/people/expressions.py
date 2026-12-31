@@ -4,6 +4,8 @@ Keep the neutral mesh, all UV cuts and the workshop expression library intact.
 The lip loops run left corner, upper centre, right corner, lower centre.
 """
 import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import dijkstra
 from scipy.spatial.transform import Rotation
 
 
@@ -81,7 +83,44 @@ def glance(vertices):
     return pose
 
 
-def add_expressions(game, mesh):
+def curls(vertices, triangles, regions, weld):
+    """Three independent motions on the single continuous hair surface."""
+    # Follow the mesh along the curl, including across UV cuts. Every
+    # vertex shared with the hat, the ears or the forehead is pinned.
+    hair = regions == 2
+    assert len(hair) == len(triangles)
+    edges = weld[triangles[hair]]
+    a, b = edges.ravel(), np.roll(edges, 1, axis=1).ravel()
+    roots = np.intersect1d(a, weld[triangles[~hair]])
+    points = np.empty((weld.max()+1, 3))
+    points[weld] = vertices
+    distance = np.linalg.norm(points[a] - points[b], axis=1)
+    graph = coo_matrix((distance, (a, b)), shape=(len(points),)*2).tocsr()
+    length = dijkstra(graph, directed=False, indices=roots, min_only=True)
+    length[~np.isfinite(length)] = 0.
+    x, y, z = vertices.T
+    nape = smooth(.04, .21, -z)
+    free = smooth(.002, .088 + .092 * nape, length[weld])
+    # Keep the short hair under the nape still where it touches the collar.
+    free *= 1. - (1. - smooth(.83, .91, y)) * (1. - smooth(.12, .204, -z))
+    side = np.tanh(10. * x)
+    front = smooth(.08, .186, z)
+    # The side locks flick outward on the rise. The fringe and the
+    # longer curls at the back follow after the head has changed direction.
+    outer = free * (1. - .85 * front) * (1. - .72 * nape)
+    tips = free * (.74 * front + nape)
+    lift = np.column_stack((.013 * side, .026 + .005 * side, -.011 * (1. - nape)))
+    lag = np.column_stack((-.006 + .011 * side, .024 - .006 * side, .010 * front - .021 * nape))
+    sweep = np.column_stack((.019 + .008 * nape, -.012 * side, -.010 * side))
+    for names, motion in [(("LocksUp", "LocksDown"), outer[:, None] * lift),
+                          (("TipsUp", "TipsDown"), tips[:, None] * lag),
+                          (("LocksRight", "LocksLeft"), free[:, None] * sweep)]:
+        assert not motion[triangles[~hair]].any()
+        for name, sign in zip(names, (1., -1.)):
+            yield name, vertices + sign * motion
+
+
+def add_expressions(game, mesh, regions):
     part, = mesh["primitives"]
     def data(index, kind, width):
         item = game.doc["accessors"][index]
@@ -107,8 +146,10 @@ def add_expressions(game, mesh):
         return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
 
     neutral = surface(vertices)
-    for name, posed in (("Gasp", gasp(vertices, uv)), ("TrackGate", glance(vertices))):
-        part["targets"].append(dict(POSITION=game.add(posed - vertices, "VEC3", True),
-                                    NORMAL=game.add(surface(posed) - neutral, "VEC3")))
+    poses = [("Gasp", gasp(vertices, uv)), ("TrackGate", glance(vertices))]
+    for name, posed in poses + list(curls(vertices, triangles, regions, weld)):
+        posed = posed.astype(vertices.dtype, copy=False)
+        part["targets"].append(dict(POSITION=game.morph(posed - vertices, True),
+                                    NORMAL=game.morph(surface(posed) - neutral)))
         mesh["weights"].append(0.)
         mesh["extras"]["targetNames"].append(name)

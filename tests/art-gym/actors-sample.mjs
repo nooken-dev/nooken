@@ -40,7 +40,7 @@ function writeTracks(items, data) {
   const takeKey = (id, clip) => id === 'player' && ['idle', 'walk', 'run'].includes(clip.id) ? 'player_' + clip.id : clip.id
   let offset = 0
   for (const { id, nodes, clips } of items) {
-    const width = 31 + 11 * nodes.length
+    const width = 31 + 11 * nodes.length + (id === 'player' ? 3 : 0)
     const rows = {}
     for (const take of clips) {
       const { frames } = take

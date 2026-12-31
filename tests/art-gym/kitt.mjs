@@ -99,6 +99,11 @@ export async function setupKitt({ player, portal, io }) {
     portal.updateWorldMatrix(true, true)
     sleeves(parts)
     expression(head, pose)
+    const [locks, tips, sweep] = pose.curls || [0, 0, 0]
+    for (const [up, down, value] of [['LocksUp', 'LocksDown', locks], ['TipsUp', 'TipsDown', tips], ['LocksRight', 'LocksLeft', sweep]]) {
+      head.morphTargetInfluences[head.morphTargetDictionary[up]] = unit(value)
+      head.morphTargetInfluences[head.morphTargetDictionary[down]] = unit(-value)
+    }
   }
   return { apply, dispose() { hidden.dispose(); phone?.dispose() } }
 }

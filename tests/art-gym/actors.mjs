@@ -109,7 +109,7 @@ export async function loadActor(item, style, io) {
   root.add(base)
   const part = name => base.getObjectByName(name)
   const nodes = take.nodes.map(name => name === 'Model' ? base : extras[name] || part(name))
-  const v = new Float32Array(31 + 11 * nodes.length)
+  const v = new Float32Array(take.rows.idle.length)
   let pose
   function sample(clip, frame, options = {}) {
     if (!Object.hasOwn(times, clip)) clip = 'idle'
@@ -128,6 +128,7 @@ export async function loadActor(item, style, io) {
       node.visible = !!v[p + 10]
     }
     pose = poseAt(v)
+    if (id === 'player') pose.curls = v.slice(-3)
     const current = { ...pose, ...options }
     if (options.jaw !== undefined) current.hermesJaw = options.jaw
     if (options.laugh !== undefined) current.hermesLaugh = options.laugh

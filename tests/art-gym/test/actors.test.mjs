@@ -31,7 +31,12 @@ test('every actor, pose thumbnail and timeline marker resolves to recorded motio
       }
       const offsets = rows[take.id]
       // 31 expression and target components, then a transform and visibility per joint.
-      assert.equal(offsets.length, 31 + 11 * nodes.length, key)
+      // Kitt also records side locks, tips and lateral swing.
+      const jointEnd = 31 + 11 * nodes.length
+      assert.equal(offsets.length, jointEnd + (id === 'player' ? 3 : 0), key)
+      if (id === 'player' && take.id === 'run') {
+        for (const offset of offsets.slice(jointEnd)) assert.equal(sizes.get(offset), take.frames)
+      }
       for (const offset of offsets) {
         assert.ok([1, take.frames].includes(sizes.get(offset)), key + ' has an invalid channel')
       }

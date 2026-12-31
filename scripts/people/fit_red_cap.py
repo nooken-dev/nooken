@@ -53,6 +53,28 @@ class GLB:
         self.doc["accessors"].append(item)
         return len(self.doc["accessors"]) - 1
 
+    def morph(self, offsets, limits=False):
+        """Omit the many stationary vertices on the combined head mesh."""
+        offsets = np.asarray(offsets, dtype="<f4")
+        indices = np.flatnonzero(np.any(offsets != 0., axis=1))
+        assert len(offsets) < 65536 and len(indices)
+
+        def store(data):
+            views = self.doc["bufferViews"]
+            views.append(dict(buffer=0, byteOffset=len(self.binary), byteLength=data.nbytes))
+            self.binary.extend(data.tobytes())
+            self.binary.extend(bytes(-len(self.binary) % 4))
+            return len(views) - 1
+
+        sparse = dict(count=len(indices),
+                      indices=dict(componentType=5123, bufferView=store(indices.astype("<u2"))),
+                      values=dict(bufferView=store(offsets[indices])))
+        item = dict(componentType=5126, count=len(offsets), type="VEC3", sparse=sparse)
+        if limits:
+            item.update(min=offsets.min(0).tolist(), max=offsets.max(0).tolist())
+        self.doc["accessors"].append(item)
+        return len(self.doc["accessors"]) - 1
+
     def resize(self, index):
         item = self.doc["accessors"][index]
         if "bufferView" in item:
@@ -227,7 +249,7 @@ def reactions(game, clip, samples, clock, t):
                     (.485, .82), (.552, .26), (.612, .79), (.682, .42),
                     (.732, .14), (.792, 0.)])
     closed = blink(.104, .124, .146) + blink(.285, .301, .318) + blink(.75, .784, .845)
-    face = np.zeros((len(t), 36))
+    face = np.zeros((len(t), 42))
     face[:, 8:10] = (alarm * (1. - cry))[:, None]
     face[:, 12:14] = closed[:, None]
     face[:, 16:18] = (alarm * (1. - .52 * closed))[:, None] * [.99, .93]
@@ -239,6 +261,15 @@ def reactions(game, clip, samples, clock, t):
     face[:, 32:34] = (alarm * (.64 + .36 * cry) * (1. - closed))[:, None]
     face[:, 34] = cry
     face[:, 35] = glance * (1. - closed)
+    # Curls lift as the wind catches the hat, then settle after impact.
+    locks = curve(t, [(0., 0.), (.09, .15), (.129, -.44), (.174, .39),
+                      (.23, -.2), (.328, .51), (.385, -.42), (.43, .62),
+                      (.57, -.27), (.638, .55), (.72, -.14), (.8, .56),
+                      (.86, -.57), (.91, .32), (.96, -.13), (1., 0.)])
+    sway = .64 * blink(.15, .21, .29) - .51 * blink(.31, .38, .464) + .43 * blink(.64, .73, .86)
+    for i, motion in enumerate([locks, np.interp(t - .018, t, locks), sway]):
+        face[:, 36 + 2*i] = np.maximum(motion, 0.)
+        face[:, 37 + 2*i] = np.maximum(-motion, 0.)
     keyframes(game, clip, clock, indices["KittFace"], "weights", face)
 
     # Measure the swing in the torso frame. The rotation of the entire
@@ -395,7 +426,8 @@ def assemble():
         if mesh["name"] == "Limbs":
             bow_legs(game, mesh)
         elif mesh["name"] == "KittFace":
-            add_expressions(game, mesh)
+            regions = np.fromfile(ROOT / "tests/art-gym/tracks/red-cap-regions.bin", dtype=np.uint8)
+            add_expressions(game, mesh, regions)
     old, = motion.doc["skins"]
     targets = [i for i in old["joints"] if not motion.doc["nodes"][i]["name"].startswith("mixamorig_")]
     targets_rest = motion.field(old["inverseBindMatrices"])[[old["joints"].index(i) for i in targets]]
@@ -488,10 +520,11 @@ def actions(game, captures):
                 keyframes(game, clip, time, index, key, values, take["loop"])
         for layer in frames[0]["weights"]:
             values = [row["weights"][layer] for row in frames]
-            if layer in ("Limbs", "KittFace"):
-                # Workshop takes carry the base controls. Travel owns the last pair.
-                count = 2 if layer == "Limbs" else 34
-                values = [v[:count] + [0., 0.] for v in values]
+            if layer == "Limbs":
+                values = [v[:2] + [0., 0.] for v in values]
+            if layer == "KittFace":
+                values = [v[:34] + [0., 0.] + v[36:42] for v in values]
+                assert all(len(v) == 42 for v in values)
             keyframes(game, clip, time, indices[layer], "weights", values, take["loop"])
 
 
