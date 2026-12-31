@@ -10,13 +10,11 @@ const TUNING := ["ground_scale", "ground_wetness", "pbr_roughness", "normal_scal
 const PARAMETERS := CONTROLS + TUNING
 const SECONDARY := {"pbr_materials":"pbr_roughness", "normal_mapping":"normal_scale",
 	"procedural_noise":"noise_scale"}
-static var _effects: ShaderInclude = preload("res://assets/shaders/material_effects.gdshaderinc")
-static var _stock := _effects.code
+const Paint := preload("res://assets/shaders/paint_material.gd")
 static var _ground: ShaderInclude = preload("res://assets/shaders/ground_detail.gdshaderinc")
 static var _ground_active := false
 static var _values := {}
 static var _relief: Texture2D
-static var _defines := ""
 
 
 static func apply(_stage: Node, overrides: Dictionary) -> void:
@@ -59,9 +57,7 @@ static func apply(_stage: Node, overrides: Dictionary) -> void:
 		defines += "#define MATERIAL_RELIEF\n"
 	elif _values.normal_mapping == 0.:
 		defines += "#define MATERIAL_NO_NORMAL_MAP\n"
-	if _defines != defines:
-		_defines = defines
-		_effects.code = defines + _stock
+	Paint.select_features(defines)
 
 
 static func _prepare_relief() -> void:

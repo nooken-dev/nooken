@@ -114,6 +114,11 @@ func exercise() -> void:
         await create_timer(.18).timeout
     check(stage.player.position.distance_to(start_position) > .03 and game.graphics_lab != null,
         "Walk on the island while the panel is open")
+    # Low uses hard shadows on Compatibility and filtered shadows elsewhere.
+    var preset_shadows := 0 if light.compatibility else 50
+    if not preset_shadows:
+        await _press("GraphicsToggle_soft_shadows")
+        check(light._effects.soft_shadows > 0, "Enable filtering on the Compatibility renderer")
     await _press("GraphicsToggle_soft_shadows")
     check(light.daylight.shadow_blur == 0. and not stage.footpath.active, "Click a toggle without walking underneath it")
     await _press("GraphicsToggle_soft_shadows")
@@ -123,7 +128,7 @@ func exercise() -> void:
     await keyboard(KEY_RIGHT)
     check(shadow.value == 69 and db.settings.graphics_effects.soft_shadows == 69, "Adjust strength with the focused slider")
     await _press("GraphicsCompare")
-    check(stage.preview_preset and not shadow.editable and shadow.value == 50 and db.settings.graphics_effects.soft_shadows == 69,
+    check(stage.preview_preset and not shadow.editable and shadow.value == preset_shadows and db.settings.graphics_effects.soft_shadows == 69,
         "Compare locks the controls and keeps the custom value")
     await keyboard(KEY_ESCAPE)
     check(not game.graphics_lab and not stage.preview_preset and light._effects.soft_shadows == 69, "Escape restores custom rendering")
@@ -142,7 +147,7 @@ func exercise() -> void:
     await _all_groups()
     await _press("GraphicsReset")
     check(not db.settings.has(Effects.KEY) and not water.is_processing() and not water._mirror
-        and not stage.nature.get_child_count() and Materials._defines.is_empty() and light._effects.is_empty(),
+        and not stage.nature.get_child_count() and Materials.Paint._defines.is_empty() and light._effects.is_empty(),
         "Global reset releases optional resources and restores stock materials")
     await _group(Effects.groups().find("Camera"))
     var damping := _control("GraphicsSlider_camera_damping") as HSlider
@@ -203,6 +208,9 @@ func _test_details() -> void:
     await _press("GraphicsDetailsBack")
     check(_control("GraphicsDetails_emissive_bloom").has_focus(), "Return to the original detail button")
     stage.lighting(0.)
+    if stage.light.compatibility:
+        db.settings.quality = 1
+        game.apply_settings()
     await _press("GraphicsDetails_soft_shadows")
     var reach := _control("GraphicsSlider_shadow_distance") as HSlider
     reach.value = 68
@@ -216,6 +224,9 @@ func _test_details() -> void:
     await _press("GraphicsDetailsBack")
     await _press("GraphicsReset_soft_shadows")
     check(not db.settings.has(Effects.KEY), "Reset a parent with only a detail override")
+    if stage.light.compatibility:
+        db.settings.quality = 0
+        game.apply_settings()
 
 
 func _all_groups() -> void:
@@ -260,8 +271,12 @@ func _all_groups() -> void:
     check(light.env.adjustment_enabled and light.env.tonemap_white > 5., "Apply grading and tone mapping")
     check(Materials.CONTROLS.all(func(id): return is_equal_approx(Materials._values[id], .71))
         and Materials.TUNING.all(func(id): return is_equal_approx(Materials._values[id], .62)), "Update the shared material channels")
-    check(is_equal_approx(light.env.volumetric_fog_length,57.6) and light.env.volumetric_fog_density > .06
-        and is_equal_approx(light.env.volumetric_fog_sky_affect,.62), "Adjust mist range, density and sky coverage")
+    if light.cinematic_supported:
+        check(is_equal_approx(light.env.volumetric_fog_length,57.6) and light.env.volumetric_fog_density > .06
+            and is_equal_approx(light.env.volumetric_fog_sky_affect,.62), "Adjust mist range, density and sky coverage")
+    else:
+        check(not light.env.volumetric_fog_enabled and not Effects.unavailable(stage, "fog_sky").is_empty(),
+            "Keep volumetric fog and its controls unavailable outside Forward+")
     check(is_equal_approx(stage.nature._wind, 1.42) and stage.nature._pollen != null, "Set foliage motion and emit pollen")
     check(is_equal_approx(stage.nature._pollen.speed_scale,1.24) and stage.nature._heading != Vector2.RIGHT,
         "Set pollen speed and turn the breeze")
@@ -283,10 +298,18 @@ func _all_groups() -> void:
     check(not stage.nature._pollen and stage.nature._wind == 0., "Reduce motion suppresses pollen and wind overrides")
     db.settings.reduced_motion = false
     game.apply_settings()
+    var house := Props.Pieces.material_for(0)
+    var tuned: Shader = house.shader
+    var strokes: Texture2D = house.get_shader_parameter("strokes")
+    check(tuned != Props.Pieces.FORM and Materials.Paint.original(tuned) == Props.Pieces.FORM
+        and Props.Pieces.material_for(1).shader == tuned, "Share one tuned shader across scenery palettes")
     await _press("GraphicsCompare")
     check(not water._mirror and not stage.nature._pollen and not light.env.volumetric_fog_enabled, "Compare restores the original render budget")
+    check(house.shader == Props.Pieces.FORM, "Compare uses the original shader without changing its code")
     await _press("GraphicsCompare")
     check(stage.nature._pollen != null and water.is_processing(), "Resume restores outdoor effects")
+    check(house.shader == tuned and strokes != null and house.get_shader_parameter("strokes") == strokes,
+        "Resume reuses the compiled variant and keeps the material's textures")
 
 
 # Keep measurement separate from the input suite. Warm each pass before the
@@ -351,7 +374,7 @@ func _benchmark() -> void:
     for i in 60: await RenderingServer.frame_post_draw
     await _sample("reset")
     check(not stage.bay.water_effects.is_processing() and not stage.nature.get_child_count()
-        and Materials._defines.is_empty(), "Release optional effects after the sweep")
+        and Materials.Paint._defines.is_empty(), "Release optional effects after the sweep")
     await done()
 
 

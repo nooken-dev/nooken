@@ -144,7 +144,7 @@ static func decorate(obj: Node3D, o: Dictionary, number: int) -> void:
     if o.kind in SHARED_FURNISHINGS:
         # Give stock partitions and furniture the Office trim without changing their island materials.
         for part in obj.get_children():
-            if part is MeshInstance3D and part.material_override is ShaderMaterial and part.material_override.shader == Kit.Host.GLAZE:
+            if part is MeshInstance3D and part.material_override is ShaderMaterial and Kit.Host.Paint.original(part.material_override.shader) == Kit.Host.GLAZE:
                 part.material_override = Kit.material(int(o.style))
     if o.kind != "office_elevator" and (o.kind != "door" or not o.name): return
     var plaque := Kit.part("building", "sign", int(o.style))

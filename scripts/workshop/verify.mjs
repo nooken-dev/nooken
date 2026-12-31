@@ -23,7 +23,7 @@ for (const group of ['features/workshop', 'features/workshop/meshes']) {
 }
 for (const file of ['features/objects/kit.gd', 'features/objects/glaze.gdshader', 'features/objects/postcard.gdshader',
   'assets/art/nooken-coast.png', 'assets/shaders/surface.gdshader', 'assets/shaders/scenery_lighting.gdshaderinc',
-  'assets/shaders/material_effects.gdshaderinc', 'assets/shaders/paint_noise.gdshaderinc',
+  'assets/shaders/material_effects.gdshaderinc', 'assets/shaders/paint_noise.gdshaderinc', 'assets/shaders/paint_material.gd',
   'assets/shaders/brushwork.gdshaderinc', 'world/scenery/strokes.res']) {
   stage(join('game', file), file);
 }

@@ -16,6 +16,7 @@ const Courier = preload("res://world/people/courier.gd")
 const Bramble = preload("res://world/people/bramble_rig.gd")
 const PlayableModel := preload("res://world/people/playable_model.gd")
 const _FABRIC := preload("res://world/people/fabric.gdshader")
+const FabricPaint := preload("res://assets/shaders/paint_material.gd")
 const _FABRIC_CACHE_LIMIT := 128
 const _SWATCHES := preload("res://world/people/palettes.gd").SWATCHES
 const _COATS := preload("res://world/people/palettes.gd").COATS
@@ -210,8 +211,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	kind = which if _MODELS.has(which) else "player"
 	agent_palette = -1
 	agent_accessory = 0
-	_paint = ShaderMaterial.new() if kind == "player" else null
-	if _paint: _paint.shader = _FABRIC
+	_paint = FabricPaint.new(_FABRIC) if kind == "player" else null
 	_wearable = null
 	_rabbit_sweater = null
 	_courier = null
@@ -472,8 +472,7 @@ static func _resident_fabric(row: Array) -> ShaderMaterial:
 	var key := ",".join(PackedStringArray(row))
 	var fabric: ShaderMaterial = _resident_fabrics.get(key)
 	if fabric: return fabric
-	fabric = ShaderMaterial.new()
-	fabric.shader = _FABRIC
+	fabric = FabricPaint.new(_FABRIC)
 	fabric.set_shader_parameter(&"swatches", _swatch_texture(row))
 	if _resident_fabrics.size() >= _FABRIC_CACHE_LIMIT:
 		_resident_fabrics.erase(_resident_fabrics.keys().front())

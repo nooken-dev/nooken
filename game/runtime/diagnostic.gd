@@ -516,7 +516,7 @@ func check_scenery():
         if painted:
             var arrays := mesh.surface_get_arrays(0)
             painted = arrays[Mesh.ARRAY_COLOR] != null and arrays[Mesh.ARRAY_TEX_UV] != null and \
-                Props.Pieces.material_for(0,mesh).shader==Props.Pieces.FORM
+                Props.Pieces.Paint.original(Props.Pieces.material_for(0,mesh).shader)==Props.Pieces.FORM
         verify(painted,"res://world/scenery/%s.glb (COLOR_0, UV, Flex)" % kind)
     var bay = app.stage.bay
     var meadow: ShaderMaterial = bay.get_node("Meadow").material_override

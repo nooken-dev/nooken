@@ -7,6 +7,7 @@ const MODEL = preload("res://world/people/kitt_portal.glb")
 # coordinates for animation and bring the cap to 1.78 m in the world.
 const WORLD_SCALE := 1.26
 const FABRIC = preload("res://world/people/courier.gdshader")
+const FabricPaint := preload("res://assets/shaders/paint_material.gd")
 const EYE = preload("res://world/people/kitt_eye.gdshader")
 const RUN: Animation = preload("res://world/people/courier_run.tres")
 const WAVE: Animation = preload("res://world/people/courier_wave.tres")
@@ -17,7 +18,7 @@ const JOINTS := [&"Body", &"ArmL", &"ForearmL", &"HandL", &"ArmR", &"ForearmR", 
 	&"ThighL", &"CalfL", &"FootL", &"ThighR", &"CalfR", &"FootR", &"Head"]
 const FITTINGS := [&"Locks", &"LocksFree", &"HatPost"]
 
-var material := ShaderMaterial.new()
+var material := FabricPaint.new(FABRIC)
 var skeleton: Skeleton3D
 var source: SourceRig
 var hands: Array[MeshInstance3D] = []
@@ -55,7 +56,6 @@ static func dress_layers(rig: Skeleton3D, paint: Material, bounds: AABB) -> void
 
 
 func _init(root: Node3D, parts: Dictionary) -> void:
-	material.shader = FABRIC
 	material.set_shader_parameter("albedo_map", preload("res://world/people/kitt_albedo.jpg"))
 	material.set_shader_parameter("normal_map", preload("res://world/people/kitt_normal.jpg"))
 	material.set_shader_parameter("expression_map", preload("res://world/people/kitt_expression.png"))

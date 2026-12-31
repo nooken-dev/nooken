@@ -4,6 +4,7 @@
 extends RefCounted
 
 const GLAZE := preload("res://features/objects/glaze.gdshader")
+const Paint := preload("res://assets/shaders/paint_material.gd")
 const STROKES := preload("res://world/scenery/strokes.res")
 const POSTCARD := preload("res://features/objects/postcard.gdshader")
 const STYLES := ["Harbour", "Apricot", "Ink", "Wisteria", "Tide", "Sunflower"]
@@ -94,8 +95,7 @@ static func make(kind: String, style: int = 0) -> Node3D:
 
 ## Keep the same glaze on host furniture and location-specific palettes.
 static func glaze(colors: PackedColorArray) -> ShaderMaterial:
-	var paint := ShaderMaterial.new()
-	paint.shader = GLAZE
+	var paint := Paint.new(GLAZE)
 	paint.set_shader_parameter("dyes", colors)
 	paint.set_shader_parameter("strokes", STROKES)
 	return paint
@@ -174,7 +174,7 @@ static func keycaps(instance: Node3D, letter_style: int, modifier_style: int, ac
 		palette[15 + i] = source[15 + i]
 		palette[18 + i] = source[18 + i]
 	var mixed := shell.material_override as ShaderMaterial
-	if mixed == shared or mixed == null or mixed.shader != GLAZE:
+	if mixed == shared or mixed == null or Paint.original(mixed.shader) != GLAZE:
 		mixed = glaze(palette)
 		shell.material_override = mixed
 	else:

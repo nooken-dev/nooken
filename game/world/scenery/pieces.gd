@@ -4,6 +4,7 @@ extends RefCounted
 
 const STROKES := preload("res://world/scenery/strokes.res")
 const FORM := preload("res://world/scenery/form.gdshader")
+const Paint := preload("res://assets/shaders/paint_material.gd")
 const STATIC_FORM := preload("res://world/scenery/form_static.gdshader")
 const SMOKE := preload("res://world/scenery/chimney.gdshader")
 const CONTACT := preload("res://world/scenery/contact.gdshader")
@@ -54,8 +55,7 @@ static func material_for(style: int, mesh: Mesh = null) -> ShaderMaterial:
 	var shader := STATIC_FORM if _static_vertices(mesh) else FORM
 	var key := style + PALETTES.size() if shader == STATIC_FORM else style
 	if not paints.has(key):
-		var paint := ShaderMaterial.new()
-		paint.shader = shader
+		var paint := Paint.new(shader)
 		paint.set_shader_parameter("strokes",STROKES)
 		var row: Array = PALETTES[style]
 		var fields := ["tiles","plaster","joinery","petals","fruit"]

@@ -57,6 +57,7 @@ $files = @(
     'features/garden/garden.gd*', 'features/garden/garden_vertex.gdshaderinc*',
     'assets/shaders/scenery_lighting.gdshaderinc*', 'assets/shaders/paint_noise.gdshaderinc*',
     'assets/shaders/material_effects.gdshaderinc*', 'assets/shaders/ground_detail.gdshaderinc*',
+    'assets/shaders/paint_material.gd*',
     'config/game_config.gd*',
     'config/palette_names.gd*', 'desktop/platform.gd*', 'plugins/host/startup_choices.gd*',
     'localization/*', 'assets/art/fonts/NotoSansSC.woff2*', 'config.d/*.toml'
