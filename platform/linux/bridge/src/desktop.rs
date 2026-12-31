@@ -196,7 +196,9 @@ impl Api {
                 take_minimize: sym!("take_minimize"),
                 take_move: lib.get::<Poll>(b"pb_take_move\0").ok().map(|s| *s),
                 frame: sym!("frame"),
-                frame_parts: native.as_ref().and_then(|_| lib.get::<FrameParts>(b"pb_frame_parts\0").ok().map(|s| *s)),
+                frame_parts: native
+                    .as_ref()
+                    .and_then(|_| lib.get::<FrameParts>(b"pb_frame_parts\0").ok().map(|s| *s)),
                 bounds: lib.get::<Bounds>(b"pb_damage\0").ok().map(|s| *s),
                 resize: sym!("resize"),
                 focus: sym!("focus"),
@@ -1084,6 +1086,7 @@ impl Client {
         unsafe {
 
             let mut region = FrameRegion::default();
+
             let pixels = match self.api.frame_parts {
                 Some(parts) => parts(self.server, &mut w, &mut h, &mut serial, &mut region),
                 None => (self.api.frame)(self.server, &mut w, &mut h, &mut serial),
