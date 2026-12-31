@@ -9,11 +9,16 @@ const Windows := preload("res://runtime/window_layout.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const TutorialPackage := preload("res://plugins/host/tutorial_package.gd")
 const GAME := "res://runtime/island.gd"
-# Direct island preloads whose dependencies are independent of RESOURCES.
+# Island preloads whose dependencies are independent of RESOURCES.
 # Stage, sound and the plugin manager reach queued imports. Loading them
 # here could block a frame or create a cyclic ResourceLoader wait.
 const INDEPENDENT_SCRIPTS := [
-    "res://desktop/monitors.gd", "res://runtime/state.gd", "res://ui/hud.gd",
+    # Split the dock and workspace across frames before loading monitors.gd.
+    "res://desktop/desktop_keys.gd", "res://desktop/desktop_palette.gd",
+    "res://desktop/flat_window.gd", "res://desktop/dock_layout.gd", "res://desktop/window_dock.gd",
+    # The HUD and workspace share app shortcuts.
+    "res://ui/hud_shortcuts.gd", "res://desktop/workspace.gd", "res://desktop/monitors.gd",
+    "res://runtime/state.gd", "res://ui/hud.gd",
     "res://runtime/build.gd", "res://ui/catalog.gd", "res://desktop/companion_displays.gd"
 ]
 const RESOURCES := [
@@ -108,6 +113,7 @@ func _launch() -> void:
 
 func _prefetch(screen: Screen, assets: Array[Resource]) -> bool:
     var pending: Array[String] = []
+    var first_update := true
     var next_script := 0
     var scripts_ok := true
     for path: String in RESOURCES:
@@ -121,9 +127,14 @@ func _prefetch(screen: Screen, assets: Array[Resource]) -> bool:
             pending.remove_at(index)
         screen.progress(L10n.text("Loading game resources…"),.28*(1.-float(pending.size())/RESOURCES.size()))
         if pending.is_empty(): break
-        # Scripts can initialize shared rendering resources. Warm the GDScript
-        # cache on the main thread, one dependency per frame while imports run.
-        if scripts_ok and next_script < INDEPENDENT_SCRIPTS.size():
+        # We enter from frame_post_draw. Let the first progress update draw
+        # before starting scripts, then poll again on the next process frame.
+        if first_update:
+            first_update = false
+            await RenderingServer.frame_post_draw
+        elif scripts_ok and next_script < INDEPENDENT_SCRIPTS.size():
+            # Scripts can initialize shared rendering resources. Warm at most
+            # one per process frame on the main thread while imports run.
             var dependency := load(INDEPENDENT_SCRIPTS[next_script]) as Script
             scripts_ok = dependency != null and dependency.can_instantiate()
             next_script += 1
