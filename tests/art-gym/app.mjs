@@ -54,7 +54,11 @@ function remember() {
   history.replaceState(null, '', '#' + params)
 }
 
-function objectTakes() {
+function objectTakes(subject) {
+  if (object.kind === 'kitt_portal') {
+    return [{ id: 'action', label: 'Travel', frames: Math.round(subject.duration * 60), poster: 0,
+      markers: { 0: 'Start', 28: 'Shoes', 44: 'Torso', 56: 'Head', 72: 'Portal', 89: 'Exit', 116: 'Land' } }, turn]
+  }
   const list = [turn]
   if (object.motion) list.unshift({ id: 'action', label: object.motion, frames: 360, poster: 0,
     markers: { 0: '0 s', 60: '1 s', 120: '2 s', 180: '3 s', 240: '4 s', 300: '5 s' } })
@@ -72,7 +76,7 @@ async function mount(id, frame, sameCamera = false) {
   try {
     const subject = await load(item, props(), style)
     if (job !== generation) return release(subject)
-    takes = props() ? objectTakes() : clips(item.id)
+    takes = props() ? objectTakes(subject) : clips(item.id)
     stage.mount(subject, props())
     if (!sameCamera) frameSubject()
     overlay.marks.length = 0
@@ -138,7 +142,7 @@ function sample(at) {
   tick = Math.min(take.frames - 1, Math.max(0, Math.round(at)))
   if (props()) {
     if (take.id === 'turn') stage.yaw = baseYaw + tick
-    stage.subject.sample(tick / 60)
+    stage.subject.sample(take.id === 'turn' && stage.subject.track ? 0 : tick / 60)
   } else stage.subject.sample(take.id, tick, overrides)
   paint()
   reflect()

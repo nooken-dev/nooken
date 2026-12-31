@@ -56,8 +56,18 @@ export async function loadCourier(io) {
     mixer.setTime(seconds)
     player.updateMatrixWorld(true)
   }
+  const hip = portal.getObjectByName('Red_Hips'), head = portal.getObjectByName('Red_Head')
+  // Aim just above the pelvis in body space. This follows both halves of
+  // the trip without zooming into the tiny silhouette inside the vortex.
+  function track(point) {
+    hip.getWorldPosition(point)
+    const face = head.getWorldPosition(new THREE.Vector3())
+    const spread = Math.abs(point.x - face.x)
+    point.lerp(face, .62)
+    return 2.08 + .84 * spread
+  }
   sample(0)
-  return { root: player, sample, duration: take.duration, dispose() { mixer.uncacheRoot(portal); paint.dispose() } }
+  return { root: player, sample, track, duration: take.duration, dispose() { mixer.uncacheRoot(portal); paint.dispose() } }
 }
 
 export async function loadActor(item, style, io) {
