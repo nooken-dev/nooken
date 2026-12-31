@@ -55,6 +55,9 @@ func take(key: String) -> Dictionary:
 	elif pace > .0 or shot or key == "idle": act = ""
 	var seconds := 2.4
 	if key == "idle": seconds = Actor.Courier.Idle.PERIOD
+	# Close the typing loop during the two reading beats (3.0 and 6.2 s).
+	# Closing mid-tap adds the phase error to every finger down the clip.
+	if key == "work": seconds = 3.2
 	if shot: seconds = Daily.LENGTH.get(key, Actor._LENGTH.get(key, .8))
 	# Start the idle in the quiet lead-in before the eyes move.
 	for step in (30 if key == "idle" else 90):

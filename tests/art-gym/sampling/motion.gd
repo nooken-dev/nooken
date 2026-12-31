@@ -78,6 +78,7 @@ static func clips(id: String = "player") -> Array[Dictionary]:
     ])
     if id == "player":
         takes.append_array([
+            _take("work", "Type at desk", "Actions", 240, 54, {0: "Settle", 36: "Type", 120: "Glance down", 163: "Read"}),
             _take("phone", "Check phone", "Actions", 138, 57, {6: "Lift", 38: "Read", 104: "Lower"}),
             _take("inspect_wrist", "Check wrist", "Actions", 108, 45, {6: "Lift", 36: "Check", 74: "Lower"}),
             _take("hang", "Hang a picture", "Actions", 82, 30, {6: "Lift", 30: "Hang", 59: "Lower"}),
@@ -207,6 +208,8 @@ func _step(take: Dictionary, stride: bool) -> void:
         actor._gait._previous_origin -= shift
         for foot in actor._gait.feet:
             foot.mark -= shift
+    elif _clip == "work":
+        action = "work"
     elif _clip in Actor.PHOTO_POSES or _clip in ["phone", "inspect_wrist"]:
         if t >= 6 and t < take.frames - 34:
             action = _clip
@@ -237,7 +240,7 @@ func _step(take: Dictionary, stride: bool) -> void:
     elif _clip == "idle" and t >= 101 and t < 111:
         actor._blink = actor._age + DT - DT * (t - 101)
     actor.set_interest(point)
-    actor.pose(pace, action, DT, false, -1., _clip == "fall" and t >= 8 and t < 83)
+    actor.pose(pace, action, DT, _clip == "work", 1. if _clip == "work" else -1., _clip == "fall" and t >= 8 and t < 83)
     if _clip == "asymmetric": _brows(t)
     if _clip == "wink":
         var left := smoothstep(21.,30.,t) * (1. - smoothstep(36.,51.,t))

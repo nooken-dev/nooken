@@ -26,14 +26,14 @@ test('every library entry has an unambiguous selection and an authored style', (
   }
 })
 
-test('every object and style mounts, isolates its assembly and seeks both ways', async () => {
+async function loadViewer(entry) {
   // Bundle as the browser does so the character adapter can read its source
   // tables as text. The test does not require an editor, GPU or user profile.
   const bundle = await build({
-    absWorkingDir: base, entryPoints: ['tests/art-gym/objects.mjs'], bundle: true, write: false,
+    absWorkingDir: base, entryPoints: ['tests/art-gym/' + entry], bundle: true, write: false,
     platform: 'node', format: 'esm', loader: { '.gd': 'text', '.gdshader': 'text' }
   })
-  const { loadObject } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'))
+  const viewer = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'))
   const loader = new GLTFLoader()
   // Verify embedded image signatures here. The browser provides image decoding.
   loader.register(parser => ({
@@ -65,6 +65,36 @@ test('every object and style mounts, isolates its assembly and seeks both ways',
       return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')
     }
   }
+  return { ...viewer, io }
+}
+
+test('the seated player keeps both hands on the keyboard when seeking', async () => {
+  const { loadActor, io } = await loadViewer('actors.mjs')
+  const actor = await loadActor({ id: 'player', label: 'Kitt' }, 0, io)
+  const keyboard = actor.root.getObjectByName('Keyboard')
+  assert.ok(keyboard)
+  for (const frame of [54, 168, 26]) {
+    actor.sample('work', frame)
+    assert.ok(keyboard.parent.visible)
+    const keys = new Box3().setFromObject(keyboard, true)
+    const joints = actor.joints()
+    for (const side of ['L', 'R']) {
+      const wrist = joints['Red_Hand_' + side]
+      const offset = wrist.y - keys.max.y
+      assert.ok(offset > .04 && offset < .09, 'wrist height ' + offset)
+      assert.ok(joints['Red_Forearm_' + side].y < wrist.y)
+    }
+    actor.sample('idle', 135)
+    assert.equal(keyboard.parent.visible, false)
+    assert.ok(Math.abs(actor.joints().Red_Root.y) < .001, 'cap joint does not move the scene')
+    const head = actor.root.getObjectByName('KittFace')
+    assert.ok(head.morphTargetInfluences[head.morphTargetDictionary.Gasp] > .4)
+  }
+  actor.dispose()
+})
+
+test('every object and style mounts, isolates its assembly and seeks both ways', async () => {
+  const { loadObject, io } = await loadViewer('objects.mjs')
   const names = {
     moon_rover: ['moon_rover_Craft', 'rover_left', 'rover_right'],
     moon_habitat: ['moon_habitat_Craft', 'moon_habitat_Hatch'],

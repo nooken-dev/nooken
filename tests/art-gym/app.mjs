@@ -78,7 +78,7 @@ async function mount(id, frame, sameCamera = false) {
     if (job !== generation) return release(subject)
     takes = props() ? objectTakes(subject) : clips(item.id)
     stage.mount(subject, props())
-    if (!sameCamera) frameSubject()
+    if (!sameCamera) frameSubject(undefined, id)
     overlay.marks.length = 0
     pending = false
     choose(id, frame)
@@ -162,9 +162,10 @@ function resize() {
   if (take) markers()
 }
 
-function frameSubject(part = view === 'face' ? 'face' : 'body') {
+function frameSubject(part = view === 'face' ? 'face' : 'body', clip = take?.id) {
   spinning = false
-  stage.frame(part, props() ? object.angle : view === 'animation' ? [29, 6] : [-12, 6])
+  const angle = clip === 'work' ? [58, 21] : [29, 6]
+  stage.frame(part, props() ? object.angle : view === 'animation' ? angle : [-12, 6])
   baseYaw = stage.yaw
   if (!pending && take) {
     if (take.id === 'turn') stage.yaw += tick

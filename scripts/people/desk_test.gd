@@ -226,6 +226,8 @@ func exercise() -> void:
 	var nod := .0
 	var contacts := [0, 0]
 	var touches := [0, 0]
+	var relaxed := [true, true]
+	var rig := actor._courier.skeleton
 	var high := [-Vector3.INF, -Vector3.INF]
 	var low := [Vector3.INF, Vector3.INF]
 	var planted := true
@@ -246,6 +248,15 @@ func exercise() -> void:
 			var proxy := lowest("HandL" if side == 0 else "HandR", keycaps.node)
 			var contact: Dictionary = keycaps.shape.intersect_segment(proxy + Vector3.UP * .015, proxy - Vector3.UP * .015)
 			if contact and absf(proxy.y - contact.position.y) < .0027: contacts[side] += 1
+			# A bent wrist can hit every key while the elbows float above
+			# the shoulders. Check the visible chain in keyboard space too.
+			var suffix := "_L" if side else "_R"
+			var local := keys.global_transform.affine_inverse() * rig.global_transform
+			var wrist := local * rig.get_bone_global_pose(rig.find_bone("Red_Hand" + suffix)).origin
+			var elbow := local * rig.get_bone_global_pose(rig.find_bone("Red_Forearm" + suffix)).origin
+			var shoulder := local * rig.get_bone_global_pose(rig.find_bone("Red_Upper_arm" + suffix)).origin
+			relaxed[side] = relaxed[side] and elbow.y < shoulder.y and wrist.y < .166 \
+				and wrist.x * (-1. if side else 1.) > .115 and elbow.z > wrist.z
 			var tip := fingertip(side, keycaps.node)
 			low[side] = low[side].min(tip)
 			high[side] = high[side].max(tip)
@@ -257,6 +268,7 @@ func exercise() -> void:
 	var bottom := lowest("Body", actor._desk.view)
 	check(bottom.y > .486 and bottom.y < .508, "rests on cushion")
 	for side in 2:
+		check(relaxed[side], "hand %d keeps a low wrist and a dropped elbow" % side)
 		check(contacts[side] >= 8, "contact rig still taps the keycaps")
 		check(low[side].y >= .0777, "visible fingers stay above the keycaps")
 		check(touches[side] >= 8 and high[side].y >= .098, "hand %d taps and releases keycaps" % side)

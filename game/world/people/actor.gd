@@ -1012,6 +1012,10 @@ func _write_note(breath: float) -> void:
 	_nib = Transform3D(Basis(Quaternion(_BARREL.normalized(), direction)), tip)
 
 
+func _typing_beat(side: float) -> float:
+	return _focus * sin(_age * 17.32 + .73 * sin(3.6 * _age) + side * 1.22)
+
+
 func _typing_target(sign_x: float, tap: float) -> Vector3:
 	if _desk.view:
 		var strike := .077 + .03 * smoothstep(-.78, .94, tap)
@@ -1070,7 +1074,7 @@ func _arm(i: int, breath: float) -> void:
 	var hello := _wave if right else .0
 	var typing := .0
 	if _work > .0 or _phone > .0001:
-		typing = _focus * sin(_age * 17.32 + .73 * sin(3.6 * _age) + s * 1.22)
+		typing = _typing_beat(s)
 	var spread := lerpf(.52, .23, _gait.move) if kind == "player" else .276 + .068 * _gait.move
 	var idle_arm := Vector3(.03 + _gait.swing * s * (.56 + .227 * _gait.run) + .023 * breath + .07 * _gait.run,
 		.0, s * (spread + .029 * breath))

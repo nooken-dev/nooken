@@ -39,8 +39,8 @@ function writeTracks(items, data) {
   // Kitt has a longer idle sequence and his own measured heel strikes.
   const takeKey = (id, clip) => id === 'player' && ['idle', 'walk', 'run'].includes(clip.id) ? 'player_' + clip.id : clip.id
   let offset = 0
-  for (const { id, nodes, clips } of items) {
-    const width = 31 + 11 * nodes.length + (id === 'player' ? 3 : 0)
+  for (const { id, nodes, clips, station } of items) {
+    const width = 31 + 11 * nodes.length + (id === 'player' ? 6 : 0)
     const rows = {}
     for (const take of clips) {
       const { frames } = take
@@ -67,7 +67,7 @@ function writeTracks(items, data) {
       })
       offset += width * frames
     }
-    index[id] = { nodes, rows }
+    index[id] = { nodes, rows, station }
   }
   if (offset !== data.length) throw new Error('Wrong capture width')
 

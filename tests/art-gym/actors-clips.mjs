@@ -29,6 +29,7 @@ const library = {
   pickup: {"frames":59,"group":"Actions","id":"pickup","label":"Pick up","markers":{"6":"Reach","20":"Grip","39":"Release"},"poster":20},
   place: {"frames":68,"group":"Actions","id":"place","label":"Set down","markers":{"6":"Reach","24":"Place","45":"Release"},"poster":24},
   tap: {"frames":48,"group":"Actions","id":"tap","label":"Tap","markers":{"6":"Reach","16":"Tap","28":"Release"},"poster":16},
+  work: {"frames":240,"group":"Actions","id":"work","label":"Type at desk","markers":{"0":"Settle","36":"Type","120":"Glance down","163":"Read"},"poster":54},
   phone: {"frames":138,"group":"Actions","id":"phone","label":"Check phone","markers":{"6":"Lift","38":"Read","104":"Lower"},"poster":57},
   inspect_wrist: {"frames":108,"group":"Actions","id":"inspect_wrist","label":"Check wrist","markers":{"6":"Lift","36":"Check","74":"Lower"},"poster":45},
   hang: {"frames":82,"group":"Actions","id":"hang","label":"Hang a picture","markers":{"6":"Lift","30":"Hang","59":"Lower"},"poster":30},
@@ -45,7 +46,7 @@ const library = {
 }
 
 export function clips(id = "player") {
-  if (["player"].includes(id)) return ["player_idle","blink","asymmetric","look","wink","smile","wave","joy","thinking","sleepy","message","player_walk","player_run","fall","pickup","place","tap","phone","inspect_wrist","hang","build"].map(key => library[key])
+  if (["player"].includes(id)) return ["player_idle","blink","asymmetric","look","wink","smile","wave","joy","thinking","sleepy","message","player_walk","player_run","fall","pickup","place","tap","work","phone","inspect_wrist","hang","build"].map(key => library[key])
   if (["fox","owl","axolotl","red_panda","rabbit","otter","auk"].includes(id)) return ["idle","blink","asymmetric","look","smile","wave","joy","thinking","sleepy","walk","run","fall","startled_run","pickup","place","tap","search","read","reply","tool","confirm"].map(key => library[key])
   if (["hermes"].includes(id)) return ["idle","blink","asymmetric","look","wave","joy","thinking","sleepy","walk","run","fall","startled_run","pickup","place","tap","search","read","reply","tool","confirm"].map(key => library[key])
   return []

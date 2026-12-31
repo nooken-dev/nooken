@@ -79,17 +79,36 @@ export async function loadActor(item, style, io) {
   const animations = clips(id)
   const times = Object.fromEntries(animations.map(c => [c.id, c.frames]))
   const extras = {}
-  let base, paint, rig
+  let base, paint, rig, station
   if (id === 'player') {
     const k = await kitt(io, style)
     base = k.player
     paint = k.paint
     rig = k.portal.getObjectByName('Courier').skeleton
+    // The glTF scene and the cap bone both normalize to Red_Cap.
+    // Resolve original joint names on the skeleton before scene lookups.
+    for (const bone of rig.bones) {
+      const name = bone.userData.name || bone.name
+      if (name.startsWith('Red_')) extras[name] = bone
+    }
     const item = objects.find(subject => subject.kind === 'wristwatch')
     const watch = (await loadObject(item, 0, io)).root.getObjectByName('Wristwatch')
     watch.name = 'NookenWatch'
     watch.visible = false
     base.add(watch)
+    if (take.station) {
+      // Keep the monitor out of the sightline when orbiting the hands.
+      station = new THREE.Group()
+      const [seat, keys] = take.station
+      const [chair, keyboard, desk] = await Promise.all(['chair', 'keyboard', 'desk'].map(async kind =>
+        (await loadObject(objects.find(item => item.kind === kind), 0, io)).root))
+      chair.position.fromArray(seat)
+      keyboard.position.fromArray(keys)
+      desk.position.set(0, seat[1], keys[2] + .28)
+      keyboard.rotation.y = desk.rotation.y = Math.PI
+      station.add(chair, keyboard, desk)
+      root.add(station)
+    }
   } else {
     const [animal, equipment, hermes, donor] = await Promise.all([
       model(io, id === 'hermes' ? 'otter' : id), model(io, 'field_kit'),
@@ -127,8 +146,17 @@ export async function loadActor(item, style, io) {
       node.scale.fromArray(v, p + 7)
       node.visible = !!v[p + 10]
     }
+    if (station) {
+      station.visible = clip === 'work'
+      station.position.y = -take.station[0][1]
+      if (station.visible) base.position.y += station.position.y
+    }
     pose = poseAt(v)
-    if (id === 'player') pose.curls = v.slice(-3)
+    if (id === 'player') {
+      pose.curls = v.slice(-6, -3)
+      pose.gasp = v.at(-3)
+      pose.knit = v.slice(-2)
+    }
     const current = { ...pose, ...options }
     if (options.jaw !== undefined) current.hermesJaw = options.jaw
     if (options.laugh !== undefined) current.hermesLaugh = options.laugh

@@ -12,7 +12,7 @@ const WAVE: Animation = preload("res://world/people/courier_wave.tres")
 # The sculpt has paired shapes in anatomical L/R order. The island's
 # targets are labelled from the viewer's left to right.
 enum { JAW = 0, OOH = 2, LAUGH = 6, WORRY = 8, BLINK_L = 12, BLINK_R, SMILE_LID_L,
-	SMILE_LID_R, LIFT_L, LIFT_R, KNIT_L, KNIT_R, CHEEK = 22, LEFT = 26, RIGHT, UP, DOWN, FOCUS = 30, LOCKS = 36 }
+	SMILE_LID_R, LIFT_L, LIFT_R, KNIT_L, KNIT_R, CHEEK = 22, LEFT = 26, RIGHT, UP, DOWN, FOCUS = 30, GASP = 34, LOCKS = 36 }
 enum ClipTrack { LAUGH = 6, BLINK, LIFT_L, LIFT_R }
 const JOINTS := [&"Body", &"ArmL", &"ForearmL", &"HandL", &"ArmR", &"ForearmR", &"HandR",
 	&"ThighL", &"CalfL", &"FootL", &"ThighR", &"CalfR", &"FootR", &"Head"]
@@ -187,6 +187,12 @@ static func sleeves(rig: Skeleton3D, shirt: MeshInstance3D, arms_mesh: MeshInsta
 		shirt.set_blend_shape_value(i, lift)
 		shirt.set_blend_shape_value(i + 2, lift * smoothstep(.0, .31, d.y) * smoothstep(.19, .33, z))
 		arms_mesh.set_blend_shape_value(i, lift)
+		# Hip-local flexion keeps the hem clear of the knee without
+		# lifting the opposite side or responding to a torso turn.
+		var thigh := rig.find_bone(&"Red_Thigh_L" if i == 0 else &"Red_Thigh_R")
+		var shin := rig.find_bone(&"Red_Shin_L" if i == 0 else &"Red_Shin_R")
+		var leg := rig.get_bone_pose(thigh).basis * rig.get_bone_rest(shin).origin
+		shirt.set_blend_shape_value(10 + i, smoothstep(.84, 1.83, atan2(leg.z, -leg.y)))
 
 
 func expression(actor, blink: float, smile: float, x: float, y: float, other_eye := -1.) -> void:
@@ -197,7 +203,7 @@ func expression(actor, blink: float, smile: float, x: float, y: float, other_eye
 	raised += idle.brows
 	closed = closed.maxf(smoothstep(.28, .9, idle.stretch))
 	smile = maxf(smile, .84 * idle.ease)
-	laugh = maxf(laugh, .55 * idle.ease)
+	laugh = maxf(laugh, .26 * idle.ease)
 	if _wave > .001:
 		closed = closed.maxf(_wave * WAVE.blend_shape_track_interpolate(ClipTrack.BLINK, _wave_at))
 		laugh = lerpf(laugh, WAVE.blend_shape_track_interpolate(ClipTrack.LAUGH, _wave_at), _wave)
@@ -214,14 +220,16 @@ func expression(actor, blink: float, smile: float, x: float, y: float, other_eye
 	# Keep the pupil on its target while the upper lid passes over it.
 	closed.y = maxf(closed.y, .155 * actor._thinking)
 	look(closed, smoothstep(.26, .84, smile), Vector2(x, y) + idle.eyes, raised)
-	var purse: float = .51 * actor._thinking + .77 * idle.wonder
+	# Use the continuous lip rim for surprise. Stacking pucker and jaw
+	# opening folds the corners inward and pulls the chin out of shape.
+	face.set_blend_shape_value(GASP, .45 * idle.wonder)
+	var purse: float = .29 * actor._thinking
 	var focus: float = .35 * idle.study + (.24 + .16 * push) * effort + .23 * actor._work * (1. - minf(closed.x, closed.y))
 	# The lip corners lead the opening. Let the jaw settle after the smile.
 	var goal: float = smoothstep(.16, .97, laugh) * (.46 + .54 * actor._joy)
-	goal = maxf(goal, .17 * actor._thinking + .295 * idle.wonder)
 	_jaw = lerpf(_jaw, goal, _jaw_follow)
 	if absf(_jaw - goal) < .0001: _jaw = goal
-	mouth(laugh, purse, focus, .81 * idle.study + .17 * idle.wonder, _jaw)
+	mouth(laugh, purse, focus, .36 * idle.study, _jaw)
 
 
 func look(closed: Vector2, arch: float, gaze: Vector2, brows: Vector2) -> void:

@@ -103,11 +103,13 @@ func player_rest() -> void:
 		child.pose(.0, "", DT)
 		fixed = fixed and not child.footfall and child.position == start
 		if f == 135:
-			curious = face.get_blend_shape_value(Actor.Courier.OOH) > .6 and child._part.Head.rotation.y > .3
+			curious = face.get_blend_shape_value(Actor.Courier.GASP) > .4 and child._part.Head.rotation.y > .3 \
+				and face.get_blend_shape_value(Actor.Courier.OOH) < .001 and face.get_blend_shape_value(Actor.Courier.JAW) < .001
 		if f == 385:
-			content = face.get_blend_shape_value(Actor.Courier.LAUGH) > .35 and skin._lids.x > .9
+			content = face.get_blend_shape_value(Actor.Courier.LAUGH) > .24 and skin._lids.x > .9 \
+				and face.get_blend_shape_value(Actor.Courier.JAW) < .04
 		if f == 635:
-			focused = face.get_blend_shape_value(Actor.Courier.WORRY) > .65 \
+			focused = face.get_blend_shape_value(Actor.Courier.WORRY) > .32 and face.get_blend_shape_value(Actor.Courier.WORRY) < .4 \
 				and face.get_blend_shape_value(Actor.Courier.FOCUS) > .27 and child._part.Head.rotation.x > .14
 	check(fixed and curious and content and focused, "look up, stretch and inspect the shoes without walking")
 	for f in 137: child.pose(.0, "", DT)
@@ -115,7 +117,7 @@ func player_rest() -> void:
 	for f in 13:
 		child.position.z += 2.94 * DT
 		child.pose(2.94, "", DT)
-	check(child._gait.move > .9 and face.get_blend_shape_value(Actor.Courier.OOH) < .001,
+	check(child._gait.move > .9 and face.get_blend_shape_value(Actor.Courier.GASP) < .001,
 		"walking interrupts an idle glance")
 	for f in 142: child.pose(.0, "", DT)
 	check(skin.idle.stretch > .8, "the next stop starts a different idle beat")
@@ -507,12 +509,14 @@ func courier() -> void:
 	var face := skin.face
 	var suit := skin.suit
 	check(face.get_blend_shape_count() == 42, "all sculpted face controls")
+	check(suit.find_blend_shape_by_name("Hem.L") == 10 and suit.find_blend_shape_by_name("Hem.R") == 11,
+		"left and right hem folds are bound to the jersey")
 	var features := {"JawOpen": Actor.Courier.JAW, "Pucker": Actor.Courier.OOH,
 		"Smile.L": Actor.Courier.LAUGH, "Frown.L": Actor.Courier.WORRY,
 		"Blink.L": Actor.Courier.BLINK_L, "Blink.R": Actor.Courier.BLINK_R,
 		"SmileEyes.L": Actor.Courier.SMILE_LID_L, "BrowUp.R": Actor.Courier.LIFT_R,
 		"CheekRaise.L": Actor.Courier.CHEEK, "LidTight.L": Actor.Courier.FOCUS,
-		"LookRight": Actor.Courier.RIGHT, "Gasp": 34, "TrackGate": 35,
+		"LookRight": Actor.Courier.RIGHT, "Gasp": Actor.Courier.GASP, "TrackGate": 35,
 		"LocksUp": Actor.Courier.LOCKS, "TipsDown": 39, "LocksLeft": 41}
 	for feature in features:
 		check(face.find_blend_shape_by_name(feature) == features[feature], "face control " + feature)

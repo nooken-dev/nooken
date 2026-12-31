@@ -52,6 +52,22 @@ func _channels(a, name):
         mouth.x,mouth.y,mouth.z,mouth.w,worry,grip.x,grip.y,angles.x,angles.y,
         a._wave,a._joy,a._thinking,a._sleepy,a._phone,a._remote,a._age,speech,jaw])
 
+# A chair and keyboard in the shore layout. Only the transforms are
+# recorded here. The viewer mounts the same furniture from its catalogue.
+func _station(parent, actor) -> Array:
+    var chair := Node3D.new()
+    var keys := Node3D.new()
+    parent.add_child(chair)
+    parent.add_child(keys)
+    var offset: Vector3 = actor.seat_offset(preload("res://world/seating.gd").SURFACES.chair[0])
+    chair.position = -offset
+    keys.rotation.y = PI
+    keys.position = Vector3(0., .86 - offset.y, .6102)
+    var paired: bool = actor.fit_desk(chair, keys, offset)
+    assert(paired)
+    return [chair, keys]
+
+
 func _capture():
     var output := OS.get_cmdline_user_args()[0]
     var data := FileAccess.open(output + ".f32",FileAccess.WRITE)
@@ -89,6 +105,7 @@ func _capture():
         entry.nodes = nodes.keys()
         entry.clips = Motion.clips(entry.id)
         for clip in entry.clips:
+            var station := _station(parent, actor) if clip.id == "work" else []
             var buffer := PackedFloat32Array()
             var mark_steps: bool = actor._courier != null and clip.id in ["walk", "run"]
             if mark_steps: clip.markers = {}
@@ -115,7 +132,15 @@ func _capture():
                     buffer.append_array(PackedFloat32Array([p.x,p.y,p.z,q.x,q.y,q.z,q.w,1.,1.,1.,1.]))
                 if actor._courier:
                     var curls: Vector3 = actor._courier.curls
-                    buffer.append_array(PackedFloat32Array([curls.x, curls.y, curls.z]))
+                    var face = actor._courier.face
+                    buffer.append_array(PackedFloat32Array([curls.x, curls.y, curls.z,
+                        face.get_blend_shape_value(C.GASP), face.get_blend_shape_value(C.KNIT_L),
+                        face.get_blend_shape_value(C.KNIT_R)]))
+            if station:
+                entry.station = station.map(func(part): return [part.position.x, part.position.y, part.position.z])
+                actor.leave_desk()
+                for part in station: part.free()
+                actor.transform = Transform3D.IDENTITY
             data.store_buffer(buffer.to_byte_array())
         catalog.append(entry)
         actor.free()

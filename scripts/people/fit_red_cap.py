@@ -274,7 +274,7 @@ def reactions(game, clip, samples, clock, t):
 
     # Measure the swing in the torso frame. The rotation of the entire
     # character around the vortex must never pump either cuff.
-    shirt = np.zeros((len(t), 10))
+    shirt = np.zeros((len(t), 12))
     for i, side in enumerate(("L", "R")):
         orientation = Rotation.identity()
         for part in ("Red_Spine", "Red_Chest", "Red_Clavicle_" + side, "Red_Upper_arm_" + side):
@@ -287,6 +287,11 @@ def reactions(game, clip, samples, clock, t):
         forward = smooth(-.54, -.015, y) * smooth(.59, .745, x) * (1. - smooth(.53, .74, z)) * smooth(.14, .24, z)
         shirt[:, i] = np.maximum(lateral, forward)
         shirt[:, i+2] = shirt[:, i] * smooth(0., .31, y) * smooth(.19, .33, z)
+        thigh = samples.get(("Red_Thigh_" + side, "rotation"))
+        if thigh:
+            shin = game.doc["nodes"][indices["Red_Shin_" + side]]
+            leg = Rotation.from_quat(game.field(thigh["output"])).apply(shin["translation"])
+            shirt[:, 10+i] = smooth(.84, 1.83, np.arctan2(leg[:, 2], -leg[:, 1]))
     keyframes(game, clip, clock, indices["Courier"], "weights", shirt)
     limbs = np.zeros((len(t), 4))
     limbs[:, :2] = shirt[:, :2]
@@ -400,6 +405,76 @@ def vortex(game, clip, rest):
     reactions(game, clip, samples, clock, t)
 
 
+def raised_hem(game, mesh):
+    """Bunch the front of the shirt above a raised knee, preserving the hem."""
+    part, = mesh["primitives"]
+    attrs = part["attributes"]
+    vertices = game.field(attrs["POSITION"]).copy()
+    normals = game.field(attrs["NORMAL"]).copy()
+
+    def fold(points, side):
+        x, y, z = points.T
+        corner = smooth(-.052, .052, side*x) * smooth(-.009, .086, z)
+        lift = corner * (1. - smooth(.506, .69, y))
+        return lift[:, None] * np.array([.004 * side, .067, -.029])
+
+    for name, side in [("L", 1), ("R", -1)]:
+        # Inverse transpose of the local deformation keeps the soft roll lit.
+        delta = fold(vertices, side)
+        jacobian = np.eye(3) + np.stack([(fold(vertices + h, side) - delta) * 10000.
+                                         for h in np.eye(3) * .0001], axis=2)
+        bent = np.einsum("vji,vj->vi", np.linalg.inv(jacobian), normals)
+        bent /= np.linalg.norm(bent, axis=1, keepdims=True)
+        bent[~np.any(delta, axis=1)] = normals[~np.any(delta, axis=1)]
+        part["targets"].append(dict(POSITION=game.morph(delta, True), NORMAL=game.morph(bent - normals)))
+        mesh["weights"].append(0.)
+        mesh["extras"]["targetNames"].append("Hem." + name)
+
+
+def fit_clothes(game, mesh):
+    """Keep the shirt and shorts seated on the same belt through hip flexion."""
+    part, = mesh["primitives"]
+    attrs = part["attributes"]
+    pos = game.field(attrs["POSITION"])
+    x, y, z = pos.T
+    binding = game.doc["accessors"][attrs["JOINTS_0"]]
+    view = game.doc["bufferViews"][binding["bufferView"]]
+    assert binding["componentType"] == 5121 and "byteStride" not in view
+    joints = np.frombuffer(game.binary, np.uint8, len(pos) * 4,
+                           view.get("byteOffset", 0) + binding.get("byteOffset", 0)).reshape(-1, 4)
+    if mesh["name"] == "Limbs":
+        # The two hidden rings above the turn-up used to poke through the
+        # cloth when the knee came up. Keep the visible thigh unchanged.
+        inside = np.isin(joints, [34, 38]).any(axis=1) & (y > .349)
+        tuck = smooth(.349, .426, y) * inside
+        x -= .48 * tuck * (x - np.sign(x) * .073)
+        z -= .58 * tuck * (z - .006)
+        y -= .026 * tuck
+        return
+
+    if mesh["name"] == "Shorts":
+        # Bring the waistband out to meet the inner wall of the jersey.
+        band = smooth(.459, .498, y)
+        z += .018 * band * np.tanh((z - .01) / .05)
+        x *= 1. + .062 * band
+        pin = smooth(.422, .486, y)
+        y -= .012 * smooth(.03, .10, z) * (1. - smooth(.373, .435, y))
+    else:
+        pin = 1. - smooth(.509, .563, y)
+        # Carry the hem a little farther over the waistband.
+        y -= .012 * pin
+
+    # Do this per rest position, including the split vertices at UV seams.
+    # Avoid transferring any of the front of the belt to the advancing leg.
+    weights = game.field(attrs["WEIGHTS_0"])
+    hips = joints == 1
+    assert hips[pin > 0].any(axis=1).all()
+    weights[:] = weights * (1. - pin[:, None]) + hips * pin[:, None]
+    joints[weights == 0.] = 0
+    accessor = game.doc["accessors"][attrs["POSITION"]]
+    accessor.update(min=pos.min(0).tolist(), max=pos.max(0).tolist())
+
+
 def assemble():
     game = GLB(SOURCES / "RedCap.glb")
     motion = GLB(SOURCES / "IslandMotion.glb")
@@ -423,8 +498,12 @@ def assemble():
                 if (index := attrs["POSITION"]) not in scaled:
                     game.resize(index)
                     scaled.add(index)
+        if mesh["name"] in {"Shorts", "Courier", "Limbs"}:
+            fit_clothes(game, mesh)
         if mesh["name"] == "Limbs":
             bow_legs(game, mesh)
+        elif mesh["name"] == "Courier":
+            raised_hem(game, mesh)
         elif mesh["name"] == "KittFace":
             regions = np.fromfile(ROOT / "tests/art-gym/tracks/red-cap-regions.bin", dtype=np.uint8)
             add_expressions(game, mesh, regions)
@@ -522,9 +601,8 @@ def actions(game, captures):
             values = [row["weights"][layer] for row in frames]
             if layer == "Limbs":
                 values = [v[:2] + [0., 0.] for v in values]
-            if layer == "KittFace":
-                values = [v[:34] + [0., 0.] + v[36:42] for v in values]
-                assert all(len(v) == 42 for v in values)
+            mesh = doc["meshes"][nodes[indices[layer]]["mesh"]]
+            assert all(len(v) == len(mesh["weights"]) for v in values), layer
             keyframes(game, clip, time, indices[layer], "weights", values, take["loop"])
 
 

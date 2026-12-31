@@ -70,6 +70,7 @@ func _init(rig: Skeleton3D) -> void:
 		chain.lower = _span(chain.Shin, chain.Foot)
 		chain.side = side
 		chain.sign = -1. if side == 0 else 1.
+		chain.release = .0
 		_limbs.append(chain)
 		for digit in ["Index", "Middle", "Pinky", "Thumb"]:
 			for joint in [1, 2]:
@@ -80,7 +81,7 @@ func _init(rig: Skeleton3D) -> void:
 				if digit == "Thumb":
 					bend = Vector3(-.16, .0, -.09 * chain.sign)
 				var axis := _rest[i].basis.inverse() * bend
-				_fingers.append({ "bone":i, "side":side, "axis":axis.normalized(),
+				_fingers.append({ "bone":i, "side":side, "digit":digit, "axis":axis.normalized(),
 					"angle":bend.length(), "bind":rig.get_bone_rest(i).basis.get_rotation_quaternion() })
 
 
@@ -181,6 +182,19 @@ func _legs(hip: Vector3, body: Basis, chain: Dictionary) -> void:
 	_orient(chain.Foot, knee, chain.shoe)
 
 
+# The short forearm needs the wrist over the near edge of the keyboard.
+# Let the knuckles do most of each tap so the shoulders stay quiet.
+func _typing_wrist(actor, shoulder: Vector3, s: float, lift: float) -> Vector3:
+	var reach: float = actor._focus
+	var x := .169 * s + .033 * sin(actor._age * 3.83 + s * .72) * reach
+	var row := .191 + .013 * sin(actor._age * 2.93 + s * 1.55) * reach
+	var y := (.138 if s < .0 else .141) + .019 * lift
+	if actor._desk.view:
+		return skeleton.to_local(actor._desk.keyboard.to_global(Vector3(-x, y, row)))
+	# Standalone clips have no desk. Use the same reach relative to the torso.
+	return Vector3(x / actor._model.scale.y, shoulder.y + y - .15, shoulder.z + .40 - row)
+
+
 # Solve to the palm on this skin. The island targets were made for a
 # longer forearm and a shorter hand, so copying their angles folds the
 # fingers into the chest or through the other hand on close reaches.
@@ -202,36 +216,40 @@ func _reach(actor, chain: Dictionary, shoulder: Vector3, arm: Basis, forearm: Ba
 	var chin: float = actor._thinking if side else .0
 	var phone: float = actor._phone
 	var sleep: float = actor._sleepy
-	goal.x += s * (.019 * lap + .024 * actor._work + .014 * actor._carry + .016 * phone)
+	goal.x += s * (.019 * lap + .014 * actor._carry + .016 * phone)
 	goal.z += .018 * lap + .042 * actor._thinking + .024 * phone
 	goal.z += .022 * sleep - (.031 + .018 * actor._sit) * chin
 	# As a hand leaves the lap, move it clear of the sleeve before
 	# bringing it in towards the cheek.
 	goal.z += .28 * lap * (sleep + actor._thinking)
-	goal.z += (.061 if actor._desk.view else .102) * actor._work
 	goal.y += (.014 * actor._sit - .008) * chin + .014 * sleep - .013 * lap
 	goal.x += .036 * sleep
-	finger = finger.lerp(Vector3(.0, -.43, 1.), flat)
+	finger = finger.lerp(Vector3(-.125 * s, -.17, 1.), flat)
 	finger = finger.lerp(Vector3(-.28 * s, .12, 1.), phone)
 	finger = finger.lerp(Vector3(-.13, .96, .25), chin)
 	finger = finger.lerp(Vector3(-.28, .73, .76), sleep).normalized()
-	var desk := smoothstep(.8, 1., actor._work) if actor._desk.view else .0
-	if desk > .0:
-		goal.x += (.36 * (goal.x - s * .13) - s * .017) * desk
 	var wrist := goal - finger * .077
+	var typing := smoothstep(.12, .94, actor._work)
+	if typing > .0:
+		wrist = wrist.lerp(_typing_wrist(actor, shoulder, s, chain.release), typing)
+		wrist.y += .14 * typing * (1. - typing)
 	var delta := wrist - shoulder
 	var axis := delta.normalized()
 	var a: float = chain.a
 	var b: float = chain.b
 	var reach := clampf(delta.length(), absf(a - b) + .01, a + b - .002)
 	var along := (a*a + reach*reach - b*b) / (2. * reach)
-	var pole := Vector3(s, -.77, .05).slide(axis).normalized()
+	var pole := Vector3(s, -.77, .05).lerp(Vector3(.70 * s, -.90, .0), typing)
+	pole = pole.slide(axis).normalized()
 	var elbow := axis * along + pole * sqrt(maxf(.0, a*a - along*along))
 	var top := Basis(Quaternion(chain.axis, elbow.normalized()))
 	var lower := Basis(Quaternion(top * chain.forearm, (axis * reach - elbow).normalized())) * top
 	var outside := Vector3.RIGHT.slide(finger).normalized()
-	var palm := Basis(outside, -finger, outside.cross(-finger)) * Basis(Vector3.BACK, -.38 * s)
-	palm = Basis(finger, 1.32 * s * flat) * palm
+	var palm := Basis(outside, -finger, outside.cross(-finger)) * Basis(Vector3.BACK, -lerpf(.38, .154, typing) * s)
+	var roll := 1.32 * flat
+	if typing > .0:
+		roll += typing * (.12 - .02 * chain.release)
+	palm = Basis(finger, roll * s) * palm
 	return [arm.slerp(top, weight), forearm.slerp(lower, weight), hand.slerp(palm, weight)]
 
 
@@ -270,7 +288,15 @@ func _arms(actor, chest: Basis, chain: Dictionary, gait: Gait, free: float, run_
 	if actor._desk.view:
 		protract = Basis(Vector3.UP, -.17 * chain.sign * actor._work)
 	var pivot := skeleton.get_bone_global_pose(chain.Clavicle).origin + protract * shoulder * _span(chain.Clavicle, chain.Upper_arm)
+	if actor._work > .0:
+		chain.release = smoothstep(-.78, .94, actor._typing_beat(chain.sign))
 	var reach := _reach(actor, chain, pivot, arm, forearm, hand)
+	if actor._work > .12:
+		# The moving clavicle shifts the shoulder after the first solve.
+		# Refine from its new pivot to keep the fingertip on the key.
+		shoulder = protract * chest.slerp(reach[0], .09)
+		pivot = skeleton.get_bone_global_pose(chain.Clavicle).origin + shoulder * _span(chain.Clavicle, chain.Upper_arm)
+		reach = _reach(actor, chain, pivot, arm, forearm, hand)
 	arm = reach[0]
 	forearm = reach[1]
 	hand = reach[2]
@@ -285,17 +311,6 @@ func _arms(actor, chest: Basis, chain: Dictionary, gait: Gait, free: float, run_
 	_orient(chain.Clavicle, chest, shoulder)
 	_orient(chain.Upper_arm, shoulder, arm)
 	_orient(chain.Forearm, arm, forearm)
-	if actor._desk.view and actor._work > .8:
-		# Roll around the solved wrist. The visible finger pads are offset
-		# from the shared palm centre and rise independently between taps.
-		var keys: Node3D = actor._desk.keyboard
-		var wrist := skeleton.get_bone_global_pose(chain.Hand).origin
-		var target := keys.to_local(skeleton.to_global(actor._palms[chain.side]))
-		var joint := keys.to_local(skeleton.to_global(wrist))
-		var lift := clampf(target.y - .1645, .0, .03)
-		var gap := joint.y - (.1114 if chain.side else .1084) - (.0784 + lift)
-		var angle := clampf(gap / .108, -.21, .21) * smoothstep(.8, 1., actor._work)
-		hand = Basis(Vector3.RIGHT, angle) * hand
 	_orient(chain.Hand, forearm, hand)
 
 
@@ -368,5 +383,15 @@ func apply(actor, grip: Vector2, gait: Gait, free: float, seat: float) -> void:
 		_legs(hip, body, chain)
 		_arms(actor, chest, chain, gait, free, run_phase)
 	for joint in _fingers:
-		var turn := Quaternion(joint.axis, joint.angle * grip[joint.side])
+		var curl: float = grip[joint.side]
+		if actor._work > .0:
+			var press: float = 1. - _limbs[joint.side].release
+			# The shorter digits follow the tap enough to clear the
+			# adjacent fingers without leading the strike.
+			match joint.digit:
+				"Index": curl += actor._work * (.13 + .51 * press)
+				"Middle": curl += actor._work * (.13 + .36 * press)
+				"Pinky": curl += actor._work * (.10 + .21 * press)
+				"Thumb": curl += actor._work * (.09 + .41 * press)
+		var turn := Quaternion(joint.axis, joint.angle * curl)
 		skeleton.set_bone_pose_rotation(joint.bone, joint.bind * turn)
