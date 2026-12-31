@@ -15190,3 +15190,93 @@ msgstr "This player does not trust this native plugin."
 
 msgid "The native plugin package is incomplete."
 msgstr "The native plugin package is incomplete."
+
+msgid "This companion needs the Linux edition of Nooken."
+msgstr "This companion needs the Linux edition of Nooken."
+
+msgid "This companion is already being installed."
+msgstr "This companion is already being installed."
+
+msgid "The companion installation did not finish."
+msgstr "The companion installation did not finish."
+
+msgid "Couldn’t read the companion installer’s response."
+msgstr "Couldn’t read the companion installer’s response."
+
+msgid "Review the managed companion in Plugins to install this ZIP."
+msgstr "Review the managed companion in Plugins to install this ZIP."
+
+msgid "The plugin’s local endpoint does not match its managed companion."
+msgstr "The plugin’s local endpoint does not match its managed companion."
+
+msgid "The managed companion is already being prepared."
+msgstr "The managed companion is already being prepared."
+
+msgid "Check dependency setup for the managed companion."
+msgstr "Check dependency setup for the managed companion."
+
+msgid "Managed companions require min_game_version %s or later."
+msgstr "Managed companions require min_game_version %s or later."
+
+msgid "A managed companion needs a local service status endpoint."
+msgstr "A managed companion needs a local service status endpoint."
+
+msgid "Use a registry ID for the managed companion."
+msgstr "Use a registry ID for the managed companion."
+
+msgid "Choose the plugin ZIP again to review it."
+msgstr "Choose the plugin ZIP again to review it."
+
+msgid "Install %s and its companion?"
+msgstr "Install %s and its companion?"
+
+msgid "Replace %s and install its companion?"
+msgstr "Replace %s and install its companion?"
+
+msgid "Managed companion · %s · %s"
+msgstr "Managed companion · %s · %s"
+
+msgid "Nooken starts this program under your account when you enable the plugin."
+msgstr "Nooken starts this program under your account when you enable the plugin."
+
+msgid "Ubuntu archive packages · %s"
+msgstr "Ubuntu archive packages · %s"
+
+msgid "Review Ubuntu packages separately in plugin settings."
+msgstr "Review Ubuntu packages separately in plugin settings."
+
+msgid "Install plugin and companion"
+msgstr "Install plugin and companion"
+
+msgid "Preparing the managed companion…"
+msgstr "Preparing the managed companion…"
+
+msgid "Managed companion · "
+msgstr "Managed companion · "
+
+msgid "Managed companion · %s"
+msgstr "Managed companion · %s"
+
+msgid "Local service"
+msgstr "Local service"
+
+msgid "Install companion"
+msgstr "Install companion"
+
+msgid "Running under your account."
+msgstr "Running under your account."
+
+msgid "Starting under your account…"
+msgstr "Starting under your account…"
+
+msgid "Installed. Nooken starts it when you enable the plugin."
+msgstr "Installed. Nooken starts it when you enable the plugin."
+
+msgid "The managed companion needs to be installed."
+msgstr "The managed companion needs to be installed."
+
+msgid "The managed companion is unavailable."
+msgstr "The managed companion is unavailable."
+
+msgid "Managed companion installed."
+msgstr "Managed companion installed."

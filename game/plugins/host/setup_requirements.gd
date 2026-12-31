@@ -2,11 +2,16 @@ extends RefCounted
 ## Setup data is rendered by the host. It is never passed to the Wasm runtime.
 
 static func read(value: Variant) -> Dictionary:
-    if not value is Dictionary or value.keys().any(func(key): return key not in ["ubuntu_packages", "publisher"]):
+    if not value is Dictionary or value.keys().any(func(key): return key not in ["ubuntu_packages", "publisher", "companion"]):
         return _invalid()
     if value.is_empty(): return {}
     var packages: Variant = value.get("ubuntu_packages", [])
     var publisher: Variant = value.get("publisher", {})
+    var companion: Variant = value.get("companion")
+    if value.has("companion"):
+        var registry_id := RegEx.create_from_string("^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\z")
+        if not companion is String or companion.length() > 64 or not registry_id.search(companion):
+            return {"error": L10n.text("Use a registry ID for the managed companion.")}
     if not packages is Array or packages.size() > 8 or not publisher is Dictionary:
         return _invalid()
     var identifiers := RegEx.create_from_string("^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]\\z")
@@ -24,8 +29,10 @@ static func read(value: Variant) -> Dictionary:
         var https := RegEx.create_from_string("^https://[a-zA-Z0-9][a-zA-Z0-9.-]*[a-zA-Z0-9](/[^\\s\\\\]*)?$")
         if not _line(name, 60) or not _line(url, 512) or not https.search(url) or not _line(command, 1024, true):
             return _invalid()
-    if packages.is_empty() and publisher.is_empty(): return _invalid()
-    return {"ubuntu_packages": packages, "publisher": publisher}
+    if packages.is_empty() and publisher.is_empty() and not companion: return _invalid()
+    var requirements := {"ubuntu_packages": packages, "publisher": publisher}
+    if companion: requirements.companion = companion
+    return requirements
 
 
 static func _line(value: Variant, limit: int, empty := false) -> bool:
