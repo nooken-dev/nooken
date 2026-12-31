@@ -41,6 +41,7 @@ func exercise() -> void:
     var seen := []
     var name_ := ""
     var hidden := false
+    var arrived := false
     until = Time.get_ticks_msec()+23500
     while Time.get_ticks_msec()<until:
         await process_frame
@@ -56,7 +57,10 @@ func exercise() -> void:
         if not name_: continue
         var work = crew.by_visitor[name_]
         if work.action not in seen: seen.append(work.action)
-        if work.seeking and work.elapsed>1.6: break
+        if work.seeking:
+            var visitor = game.stage.visitors[name_].actor
+            arrived = visitor.assignment=="confirm" and visitor.position.distance_to(game.stage.player.position)<1.82
+            if arrived: break
     print("OPENCODE activities ",seen)
     check(hidden and space.hidden(slot),"The real client keeps reporting while minimized")
     for kind in ["search","read","command","edit","question"]: check(kind in seen,"OpenCode reports "+kind)
@@ -66,7 +70,7 @@ func exercise() -> void:
         return
     var actor = game.stage.visitors[name_].actor
     check(actor.kind=="red_panda" and name_!="otter","The first OpenCode job gets the red panda and leaves Pip free")
-    check(actor.assignment=="question" and actor.position.distance_to(game.stage.player.position)<1.82,"OpenCode approaches the player to request input")
+    check(arrived,"OpenCode approaches the player to request input")
     game.use("@"+name_)
     await create_timer(.45).timeout
     check(feeds.active==slot and not space.hidden(slot) and feeds.info(slot).token==token,"The visitor restores the very same native question")
@@ -103,10 +107,8 @@ func _permissions(slot: int, token: String, folder: String) -> void:
             await process_frame
             var name_: String = crew.for_app(token)
             work = crew.by_visitor.get(name_)
-            if work and work.confirmation.get("native",false) and work.confirmation.request!=previous \
-                    and is_instance_valid(work.badge.accept) and work.badge.accept.is_visible_in_tree(): break
-        var pending: bool = work and work.confirmation.get("native",false) and work.confirmation.request!=previous \
-            and is_instance_valid(work.badge.accept) and work.badge.accept.is_visible_in_tree()
+            if _permission_ready(work,previous): break
+        var pending := _permission_ready(work,previous)
         check(pending,"A real OpenCode permission produces the handheld button (%d)"%(index+1))
         if not pending: return
         var actor = game.stage.visitors[work.name].actor
@@ -122,6 +124,13 @@ func _permissions(slot: int, token: String, folder: String) -> void:
     while Time.get_ticks_msec()<deadline and crew.reported_activity(token)!="done": await process_frame
     check(crew.reported_activity(token)=="done" and desk.workspace.hidden(slot),
         "Both presses resolve their native requests without reopening OpenCode")
+
+func _permission_ready(work, previous: String) -> bool:
+    if not work or not work.confirmation.get("native",false) or work.confirmation.request==previous: return false
+    var button: Control = work.badge.accept
+    if not is_instance_valid(button) or not button.is_visible_in_tree(): return false
+    # The projected target moves while the handheld opens.
+    return game.stage.visitors[work.name].actor._field.amount.x>=.99
 
 func _tabs(slot: int, token: String, folder: String) -> void:
     var desk = game.monitors
