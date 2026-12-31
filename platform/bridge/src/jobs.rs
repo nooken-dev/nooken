@@ -167,8 +167,6 @@ impl Jobs {
     /// # Errors
     /// Returns an error if a worker cannot be started. Operation errors appear in polled updates.
     pub fn start(&mut self, root: &Path, name: String, arguments: Value) -> Result<Value, String> {
-        self.prune_finished();
-
         let operation = Operation::from_wire(&name);
 
         self.submit(root, name, move |context, root| operation.run(context, root, &arguments))
@@ -180,13 +178,11 @@ impl Jobs {
     /// Returns an error if the queue is full or the worker cannot be started.
     #[cfg(all(target_os = "linux", feature = "godot"))]
     pub(crate) fn paste(&mut self, root: &Path, source: crate::desktop::paste::Paste) -> Result<Value, String> {
-        self.prune_finished();
         self.submit(root, "paste".into(), move |context, root| source.receive(context, root))
     }
 
     #[cfg(all(target_os = "linux", feature = "godot"))]
     pub(crate) fn import_drop(&mut self, root: &Path, source: crate::desktop::file_drop::Transfer) -> Result<Value, String> {
-        self.prune_finished();
         self.submit(root, "app_drop".into(), move |context, root| source.receive(context, root))
     }
 
@@ -201,8 +197,6 @@ impl Jobs {
         clipboard: Option<crate::desktop::host_clipboard::WindowsClipboard>,
         preview: bool,
     ) -> Result<Value, String> {
-        self.prune_finished();
-
         self.submit(root, "clipboard_host".into(), move |context, root| match clipboard {
             Some(clipboard) => clipboard.paste(context, root, preview),
             None => Ok(json!({})),
@@ -242,8 +236,6 @@ impl Jobs {
 
         let pixels = data.to_owned();
 
-        self.prune_finished();
-
         self.submit(root, "print_photo".into(), move |context, root| {
 
             use image::ImageEncoder;
@@ -262,12 +254,14 @@ impl Jobs {
     ///
     /// # Errors
     /// Returns an error if the queue is full, identifiers are exhausted, or the system cannot spawn a thread.
-    fn submit(
+    pub(crate) fn submit(
         &mut self,
         root: &Path,
         name: String,
         work: impl FnOnce(&Context, &Path) -> Result<Value, String> + Send + std::panic::UnwindSafe + 'static,
     ) -> Result<Value, String> {
+        self.prune_finished();
+
         if self.workers.len() >= 16 {
             return Err(BUSY.into());
         }

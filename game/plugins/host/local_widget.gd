@@ -22,7 +22,8 @@ var _name: String
 var _key: String
 
 
-func mount(widgets, key: String, title: String, badge: Texture2D, open: Callable, shortcut: Callable, shortcut_title: String, icon: String, service: Dictionary) -> void:
+func mount(widgets, key: String, title: String, badge: Texture2D, open: Callable, shortcut: Callable,
+        shortcut_title: String, icon: String, service: Dictionary, approved := Callable()) -> void:
     _widgets = widgets
     _name = title
     _key = key
@@ -34,7 +35,7 @@ func mount(widgets, key: String, title: String, badge: Texture2D, open: Callable
     if badge or service.ui.widget.image:
         _art = Artwork.new()
         add_child(_art)
-        _art.setup(service, badge)
+        _art.setup(service, badge, approved)
         U.fill(_art)
         _art.anchor_right = ART_WIDTH
     _body = U.col(self, U.XS, BoxContainer.ALIGNMENT_CENTER)

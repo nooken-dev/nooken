@@ -15182,6 +15182,96 @@ msgstr "此版本的游戏不信任该原生插件。"
 msgid "The native plugin package is incomplete."
 msgstr "原生插件包不完整。"
 
+msgid "This companion needs the Linux edition of Nooken."
+msgstr "此配套服务需要 Linux 版 Nooken。"
+
+msgid "This companion is already being installed."
+msgstr "正在安装此配套服务。"
+
+msgid "The companion installation did not finish."
+msgstr "配套服务安装未完成。"
+
+msgid "Couldn’t read the companion installer’s response."
+msgstr "无法读取配套服务安装程序的响应。"
+
+msgid "Review the managed companion in Plugins to install this ZIP."
+msgstr "请在“插件”中查看托管配套服务，以安装此 ZIP。"
+
+msgid "The plugin’s local endpoint does not match its managed companion."
+msgstr "插件的本地端点与其托管配套服务不匹配。"
+
+msgid "The managed companion is already being prepared."
+msgstr "正在准备托管配套服务。"
+
+msgid "Check dependency setup for the managed companion."
+msgstr "请检查托管配套服务的依赖项设置。"
+
+msgid "Managed companions require min_game_version %s or later."
+msgstr "托管配套服务要求 min_game_version 为 %s 或更高版本。"
+
+msgid "A managed companion needs a local service status endpoint."
+msgstr "托管配套服务需要本地服务状态端点。"
+
+msgid "Use a registry ID for the managed companion."
+msgstr "请使用托管配套服务的登记 ID。"
+
+msgid "Choose the plugin ZIP again to review it."
+msgstr "请重新选择要查看的插件 ZIP。"
+
+msgid "Install %s and its companion?"
+msgstr "要安装 %s 及其配套服务吗？"
+
+msgid "Replace %s and install its companion?"
+msgstr "要替换 %s 并安装其配套服务吗？"
+
+msgid "Managed companion · %s · %s"
+msgstr "托管配套服务 · %s · %s"
+
+msgid "Nooken starts this program under your account when you enable the plugin."
+msgstr "启用插件后，Nooken 会以您的账户启动此程序。"
+
+msgid "Ubuntu archive packages · %s"
+msgstr "Ubuntu 软件源中的软件包 · %s"
+
+msgid "Review Ubuntu packages separately in plugin settings."
+msgstr "请在插件设置中单独查看 Ubuntu 软件包。"
+
+msgid "Install plugin and companion"
+msgstr "安装插件及配套服务"
+
+msgid "Preparing the managed companion…"
+msgstr "正在准备托管配套服务…"
+
+msgid "Managed companion · "
+msgstr "托管配套服务 · "
+
+msgid "Managed companion · %s"
+msgstr "托管配套服务 · %s"
+
+msgid "Local service"
+msgstr "本地服务"
+
+msgid "Install companion"
+msgstr "安装配套服务"
+
+msgid "Running under your account."
+msgstr "正在以您的账户运行。"
+
+msgid "Starting under your account…"
+msgstr "正在以您的账户启动…"
+
+msgid "Installed. Nooken starts it when you enable the plugin."
+msgstr "已安装。启用插件后，Nooken 会启动它。"
+
+msgid "The managed companion needs to be installed."
+msgstr "需要安装托管配套服务。"
+
+msgid "The managed companion is unavailable."
+msgstr "托管配套服务不可用。"
+
+msgid "Managed companion installed."
+msgstr "已安装托管配套服务。"
+
 msgid "Graphics lab"
 msgstr "图形实验室"
 

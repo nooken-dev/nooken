@@ -143,6 +143,7 @@ func _poll() -> void:
 
 
 func _get_image(id: String) -> void:
+    if not _approved.call(): return
     var images: Dictionary = _service.ui.images
     if images.has(id): _image.request(_service.origin + images[id].path, ["Accept: image/png"])
 

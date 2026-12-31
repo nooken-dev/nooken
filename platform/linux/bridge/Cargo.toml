@@ -52,6 +52,9 @@ tempfile = "3"
 [target.'cfg(target_os = "linux")'.dependencies]
 nooken-outputs = { path = "../desktop/outputs", default-features = false, optional = true }
 
+[target.'cfg(all(target_os = "linux", target_arch = "x86_64"))'.dependencies]
+ring = "0.17"
+
 [dev-dependencies]
 wat = { version = "1", default-features = false }
 

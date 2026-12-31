@@ -15191,6 +15191,96 @@ msgstr "Esta versão do jogo não confia neste plugin nativo."
 msgid "The native plugin package is incomplete."
 msgstr "O pacote do plugin nativo está incompleto."
 
+msgid "This companion needs the Linux edition of Nooken."
+msgstr "Este serviço auxiliar precisa da versão Linux do Nooken."
+
+msgid "This companion is already being installed."
+msgstr "Este serviço auxiliar já está sendo instalado."
+
+msgid "The companion installation did not finish."
+msgstr "A instalação do serviço auxiliar não foi concluída."
+
+msgid "Couldn’t read the companion installer’s response."
+msgstr "Não foi possível ler a resposta do instalador do serviço auxiliar."
+
+msgid "Review the managed companion in Plugins to install this ZIP."
+msgstr "Revise o serviço auxiliar gerenciado em Plugins para instalar este ZIP."
+
+msgid "The plugin’s local endpoint does not match its managed companion."
+msgstr "O endereço local do plugin não corresponde ao do serviço auxiliar gerenciado."
+
+msgid "The managed companion is already being prepared."
+msgstr "O serviço auxiliar gerenciado já está sendo preparado."
+
+msgid "Check dependency setup for the managed companion."
+msgstr "Verifique a configuração de dependências do serviço auxiliar gerenciado."
+
+msgid "Managed companions require min_game_version %s or later."
+msgstr "Serviços auxiliares gerenciados exigem min_game_version %s ou posterior."
+
+msgid "A managed companion needs a local service status endpoint."
+msgstr "Um serviço auxiliar gerenciado precisa de um endereço de status do serviço local."
+
+msgid "Use a registry ID for the managed companion."
+msgstr "Use um ID do registro para o serviço auxiliar gerenciado."
+
+msgid "Choose the plugin ZIP again to review it."
+msgstr "Selecione o ZIP do plugin novamente para revisá-lo."
+
+msgid "Install %s and its companion?"
+msgstr "Instalar %s e seu serviço auxiliar?"
+
+msgid "Replace %s and install its companion?"
+msgstr "Substituir %s e instalar seu serviço auxiliar?"
+
+msgid "Managed companion · %s · %s"
+msgstr "Serviço auxiliar gerenciado · %s · %s"
+
+msgid "Nooken starts this program under your account when you enable the plugin."
+msgstr "O Nooken inicia este programa com a sua conta quando você ativa o plugin."
+
+msgid "Ubuntu archive packages · %s"
+msgstr "Pacotes do repositório do Ubuntu · %s"
+
+msgid "Review Ubuntu packages separately in plugin settings."
+msgstr "Revise os pacotes do Ubuntu separadamente nas configurações do plugin."
+
+msgid "Install plugin and companion"
+msgstr "Instalar plugin e serviço auxiliar"
+
+msgid "Preparing the managed companion…"
+msgstr "Preparando o serviço auxiliar gerenciado…"
+
+msgid "Managed companion · "
+msgstr "Serviço auxiliar gerenciado · "
+
+msgid "Managed companion · %s"
+msgstr "Serviço auxiliar gerenciado · %s"
+
+msgid "Local service"
+msgstr "Serviço local"
+
+msgid "Install companion"
+msgstr "Instalar serviço auxiliar"
+
+msgid "Running under your account."
+msgstr "Em execução com a sua conta."
+
+msgid "Starting under your account…"
+msgstr "Iniciando com a sua conta…"
+
+msgid "Installed. Nooken starts it when you enable the plugin."
+msgstr "Instalado. O Nooken o inicia quando você ativa o plugin."
+
+msgid "The managed companion needs to be installed."
+msgstr "É preciso instalar o serviço auxiliar gerenciado."
+
+msgid "The managed companion is unavailable."
+msgstr "O serviço auxiliar gerenciado está indisponível."
+
+msgid "Managed companion installed."
+msgstr "Serviço auxiliar gerenciado instalado."
+
 msgid "Graphics lab"
 msgstr "Laboratório gráfico"
 
