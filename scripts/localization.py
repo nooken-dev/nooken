@@ -34,6 +34,7 @@ PAINT_ARGS = {
 }
 UI_WRAPPERS = {
     "_directory": {"setup": (1,)},
+    "MenuLayout": {"link": (2, 3), "section": (1,), "hint": (1,)},
     "page": {"section": (1,), "preference": (1, 2), "link": (1,)},
     "directory": {"plugin_device": (1, 2)},
     "options": {"_switch": (2, 3)},

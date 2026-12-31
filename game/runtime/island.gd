@@ -591,21 +591,22 @@ func blocks_pointer()->bool:
     var control=get_viewport().gui_get_hovered_control()
     return control!=null and control.mouse_filter!=Control.MOUSE_FILTER_IGNORE
 
-# The lab belongs to the play HUD. Entering a normal menu would suspend
-# walking and give the overlay ownership of every pointer event.
+# The live preview belongs to the play HUD. Carry only the editor's selection
+# out of the menu. Values are already in the shared graphics preferences.
 func open_graphics_lab() -> void:
     if graphics_lab or not initialized or busy or stage.flight.active: return
+    var selection := args if mode == "visual_effects" else {}
     if mode: close_all()
     _wake_rendering()
     graphics_lab = GraphicsLab.new()
     ui.floating.add_child(graphics_lab)
     graphics_lab.close_requested.connect(close_graphics_lab)
-    graphics_lab.values_changed.connect(_set_graphics_effects)
+    graphics_lab.values_changed.connect(set_graphics_effects)
     graphics_lab.compare_changed.connect(_preview_graphics_preset)
     stage.regenerated.connect(graphics_lab.refresh)
-    graphics_lab.setup(self)
+    graphics_lab.setup(self,selection)
 
-func _set_graphics_effects(overrides: Dictionary) -> void:
+func set_graphics_effects(overrides: Dictionary) -> void:
     if overrides.is_empty(): db.settings.erase(GraphicsEffects.KEY)
     else: db.settings[GraphicsEffects.KEY] = overrides
     _graphics_dirty = true
@@ -622,6 +623,9 @@ func close_graphics_lab() -> void:
     graphics_lab.queue_free()
     graphics_lab = null
     if stage.preview_preset: _preview_graphics_preset(false)
+    _save_graphics_effects()
+
+func _save_graphics_effects() -> void:
     # Autosave sees the live values. Avoid a disk write on every slider step.
     if _graphics_dirty:
         db.remember(true)
@@ -803,6 +807,13 @@ func _input(event:InputEvent):
             consume()
             return
         if event.echo and key not in [KEY_BRACKETLEFT,KEY_BRACKETRIGHT]:return
+        if mode == "visual_effects":
+            var preview: bool = monitors.workspace.keys.bindings.lookup(event) == "graphics_lab" if custom else (
+                key == KEY_F7 and not event.get_modifiers_mask())
+            if preview:
+                open_graphics_lab()
+                consume()
+                return
         if not custom and event.ctrl_pressed and event.alt_pressed and key==KEY_K and not event.shift_pressed and (not feeds.nested or not monitors.workspace.keys.altgr(event)):
             modules.quick_find.toggle()
             consume()
@@ -1086,6 +1097,7 @@ func open(page:String,params:Dictionary={},remember:=true):
     _navigate(page,params)
 
 func _navigate(page:String,params:Dictionary,refresh_pockets:=true):
+    if mode == "visual_effects": _save_graphics_effects()
     close_graphics_lab()
     carry.cancel()
     stage.footpath.cancel()
@@ -1154,8 +1166,9 @@ func back(restore_settings_focus := false):
         if book and mode==prev[0]:
             book.restore_location.call_deferred(prev[2] if prev.size()>2 else {},restore_settings_focus)
     elif MenuBook.OWNERS.has(mode):
+        var origin := &"OpenVisualEffects" if mode == "visual_effects" else &""
         _navigate("settings",{"category":MenuBook.category_for(mode,args)})
-        if restore_settings_focus and mode=="settings":modules.options.restore_settings_focus()
+        if restore_settings_focus and mode=="settings":modules.options.restore_settings_focus(origin)
     else:close_all()
 
 func refresh_shared_objects(collection := "") -> void:

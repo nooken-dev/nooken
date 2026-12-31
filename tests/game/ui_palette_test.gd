@@ -9,7 +9,7 @@ const FieldKit := preload("res://world/people/field_kit.gd")
 const Packages := preload("res://qa/fixtures/plugin_packages.gd")
 const PINK := Color("ff1493")
 const PAGES := [
-    "bag", "settings", "stock_settings", "plugins", "plugin_details", "hud_shortcuts", "hud_animation", "help", "watch", "tailscale", "player_characters",
+    "bag", "settings", "visual_effects", "stock_settings", "plugins", "plugin_details", "hud_shortcuts", "hud_animation", "help", "watch", "tailscale", "player_characters",
     "build", "islands", "region_form", "computer", "quick_find", "organize", "archive", "devices",
     "board", "drawer", "confirm_quit", "connections",
     "app_library", "window_settings", "dock_settings", "system_panel", "sound_detail",
@@ -63,6 +63,7 @@ func _exercise() -> void:
         _check(texture == U.badge_texture(path) and U.Badges._badges.has(path),
             "Resolve the %s badge through the game UI" % key)
     await _theme_notifications(app)
+    _preview_switches(app)
     await _audit_stock(app,folder)
     _accent_states(app,defaults.ui.colors)
     var modes: Dictionary = defaults.ui.palette
@@ -229,6 +230,36 @@ func _theme_notifications(app) -> void:
     _check(changes == [light] and probe.color == PINK,"Remove plugin paint without replacing a local override")
     shared.changed.disconnect(record)
     probe.free()
+
+
+func _preview_switches(app) -> void:
+    var row := U.row(app.ui.overlay)
+    var preview := U.toggle(row,"Preview",false,Callable(),true)
+    var other := U.toggle(row,"Other",false,Callable(),true)
+    var idle := preview.get_theme_stylebox("hover") as U.Surface
+    _check(idle != other.get_theme_stylebox("hover"),"A preview switch owns its hover animation")
+    var target := idle.bg_color
+    preview.mouse_entered.emit()
+    U.set_toggle(preview,true)
+    U.set_toggle(preview,false)
+    _check(preview.get_theme_stylebox("hover") == idle and idle.bg_color == target and not idle.transition,
+        "Reusing a switch face restores its final color even during a hover")
+    preview.mouse_exited.emit()
+    for mode: String in ["dark","light"]:
+        U.apply_theme(mode)
+        for on: bool in [true,false]:
+            U.set_toggle(preview,on)
+            var stock := U.toggle(row,"Preview",on,Callable())
+            _check(preview.accessibility_name == stock.accessibility_name and preview.alignment == stock.alignment
+                and preview.custom_minimum_size == stock.custom_minimum_size,
+                "Restored switches keep the same name, alignment and size in " + mode)
+            for state: String in BUTTON_INK:
+                var key: StringName = BUTTON_INK[state]
+                _check(preview.get_theme_color(key) == stock.get_theme_color(key) and
+                    preview.get_theme_stylebox(state).bg_color == stock.get_theme_stylebox(state).bg_color,
+                    "Restored %s switch colors match stock in %s, %s" % [preview.text,mode,state])
+            stock.free()
+    row.free()
 
 
 func _save_patch(path: String, contents: String) -> bool:

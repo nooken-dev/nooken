@@ -1,6 +1,7 @@
 extends "res://qa/ui_test.gd"
 ## Exercise the same index through both of its entry points in a disposable profile.
 const Index := preload("res://runtime/find_index.gd")
+const Effects := preload("res://world/graphics_effects.gd")
 
 
 func _control(id: String) -> Control:
@@ -69,6 +70,21 @@ func exercise() -> void:
     await keyboard(KEY_ESCAPE)
     check(game.mode == "settings" and _control("EditHud").has_focus(),
         "Back from the Widgets tab restores Edit HUD")
+    await _search("Mirror resolution")
+    await keyboard(KEY_DOWN)
+    var result := _control("SettingsResultGraphicsDetails_planar_reflections")
+    check(result and result.has_focus(), "A tuning label finds its effect in Settings")
+    await keyboard(KEY_ENTER)
+    check(game.mode == "visual_effects" and _control("GraphicsSlider_reflection_resolution")
+        and _control("GraphicsToggle_planar_reflections").has_focus() and not game.graphics_lab,
+        "Open the effect's tuning page in Settings without enabling it")
+    check(Effects.saved(db.settings).is_empty(), "Following an effect result preserves the preset")
+    await keyboard(KEY_ESCAPE)
+    check(game.mode == "visual_effects" and _control("GraphicsDetails_planar_reflections").has_focus()
+        and _control("GraphicsLabGroup").text == "Water", "Escape restores the selected group and original effect")
+    await keyboard(KEY_ESCAPE)
+    check(game.mode == "settings" and game.args.category == "graphics" and _control("OpenVisualEffects").has_focus(),
+        "Back from a search result restores Visual effects in Display & graphics")
     await _search("Island HUD")
     await keyboard(KEY_ENTER)
     check(game.mode == "settings" and _control("SettingsCategory").has_focus(),
@@ -135,10 +151,16 @@ func _check_index() -> void:
     check(not index.find("","Tools"), "Empty Launcher searches keep the normal suggestions")
     check(not index.find("footsteps","Files"), "Settings stay out of unrelated Launcher filters")
     var aliases := {"F1":"ControlsGuide","Windows key":"EditKeybindings",
-        "Portuguese":"InterfaceLanguage","小组件":"HudTab_widgets"}
+        "Portuguese":"InterfaceLanguage","小组件":"HudTab_widgets","Visual effects":"OpenVisualEffects"}
     for term: String in aliases:
         var match_list := index.find(term,"Tools")
         check(match_list and match_list[0].destination == aliases[term], "Find the expected setting by " + term)
+    for effect: Dictionary in Effects.entries():
+        var destination := "GraphicsDetails_" + str(effect.id)
+        for option: Dictionary in [effect] + Effects.tuning(effect.id):
+            var matches := index.find(option.label,"Tools")
+            check(matches.any(func(row): return row.destination == destination),
+                "Find " + effect.label + " by " + option.label)
     check(index.find("tailscale","Tools").is_empty() != game.pages.has("tailscale"),
         "Plugin pages follow availability")
     check(index.find("battery saver","Tools").is_empty() != game.battery_saver.supported(),
@@ -162,6 +184,14 @@ func _check_index() -> void:
             "The translated preference name opens the same destination in " + language)
         hits = index.find(L10n.text("Dark"),"Tools")
         check(hits and hits[0].destination == "app_theme0", "Find a theme by its translated choice in " + language)
+        label = L10n.text("Visual effects")
+        hits = index.find(label,"Tools")
+        check(label != "Visual effects" and hits and hits[0].destination == "OpenVisualEffects",
+            "Find the translated effects editor in " + language)
+        label = L10n.text("Halo width")
+        hits = index.find(label,"Tools")
+        check(label != "Halo width" and hits and hits[0].destination == "GraphicsDetails_emissive_bloom",
+            "Find bloom by its translated tuning label in " + language)
     TranslationServer.set_locale(locale)
 
 
@@ -188,3 +218,13 @@ func _launcher() -> void:
         "Back consumes the Launcher destination once")
     await keyboard(KEY_ESCAPE)
     check(game.mode.is_empty(), "A second Escape returns to the island")
+    game.open("launcher",{"query":"Camera damping","filter":"Tools"})
+    await keyboard(KEY_ENTER)
+    check(game.mode == "visual_effects" and game.trail.size() == 1 and _control("GraphicsSlider_turn_damping")
+        and _control("GraphicsToggle_camera_damping").has_focus(), "Launcher opens the named effect directly")
+    await keyboard(KEY_ESCAPE)
+    await keyboard(KEY_ESCAPE)
+    check(game.mode == "settings" and game.args.category == "graphics" and not game.args.has("destination"),
+        "Back consumes the effect destination without reopening its detail")
+    await keyboard(KEY_ESCAPE)
+    check(game.mode.is_empty(), "Escape leaves Settings without returning to Launcher")

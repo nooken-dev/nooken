@@ -27,6 +27,10 @@ func _press(id: String) -> void:
     if scroll.is_ancestor_of(control): scroll.ensure_control_visible(control)
     await process_frame
     await click(control)
+    if id == "GraphicsDetailsBack":
+        # Let the rebuilt group's scroll position settle before the next click.
+        await process_frame
+        await process_frame
 
 
 func _override(source: String) -> void:
@@ -65,14 +69,25 @@ func exercise() -> void:
         "Ignore unknown or invalid values and bound saved percentages")
     game.open("settings", {"category":"graphics"})
     await create_timer(.45).timeout
-    var link := game.ui.overlay.find_child("OpenGraphicsLab", true, false) as Button
-    check(is_instance_valid(link), "Settings has a Graphics lab action")
+    var link := game.ui.overlay.find_child("OpenVisualEffects", true, false) as Button
+    check(is_instance_valid(link), "Display & graphics offers Visual effects")
     if not link:
         await done()
         return
     game.ui.overlay.find_child("SettingsScroll",true,false).ensure_control_visible(link)
     await _shot("settings")
     await click(link)
+    await create_timer(.3).timeout
+    var preview := game.ui.overlay.find_child("GraphicsLivePreview", true, false) as Button
+    check(game.mode == "visual_effects" and not game.graphics_lab and preview and not preview.disabled,
+        "Visual effects offers live preview inside Settings")
+    if not preview:
+        await done()
+        return
+    check(preview.tooltip_text.contains("F7") and preview.accessibility_description.contains("F7"),
+        "Live preview announces the default shortcut")
+    await _shot("visual-effects")
+    await click(preview)
     await create_timer(.45).timeout
     check(game.mode == "" and game.graphics_lab and game.graphics_lab.is_visible_in_tree(), "Open a modeless panel over live play")
     if not game.graphics_lab:
@@ -128,7 +143,8 @@ func exercise() -> void:
     await keyboard(KEY_RIGHT)
     check(shadow.value == 69 and db.settings.graphics_effects.soft_shadows == 69, "Adjust strength with the focused slider")
     await _press("GraphicsCompare")
-    check(stage.preview_preset and not shadow.editable and shadow.value == preset_shadows and db.settings.graphics_effects.soft_shadows == 69,
+    check(stage.preview_preset and not shadow.editable and shadow.value == preset_shadows and db.settings.graphics_effects.soft_shadows == 69
+        and _control("GraphicsLabStatus").text == "Comparing" and _control("GraphicsReset").disabled,
         "Compare locks the controls and keeps the custom value")
     await keyboard(KEY_ESCAPE)
     check(not game.graphics_lab and not stage.preview_preset and light._effects.soft_shadows == 69, "Escape restores custom rendering")
@@ -163,6 +179,10 @@ func exercise() -> void:
     check(not damping.editable and damping.value == 25 and stage._damping_rate > 1., "Live TOML can lock an individual strength")
     await _override("")
     check(damping.editable and damping.value == 85 and stage._damping_rate < 1., "Removing a file override recovers the saved setting")
+    await _settings_round_trip()
+    if not game.graphics_lab:
+        await done()
+        return
     await _press("GraphicsCompare")
     await keyboard(KEY_I)
     check(not game.graphics_lab and game.mode == "bag" and not stage.preview_preset, "Opening another menu ends comparison")
@@ -172,6 +192,28 @@ func exercise() -> void:
     check(not game.graphics_lab and not game.mode, "The same shortcut returns to unobstructed play")
     OS.unset_environment("NOOKEN_GAME_CONFIG")
     await done()
+
+
+func _settings_round_trip() -> void:
+    await _press("GraphicsDetails_camera_damping")
+    var turn := _control("GraphicsSlider_turn_damping") as HSlider
+    turn.value = 67
+    await _press("GraphicsCompare")
+    await _press("GraphicsSettings")
+    await process_frame
+    var target := game.ui.overlay.find_child("GraphicsSlider_turn_damping",true,false) as HSlider
+    check(game.mode == "visual_effects" and not game.graphics_lab and not game.stage.preview_preset
+        and target and target.editable and target.value == 67, "Return from Compare to the same custom detail in Settings")
+    if not target: return
+    target.grab_focus()
+    await keyboard(KEY_RIGHT)
+    check(target.value == 68 and db.settings.graphics_effects.turn_damping == 68,
+        "Keyboard tuning in Settings updates the shared preference")
+    await keyboard(KEY_F7)
+    check(game.mode.is_empty() and game.trail.is_empty() and game.graphics_lab
+        and _control("GraphicsLabGroup").text == "Camera" and _control("GraphicsSlider_turn_damping")
+        and _control("GraphicsSlider_turn_damping").value == 68,
+        "F7 previews the selected group and detail with the latest Settings edit")
 
 
 func _test_details() -> void:
@@ -258,8 +300,6 @@ func _all_groups() -> void:
                 control.value = 62.
                 check(Effects.saved(db.settings).get(detail.id) == 62, "Live tuning for " + detail.label)
             await _press("GraphicsDetailsBack")
-            await process_frame
-            await process_frame
         await _shot(group.to_lower())
     await create_timer(.3).timeout
     if light.cinematic_supported:
@@ -355,11 +395,11 @@ func _benchmark() -> void:
             print("SKIP ", entry.id, " ", reason)
             continue
         all[entry.id] = 65
-        game._set_graphics_effects({entry.id: 65})
+        game.set_graphics_effects({entry.id: 65})
         game.graphics_lab.refresh()
         for i in 75: await RenderingServer.frame_post_draw
         await _sample(entry.id,150)
-    game._set_graphics_effects(all)
+    game.set_graphics_effects(all)
     game.graphics_lab.refresh()
     for i in 120: await RenderingServer.frame_post_draw
     await _sample("all",240)
@@ -369,7 +409,7 @@ func _benchmark() -> void:
         for i in 60: await RenderingServer.frame_post_draw
         await _sample("all-scale-%d" % percent)
     db.settings.render_percent = 100
-    game._set_graphics_effects({})
+    game.set_graphics_effects({})
     game.close_graphics_lab()
     for i in 60: await RenderingServer.frame_post_draw
     await _sample("reset")
@@ -408,7 +448,7 @@ func _benchmark_shore(count: int) -> void:
             stage.snap_view()
             game.wall_clock_mode = "Night"
             stage.lighting(.98)
-        game._set_graphics_effects(scenes[label])
+        game.set_graphics_effects(scenes[label])
         game.graphics_lab.refresh()
         for i in 105: await RenderingServer.frame_post_draw
         await _sample(label, count, .03, .54)

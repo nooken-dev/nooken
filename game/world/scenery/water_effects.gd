@@ -6,6 +6,12 @@ const WATER_LAYER := 1 << 19
 const OVERSCAN := 1.08
 const SIZES := [192, 256, 320, 384, 512, 640, 768, 1024]
 const RESIZE_DELAY := .15
+# Measured from the authored Meadow and Tide triangles, relative to Bay.FLAT.
+# The meadow stays level for another metre. Even after the maximum .4 m
+# horizontal swell, the sea starts more than 2.75 m beyond the build area.
+const MEADOW_MARGIN := Vector2(1.,1.)
+const TIDE_MARGIN := Vector2(2.75,2.75)
+const DRY_DELAY := .25
 
 var material: ShaderMaterial
 var _tide: MeshInstance3D
@@ -30,6 +36,9 @@ var _idle_interval := 0.
 var _wait := 0.
 var _pose := Transform3D()
 var _projection := Projection()
+var _mirror_projection := Projection()
+var _shift := 0.
+var _dry_time := 0.
 
 
 func setup(tide: MeshInstance3D, level: float, inland: Vector2) -> void:
@@ -46,6 +55,7 @@ func setup(tide: MeshInstance3D, level: float, inland: Vector2) -> void:
 
 func apply(overrides: Dictionary, reduced_motion: bool) -> void:
 	_settings = overrides
+	var had_waves := _waves > 0.
 	_waves = clampf(overrides.get("gerstner_waves",0),0.,100.) * .01
 	_caustics = clampf(overrides.caustics,0.,100.) * .01 if overrides.has("caustics") else -1.
 	_reflections = clampf(overrides.get("planar_reflections",0),0.,100.) * .01
@@ -55,6 +65,9 @@ func apply(overrides: Dictionary, reduced_motion: bool) -> void:
 	var full_rate := refresh >= (1. if _compact else .5)
 	_moving_interval = 0. if full_rate else 1. / lerpf(10.,50. if _compact else 110.,refresh)
 	_idle_interval = 1. / lerpf(5.,25.,refresh)
+	# A captured image for flat water might not cover animated wave lookups.
+	if had_waves != (_waves > 0.) or _still != reduced_motion:
+		_wait = _idle_interval
 	var resolution := clampf(overrides.get("reflection_resolution",50),0.,100.)
 	var base := 2 if _compact else 4
 	var tier := remap(resolution,0.,50.,0.,base) if resolution <= 50. else \
@@ -115,6 +128,9 @@ func _release_mirror() -> void:
 	material.set_shader_parameter("planar_reflections",0.)
 	material.set_shader_parameter("mirror_map",null)
 	material.set_shader_parameter("mirror_projection",null)
+	material.set_shader_parameter("mirror_shift",null)
+	_shift = 0.
+	_dry_time = 0.
 	for item: VisualInstance3D in _excluded:
 		if is_instance_valid(item): item.layers = _excluded[item]
 	_excluded.clear()
@@ -160,25 +176,90 @@ func _exclude(item: VisualInstance3D) -> void:
 func _sees_water(source: Camera3D, size: Vector2) -> bool:
 	if source.global_position.y <= _level or (source.cull_mask & WATER_LAYER) == 0:
 		return false
-	# If the entire frustum meets the tide plane inside the flat meadow,
-	# the mesh's huge bounding box is a false positive.
-	var plane := Plane(Vector3.UP,_level)
+	# From above, test the opaque meadow first. A ray can pass through it
+	# long before reaching sea level, especially at a shallow angle.
+	var above := source.get_camera_transform().origin.y > 2. * source.near
+	var plane := Plane(Vector3.UP,0. if above else _level)
+	var half := _inland + MEADOW_MARGIN if above else _inland
 	var hits := 0
 	for corner: Vector2 in [Vector2.ZERO,Vector2(size.x,0.),size,Vector2(0.,size.y)]:
 		var point = plane.intersects_segment(source.project_ray_origin(corner),source.project_position(corner,source.far))
 		if point == null: continue
 		hits += 1
-		if absf(point.x) > _inland.x or absf(point.z) > _inland.y:
+		if absf(point.x) > half.x or absf(point.z) > half.y:
 			return true
 	# A horizon between corners also crosses the sea. An entirely skyward
 	# view never reaches the water.
 	return hits > 0 and hits < 4
 
 
+# Top rows of the upside-down view often contain the entire village. They
+# cannot be sampled where both ends of the row hit the hole in the Tide
+# mesh. Solve for the first row to leave that rectangle, in mirror UVs.
+func _unused_rows(pose: Transform3D) -> float:
+	var height := _level - pose.origin.y
+	if height <= 0.: return 0.
+	# plane_light displaces UVs by (.008,.024) times brush noise (+/-.5)
+	# and three times the difference between two unit normals (at most 2).
+	var pad := Vector2(.0521,.1561) if _waves > 0. else Vector2(.005,.013)
+	if _still: pad = Vector2.ZERO
+	var half := _inland + TIDE_MARGIN
+	var eye := Vector2(pose.origin.x,pose.origin.z)
+	var span := pose.basis.x * ((1. + 2. * pad.x) / _mirror_projection.x.x)
+	var step := pose.basis.y * (2. / _mirror_projection.y.y)
+	var top := -pose.basis.z + step * (.5 + pad.y)
+	# At sea level, point = eye + height * ray.xz / ray.y. Multiply by
+	# ray.y to make all four bounds linear in the vertical texture coordinate.
+	var slope := eye * step.y + Vector2(step.x,step.z) * height
+	var plus := (half * step.y + slope).maxf(.00001)
+	var minus := (half * step.y - slope).maxf(.00001)
+	var first := 1.
+	for ray: Vector3 in [top - span,top + span]:
+		if ray.y <= 0.: return 0.
+		var center := eye * ray.y + Vector2(ray.x,ray.z) * height
+		var limit := half * ray.y
+		var end := ((limit + center) / plus).min((limit - center) / minus)
+		first = minf(first,minf(end.x,end.y))
+	# Leave two bilinear taps and shift by whole blocks of texels. Keep the
+	# standard perspective at the shore where a small shift saves little.
+	var rows := floori((first - 2. * pad.y) * _mirror.size.y - 2.) & ~15
+	return float(rows) / _mirror.size.y if rows * 3 >= _mirror.size.y else 0.
+
+
+func _frame_mirror(source: Camera3D, pose: Transform3D, lens_changed: bool) -> void:
+	if lens_changed:
+		_camera.keep_aspect = source.keep_aspect
+		_camera.projection = source.projection
+		_camera.size = source.size * OVERSCAN
+		_camera.fov = rad_to_deg(2. * atan(tan(deg_to_rad(source.fov)*.5) * OVERSCAN))
+		_camera.frustum_offset = source.frustum_offset * Vector2(1.,-1.)
+		_camera.near = source.near
+		_camera.far = source.far
+		_mirror_projection = _camera.get_camera_projection()
+	var shift := _unused_rows(pose) if source.projection == Camera3D.PROJECTION_PERSPECTIVE else 0.
+	if shift == _shift and not lens_changed: return
+	_shift = shift
+	if shift > 0.:
+		# Translate the frustum instead of resizing the viewport. This culls
+		# unsampled geometry while keeping resolution, cadence and pixel grid.
+		var extent := source.near * 2. / _mirror_projection.y.y
+		_camera.keep_aspect = Camera3D.KEEP_HEIGHT
+		_camera.set_frustum(extent,Vector2(0.,-extent * shift),source.near,source.far)
+	elif not lens_changed:
+		_camera.keep_aspect = source.keep_aspect
+		_camera.projection = source.projection
+	material.set_shader_parameter("mirror_shift",shift)
+
+
 func _process(delta: float) -> void:
 	var view := get_viewport()
 	if view.disable_3d:
 		_release_mirror()
+		return
+	_resize_wait -= delta
+	_wait += delta
+	# Idle pacing can skip a main draw while subviewports keep rendering.
+	if RenderingServer.viewport_get_update_mode(view.get_viewport_rid()) == RenderingServer.VIEWPORT_UPDATE_DISABLED:
 		return
 	var source := view.get_camera_3d()
 	var size := view.get_visible_rect().size
@@ -189,14 +270,17 @@ func _process(delta: float) -> void:
 	var projection := source.get_camera_projection()
 	var lens_changed := projection != _projection or not _mirror
 	var moved := lens_changed or not pose.is_equal_approx(_pose)
-	_resize_wait -= delta
-	_wait += delta
 	var interval := _moving_interval if moved else _idle_interval
-	if _mirror and _wait < interval:
+	if _mirror and _wait < interval and not lens_changed and _dry_time == 0.:
 		return
 	if not _sees_water(source,size):
-		_release_mirror()
+		# UPDATE_ONCE is already dormant. Keep the target briefly during
+		# horizon crossings instead of recreating it and retagging layers.
+		if _mirror:
+			_dry_time += delta
+			if _dry_time >= DRY_DELAY: _release_mirror()
 		return
+	_dry_time = 0.
 	if not _mirror:
 		_create_mirror()
 		_resize_wait = 0.
@@ -207,17 +291,10 @@ func _process(delta: float) -> void:
 	_wait = fmod(_wait, interval) if interval > 0. else 0.
 	if _resize_wait <= 0.:
 		var target := Vector2i((size * minf(1.,_max_side / maxf(size.x,size.y))).round()).maxi(2)
-		if target != _mirror.size: _mirror.size = target
+		if target != _mirror.size:
+			_mirror.size = target
+			lens_changed = true
 	_camera.cull_mask = source.cull_mask & ~WATER_LAYER
-	if lens_changed:
-		_camera.keep_aspect = source.keep_aspect
-		_camera.projection = source.projection
-		# Allow for wave distortion and for movement between captures.
-		_camera.size = source.size * OVERSCAN
-		_camera.fov = rad_to_deg(2. * atan(tan(deg_to_rad(source.fov)*.5) * OVERSCAN))
-		_camera.frustum_offset = source.frustum_offset * Vector2(1.,-1.)
-		_camera.near = source.near
-		_camera.far = source.far
 	# Share the sky and ambient changes without a second set of post effects.
 	var env := source.get_world_3d().environment
 	if env:
@@ -230,6 +307,7 @@ func _process(delta: float) -> void:
 	pose.basis = pose.basis.scaled(Vector3(1.,-1.,1.))
 	pose.basis.y = -pose.basis.y # Keep a right-handed camera.
 	_camera.global_transform = pose
+	_frame_mirror(source,pose,lens_changed)
 	# Project in world space with the last captured pose between updates.
-	material.set_shader_parameter("mirror_projection",_camera.get_camera_projection() * Projection(pose.affine_inverse()))
+	material.set_shader_parameter("mirror_projection",_mirror_projection * Projection(pose.affine_inverse()))
 	_mirror.render_target_update_mode = SubViewport.UPDATE_ONCE

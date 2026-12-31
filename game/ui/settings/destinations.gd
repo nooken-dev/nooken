@@ -19,7 +19,7 @@ const DESTINATIONS := {
         ["DisplaySettings", "Displays", "screen monitor outputs arrangement wallpaper", "displays"],
         ["fullscreen", "Full screen", "fullscreen windowed"],
         ["quality0", "Graphics quality", "preset", "", ["Low","Balanced","High","Ultra"]],
-        ["OpenGraphicsLab", "Graphics lab", "effects surfaces nature water camera", "graphics_lab"],
+        ["OpenVisualEffects", "Visual effects", "effects graphics", "visual_effects", ["Live preview"]],
         ["render_percent", "3D render scale", "resolution graphics performance"],
         ["fps", "Show frame rate", "fps counter"],
         ["FrameLimit", "Frame rate limit", "fps cap framerate performance"],
@@ -86,7 +86,6 @@ const DESTINATIONS := {
 
 static func available(app, item: Array) -> bool:
     match item[0]:
-        "OpenGraphicsLab": return app.has_method("open_graphics_lab")
         "battery_saver": return app.battery_saver.supported()
         "sharing_position0": return OS.get_name() == "Linux"
         "OpenAppShortcuts": return app.feeds.nested and app.pages.has("app_shortcuts")
@@ -118,15 +117,26 @@ static func add_to(index, app, launcher := false) -> void:
             row.control = "EditHud" if item[0] == "HudTab_widgets" else item[0]
             row.link = item.size() >= 4 and not item[3].is_empty()
             var terms := PackedStringArray([tab[0],item[1],item[2]])
-            if row.destination == "OpenGraphicsLab":
-                for effect: Dictionary in GraphicsEffects.entries():
-                    terms.append(effect.label)
-                    terms.append(L10n.text(effect.label))
-                    for detail: Dictionary in GraphicsEffects.tuning(effect.id):
-                        terms.append(detail.label)
-                        terms.append(L10n.text(detail.label))
             if item.size() > 4:
                 for label: String in item[4]:
                     terms.append(label)
                     terms.append(L10n.weather(label) if row.destination == "weather0" else L10n.text(label))
             index.add(row, " ".join(terms), 20)
+            if row.destination == "OpenVisualEffects": _add_effects(index,row)
+
+
+# A tuning control lives on its effect's page. Search the labels in both
+# languages, presenting one result per page even if several sliders match.
+static func _add_effects(index, parent: Dictionary) -> void:
+    for effect: Dictionary in GraphicsEffects.entries():
+        var row := parent.duplicate()
+        row.destination = "GraphicsDetails_" + effect.id
+        row.effect = effect.id
+        row.title = L10n.text(effect.label)
+        row.detail = parent.title + " · " + L10n.text(effect.group)
+        row.symbol = "sliders"
+        var terms := PackedStringArray([effect.label,effect.group,effect.amount,L10n.text(effect.amount)])
+        for detail: Dictionary in GraphicsEffects.tuning(effect.id):
+            terms.append(detail.label)
+            terms.append(L10n.text(detail.label))
+        index.add(row, " ".join(terms), 19)

@@ -1,5 +1,5 @@
 // A single material per terrain batch. The constants work in standalone art
-// previews too. Graphics lab swaps in shared uniforms on the first edit.
+// previews too. The first edit binds the shared visual effects uniforms.
 #ifdef GROUND_TUNING
 global uniform float nooken_ground_detail;
 global uniform float nooken_ground_scale;

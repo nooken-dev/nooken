@@ -20,6 +20,7 @@ const VIEWS := [
     {"page":"system_panel", "args":{"tab":"power"}},
     {"page":"connections", "args":{"radio":"wifi"}},
     {"page":"devices", "args":{}},
+    {"page":"visual_effects", "args":{}},
     {"page":"window_settings", "args":{}, "desk_layout":"floating"},
     {"page":"stock_settings", "args":{"sections":["desktop.windows", "desktop.layout"]}},
     {"page":"plugins", "args":{}},
@@ -167,6 +168,16 @@ func _audit_views(locale: String) -> void:
                         toggle.get_theme_font_size("font_size")).x
                     check(width + U.px(U.SM) <= room,
                         "Switch label %s fits beside the thumb without resizing in %s" % [label,locale])
+        if view.page == "settings" and view.args.get("category") == "graphics":
+            var link := _control("OpenVisualEffects") as Button
+            check(link != null and link.accessibility_name == L10n.text("Visual effects") and
+                link.accessibility_description == L10n.text("Adjust individual effects or preview changes while you play."),
+                "Translated the Visual effects link and its description in " + locale)
+        if view.page == "visual_effects":
+            var preview := _control("GraphicsLivePreview") as Button
+            check(preview != null and preview.text == L10n.text("Live preview"),
+                "Translated the live preview action in " + locale)
+            await _audit_effects(game.ui.overlay, locale, false)
         if view.page == "window_settings":
             var picker := _control("DeskLayout") as OptionButton
             var caption := _control("DeskLayoutCaption") as Label
@@ -180,52 +191,63 @@ func _audit_views(locale: String) -> void:
         _audit_controls(game.ui.overlay, key, locale)
         if desk_layout: game.monitors.workspace.set_layout(desk_layout)
         system._windows = windows
-    await _audit_graphics_lab(locale)
+    game.open_graphics_lab()
+    await process_frame
+    var panel: Control = game.graphics_lab
+    var settings := panel.find_child("GraphicsSettings", true, false) as Button if panel else null
+    check(settings != null and settings.accessibility_name == L10n.text("Visual effects settings") and
+        settings.tooltip_text == settings.accessibility_name, "Translated the preview's Settings action in " + locale)
+    await _audit_effects(panel, locale, true)
+    game.close_graphics_lab()
     game.open("settings", {"category":"system"})
     await process_frame
 
 
-func _audit_graphics_lab(locale: String) -> void:
-    game.open_graphics_lab()
-    await process_frame
-    var lab: Control = game.graphics_lab
-    var picker := lab.find_child("GraphicsLabGroup", true, false) as OptionButton if lab else null
+func _audit_effects(scope: Control, locale: String, preview: bool) -> void:
+    var editor := "Live preview" if preview else "Visual effects"
+    var picker := scope.find_child("GraphicsLabGroup", true, false) as OptionButton if scope else null
     var groups := GraphicsEffects.groups()
     var complete := picker != null and picker.item_count == groups.size()
-    check(complete, "Graphics lab shows all groups in " + locale)
-    if complete:
-        for index in picker.item_count:
-            picker.item_selected.emit(index)
-            await process_frame
-            var group: String = groups[index]
-            check(picker.text == L10n.text(group), "Translated graphics group " + group + " in " + locale)
-            for effect: Dictionary in GraphicsEffects.entries():
-                if effect.group != group: continue
-                var slider := lab.find_child("GraphicsSlider_" + effect.id, true, false) as HSlider
-                check(slider != null and slider.accessibility_name.contains(L10n.text(effect.label)) and
-                    slider.accessibility_name.contains(L10n.text(effect.amount)),
-                    "Translated effect and amount for " + effect.id + " in " + locale)
-                await _audit_effect_details(lab, effect.id, locale)
-            _audit_controls(lab, "Graphics lab " + group, locale)
-    game.close_graphics_lab()
-
-
-func _audit_effect_details(lab: Control, id: String, locale: String) -> void:
-    var details := lab.find_child("GraphicsDetails_" + id, true, false) as Button
-    check(details != null and details.is_visible_in_tree(), "Open the settings for " + id + " in " + locale)
-    if not details: return
-    details.pressed.emit()
-    await process_frame
-    for option: Dictionary in GraphicsEffects.tuning(id):
-        var slider := lab.find_child("GraphicsSlider_" + option.id, true, false) as HSlider
-        check(slider != null and slider.is_visible_in_tree() and slider.accessibility_name.contains(L10n.text(option.label)),
-            "Translated slider name for " + option.id + " in " + locale)
-    _audit_controls(lab, "Graphics lab " + id, locale)
-    var back := lab.find_child("GraphicsDetailsBack", true, false) as Button
-    check(back != null and back.is_visible_in_tree(), "Return to the effects from " + id + " in " + locale)
-    if back:
-        back.pressed.emit()
+    check(complete, editor + " shows all groups in " + locale)
+    if not complete: return
+    for index in picker.item_count:
+        picker.item_selected.emit(index)
         await process_frame
+        var group: String = groups[index]
+        check(picker.text == L10n.text(group), "Translated graphics group " + group + " in " + locale)
+        _audit_controls(scope, editor + " " + group, locale)
+        for effect: Dictionary in GraphicsEffects.entries():
+            if effect.group != group: continue
+            _audit_slider(scope, effect, locale)
+            var details := scope.find_child("GraphicsDetails_" + effect.id, true, false) as Button
+            check(details != null and details.is_visible_in_tree(), "Open the settings for " + effect.id + " in " + locale)
+            if not details: continue
+            details.pressed.emit()
+            await process_frame
+            if not preview:
+                var parent := _control("MenuParent") as Label
+                var heading := _control("SettingsCategory") as OptionButton
+                check(parent != null and parent.text == L10n.text("Visual effects") and
+                    heading != null and heading.text == L10n.text(effect.label),
+                    "Translated the return path and heading for " + effect.id + " in " + locale)
+            for option: Dictionary in GraphicsEffects.tuning(effect.id):
+                _audit_slider(scope, option, locale)
+            _audit_controls(scope, editor + " " + effect.id, locale)
+            var back := scope.find_child("GraphicsDetailsBack" if preview else "MenuBack", true, false) as Button
+            check(back != null and back.is_visible_in_tree(), "Return to the effects from " + effect.id + " in " + locale)
+            if not back: return
+            back.pressed.emit()
+            await process_frame
+
+
+func _audit_slider(scope: Control, entry: Dictionary, locale: String) -> void:
+    var slider := scope.find_child("GraphicsSlider_" + entry.id, true, false) as HSlider
+    var hint := scope.find_child("GraphicsHint_" + entry.id, true, false) as Label
+    check(slider != null and slider.is_visible_in_tree() and slider.accessibility_name.contains(L10n.text(entry.label)) and
+        (not entry.has("amount") or slider.accessibility_name.contains(L10n.text(entry.amount))) and
+        slider.accessibility_name.ends_with(L10n.text(", percent")) and hint != null and
+        not hint.text.is_empty() and slider.accessibility_description == hint.text,
+        "Translated slider name, unit and hint for " + entry.id + " in " + locale)
 
 
 func _audit_controls(scope: Node, key: String, locale: String) -> void:

@@ -2,6 +2,8 @@ extends "res://qa/ui_test.gd"
 
 const Backup := preload("res://config/settings_backup.gd")
 const Config := preload("res://config/game_config.gd")
+const Effects := preload("res://world/graphics_effects.gd")
+const CUSTOM := {"emissive_bloom": 0, "camera_damping": 75, "turn_damping": 83}
 const STOCK := "[ui.motion]\nduration_scale = 0.75\n"
 
 
@@ -23,6 +25,7 @@ func exercise() -> void:
     await boot(profiles.path_join("source"))
     db.settings.master = 0.38
     db.settings.app_theme = "light"
+    db.settings.graphics_effects = CUSTOM.duplicate()
     db.settings.hud_shortcuts = {"top": ["bag"], "bottom": ["camera"]}
     db.settings.key_level = 0.66
     db.settings.personal_apps = [{"path": "/private/example-only"}]
@@ -42,6 +45,7 @@ func exercise() -> void:
     var data := Backup.read(path, game.game_config)
     check(data.get("stock_settings") == STOCK and data.get("preferences", {}).get("app_theme") == "light",
         "Read the preferences and TOML override in the portable backup")
+    check(Effects.saved(data.preferences) == CUSTOM, "Back up disabled effects, strengths and detail sliders")
     var raw := FileAccess.get_file_as_string(path)
     check(not "/private/example-only" in raw and not "Source island notes" in raw and not "island.json" in raw,
         "Exclude local apps, documents and island data")
@@ -63,6 +67,7 @@ func exercise() -> void:
     await boot(target)
     db.settings.master = 0.9
     db.settings.app_theme = "dark"
+    db.settings.graphics_effects = {"soft_shadows": 90}
     db.settings.hud_shortcuts = {"top": [], "bottom": []}
     db.settings.fps = true
     db.settings.tutorial_step = 6
@@ -106,6 +111,8 @@ func exercise() -> void:
         "Apply the backed-up sound and appearance in the ordinary startup path")
     check(db.settings.hud_shortcuts.bottom == ["camera"] and not db.settings.get("fps", false),
         "Restore the backed-up pins and defaults")
+    check(Effects.saved(db.settings) == CUSTOM and game.stage._damping_rate < game.stage._follow_damping
+        and not game.stage.light.env.glow_enabled, "Replace the previous effect choices and apply the restored tuning")
     check(not db.settings.has("key_level"), "Ignore the retired desk key level in an older backup")
     check(Config.number("ui.motion", "duration_scale", 1., 0., 2.) == 0.75,
         "Reload the backed-up TOML override")
@@ -117,4 +124,5 @@ func exercise() -> void:
     if saved.size() == 1:
         var rollback := Backup.read(Backup.folder(target).path_join(saved[0]), game.game_config)
         check(rollback.get("preferences", {}).get("master") == 0.9, "The rollback holds the previous preferences")
+        check(Effects.saved(rollback.preferences) == {"soft_shadows": 90}, "Keep the previous effects in the rollback")
     await done()

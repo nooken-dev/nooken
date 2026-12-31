@@ -16,7 +16,7 @@ const CHAPTERS := [
             ["Right drag", "Turn and tilt the camera."],
             ["+ / −", "Zoom the island camera. Two-finger scrolling also works."],
             ["Middle click", "Reset your view. F11 switches full screen."],
-            ["F7", "Open Graphics lab to adjust effects while you play."],
+            ["F7", "Adjust visual effects while you play."],
             ["Click / E", "Use a device, sit down or talk to a neighbour."],
             ["Right click / F", "Open an object’s actions, including Hold and Move."],
             ["Esc", "Go back, free your hands or open settings."]

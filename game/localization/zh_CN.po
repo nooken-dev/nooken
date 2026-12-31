@@ -4293,23 +4293,29 @@ msgstr "已断开"
 msgid "Dismiss    Esc"
 msgstr "关闭    Esc"
 
-msgid "Graphics lab"
-msgstr "图形实验室"
+msgid "Visual effects"
+msgstr "视觉特效"
 
-msgid "Tune effects while you play and compare them with your preset."
-msgstr "边玩边调整特效，与当前预设做对比。"
+msgid "Visual effects settings"
+msgstr "视觉特效设置"
 
-msgid "Open Graphics lab to adjust effects while you play."
-msgstr "打开图形实验室，边玩边调整特效。"
+msgid "Adjust individual effects or preview changes while you play."
+msgstr "逐项调整特效，或在游戏中实时预览改动。"
 
-msgid "Open or close the floating Graphics lab while walking. Rebind in Keyboard shortcuts."
-msgstr "行走时打开或关闭图形实验室浮窗。可在“键盘快捷键”中更改按键。"
+msgid "Preview visual effects"
+msgstr "预览视觉特效"
+
+msgid "Adjust visual effects while you play."
+msgstr "边玩边调整视觉特效。"
+
+msgid "Open or close the live visual effects panel while playing. Rebind in Keyboard shortcuts."
+msgstr "在游戏中打开或关闭“视觉特效”面板，实时查看调整结果。可在“键盘快捷键”中更改按键。"
 
 msgid "The game configuration sets Depth of field."
 msgstr "景深由游戏配置设定。"
 
-msgid "Reset Depth of field in Graphics lab to use Distance blur."
-msgstr "要使用“远景模糊”，请在图形实验室中重置“景深”。"
+msgid "Reset Depth of field in Visual effects to use Distance blur."
+msgstr "要使用“远景模糊”，请在“视觉特效”中重置“景深”。"
 
 msgid "Requires Forward+."
 msgstr "需要 Forward+ 渲染器。"
@@ -4323,8 +4329,8 @@ msgstr "需要 Forward+ 或 Mobile 渲染器。"
 msgid "Requires full screen on NVK."
 msgstr "使用 NVK 时需要全屏。"
 
-msgid "Close Graphics lab"
-msgstr "关闭图形实验室"
+msgid "Close visual effects"
+msgstr "关闭视觉特效面板"
 
 msgid "Effect group"
 msgstr "特效分组"
@@ -4621,7 +4627,7 @@ msgid "Camera damping (smoothing). Smooth camera turns, zoom and follow movement
 msgstr "镜头阻尼（平滑度）。让镜头转动、缩放和跟随角色时更平滑。"
 
 msgid "Back to effects"
-msgstr "返回效果列表"
+msgstr "返回特效列表"
 
 msgid "Tune %s"
 msgstr "调整“%s”"

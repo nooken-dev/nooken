@@ -4298,23 +4298,29 @@ msgstr "Disconnected"
 msgid "Dismiss    Esc"
 msgstr "Dismiss    Esc"
 
-msgid "Graphics lab"
-msgstr "Graphics lab"
+msgid "Visual effects"
+msgstr "Visual effects"
 
-msgid "Tune effects while you play and compare them with your preset."
-msgstr "Tune effects while you play and compare them with your preset."
+msgid "Visual effects settings"
+msgstr "Visual effects settings"
 
-msgid "Open Graphics lab to adjust effects while you play."
-msgstr "Open Graphics lab to adjust effects while you play."
+msgid "Adjust individual effects or preview changes while you play."
+msgstr "Adjust individual effects or preview changes while you play."
 
-msgid "Open or close the floating Graphics lab while walking. Rebind in Keyboard shortcuts."
-msgstr "Open or close the floating Graphics lab while walking. Rebind in Keyboard shortcuts."
+msgid "Preview visual effects"
+msgstr "Preview visual effects"
+
+msgid "Adjust visual effects while you play."
+msgstr "Adjust visual effects while you play."
+
+msgid "Open or close the live visual effects panel while playing. Rebind in Keyboard shortcuts."
+msgstr "Open or close the live visual effects panel while playing. Rebind in Keyboard shortcuts."
 
 msgid "The game configuration sets Depth of field."
 msgstr "The game configuration sets Depth of field."
 
-msgid "Reset Depth of field in Graphics lab to use Distance blur."
-msgstr "Reset Depth of field in Graphics lab to use Distance blur."
+msgid "Reset Depth of field in Visual effects to use Distance blur."
+msgstr "Reset Depth of field in Visual effects to use Distance blur."
 
 msgid "Requires Forward+."
 msgstr "Requires Forward+."
@@ -4328,8 +4334,8 @@ msgstr "Requires Forward+ or Mobile."
 msgid "Requires full screen on NVK."
 msgstr "Requires full screen on NVK."
 
-msgid "Close Graphics lab"
-msgstr "Close Graphics lab"
+msgid "Close visual effects"
+msgstr "Close visual effects"
 
 msgid "Effect group"
 msgstr "Effect group"

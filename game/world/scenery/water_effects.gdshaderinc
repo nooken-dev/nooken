@@ -7,6 +7,7 @@ uniform float caustic_speed : hint_range(0.,1.) = .5;
 uniform float planar_reflections = 0.;
 uniform sampler2D mirror_map : source_color, repeat_disable, filter_linear;
 uniform mat4 mirror_projection;
+uniform float mirror_shift = 0.;
 varying vec4 mirror_position;
 
 // Add one trochoid and its derivatives in the two mesh directions. A crest
@@ -78,5 +79,7 @@ vec4 plane_light(vec2 ripple, float incidence) {
 	vec2 edge = min(uv,1.-uv);
 	float fade = smoothstep(.0,.027,min(edge.x,edge.y)) * step(.001,mirror_position.w);
 	float amount = planar_reflections * fade * (.38+.45*pow(1.-clamp(incidence,.0,1.),3.));
-	return vec4(texture(mirror_map,uv).rgb,amount);
+	// Preserve the original overscan and edge fade when the camera skips
+	// unsampled rows. Only the final texture coordinates move.
+	return vec4(texture(mirror_map,uv-vec2(0.,mirror_shift)).rgb,amount);
 }

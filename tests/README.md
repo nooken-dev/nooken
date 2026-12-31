@@ -32,7 +32,7 @@ bash scripts/launch/linux.sh --prepare
 godot --headless --path "$qa/build/island" --audio-driver Dummy --script res://qa/plugins_test.gd
 ```
 
-Run [Graphics lab](game/graphics_lab_test.gd) in a rendered session to check F7, live island input, all 23 effect controls and 36 tuning sliders, Compare, Reset and saved preferences. The suite also checks lamp and window emission, shoreline settings and reflection budgets. Add `-- --capture-lab` for screenshots. Use `-- --benchmark-lab` separately for an uncapped camera orbit on Low.
+Run [Visual effects](game/graphics_lab_test.gd) in a rendered session to check Settings → Display & graphics → Visual effects, F7, live island input, all 23 effect controls and 36 tuning sliders, Compare, Reset and saved preferences. The suite also checks lamp and window emission, shoreline settings and reflection budgets. Run [graphics_effects](game/graphics_effects_test.gd) to check preference precedence, resource reuse, lighting transitions and mirror culling. The camera checks need a rendered session. Add `-- --capture-lab` to the first suite for screenshots. Use `-- --benchmark-lab` separately for an uncapped camera orbit on Low.
 
 ```sh
 export NOOKEN_COMPOSITOR_LIBRARY="$qa/build/compositor/libnooken_wayland.so"
@@ -43,6 +43,21 @@ godot --path "$qa/build/island" --resolution 1280x720 --audio-driver Dummy \
 The benchmark measures the preset, the open panel, each available effect at 65% strength, all effects together at several render scales, and the reset preset. Compare runs on the same machine at the same window size. Each sample follows a warm-up and reports FPS, median and 95th-percentile frame times, median viewport GPU time in milliseconds and average visible draw calls. The first use of a shader can take longer.
 
 Use `-- --benchmark-lab --shore` for a shorter run facing the sea on Low (250 frames per sample). Add `--high` for High (400 frames). This run isolates reflections, waves, ground and fog, then compares bloom off and on at the cottage after dark. The mirror line counts camera updates and the extra draws and primitives per reflected view. A capped mirror can update less often than the game.
+
+For repeatable before/after measurements, stage [graphics_performance.gd](game/graphics_performance.gd) in both QA projects with the same engine, native bridge, plugins and settings. Point `NOOKEN_QA_PROFILES` at a disposable absolute directory. Alternate the two builds in both orders. Keep the window size, preset, warm-up and number of frames fixed.
+
+```sh
+godot --path "$qa/build/island" --windowed --resolution 1920x1080 --audio-driver Dummy \
+  --rendering-method forward_plus --disable-vsync --fixed-fps 60 \
+  --script res://qa/graphics_performance.gd -- --quality=2 --warm=180 --frames=480 \
+  --cases=plain-stock,plain-mirror,inland-mirror,crossing-mirror,shore-water,dock-water,plain-all
+```
+
+The fixed simulation step makes the camera repeat its path. Each `PERF` line reports wall-clock FPS and frame times in milliseconds, including median, p95 and p99. Compare the camera sums, object counts and `BUILD` fields as well as timings. Use `--busy` to add the furnished island and 32 residents. Supply a JSON object of effect percentages with `--profile=/absolute/path/levels.json` for routes such as `house-user` and `shore-user`. Run `--counters` separately for visible and shadow draw totals. Those renderer queries can affect timings.
+
+To isolate the cost of a single effect, use the same route with `off_<id>` and `on_<id>`. This sets just that effect to 0 or 65 percent. For instance, run `--cases=plain-off_planar_reflections,plain-on_planar_reflections,house-off_emissive_bloom,house-on_emissive_bloom`. Reverse the order on alternate pairs. The house route runs at night. For live editing use `--cases=house-bloom,plain-fog,plain-shadows,plain-compare`. Each slider changes every frame and Compare switches every sixth frame.
+
+Test live editing separately with `--cases=house-bloom,plain-fog,plain-shadows,plain-compare`. The first three continuously drag the corresponding slider. The last presses Compare or Resume every six frames with every available control customized. The `input` distribution measures synchronous UI work. Frame times also capture the renderer's response. These are interaction stress tests and should be reported separately from regular gameplay.
 
 Run `res://qa/plugin_catalog_test.gd` in the same isolated environment to check discovery, review, clipboard and link handling, and review of an external community listing. Add `-- --live-catalog` to query the public service and install Hermes Agent from the published ZIP. For a rendered desktop integration run, also pass `--desktop-requests`. At the three waiting messages, copy `nooken plugin install harbor-lens` and refocus the game, run the command in the matching managed environment, then open `nooken://install/harbor-lens`. Use a private desktop and a separate player home and data directory for this test.
 

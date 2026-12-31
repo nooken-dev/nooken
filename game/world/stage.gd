@@ -269,8 +269,11 @@ func apply_graphics() -> void:
     var reduced: bool = Config.preferred(db.settings,DISPLAY,"reduced_motion",false)
     _distance_blur = effects.depth_of_field > 0 if effects.has("depth_of_field") else Config.preferred(db.settings,DISPLAY,"focus",true)
     # The first rebuild lights the stage after terrain and actors are ready.
-    var changed := light.set_effects(effects)
-    if bay.is_inside_tree() and (changed or previous_emission != light.bloom_emission): lighting(night)
+    var relight := light.set_effects(effects)
+    if bay.is_inside_tree():
+        if relight: lighting(night)
+        elif previous_emission != light.bloom_emission:
+            Props.Kit.set_window_emission(light.bloom_emission * night)
     bay.set_compact_meadow(quality == 0 and light.integrated_scene() and not (
         effects.has("ground_detail") or effects.has("pbr_materials") or
         effects.has("normal_mapping") or effects.has("procedural_noise")))

@@ -51,6 +51,18 @@ func build():
         tabs = {"tray": ["Tray", "grid", "taskbar"], "power": ["Power", "power", "powersleep"]}
         self.assertEqual(list(data_strings(tabs, "first")), ["Tray", "Power"])
 
+    def test_settings_layout_checks_visible_text_without_ids_or_icons(self):
+        source = '''
+    var group = MenuLayout.section(body, "Graphics quality")
+    MenuLayout.link(group, "OpenVisualEffects", "Visual effects", "Tune each effect.",
+        "sliders", app.open.bind("visual_effects"))
+    MenuLayout.hint(group, "Changes apply immediately.")
+'''
+        self.assertEqual([(key, text) for key, text, _ in scan_gd(source)], [
+            (None, "Graphics quality"), (None, "Visual effects"), (None, "Tune each effect."),
+            (None, "Changes apply immediately."),
+        ])
+
     def test_graphics_effects_extract_visible_fields_and_group_names(self):
         modes = GDSCRIPT_DATA["game/world/graphics_effects.gd"]
         entries = [{"id": "ripple", "label": "Ripples", "group": "Water",

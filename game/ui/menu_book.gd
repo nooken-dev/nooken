@@ -22,7 +22,7 @@ const SETTINGS := {
 }
 const OWNERS := {
     "window_settings":"desktop", "hud_animation":"hud", "dock_settings":"desktop", "hud_shortcuts":"hud",
-    "app_shortcuts":"desktop", "displays":"graphics", "help":"controls", "player_characters":"appearance",
+    "app_shortcuts":"desktop", "displays":"graphics", "visual_effects":"graphics", "help":"controls", "player_characters":"appearance",
     "sound_detail":"audio", "devices":"integrations", "plugins":"integrations", "plugin_details":"integrations",
     "plugin_catalog":"integrations", "plugin_install":"integrations",
     "agent_access":"agents",
@@ -33,7 +33,7 @@ const TITLES := {
     "hud_animation":"HUD animation", "app_shortcuts":"App shortcuts", "plugins":"Plugins", "plugin_details":"Plugin settings",
     "plugin_catalog":"Browse plugins", "plugin_install":"Review plugin",
     "sound_detail":"Footsteps", "system_panel":"Computer settings", "stock_settings":"Stock settings",
-    "connections":"Connections", "backup":"Settings backups", "displays":"Displays",
+    "connections":"Connections", "backup":"Settings backups", "displays":"Displays", "visual_effects":"Visual effects",
     "agent_access":"Agent access", "player_characters":"Player characters", "help":"Island controls"
 }
 const SLOTS := ["trail", "header", "navigation", "body", "footer"]
@@ -42,6 +42,7 @@ var sheet: PanelContainer
 var header: HBoxContainer
 var header_space: Control
 var close_button: Button
+var back_button: Button
 var body: VBoxContainer
 var scroll: ScrollContainer
 var picker: OptionButton
@@ -65,6 +66,7 @@ var _column: VBoxContainer
 var _content: HBoxContainer
 var _trail_pad: MarginContainer
 var _heading_pad: MarginContainer
+var _toolbar_pad: MarginContainer
 var _page_title: Label
 var _body_pad: MarginContainer
 var _footer_pad: MarginContainer
@@ -86,7 +88,6 @@ var _tip_key := ""
 var _hover := ""
 var _motion := {}
 var _trail: HBoxContainer
-var _back_button: Button
 var _parent: Label
 var _local_back: Callable
 var _base_parent := ""
@@ -150,6 +151,16 @@ func scroll_page() -> VBoxContainer:
     # This page supplies flowing rows instead of a nested list with its own scroll.
     body.size_flags_vertical = SIZE_SHRINK_BEGIN
     return body
+
+
+func toolbar() -> HBoxContainer:
+    # Keep list controls in the content column when the sidebar changes sides.
+    var page := scroll.get_parent_control()
+    _toolbar_pad = U.pad(page,0,0)
+    page.move_child(_toolbar_pad,0)
+    _toolbar_pad.minimum_size_changed.connect(_queue_navigation_fit)
+    _set_side_insets(_toolbar_pad)
+    return U.row(_toolbar_pad,U.SM)
 
 
 func footer() -> HBoxContainer:
@@ -379,8 +390,8 @@ func _build_trail(parent: Control) -> void:
     _trail.visibility_changed.connect(func():
         _trail_pad.visible = _trail.visible
         _queue_navigation_fit())
-    _back_button = U.button(_trail,L10n.text("Back"),_back,U.FACE,U.INK,"back",U.TOOL)
-    _back_button.name = "MenuBack"
+    back_button = U.button(_trail,L10n.text("Back"),_back,U.FACE,U.INK,"back",U.TOOL)
+    back_button.name = "MenuBack"
     _parent = U.trim(U.txt(_trail,"",U.SMALL,U.INK,U.HEAVY))
     _parent.name = "MenuParent"
     if _app.trail:
@@ -406,7 +417,7 @@ func local_parent(title := "", back := Callable()) -> void:
 
 func _back() -> void:
     if _local_back.is_valid(): _local_back.call()
-    elif _back_button.has_focus(true): _app.back(true)
+    elif back_button.has_focus(true): _app.back(true)
     else: _app.back()
 
 
@@ -716,6 +727,7 @@ func _fit() -> void:
     _set_side_insets(_trail_pad)
     _set_side_insets(_heading_pad)
     _set_side_insets(_body_pad,U.scroll_thickness())
+    if _toolbar_pad: _set_side_insets(_toolbar_pad)
     if _footer_pad: _set_side_insets(_footer_pad)
     _menu_pad.add_theme_constant_override("margin_top",U.px(U.LG if _plain else U.XXL))
     _menu_pad.add_theme_constant_override("margin_bottom",U.px(U.LG if compact or _plain else U.XXL))
@@ -746,7 +758,7 @@ func _fit_labeled_navigation() -> void:
     var inner_width := size.x - (U.px(U.SELECT) + _side_inset)*2
     var available_height := size.y - _menu_pad.get_theme_constant("margin_top") - \
         _menu_pad.get_theme_constant("margin_bottom") - _heading_pad.get_combined_minimum_size().y - U.px(U.SM)
-    for slot in [_trail_pad,_footer_pad]:
+    for slot in [_trail_pad,_toolbar_pad,_footer_pad]:
         if slot and slot.visible: available_height -= slot.get_combined_minimum_size().y + U.px(U.SM)
     if _navigation_mode == "sidebar":
         _side.visible = _sidebar_width > 0
@@ -765,6 +777,7 @@ func _fit_labeled_navigation() -> void:
         _side.add_theme_constant_override("margin_right",0 if leading else _side_inset)
         if _side.visible:
             _body_pad.add_theme_constant_override("margin_left" if leading else "margin_right",0)
+            if _toolbar_pad: _toolbar_pad.add_theme_constant_override("margin_left" if leading else "margin_right",0)
     if _top:
         _set_side_insets(_top)
         _top.visible = _navigation_mode == "top" and inner_width >= U.px(U.LIMIT) + U.px(U.PICKER) and \

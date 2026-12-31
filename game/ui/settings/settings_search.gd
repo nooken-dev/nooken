@@ -185,7 +185,7 @@ func _find(query: String) -> void:
     for row: Dictionary in hits:
         var id: String = row.destination if row.destination else row.category.capitalize()
         var result := MenuLayout.link(_results,"SettingsResult"+id,row.title,row.detail,row.symbol,_open.bind(row),
-            row.destination == "OpenGraphicsLab" or (row.destination == "EditKeybindings" and _app.feeds.nested))
+            row.destination == "EditKeybindings" and _app.feeds.nested)
         # A search must not expose a second way to operate private controls.
         result.set_meta(&"agent_private",true)
         _matches.append(result)
@@ -215,6 +215,9 @@ func _open(row: Dictionary) -> void:
             if mark and mark.visible: target = option
     if target.focus_mode == Control.FOCUS_ALL and not (target is Button and target.disabled):
         target.grab_focus()
+        if row.has("effect"):
+            _app.open("visual_effects",{"effect":row.effect})
+            return
         if row.destination == "HudTab_widgets":
             _app.open("hud_shortcuts",{"corner":"widgets"})
             if _app.mode == "hud_shortcuts": _app.modules.options.shortcut_editor.focus_corner()

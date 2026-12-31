@@ -21,6 +21,11 @@ var _density := 0.
 var _bay: Node3D
 var _decals: Array[Decal] = []
 var _pollen: GPUParticles3D
+# Share the stamp, mesh and particle material across fresh emitters and
+# projections. Compare can free the nodes without rebuilding their resources.
+var _leaf_stamp: Texture2D
+var _drift: ParticleProcessMaterial
+var _mote: QuadMesh
 
 
 func apply(stage, overrides: Dictionary, reduced_motion: bool) -> void:
@@ -89,19 +94,18 @@ func _refresh() -> void:
             add_child(_pollen)
         _pollen.amount_ratio = _density
         _pollen.speed_scale = _pollen_speed
-        var mote := _pollen.draw_pass_1 as QuadMesh
-        (mote.material as ShaderMaterial).set_shader_parameter("mote_scale", _pollen_scale)
+        (_mote.material as ShaderMaterial).set_shader_parameter("mote_scale", _pollen_scale)
     elif _pollen:
         _pollen.free()
         _pollen = null
 
 
 func _scatter_leaves() -> void:
-    var texture := _leaf_texture()
+    if not _leaf_stamp: _leaf_stamp = _leaf_texture()
     for i in PATCHES.size():
         var at: Vector2 = PATCHES[i]
         var patch := Decal.new()
-        patch.texture_albedo = texture
+        patch.texture_albedo = _leaf_stamp
         patch.cull_mask = MEADOW_MASK
         patch.position = Vector3(at.x, 0., at.y)
         patch.rotation.y = i * 2.4
@@ -132,30 +136,34 @@ func _leaf_texture() -> Texture2D:
     return ImageTexture.create_from_image(image)
 
 
-func _make_pollen() -> GPUParticles3D:
-    var drift := ParticleProcessMaterial.new()
-    drift.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-    drift.emission_box_extents = Vector3(20., 1.5, 16.)
-    drift.direction = Vector3(.9, .2, .3)
-    drift.spread = 25.
-    drift.initial_velocity_min = .15
-    drift.initial_velocity_max = .46
-    drift.gravity = Vector3(0., .014, 0.)
-    drift.scale_min = .55
-    drift.scale_max = 1.25
+func _prepare_pollen() -> void:
+    _drift = ParticleProcessMaterial.new()
+    _drift.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+    _drift.emission_box_extents = Vector3(20., 1.5, 16.)
+    _drift.direction = Vector3(.9, .2, .3)
+    _drift.spread = 25.
+    _drift.initial_velocity_min = .15
+    _drift.initial_velocity_max = .46
+    _drift.gravity = Vector3(0., .014, 0.)
+    _drift.scale_min = .55
+    _drift.scale_max = 1.25
     var paint := ShaderMaterial.new()
     paint.shader = load("res://world/effects/pollen.gdshader")
-    var mote := QuadMesh.new()
-    mote.size = Vector2.ONE * .085
-    mote.material = paint
+    _mote = QuadMesh.new()
+    _mote.size = Vector2.ONE * .085
+    _mote.material = paint
+
+
+func _make_pollen() -> GPUParticles3D:
+    if not _drift: _prepare_pollen()
     var pollen := GPUParticles3D.new()
     pollen.name = "Pollen"
     pollen.position = Vector3(-.7, 1.9, 0.)
     pollen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     pollen.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
     pollen.visibility_aabb = AABB(Vector3(-21., -3., -18.), Vector3(44., 7., 37.))
-    pollen.process_material = drift
-    pollen.draw_pass_1 = mote
+    pollen.process_material = _drift
+    pollen.draw_pass_1 = _mote
     pollen.amount = 384
     pollen.lifetime = 5.
     pollen.fixed_fps = 20

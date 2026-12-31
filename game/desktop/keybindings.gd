@@ -127,7 +127,7 @@ func _init() -> void:
     for item in [
         ["watch",L10n.text("Watch"),KEY_H], ["visor",L10n.text("VR headset"),KEY_V],
         ["bag",L10n.text("Pockets"),KEY_I], ["build",L10n.text("Build"),KEY_B],
-        ["graphics_lab",L10n.text("Graphics lab"),KEY_F7],
+        ["graphics_lab",L10n.text("Preview visual effects"),KEY_F7],
         ["help",L10n.text("Controls"),KEY_F1], ["interact",L10n.text("Interact"),KEY_E], ["inspect",L10n.text("Inspect item"),KEY_F],
         ["spatial_focus",L10n.text("Focus a screen in 3D"),SHIFT | KEY_E],
         ["place",L10n.text("Place item"),KEY_X], ["use",L10n.text("Use held item or interact"),KEY_SPACE],

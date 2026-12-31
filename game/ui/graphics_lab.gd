@@ -1,7 +1,10 @@
 extends Control
-## Only the sheet receives pointer input. The island keeps running behind it.
+## One editor for the Settings book and the floating live preview. Both read
+## the same preferences. Only the current group or tuning page is mounted.
 const U := preload("res://ui/paint.gd")
 const Effects := preload("res://world/graphics_effects.gd")
+const Book := preload("res://ui/menu_book.gd")
+const Layout := preload("res://ui/menu_layout.gd")
 
 signal close_requested
 signal values_changed(overrides: Dictionary)
@@ -9,6 +12,7 @@ signal compare_changed(show_preset: bool)
 
 class EffectRow:
     var title: String
+    var card: PanelContainer
     var details: Button
     var toggle: Button
     var slider: HSlider
@@ -18,6 +22,8 @@ class EffectRow:
     var hint: String
 
 var _app
+var _book: Book
+var _selection: Dictionary
 var _panel: PanelContainer
 var _group: OptionButton
 var _back: Button
@@ -41,7 +47,29 @@ var _moved := false
 var _grab := Vector2.ZERO
 
 
-func setup(app) -> void:
+func setup_settings(app, book: Book, selection: Dictionary) -> void:
+    _app = app
+    _book = book
+    mouse_filter = MOUSE_FILTER_IGNORE
+    set_process(false)
+    _toolbar(book.toolbar())
+    _scroll = book.scroll
+    _cards = U.col(book.scroll_page(),U.GAP)
+    var actions := Layout.decisions(book.footer())
+    _reset_action(actions,U.TOOL)
+    var preview := U.primary(actions,L10n.text("Live preview"),app.open_graphics_lab,"eye",U.TOOL)
+    preview.name = "GraphicsLivePreview"
+    var shortcut: String = app.ui.key_hint("graphics_lab","F7")
+    if shortcut:
+        preview.tooltip_text = L10n.text("Shortcut  %s") % shortcut
+        preview.accessibility_description = preview.tooltip_text
+    app.applied_settings.connect(refresh)
+    app.stage.regenerated.connect(refresh)
+    get_viewport().size_changed.connect(refresh)
+    _open_selection(selection)
+
+
+func setup(app, selection := {}) -> void:
     _app = app
     name = "GraphicsLab"
     mouse_filter = MOUSE_FILTER_IGNORE
@@ -57,24 +85,15 @@ func setup(app) -> void:
     header.mouse_default_cursor_shape = CURSOR_MOVE
     header.gui_input.connect(_drag_header)
     U.glyph(header,"grip",U.ICON,U.SOFT)
-    U.wrap(U.txt(header,L10n.text("Graphics lab"),U.HEADING,U.HEADING_INK,U.HEAVY))
+    U.wrap(U.txt(header,L10n.text("Visual effects"),U.HEADING,U.HEADING_INK,U.HEAVY))
     var shortcut: String = app.ui.key_hint("graphics_lab","F7")
     if shortcut: U.key(header,shortcut,U.FRAME_RIM,U.KEYCAP)
-    U.round_btn(header,"close",L10n.text("Close Graphics lab"),close_requested.emit,U.COMPACT).name = "CloseGraphicsLab"
+    U.round_btn(header,"settings",L10n.text("Visual effects settings"),_open_settings,U.COMPACT).name = "GraphicsSettings"
+    U.round_btn(header,"close",L10n.text("Close visual effects"),close_requested.emit,U.COMPACT).name = "CloseGraphicsLab"
     _stats = U.wrap(U.txt(body,"",U.SMALL,U.SOFT))
     _stats.name = "GraphicsFrameTime"
     U.interface_text(_stats)
-    var toolbar := U.row(body,U.SM)
-    _group = U.dropdown(toolbar,L10n.text("Effect group"))
-    _group.name = "GraphicsLabGroup"
-    for group: String in Effects.groups(): _group.add_item(L10n.text(group))
-    _group.item_selected.connect(_show_group)
-    _back = U.round_btn(toolbar,"left",L10n.text("Back to effects"),_back_to_group,U.COMPACT)
-    _back.name = "GraphicsDetailsBack"
-    _group_title = U.wrap(U.txt(toolbar,"",U.BODY,U.INK,U.HEAVY))
-    _group_title.size_flags_stretch_ratio = 2.
-    _status = U.wrap(U.txt(toolbar,"",U.SMALL,U.HEADING_INK,U.HEAVY,HORIZONTAL_ALIGNMENT_RIGHT))
-    _status.name = "GraphicsLabStatus"
+    _toolbar(U.row(body,U.SM))
     _scroll = U.scroll(body)
     _scroll.name = "GraphicsLabScroll"
     _cards = U.col(_scroll,U.GAP)
@@ -84,33 +103,78 @@ func setup(app) -> void:
     _compare.name = "GraphicsCompare"
     U.reserve_labels(_compare,[L10n.text("Compare"),L10n.text("Resume")])
     U.stretch(_compare)
-    _reset = U.secondary(actions,L10n.text("Reset"),_restore,"reload",U.COMPACT)
-    _reset.name = "GraphicsReset"
-    _reset.tooltip_text = L10n.text("Reset all groups to your preset")
-    _reset.accessibility_description = _reset.tooltip_text
+    _reset_action(actions,U.COMPACT)
     U.stretch(_reset)
-    _show_group(0)
+    _open_selection(selection)
     resized.connect(_fit)
     _panel.minimum_size_changed.connect(_fit,CONNECT_DEFERRED)
     U.watch_palette(self,_fit)
     _fit()
+
+
+func _toolbar(toolbar: HBoxContainer) -> void:
+    _group = U.dropdown(toolbar,L10n.text("Effect group"))
+    _group.name = "GraphicsLabGroup"
+    for group: String in Effects.groups(): _group.add_item(L10n.text(group))
+    _group.item_selected.connect(_show_group)
+    if _book:
+        _back = _book.back_button
+    else:
+        _back = U.round_btn(toolbar,"left",L10n.text("Back to effects"),_back_to_group,U.COMPACT)
+        _back.name = "GraphicsDetailsBack"
+    _group_title = U.wrap(U.txt(toolbar,"",U.BODY,U.INK,U.HEAVY))
+    _group_title.size_flags_stretch_ratio = 2.
+    _status = U.wrap(U.txt(toolbar,"",U.SMALL,U.HEADING_INK,U.HEAVY,HORIZONTAL_ALIGNMENT_RIGHT))
+    _status.name = "GraphicsLabStatus"
+
+
+func _reset_action(actions: Control, height: StringName) -> void:
+    _reset = U.secondary(actions,L10n.text("Reset"),_restore,"reload",height)
+    _reset.name = "GraphicsReset"
+    _reset.tooltip_text = L10n.text("Reset all groups to your preset")
+    _reset.accessibility_description = _reset.tooltip_text
+
+
+func _open_settings() -> void:
+    _app.open("visual_effects",_selection)
+
+
+func _open_selection(selection: Dictionary) -> void:
+    _selection = selection
+    _last_on = selection.get("last_on",{})
+    _selection.last_on = _last_on
+    var id: String = selection.get("effect","")
+    if id:
+        for entry: Dictionary in Effects.entries():
+            if entry.id == id:
+                _group.select(Effects.groups().find(entry.group))
+                _tune(entry)
+                return
+    _show_group(maxi(0,Effects.groups().find(selection.get("group",""))))
     _group.grab_focus()
 
 
 func _show_group(index: int) -> void:
     _group.select(index)
     var group: String = Effects.groups()[index]
-    _begin_page("")
+    _begin_page("",L10n.text("Visual effects"))
     for entry: Dictionary in Effects.entries():
         if entry.group == group: _add_row(entry)
     refresh()
 
 
-func _begin_page(id: String) -> void:
+func _begin_page(id: String, title: String) -> void:
     _effect = id
+    _selection.group = Effects.groups()[_group.selected]
+    _selection.effect = id
     _group.visible = id.is_empty()
-    _back.visible = not _group.visible
-    _group_title.visible = _back.visible
+    if _book:
+        if id: _book.local_parent(L10n.text("Visual effects"),_back_to_group)
+        else: _book.local_parent()
+        _book.select("graphics",title)
+    else:
+        _back.visible = not _group.visible
+    _group_title.visible = not _group.visible
     _group_title.text = _group.text
     _rows.clear()
     U.clear(_cards)
@@ -119,18 +183,21 @@ func _begin_page(id: String) -> void:
 
 func _tune(entry: Dictionary) -> void:
     _group_scroll = _scroll.scroll_vertical
-    _begin_page(entry.id)
+    _begin_page(entry.id,L10n.text(entry.label))
     _add_row(entry)
     for option: Dictionary in Effects.tuning(entry.id):
         _add_row(option,true)
     refresh()
-    _back.grab_focus()
+    var toggle := _rows[_effect].toggle
+    if _book and not toggle.disabled: toggle.grab_focus()
+    else: _back.grab_focus()
 
 
 func _back_to_group() -> void:
     var id := _effect
     _show_group(_group.selected)
     var origin := _rows[id].details
+    var card := _rows[id].card
     origin.grab_focus()
     # The list's full extent is available after the cards have been laid out.
     await get_tree().process_frame
@@ -140,7 +207,7 @@ func _back_to_group() -> void:
         # The panel may have changed size while the detail page was open.
         await get_tree().process_frame
         if is_instance_valid(origin) and origin.has_focus():
-            _scroll.ensure_control_visible(origin)
+            _scroll.ensure_control_visible(card)
 
 
 func _add_row(entry: Dictionary, tuning := false) -> void:
@@ -149,25 +216,29 @@ func _add_row(entry: Dictionary, tuning := false) -> void:
     var row := EffectRow.new()
     row.title = title
     _rows[id] = row
-    var card := U.sheet(_cards,U.WHITE,U.R_CONTROL,U.MD,U.SM)
-    card.mouse_filter = MOUSE_FILTER_IGNORE
-    var body := U.col(card,U.XS)
+    row.card = U.sheet(_cards,U.WHITE,U.R_CONTROL,U.MD,U.SM)
+    row.card.mouse_filter = MOUSE_FILTER_IGNORE
+    var body := U.col(row.card,U.XS)
     var top := U.row(body,U.SM)
-    U.wrap(U.txt(top,title,U.BODY,U.INK,U.HEAVY)).name = "GraphicsLabel_" + id
+    # Settings has room to keep the caption with its title. On a detail
+    # page the book already names the effect, so head its row with the unit.
+    var labels := U.stretch(U.col(top,U.XXS,BoxContainer.ALIGNMENT_CENTER)) if _book else top
+    var amount := "" if tuning else L10n.text(entry.amount)
+    var master: bool = _book != null and id == _effect
+    U.wrap(U.txt(labels,amount if master else title,U.BODY,U.INK,U.HEAVY)).name = "GraphicsLabel_" + id
     if _effect.is_empty():
         row.details = U.round_btn(top,"sliders",L10n.text("Tune %s") % title,_tune.bind(entry),U.COMPACT)
         row.details.name = "GraphicsDetails_" + id
     if not tuning:
-        row.toggle = U.toggle(top,title,false,_toggle.bind(id))
+        row.toggle = U.toggle(top,title,false,_toggle.bind(id),true)
         row.toggle.name = "GraphicsToggle_" + id
     row.hint = L10n.text(entry.hint)
-    row.detail = U.wrap(U.txt(body,row.hint,U.CAPTION,U.SOFT,U.REGULAR))
+    row.detail = U.wrap(U.txt(labels if _book else body,row.hint,U.CAPTION,U.SOFT,U.REGULAR))
     row.detail.name = "GraphicsHint_" + id
     var line := U.row(body,U.SM)
     var slider_name := title
     if not tuning:
-        var amount := L10n.text(entry.amount)
-        U.wrap(U.txt(line,amount,U.CAPTION,U.SOFT))
+        if not master: U.wrap(U.txt(line,amount,U.CAPTION,U.SOFT))
         slider_name += " · " + amount
     row.slider = HSlider.new()
     row.slider.name = "GraphicsSlider_" + id
@@ -217,9 +288,10 @@ func refresh() -> void:
         row.slider.focus_mode = FOCUS_ALL if row.slider.editable else FOCUS_NONE
         _paint_value(id,value)
         row.reset.disabled = _comparing or _reset_keys(id).is_empty()
-    _compare.disabled = not changes
     _reset.disabled = _comparing or not changes
     _status.text = L10n.text("Custom · %d") % changes if changes else L10n.text("Preset")
+    if not _compare: return
+    _compare.disabled = not changes
     if _comparing: _status.text = L10n.text("Comparing")
     _compare.text = L10n.text("Resume") if _comparing else L10n.text("Compare")
     _compare.tooltip_text = (L10n.text("Return to your changes") if _comparing
@@ -251,6 +323,7 @@ func _toggle(id: String) -> void:
 func _set_value(amount: float, id: String) -> void:
     if not _rows[id].slider.editable: return
     var value := roundi(amount)
+    if _saved.get(id) == value: return
     var update_controls: bool = not _saved.has(id) or (id == _effect and (_saved[id] == 0) != (value == 0))
     _saved[id] = value
     values_changed.emit(_saved.duplicate())
@@ -274,8 +347,10 @@ func _reset_keys(id: String) -> Array[String]:
 
 func _restore(only := "") -> void:
     if _comparing: return
+    var keys := _reset_keys(only)
+    if keys.is_empty(): return
     var overrides := _saved.duplicate()
-    for id: String in _reset_keys(only):
+    for id: String in keys:
         overrides.erase(id)
         _last_on.erase(id)
     var target: Control = _back if _effect else _group
@@ -333,5 +408,10 @@ func dropdown_open() -> bool:
 
 
 func _input(event: InputEvent) -> void:
+    if _book:
+        if _effect and _app.mode == "visual_effects" and event.is_action_pressed("ui_cancel") and not _app.busy:
+            _back_to_group()
+            _app.consume()
+        return
     if event is InputEventMouseButton and event.pressed and not contains_point(event.position):
         if has_control_focus(): get_viewport().gui_get_focus_owner().release_focus()

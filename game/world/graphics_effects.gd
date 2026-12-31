@@ -131,6 +131,9 @@ static func tuning(id: String) -> Array:
 
 
 static var _parent := _index_controls()
+static var _file_revision := -1
+static var _file_defaults := {}
+static var _file_locks := {}
 
 
 static func _index_controls() -> Dictionary:
@@ -154,16 +157,30 @@ static func saved(settings: Dictionary) -> Dictionary:
     return result
 
 
+# Slider steps share the same TOML snapshot. Replacing the config or changing
+# profiles also advances its revision, even without a changed signal.
+static func _read_file_levels() -> void:
+    if _file_revision == Config.revision: return
+    _file_defaults.clear()
+    _file_locks.clear()
+    for id: String in _parent:
+        var level := Config.integer(SECTION, id, -1, -1, 100)
+        if level < 0: continue
+        if Config.prefers_file(SECTION, id): _file_locks[id] = level
+        else: _file_defaults[id] = level
+    _file_revision = Config.revision
+
+
 static func managed(id: String) -> bool:
-    return Config.prefers_file(SECTION, id) and Config.integer(SECTION, id, -1) >= 0
+    _read_file_levels()
+    return _file_locks.has(id)
 
 
 static func values(settings: Dictionary) -> Dictionary:
+    _read_file_levels()
     var result := saved(settings)
-    for id: String in _parent:
-        var level := Config.integer(SECTION, id, -1, -1, 100)
-        if level >= 0 and (not result.has(id) or Config.prefers_file(SECTION, id)):
-            result[id] = level
+    result.merge(_file_defaults)
+    result.merge(_file_locks, true)
     return result
 
 

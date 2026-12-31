@@ -1,4 +1,4 @@
-# Settings > Display & graphics > Graphics lab. Changes take effect live.
+# Settings > Display & graphics > Visual effects. Changes take effect live.
 # -1 (default) follows the quality preset. For an effect, 0 disables it and
 # 1 to 100 sets its strength. Its detail sliders run from 0 to 100 percent
 # with a default of 50. They apply only while the parent effect is enabled.

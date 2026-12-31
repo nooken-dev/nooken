@@ -4,7 +4,9 @@ extends "res://qa/ui_test.gd"
 const View := preload("res://ui/settings/settings_view.gd")
 const U := preload("res://ui/paint.gd")
 const Rules := preload("res://world/character_rules.gd")
+const Effects := preload("res://world/graphics_effects.gd")
 const SampleHost := preload("res://qa/ui_pixel_host.gd")
+const SHADOW_SETTINGS := {"soft_shadows": 67, "shadow_distance": 51}
 var _patch: String
 
 
@@ -256,7 +258,7 @@ func exercise() -> void:
     check(_control("cinematic").disabled and _control("focus").disabled,"Unsupported effects are unavailable on Low")
     await _press("quality2")
     var fullscreen := root.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
-    check(_control("focus").disabled == (game.stage.light.integrated_scene() or
+    check(_control("focus").disabled == (game.stage.light.compatibility or game.stage.light.integrated_scene() or
         (game.stage.light.distance_blur_requires_fullscreen and not fullscreen)),
         "High explains when the GPU or window mode excludes distance blur")
     await _shot("graphics-high")
@@ -267,6 +269,7 @@ func exercise() -> void:
     var limit := cap.get_item_index(60)
     cap.select(limit)
     cap.item_selected.emit(limit)
+    await _visual_effects()
     await _page("desktop")
     await _shot("desktop")
     _layout("Desktop")
@@ -401,6 +404,8 @@ func exercise() -> void:
     await boot(profile)
     check(db.frame_limit() == 60 and game.stage.render_percent() == 70 and db.vsync_enabled() != sync,
         "The frame limit, 3D scale and VSync survive a fresh profile load")
+    check(Effects.saved(db.settings) == SHADOW_SETTINGS
+        and game.stage.light._effects.get("shadow_distance") == 51, "Reopen with the saved effect and detail active")
     check(is_equal_approx(AudioServer.get_bus_volume_linear(0),.81) and not U.Palette.dark,
         "The master level and appearance survive a fresh profile load")
     check(U.Palette.accent == "blue", "The accent survives a fresh profile load")
@@ -410,6 +415,95 @@ func exercise() -> void:
     check(rules.size() == 1 and rules[0].model == "gpt-6.3-astra" and rules[0].characters == ["fox","owl","bramble"],
         "The saved character pool survives a fresh profile load")
     await done()
+
+
+func _visual_effects() -> void:
+    await _press("quality0")
+    await _press("OpenVisualEffects")
+    check(game.mode == "visual_effects" and not game.graphics_lab and _control("SettingsGraphics")
+        and _control("SettingsGraphics").accessibility_name.contains("selected"),
+        "Edit Visual effects without leaving Display & graphics")
+    if game.mode != "visual_effects": return
+    _layout("Visual effects")
+    var bloom := _control("GraphicsSlider_emissive_bloom") as HSlider
+    var status := _control("GraphicsLabStatus") as Label
+    check(bloom.editable and bloom.value == 0 and _control("GraphicsReset").disabled and status.text == "Preset",
+        "Low starts with bloom off and no overrides")
+    await _press("GraphicsToggle_emissive_bloom")
+    check(bloom.value > 0 and game.stage.light.env.glow_enabled, "Switch bloom on in Settings")
+    await _press("GraphicsDetails_emissive_bloom")
+    var threshold := _control("GraphicsSlider_bloom_threshold") as HSlider
+    threshold.grab_focus()
+    await keyboard(KEY_LEFT)
+    check(threshold.value == 49 and game.stage.light._effects.get("bloom_threshold") == 49 and status.text == "Custom · 2",
+        "Arrow keys tune the live effect in Settings")
+    await _press("GraphicsToggle_emissive_bloom")
+    check(not threshold.editable and not game.stage.light.env.glow_enabled
+        and db.settings.graphics_effects.bloom_threshold == 49, "Keep the tuning while the effect is off")
+    await _press("GraphicsToggle_emissive_bloom")
+    await _press("GraphicsReset_bloom_threshold")
+    check(threshold.editable and threshold.value == 50 and not db.settings.graphics_effects.has("bloom_threshold")
+        and game.stage.light.env.glow_enabled, "Reset a single detail without switching off its parent")
+    threshold.value = 36
+    await _press("GraphicsReset_emissive_bloom")
+    check(not db.settings.has(Effects.KEY) and not threshold.editable and not game.stage.light.env.glow_enabled
+        and status.text == "Preset",
+        "Reset the effect and its tuning together")
+    await keyboard(KEY_ESCAPE)
+    check(game.mode == "visual_effects" and _control("GraphicsDetails_emissive_bloom").has_focus(),
+        "Escape returns to the effect that opened the detail page")
+    _control("GraphicsSlider_soft_shadows").value = 67
+    await _press("GraphicsDetails_soft_shadows")
+    _control("GraphicsSlider_shadow_distance").value = 51
+    await _press("MenuBack")
+    check(game.mode == "visual_effects" and _control("GraphicsDetails_soft_shadows") != null,
+        "Back leaves the detail page before leaving its group")
+    await keyboard(KEY_ESCAPE)
+    check(game.mode == "settings" and game.args.category == "graphics" and _control("OpenVisualEffects").has_focus(),
+        "Escape restores focus to Visual effects")
+    for frame in 90:
+        if not db.settings_autosaving: break
+        await process_frame
+    check(Effects.saved(db.prefs("settings")) == SHADOW_SETTINGS, "Leaving Visual effects saves the current tuning")
+    await _press("quality1")
+    await _press("OpenVisualEffects")
+    check(_control("GraphicsSlider_emissive_bloom").value > 0 and game.stage.light.env.glow_enabled
+        and _control("GraphicsSlider_soft_shadows").value == 67 and game.stage.light._effects.get("shadow_distance") == 51,
+        "Balanced updates inherited effects and preserves custom strength and tuning")
+    await _depth_of_field()
+    await _press("quality2")
+
+
+func _depth_of_field() -> void:
+    var groups := _control("GraphicsLabGroup") as OptionButton
+    groups.grab_focus()
+    await keyboard(KEY_ENTER)
+    var camera := Effects.groups().find("Camera")
+    for i in camera: await keyboard(KEY_DOWN)
+    await keyboard(KEY_ENTER)
+    var blur := _control("GraphicsSlider_depth_of_field") as HSlider
+    check(groups.selected == camera and blur != null, "Choose Camera with the keyboard")
+    if not blur:
+        await _press("MenuBack")
+        return
+    var reason := Effects.unavailable(game.stage,"depth_of_field")
+    if reason:
+        check(not blur.editable and blur.accessibility_description == reason and _control("GraphicsToggle_depth_of_field").disabled,
+            "Explain why the current renderer cannot blur distant scenery")
+        await _press("MenuBack")
+        return
+    blur.value = 61
+    await _press("MenuBack")
+    var focus := _control("focus") as Button
+    check(focus.disabled and focus.text == "On" and focus.accessibility_description.contains("Visual effects")
+        and game.stage.light.lens.dof_blur_far_enabled, "Manual Depth of field overrides Distance blur on Balanced")
+    await _press("OpenVisualEffects")
+    _control("GraphicsLabGroup").item_selected.emit(camera)
+    await process_frame
+    await _press("GraphicsReset_depth_of_field")
+    await _press("MenuBack")
+    check(_control("focus").text == "Off" and not game.stage.light.lens.dof_blur_far_enabled,
+        "Reset restores the Balanced preset's distance blur policy")
 
 
 func _character_rules() -> void:
@@ -469,7 +563,10 @@ func _character_rules() -> void:
 
 func _managed_preferences() -> void:
     var file := FileAccess.open(_patch, FileAccess.WRITE)
-    file.store_string("[profile]\noverride_saved_preferences = true\n[preferences.sound]\nmaster = 0.3\nfootsteps = 0.4\n[preferences.display]\nframe_limit = 45\nrender_percent = 80\naccent_color = \"yellow\"\n[preferences.hud]\nsharing_position = \"top\"\n[preferences.agents]\nagent_characters = [{ app = \"opencode\", characters = [\"rabbit\"] }]\n")
+    file.store_string("[profile]\noverride_saved_preferences = true\n[preferences.sound]\nmaster = 0.3\nfootsteps = 0.4\n"
+        + "[preferences.display]\nframe_limit = 45\nrender_percent = 80\naccent_color = \"yellow\"\nreduced_motion = true\n"
+        + "[preferences.graphics_effects]\nsoft_shadows = 80\nshadow_distance = 35\n"
+        + "[preferences.hud]\nsharing_position = \"top\"\n[preferences.agents]\nagent_characters = [{ app = \"opencode\", characters = [\"rabbit\"] }]\n")
     file.close()
     for i in 120:
         if not _control("master").editable: break
@@ -486,6 +583,7 @@ func _managed_preferences() -> void:
     check(_control("FrameLimit").tooltip_text.contains("configuration") and
         _control("render_percent").accessibility_description.contains("configuration"),
         "Explain managed graphics values on their controls")
+    await _managed_visual_effects()
     await _page("appearance")
     var blue := _control("accent_color%d" % U.Palette.ACCENTS.find("blue")) as Button
     check(U.Palette.accent == "yellow" and blue.disabled
@@ -508,6 +606,35 @@ func _managed_preferences() -> void:
     await _page("graphics")
     check(_control("render_percent").value == 70 and is_equal_approx(AudioServer.get_bus_volume_linear(0),.81),
         "Removing the patch restores saved graphics and master volume")
+    check(game.stage.light._effects.get("soft_shadows") == 67 and game.stage.light._effects.get("shadow_distance") == 51,
+        "Removing the patch restores both personal effect choices")
+
+
+func _managed_visual_effects() -> void:
+    await _press("OpenVisualEffects")
+    check(game.mode == "visual_effects", "Open Visual effects with managed graphics")
+    if game.mode != "visual_effects": return
+    var toggle := _control("GraphicsToggle_soft_shadows") as Button
+    check(toggle.disabled and toggle.accessibility_description.contains("configuration")
+        and _control("GraphicsSlider_soft_shadows").value == 80 and _control("GraphicsReset_soft_shadows").disabled,
+        "Managed strength explains its lock and excludes the saved value from reset")
+    await _press("GraphicsDetails_soft_shadows")
+    var reach := _control("GraphicsSlider_shadow_distance") as HSlider
+    check(not reach.editable and reach.value == 35 and reach.accessibility_description.contains("configuration")
+        and _control("MenuBack").has_focus(), "Managed details stay readable and place focus on Back")
+    await keyboard(KEY_ESCAPE)
+    _control("GraphicsSlider_emissive_bloom").value = 72
+    await _press("GraphicsReset")
+    check(_control("GraphicsReset").disabled and Effects.saved(db.settings) == SHADOW_SETTINGS
+        and game.stage.light._effects.get("shadow_distance") == 35, "Reset all clears only editable changes")
+    var groups := _control("GraphicsLabGroup") as OptionButton
+    groups.item_selected.emit(Effects.groups().find("Nature"))
+    await process_frame
+    for id in ["gpu_particles","vertex_wind"]:
+        var slider := _control("GraphicsSlider_" + id) as HSlider
+        check(not slider.editable and _control("GraphicsToggle_" + id).disabled
+            and slider.accessibility_description.contains("Reduce motion"), "Explain why Reduce motion limits " + id)
+    await _press("MenuBack")
 
 
 func _agent_access() -> void:
@@ -557,7 +684,7 @@ func _agent_access() -> void:
 
 
 func _direct_links() -> void:
-    for pair in [["agent_access","agents"], ["hud_animation","hud"], ["sound_detail","audio"]]:
+    for pair in [["agent_access","agents"], ["hud_animation","hud"], ["visual_effects","graphics"], ["sound_detail","audio"]]:
         var page: String = pair[0]
         var category: String = pair[1]
         game.open(page,{},false)
@@ -589,8 +716,9 @@ func _direct_links() -> void:
                 "Widening a detail page puts focus back on the selected category")
         await keyboard(KEY_ESCAPE)
         await create_timer(.3).timeout
-        check(game.mode == "settings" and game.args.category == category and _control("SettingsCategory").has_focus(true),
-            "Escape from " + page + " focuses the parent category picker")
+        var target := "OpenVisualEffects" if page == "visual_effects" else "SettingsCategory"
+        check(game.mode == "settings" and game.args.category == category and _control(target).has_focus(true),
+            "Escape from " + page + " restores " + target + " in " + category)
 
 
 func _scrolling_sidebar() -> void:
@@ -657,6 +785,22 @@ func _compact(large := false) -> void:
             _layout("scaled character editor" if large else "compact character editor")
             if large: await _shot("scaled-character-editor")
             await _press("CancelCharacterRule")
+    picker.item_selected.emit(View.CATEGORIES.keys().find("graphics"))
+    await process_frame
+    await _press("OpenVisualEffects")
+    check(game.mode == "visual_effects", "Open Visual effects from the compact category picker")
+    if game.mode == "visual_effects":
+        _layout("scaled visual effects" if large else "compact visual effects")
+        for id in ["GraphicsLivePreview","GraphicsReset"]:
+            var action := _control(id)
+            check(action and action.is_visible_in_tree() and not _control("SettingsScroll").is_ancestor_of(action)
+                and _control("OptionsPage").get_global_rect().encloses(action.get_global_rect()),
+                id + " stays in the compact footer")
+        await _press("GraphicsDetails_emissive_bloom")
+        _layout("scaled bloom tuning" if large else "compact bloom tuning")
+        await keyboard(KEY_ESCAPE)
+        await keyboard(KEY_ESCAPE)
+        picker = _control("SettingsCategory") as OptionButton
     picker.item_selected.emit(View.CATEGORIES.keys().find("agents"))
     await process_frame
     await _press("AgentAccess")

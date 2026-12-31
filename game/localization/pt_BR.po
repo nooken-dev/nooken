@@ -4298,23 +4298,29 @@ msgstr "Desconectado"
 msgid "Dismiss    Esc"
 msgstr "Descarte Esc"
 
-msgid "Graphics lab"
-msgstr "Laboratório gráfico"
+msgid "Visual effects"
+msgstr "Efeitos visuais"
 
-msgid "Tune effects while you play and compare them with your preset."
-msgstr "Ajuste os efeitos enquanto joga e compare o resultado com a predefinição atual."
+msgid "Visual effects settings"
+msgstr "Configurações dos efeitos visuais"
 
-msgid "Open Graphics lab to adjust effects while you play."
-msgstr "Abra o Laboratório gráfico para ajustar os efeitos enquanto joga."
+msgid "Adjust individual effects or preview changes while you play."
+msgstr "Ajuste cada efeito ou veja as mudanças enquanto joga."
 
-msgid "Open or close the floating Graphics lab while walking. Rebind in Keyboard shortcuts."
-msgstr "Abra ou feche o painel flutuante do Laboratório gráfico ao caminhar. Altere a tecla em Atalhos de teclado."
+msgid "Preview visual effects"
+msgstr "Prévia dos efeitos visuais"
+
+msgid "Adjust visual effects while you play."
+msgstr "Ajuste os efeitos visuais enquanto joga."
+
+msgid "Open or close the live visual effects panel while playing. Rebind in Keyboard shortcuts."
+msgstr "Durante o jogo, abra ou feche o painel que mostra os efeitos visuais em tempo real. Altere a tecla em Atalhos de teclado."
 
 msgid "The game configuration sets Depth of field."
 msgstr "A profundidade de campo é definida na configuração do jogo."
 
-msgid "Reset Depth of field in Graphics lab to use Distance blur."
-msgstr "Para usar o Desfoque de distância, redefina a Profundidade de campo no Laboratório gráfico."
+msgid "Reset Depth of field in Visual effects to use Distance blur."
+msgstr "Para usar o Desfoque de distância, redefina a Profundidade de campo em Efeitos visuais."
 
 msgid "Requires Forward+."
 msgstr "Requer o renderizador Forward+."
@@ -4328,8 +4334,8 @@ msgstr "Requer o renderizador Forward+ ou Mobile."
 msgid "Requires full screen on NVK."
 msgstr "No NVK, requer tela cheia."
 
-msgid "Close Graphics lab"
-msgstr "Fechar o Laboratório gráfico"
+msgid "Close visual effects"
+msgstr "Fechar o painel de efeitos visuais"
 
 msgid "Effect group"
 msgstr "Grupo de efeitos"

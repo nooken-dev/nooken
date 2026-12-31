@@ -1027,7 +1027,7 @@ bag = "I"
 build = "B"
 # Controls.
 help = "F1"
-# Open or close the floating Graphics lab while walking. Rebind in Keyboard shortcuts.
+# Open or close the live visual effects panel while playing. Rebind in Keyboard shortcuts.
 graphics_lab = "F7"
 # Interact.
 interact = "E"

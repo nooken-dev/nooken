@@ -89,7 +89,7 @@ func setup(controller) -> void:
     U.watch_palette(self,glove.refresh_palette)
     app.pages.merge({
         "settings": settings, "help": help, "player_characters": player_characters, "stock_settings": stock_settings,
-        "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail,
+        "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail, "visual_effects": visual_effects,
         "connections": connections.draw, "hud_shortcuts": shortcut_editor.draw,
         "hud_animation": hud_animation.draw, "plugins": plugin_settings.draw, "displays": displays,
     })
@@ -247,9 +247,17 @@ func displays(_args: Dictionary) -> void:
     panel.setup(app)
 
 
-func restore_settings_focus() -> void:
+func visual_effects(args: Dictionary) -> void:
+    var book := _book(L10n.text("Visual effects"),"","sliders")
+    var editor := preload("res://ui/graphics_lab.gd").new()
+    book.add_child(editor)
+    editor.values_changed.connect(app.set_graphics_effects)
+    editor.setup_settings(app,book,args)
+
+
+func restore_settings_focus(origin := &"") -> void:
     var book = ui.menu_book()
-    if book: book.restore_location.call_deferred({},true)
+    if book: book.restore_location.call_deferred({"focus":origin},true)
 
 
 func stock_settings(args: Dictionary) -> void:
@@ -662,7 +670,7 @@ func _paint_switch(key: String) -> void:
             on = effects.depth_of_field > 0
             explanation = (L10n.text("The game configuration sets Depth of field.")
                 if GraphicsEffects.values({}).has("depth_of_field")
-                else L10n.text("Reset Depth of field in Graphics lab to use Distance blur."))
+                else L10n.text("Reset Depth of field in Visual effects to use Distance blur."))
         else:
             unavailable = not app.stage.light.distance_blur_available(db.graphics_quality())
         if toggle.has_meta(&"setting_detail"): toggle.get_meta(&"setting_detail").text = explanation

@@ -39,6 +39,7 @@ var _ultra_shadow_samples := 32
 var _scaling_mode := Viewport.SCALING_3D_MODE_BILINEAR
 var _effects := {}
 var _shadow_filter := RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
+var _applied_shadow_filter := -1
 var _shadow_blur := 1.22
 var _integrated_low := false
 var _compact_samples := false
@@ -131,8 +132,8 @@ func effect_defaults(distance_blur := true) -> Dictionary:
     }
 
 
-# Report changes so Stage can refresh weather and any room-specific copy
-# of the environment. Keep the NVK choice for the next full-screen frame.
+# Return whether the stage needs to replay its time, room and weather lighting.
+# Keep an unavailable NVK focus choice for the next full-screen frame.
 func set_effects(effects: Dictionary) -> bool:
     if effects.is_empty() and _effects.is_empty(): return false
     var next := {}
@@ -144,9 +145,14 @@ func set_effects(effects: Dictionary) -> bool:
                     if effects.has(control.id):
                         next[control.id] = clampi(int(effects[control.id]), 0, 100)
     if _effects == next: return false
+    # apply() incorporates these two overrides into the base sun and exposure.
+    # Location providers listening to applied can also copy the environment.
+    var relight: bool = (applied.has_connections()
+        or _effects.get("hdr_lighting", 0) != next.get("hdr_lighting", 0)
+        or _effects.get("tone_exposure", 50) != next.get("tone_exposure", 50))
     _effects = next
     _apply_look()
-    return true
+    return relight
 
 
 func _setup_contact(camera: Camera3D) -> void:
@@ -397,7 +403,8 @@ func _apply_look() -> void:
     var skylight := quality == 3 and not compatibility
     env.ambient_light_source=Environment.AMBIENT_SOURCE_SKY if skylight else Environment.AMBIENT_SOURCE_COLOR
     env.ambient_light_sky_contribution=.34 if cinematic else (.18 if skylight else 1.)
-    atmosphere.set_shader_parameter("cinematic",cinematic)
+    if atmosphere.get_shader_parameter("cinematic") != cinematic:
+        atmosphere.set_shader_parameter("cinematic",cinematic)
 
     var levels := effect_defaults()
     levels.merge(_effects, true)
@@ -409,7 +416,11 @@ func _apply_look() -> void:
         filter = RenderingServer.SHADOW_QUALITY_HARD
     elif compatibility and _effects.has("soft_shadows"):
         filter = RenderingServer.SHADOW_QUALITY_SOFT_LOW if softness <= 1. else RenderingServer.SHADOW_QUALITY_SOFT_HIGH
-    if quality >= 0: RenderingServer.directional_soft_shadow_filter_set_quality(filter)
+    # Reapplying even the same global filter stalls the render thread on the
+    # next draw. Only a preset or kernel change needs this, never a blur drag.
+    if quality >= 0 and filter != _applied_shadow_filter:
+        RenderingServer.directional_soft_shadow_filter_set_quality(filter)
+        _applied_shadow_filter = filter
     daylight.shadow_blur = _shadow_blur * (1.42 if cinematic else 1.) * softness
 
     var occlusion := float(levels.ambient_occlusion) / 50.
@@ -555,8 +566,9 @@ func _exit_tree() -> void:
     _set_bokeh(false)
     if bloom_emission > 0.:
         RenderingServer.global_shader_parameter_set(&"nooken_bloom_emission", 0.)
-    if quality >= 0 and _effects.has("soft_shadows"):
+    if quality >= 0 and _applied_shadow_filter != _shadow_filter:
         RenderingServer.directional_soft_shadow_filter_set_quality(_shadow_filter)
+    _applied_shadow_filter = -1
 
 func focus(distance:float,blur:bool,allow_cinematic := true) -> void:
     # Tighten screen-space LOD error only on close inspection. The normal
