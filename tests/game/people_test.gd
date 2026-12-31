@@ -783,6 +783,9 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 	var pelvis := rig.find_bone("Red_Hips")
 	var back := .0
 	var wrist_height := -INF
+	var trailing_heel := -INF
+	var low_hip := INF
+	var high_hip := -INF
 	var stride := .0
 	const HZ := 144
 	for frame in HZ * 2:
@@ -790,7 +793,10 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 		actor.position.y = altitude(Vector2(.0, actor.position.z))
 		actor.pose(speed, "", 1. / HZ)
 		if frame < HZ: continue
-		var torso := rig.get_bone_global_pose(chest).origin - rig.get_bone_global_pose(pelvis).origin
+		var center := rig.get_bone_global_pose(pelvis).origin
+		low_hip = minf(low_hip, center.y)
+		high_hip = maxf(high_hip, center.y)
+		var torso := rig.get_bone_global_pose(chest).origin - center
 		lean += rad_to_deg(atan2(torso.z, torso.y)) / HZ
 		var line := rig.get_bone_global_pose(limbs[1].UpLeg).origin - rig.get_bone_global_pose(limbs[0].UpLeg).origin
 		roll = maxf(roll, absf(line.normalized().y))
@@ -826,6 +832,8 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 			last[i] = shoe
 			planted[i] = foot.planted and (speed > 3. or is_zero_approx(foot.pitch))
 			var hip := rig.get_bone_global_pose(limb.UpLeg).origin
+			if pose.origin.z < hip.z - .16:
+				trailing_heel = maxf(trailing_heel, pose.origin.y - hip.y)
 			var knee := rig.get_bone_global_pose(limb.Leg).origin
 			var angle := rad_to_deg((knee - hip).angle_to(pose.origin - knee))
 			flex = minf(flex, angle)
@@ -865,8 +873,15 @@ func visible_stride(speed: float, slope: Vector2) -> void:
 		check(peak_flex < (96. if running else 86.), label + "peak knee bend %.2f degrees" % peak_flex)
 		check(flex > 10. and knee_rate < (1500. if running else 1100.),
 			label + "minimum knee flex %.2f, peak rate %.2f degrees/s" % [flex, knee_rate])
-		check(air > .009 and air < .04 if running else air < .002,
-			label + "double flight %.5f m" % air)
+		# The cartoon run has a brief open silhouette at the top of each bound.
+		# Measure both soles in world space and the heel and hips in rig space.
+		if running:
+			check(air > .09 and air < .135, label + "flight clearance %.5f m" % air)
+			check(trailing_heel > -.20, label + "heel kicks up behind the shorts")
+			check(high_hip - low_hip > .04 and high_hip - low_hip < .06,
+				label + "hip excursion %.4f m" % (high_hip - low_hip))
+		else:
+			check(air < .002, label + "walking contact %.5f m" % air)
 
 
 func settle(action: String, seated := false) -> void:

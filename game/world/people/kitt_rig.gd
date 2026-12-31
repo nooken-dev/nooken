@@ -254,7 +254,7 @@ func _arms(actor, chest: Basis, chain: Dictionary, gait: Gait, free: float, run_
 		var bend := Basis(Quaternion(sleeve * chain.forearm, wrist)) * sleeve
 		arm = arm.slerp(sleeve, blend)
 		forearm = forearm.slerp(bend, blend)
-		hand = hand.slerp(Basis(Vector3.RIGHT, (.075 + .071 * gait.run) * cos(run_phase + chain.side * PI - .25)) * bend, blend)
+		hand = hand.slerp(Basis(Vector3.RIGHT, (.075 + .158 * gait.run) * cos(run_phase + chain.side * PI - .41)) * bend, blend)
 	var open: float = (.26 * actor._stow if chain.side else .0) - .21 * actor._joy
 	if absf(open) > .0:
 		var widen := Basis(Vector3.BACK, chain.sign * open)
@@ -325,12 +325,13 @@ func apply(actor, grip: Vector2, gait: Gait, free: float, seat: float) -> void:
 		body = Basis.from_euler(Vector3((.220 + .038 * cos(2. * run_phase)) * drive,
 			-cross * (.037 * stride + .063 * drive), roll)) * body
 		chest = Basis(Vector3.BACK, -.42 * roll) * chest
-		chest *= Basis(Vector3.RIGHT, .036 * run_weight + (.578 + .033 * cos(2. * run_phase)) * drive)
+		chest *= Basis(Vector3.RIGHT, .036 * run_weight + (.523 + .059 * cos(2. * run_phase - .69)) * drive)
 		# Weight settles on the support foot before the next push.
 		var arc := cos(2. * run_phase - .32)
 		# A brief compression and a longer float. Keep the two steps
 		# slightly different in strength without changing foot timing.
-		var height := lerpf(.431 + .008 * arc, .440 - .012 * arc - .003 * cos(4. * run_phase - 1.) + .002 * load, gait.run)
+		var bound := .446 - .023 * cos(2. * run_phase + .18) - .005 * cos(4. * run_phase + 2.2)
+		var height := lerpf(.431 + .008 * arc, bound + .002 * load, gait.run)
 		hip.y += (.023 + .019 * gait.run) * gait.move * (1. - seat)
 		hip.y = lerpf(hip.y, height, stride)
 	# Keep a little knee bend at full reach, even when the foot is on a bank.
@@ -346,9 +347,9 @@ func apply(actor, grip: Vector2, gait: Gait, free: float, seat: float) -> void:
 			hip.y -= (maxf(.0, delta.y - drop) + .25 * ease * ease / maxf(.00001, band)) * (1. - seat)
 	skeleton.set_bone_pose_position(_hips, hip)
 	skeleton.set_bone_pose_rotation(_hips, (body * _rest[_hips].basis).get_rotation_quaternion())
-	var nod := .260 + .034 * sin(2. * run_phase - .47)
+	var nod := .205 + .041 * sin(2. * run_phase - .62)
 	var head := _rotation(_look) * Basis.from_euler(Vector3(nod,
-		.022 * sin(run_phase - .18), -.035 * cos(run_phase - .6)) * drive)
+		.051 * sin(run_phase - .26), -.061 * cos(run_phase - .87)) * drive)
 	var spine := body.slerp(chest, .46 + .17 * drive)
 	_orient(_spine, body, spine)
 	_orient(_chest, spine, chest)
@@ -363,5 +364,5 @@ func apply(actor, grip: Vector2, gait: Gait, free: float, seat: float) -> void:
 		_legs(hip, body, chain)
 		_arms(actor, chest, chain, gait, free, run_phase)
 	for joint in _fingers:
-		var turn := Quaternion(joint.axis, joint.angle * grip[joint.side])
+		var turn := Quaternion(joint.axis, joint.angle * grip[joint.side] * (1. + .36 * drive))
 		skeleton.set_bone_pose_rotation(joint.bone, joint.bind * turn)

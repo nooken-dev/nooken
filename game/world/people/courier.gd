@@ -12,7 +12,7 @@ const WAVE: Animation = preload("res://world/people/courier_wave.tres")
 # The sculpt has paired shapes in anatomical L/R order. The island's
 # targets are labelled from the viewer's left to right.
 enum { JAW = 0, OOH = 2, LAUGH = 6, WORRY = 8, BLINK_L = 12, BLINK_R, SMILE_LID_L,
-	SMILE_LID_R, LIFT_L, LIFT_R, CHEEK = 22, LEFT = 26, RIGHT, UP, DOWN, FOCUS = 30, LOCKS = 36 }
+	SMILE_LID_R, LIFT_L, LIFT_R, KNIT_L, KNIT_R, CHEEK = 22, LEFT = 26, RIGHT, UP, DOWN, FOCUS = 30, LOCKS = 36 }
 enum ClipTrack { LAUGH = 6, BLINK, LIFT_L, LIFT_R }
 const JOINTS := [&"Body", &"ArmL", &"ForearmL", &"HandL", &"ArmR", &"ForearmR", &"HandR",
 	&"ThighL", &"CalfL", &"FootL", &"ThighR", &"CalfR", &"FootR", &"Head"]
@@ -203,16 +203,19 @@ func expression(actor, blink: float, smile: float, x: float, y: float, other_eye
 		laugh = lerpf(laugh, WAVE.blend_shape_track_interpolate(ClipTrack.LAUGH, _wave_at), _wave)
 		raised = raised.lerp(Vector2(WAVE.blend_shape_track_interpolate(ClipTrack.LIFT_R, _wave_at),
 			WAVE.blend_shape_track_interpolate(ClipTrack.LIFT_L, _wave_at)), _wave)
+	# A determined look on the push, easing off as the front foot comes through.
+	var effort := smoothstep(.15, .96, _run)
+	var push := .5 + .5 * cos(2. * TAU * actor._gait._cycle - .37)
+	face.set_blend_shape_value(KNIT_L, effort * (.38 + .21 * push))
+	face.set_blend_shape_value(KNIT_R, effort * (.27 + .18 * push))
 	if _run > .001:
-		# Keep a small brow movement with the stride. Only a reaction
-		# should raise the corners of the mouth or open the jaw.
 		raised += .22 * _run * Vector2(RUN.blend_shape_track_interpolate(ClipTrack.LIFT_L, _run_at),
 			RUN.blend_shape_track_interpolate(ClipTrack.LIFT_R, _run_at))
 	# Keep the pupil on its target while the upper lid passes over it.
 	closed.y = maxf(closed.y, .155 * actor._thinking)
 	look(closed, smoothstep(.26, .84, smile), Vector2(x, y) + idle.eyes, raised)
 	var purse: float = .51 * actor._thinking + .77 * idle.wonder
-	var focus: float = .35 * idle.study + .12 * _run + .23 * actor._work * (1. - minf(closed.x, closed.y))
+	var focus: float = .35 * idle.study + (.24 + .16 * push) * effort + .23 * actor._work * (1. - minf(closed.x, closed.y))
 	# The lip corners lead the opening. Let the jaw settle after the smile.
 	var goal: float = smoothstep(.16, .97, laugh) * (.46 + .54 * actor._joy)
 	goal = maxf(goal, .17 * actor._thinking + .295 * idle.wonder)
