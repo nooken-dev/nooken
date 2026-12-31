@@ -289,6 +289,7 @@ mod tests {
         let root = directory.path();
         let mut layout = fixture(root);
         let away = "bay_00000000000000000000000000000001";
+
         let setup = json!({
             "islands":{(away):{"name":"Gallery","style":"bay"}},
             "put":[
@@ -363,6 +364,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let root = directory.path();
         let mut layout = fixture(root);
+
         let setup = json!({"put":[
             {"id":"rug","kind":"rug","x":9,"z":6,"group":"garden"},
             {"id":"sprig","kind":"flowers","name":"Iris","x":-6,"z":3,"group":"garden"},
@@ -380,6 +382,7 @@ mod tests {
                 {"id":"sprig","kind":"flowers","name":"Iris","x":plant[0],"z":plant[1],"group":"garden"},
                 {"id":"rug","kind":"rug","x":rug,"z":3,"group":"garden"}
             ]});
+
             let expected = error.map(|name| format!("{name} needs soil. Choose lawn or meadow."));
 
             assert_eq!(compare(&mut layout, root, &patch, true).err(), expected);
