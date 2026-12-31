@@ -42,7 +42,7 @@ func exercise():
     stage.plan_pitch=56.
     stage.snap_view()
     await create_timer(.35).timeout
-    group_preview()
+    await group_preview()
     await selection_finishes()
     await display_moves()
     remove_cottage(tiles)
@@ -52,6 +52,20 @@ func exercise():
     await done()
 
 func group_preview() -> void:
+    var ui = game.build_ui
+    var pointer := InputEventMouseMotion.new()
+    pointer.position = screen(0., 0.)
+    pointer.global_position = pointer.position
+    root.push_input(pointer, true)
+    b.refresh.emit()
+    await process_frame
+    var tray := game.ui.action.get_node("BuilderTray") as PanelContainer
+    var listeners := tray.minimum_size_changed.get_connections().size()
+    var room: Button = ui.buttons.room
+    var keys: Array = ui.buttons.keys()
+    var choices: Array = ui.visible_choices.duplicate()
+    ui.dock.scroll_horizontal = int(ui.dock.get_h_scroll_bar().max_value)
+    var offset: int = ui.dock.scroll_horizontal
     b.selected = ["rack", "dest"]
     b.moving()
     var messages := []
@@ -108,14 +122,41 @@ func group_preview() -> void:
     b.motion(point)
     check(not b.reason and b.overlays[0].material_override.get_shader_parameter("ink") == valid_ink,
         "The next island change restores the valid group tint")
+    b.feedback.disconnect(record)
+    await process_frame
+    var angle: String = ui.rotation_readout.text
+    check(is_instance_valid(room) and ui.buttons.room == room and offset > 0 and ui.dock.scroll_horizontal == offset,
+        "Moving a group keeps the unchanged tile and the scrolled row")
     b.rotate()
+    await process_frame
+    check(ui.rotation_readout.text != angle and is_instance_valid(room) and ui.buttons.room == room,
+        "Rotation updates its readout without rebuilding the tray")
     b.motion(point)
     var shown: Array = b.patch.put.duplicate(true)
     b.down(point)
     check(is_equal_approx(shown[1].z, -4.) and db.objects.rack == shown[0] and db.objects.dest == shown[1]
         and b.mode == "select" and not stage.carried_by_builder, "Commit the rotated preview as a group")
-    b.feedback.disconnect(record)
+    await process_frame
+    var redo := _redo_button()
+    check(redo and redo.disabled and is_instance_valid(room) and ui.buttons.room == room,
+        "Commit keeps the tray and disables Redo")
     b.history(true)
+    await process_frame
+    redo = _redo_button()
+    check(redo and not redo.disabled and is_instance_valid(room) and ui.buttons.room == room
+        and ui.buttons.keys() == keys and ui.visible_choices == choices and ui.dock.scroll_horizontal == offset
+        and is_instance_valid(tray) and tray.minimum_size_changed.get_connections().size() == listeners,
+        "Undo enables Redo and preserves tray order, scrolling and a single set of layout listeners")
+    ui.buttons.room.pressed.emit()
+    await process_frame
+    check(b.mode == "room" and ui.buttons.room.get_meta(&"paint_component") == "button.primary",
+        "The retained action opens room placement with an active tile")
+    b.reset()
+
+func _redo_button() -> Button:
+    for button: Button in game.ui.action.find_children("*", "Button", true, false):
+        if button.get_meta(&"button_symbol", "") == "redo": return button
+    return null
 
 func selection_finishes() -> void:
     var note: Dictionary = db.create("paper","finish_note",Vector2(4.,2.))
