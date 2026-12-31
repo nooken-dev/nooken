@@ -359,8 +359,8 @@ func _companion_message(companion: Dictionary) -> String:
     if error: return error
     match companion.get("state"):
         "running": return L10n.text("Running under your account.")
+        "starting": return L10n.text("Starting under your account…")
         "installed":
-            if companion.get("enabled", false): return L10n.text("Starting under your account…")
             return L10n.text("Installed. Nooken starts it when you enable the plugin.")
         "missing": return L10n.text("The managed companion needs to be installed.")
         _: return L10n.text("The managed companion is unavailable.")

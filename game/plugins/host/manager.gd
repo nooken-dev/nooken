@@ -296,9 +296,7 @@ func companion_status(id: String) -> Dictionary:
     if not companion: return {}
     var description := _describe_companion(record.manifest)
     if description.get("error", ""): return description.merged({"state": "unsupported"})
-    var status: Dictionary = description.merged(_companions.status(id, companion, record.digest), true)
-    status.enabled = _enabled(id)
-    return status
+    return description.merged(_companions.status(id, companion, record.digest), true)
 
 
 func repair_companion(id: String, previous: String, completed: Callable) -> void:
@@ -954,9 +952,11 @@ func _local_ready(id: String) -> bool:
 
 func _poll_local(id: String, service: Dictionary) -> void:
     if not _local_ready(id):
+        var previously_available := _local_service.available(id)
         _local_service.forget(id)
         var widget: LocalWidget = _active[id].get("widget")
         if is_instance_valid(widget): widget.update(null)
+        if previously_available: companion_status_changed.emit()
         return
     _local_service.poll_service(id, service, _local_ready.bind(id))
 
