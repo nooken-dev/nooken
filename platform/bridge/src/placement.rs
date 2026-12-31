@@ -237,10 +237,10 @@ pub(super) fn preview_tiles(land: &Land, edits: &BTreeMap<String, Value>) -> Res
 
 /// Collect covers or the occupants that cannot sit on them, preserving
 /// object order within each area so a move reports the same first conflict.
-fn cover_candidates(land: &Land, covers: bool) -> HashMap<&str, Vec<(&Item, Obb)>> {
+fn cover_candidates<'a>(objects: impl Iterator<Item = &'a Item>, covers: bool) -> HashMap<&'a str, Vec<(&'a Item, Obb)>> {
     let mut areas = HashMap::new();
 
-    for item in land.objects.values().filter(|item| item.holder.is_empty() && item.on.is_empty()) {
+    for item in objects.filter(|item| item.holder.is_empty() && item.on.is_empty()) {
 
         let spec = item.spatial_spec();
 
@@ -269,17 +269,17 @@ fn cover_candidates(land: &Land, covers: bool) -> HashMap<&str, Vec<(&Item, Obb)
 /// Returns the first surface rejection in object order.
 pub(super) fn validate<'a>(
     previous: &Land,
-    next: &Land,
+    tiles: impl Iterator<Item = (&'a String, &'a Value)> + Clone,
     changed: &HashSet<String>,
     ground_edited: bool,
-    objects: impl Iterator<Item = &'a Item>,
+    objects: impl Iterator<Item = &'a Item> + Clone,
 ) -> Result<(), String> {
     let mut terrain = None;
     let mut old_terrain = None;
     let mut covers = None;
     let mut occupants = None;
 
-    for item in objects.filter(|item| item.holder.is_empty()) {
+    for item in objects.clone().filter(|item| item.holder.is_empty()) {
 
         let moved = changed.contains(&item.id) && !previous.objects.get(&item.id).is_some_and(|old| same_pose(old, item));
 
@@ -309,7 +309,7 @@ pub(super) fn validate<'a>(
             Some(&*old_terrain.get_or_insert_with(|| Terrain::new(&previous.tiles)))
         };
 
-        check_terrain(item, bounds, terrain.get_or_insert_with(|| Terrain::new(&next.tiles)), old, None)?;
+        check_terrain(item, bounds, terrain.get_or_insert_with(|| Terrain::new(tiles.clone())), old, None)?;
 
         // Rugs and loose river steps provide no soil. Index each side only
         // when a moved ground item needs to check the opposite side.
@@ -325,7 +325,7 @@ pub(super) fn validate<'a>(
             continue;
         };
 
-        let areas = candidates.get_or_insert_with(|| cover_candidates(next, !spec.under));
+        let areas = candidates.get_or_insert_with(|| cover_candidates(objects.clone(), !spec.under));
         let Some(neighbors) = areas.get(item.area.as_str()) else { continue };
 
         for &(other, other_bounds) in neighbors {
