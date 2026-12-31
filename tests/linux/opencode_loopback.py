@@ -171,7 +171,8 @@ export default {
 """)
         if server.tabs:
             shutil.copyfile(Path(__file__).with_name("opencode_tabs.js"), plugin / "tui.js")
-        (base / "config/opencode/opencode.json").write_text(json.dumps({
+        config = base / "config/opencode/opencode.json"
+        config.write_text(json.dumps({
             "plugins": [str(plugin)],
             "providers": {"fixture": provider}, "model": "fixture/dummy",
         }))
@@ -182,8 +183,7 @@ export default {
         else:
             command = [tester, "--ignored", "--nocapture", "--exact",
                        "desktop::agent::tests::opencode_loopback"]
-        subprocess.run(command, check=True, timeout=65,
-                       stdin=subprocess.DEVNULL, env={
+        environment = {
             "HOME": home, "PATH": f"{home}/.local/bin:/usr/bin:/bin",
             "XDG_RUNTIME_DIR": base / "run", "XDG_CONFIG_HOME": base / "config",
             "XDG_DATA_HOME": base / "data", "XDG_STATE_HOME": base / "state",
@@ -194,7 +194,12 @@ export default {
             "NOOKEN_OPENCODE_LOOPBACK": "1", "NOOKEN_OPENCODE_QA": base / "project",
             "NOOKEN_OPENCODE_TABS": "1" if server.tabs else "0",
             "NOOKEN_OPENCODE_PERMISSION": "1" if server.permission else "0",
-        })
+        }
+        if game:
+            # The physical desk has its own XDG config directory.
+            environment["OPENCODE_CONFIG"] = config
+        subprocess.run(command, check=True, timeout=65,
+                       stdin=subprocess.DEVNULL, env=environment)
         server.shutdown()
         if not (plugin / "loaded").is_file():
             raise SystemExit("The game plugin displaced another plugin.")
