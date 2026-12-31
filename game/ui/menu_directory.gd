@@ -29,9 +29,14 @@ func setup(parent: Control, label: String, params: Dictionary, submit := Callabl
     _empty.hide()
 
 
-func entry(title: String, summary: String, art: Texture2D, action: Callable, keywords := "") -> Button:
-    var tile := U.button(rows, "", action, U.FACE, U.INK, "", U.ROW_MD, 0, U.R_CARD,
+func _tile(action: Callable) -> Button:
+    return U.button(null, "", action, U.FACE, U.INK, "", U.ROW_MD, 0, U.R_CARD,
         null, true, "", true)
+
+
+func entry(title: String, summary: String, art: Texture2D, action: Callable, keywords := "") -> Button:
+    # Let the live container see the completed row once, including both trimmed labels.
+    var tile := _tile(action)
     tile.accessibility_name = title
     tile.accessibility_description = summary
     tile.tooltip_text = title
@@ -46,6 +51,7 @@ func entry(title: String, summary: String, art: Texture2D, action: Callable, key
     U.trim(U.txt(text, title, U.BODY, U.INK, U.HEAVY)).name = "Title"
     U.trim(U.txt(text, summary, U.CAPTION, U.SOFT)).name = "Summary"
     U.glyph(line, "right", U.ICON_MD, U.PINE).name = "Arrow"
+    rows.add_child(tile)
     return tile
 
 
