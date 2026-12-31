@@ -27,4 +27,18 @@ if [[ $tag == *-* ]]; then
   options+=(--prerelease)
 fi
 
-printf '%s\n' "$notes" | gh release create "$tag" dist/LICENSE dist/nooken-linux-x86_64.zip dist/nooken-source.zip "${options[@]}"
+player_checksum=$(sha256sum dist/nooken-linux-x86_64.zip)
+source_checksum=$(sha256sum dist/nooken-source.zip)
+cat > dist/nooken-install.json <<JSON
+{
+  "tag": "$tag",
+  "revision": "$tag_commit",
+  "sha256": {
+    "nooken-linux-x86_64.zip": "${player_checksum%% *}",
+    "nooken-source.zip": "${source_checksum%% *}"
+  }
+}
+JSON
+
+printf '%s\n' "$notes" | gh release create "$tag" dist/LICENSE dist/nooken-linux-x86_64.zip \
+  dist/nooken-source.zip dist/nooken-install.json "${options[@]}"
