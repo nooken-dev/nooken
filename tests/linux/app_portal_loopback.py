@@ -292,6 +292,12 @@ def browser(scenario):
             time.sleep(.002)
         return replies.pop(token)
 
+    if scenario == "plugin_link":
+        call("org.freedesktop.portal.OpenURI", "OpenURI", GLib.Variant(
+            "(ssa{sv})", ("", "nooken://install/harbor-lens", {"handle_token": GLib.Variant("s", "install")})))
+        assert wait("install") == (0, {})
+        return
+
     if scenario == "activation":
         started = conn.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus",
                                  "org.freedesktop.DBus", "StartServiceByName",
@@ -504,6 +510,16 @@ class AppPortal(unittest.TestCase):
             for value in ("bogus", name, name):
                 self.proc.stdin.write((json.dumps({"theme": value}) + "\n").encode())
             self.write(request["id"], "cancelled")
+        self.finished()
+
+    def test_plugin_link_reaches_the_game(self):
+        address = str(self.root / "open")
+        self.env["NOOKEN_WEB_LINK_SOCKET"] = address
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as inbox:
+            inbox.bind(address)
+            inbox.settimeout(5)
+            self.start("plugin_link")
+            self.assertEqual(inbox.recv(256), b"nooken://install/harbor-lens")
         self.finished()
 
     def test_activated_service_output_stays_off_the_control_pipe(self):
