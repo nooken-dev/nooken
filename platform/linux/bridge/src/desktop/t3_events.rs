@@ -21,6 +21,8 @@ use std::{
 // A thread-first CROSS JOIN can make SQLite walk each open thread's
 // history. Ordinary joins let it discard completed work before looking up
 // threads, or use a selective per-thread index when one is available.
+// Match the IN list of T3's partial recovery index exactly so SQLite can
+// use it. Exclude queued runs separately until they start.
 const ACTIVE: &str = "
 WITH work(thread, parent, source, agent, phase, started, item_run, title) AS (
     SELECT t.thread_id,
@@ -29,7 +31,8 @@ WITH work(thread, parent, source, agent, phase, started, item_run, title) AS (
            r.run_id, 0, r.status, r.requested_at, r.run_id, t.title
       FROM orchestration_v2_projection_runs r
       JOIN orchestration_v2_projection_threads t ON r.thread_id=t.thread_id
-      WHERE r.completed_at IS NULL AND r.status IN ('preparing','starting','running','waiting')
+      WHERE r.completed_at IS NULL
+        AND r.status IN ('queued','preparing','starting','running','waiting') AND r.status!='queued'
         AND t.deleted_at IS NULL AND t.archived_at IS NULL
     UNION ALL
     SELECT s.child_thread_id, s.thread_id, s.subagent_id, 1, s.status,
@@ -724,6 +727,49 @@ mod tests {
 
         assert_eq!(watch.read(&path), Some("failed"));
         assert_eq!(Watch::default().read(&path), Some(""));
+    }
+
+    #[test]
+    fn queued_runs_and_inactive_items_leave_live_work_unchanged() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("statev2.sqlite");
+        let db = profile(&path);
+        let mut watch = Watch::default();
+
+        db.execute_batch(
+            "
+            INSERT INTO orchestration_v2_projection_runs VALUES
+                ('live','a','running',3,NULL), ('one','a','queued',4,NULL), ('two','b','queued',5,NULL);
+            INSERT INTO orchestration_v2_projection_turn_items VALUES ('a','live',NULL,'file_read','running',1);
+            INSERT INTO orchestration_v2_projection_runtime_requests VALUES ('a','new','permission','pending');
+        ",
+        )
+        .unwrap();
+
+        assert_eq!(watch.read(&path), Some("read"));
+        assert_eq!(watch.marker.workers.len(), 1);
+        assert!(watch.marker.workers[0].preview);
+
+        db.execute_batch(
+            "
+            INSERT INTO orchestration_v2_projection_turn_items VALUES
+                ('a','live',NULL,'web_search','completed',2), ('a','live',NULL,'approval_request','pending',3),
+                ('a','old','stale','file_change','waiting',4), ('a','one','new','command_execution','running',5);
+        ",
+        )
+        .unwrap();
+
+        assert_eq!(watch.read(&path), Some(""));
+        assert_eq!(watch.marker.workers[0].serial, 1);
+
+        // The permission on node 'new' belongs to run 'one' and takes priority as soon as it starts.
+        db.execute_batch("UPDATE orchestration_v2_projection_runs SET status='starting' WHERE run_id='one'")
+            .unwrap();
+
+        assert_eq!(watch.read(&path), Some("question"));
+        assert_eq!(watch.marker.workers.len(), 1);
+        assert_eq!(watch.marker.workers[0].serial, 2);
+        assert!(!watch.marker.workers[0].preview);
     }
 
     #[test]
