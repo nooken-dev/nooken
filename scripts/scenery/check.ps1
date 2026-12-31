@@ -18,7 +18,7 @@ if (-not (Test-Path -LiteralPath $Godot -PathType Leaf)) {
 }
 
 New-Item -ItemType Directory -Force -Path $assets | Out-Null
-if (-not (Test-Path -LiteralPath $config)) {
+if (-not (Test-Path -LiteralPath $config) -or -not (Select-String -LiteralPath $config -Pattern '^nooken_vertex_wind=' -Quiet)) {
     $text = @"
 config_version=5
 
@@ -32,6 +32,9 @@ boot_splash/show_image=false
 [display]
 window/vsync/vsync_mode=0
 window/dpi/allow_hidpi=true
+
+[shader_globals]
+nooken_vertex_wind={"type": "float", "value": 1.0}
 
 [rendering]
 renderer/rendering_method="forward_plus"
@@ -51,6 +54,7 @@ $files = @(
     'world/regions/*', 'world/ecology/flight_path.gd*', 'world/weather/surface.gdshaderinc*',
     'features/garden/garden.gd*', 'features/garden/garden_vertex.gdshaderinc*',
     'assets/shaders/scenery_lighting.gdshaderinc*', 'assets/shaders/paint_noise.gdshaderinc*',
+    'assets/shaders/material_effects.gdshaderinc*',
     'config/game_config.gd*',
     'config/palette_names.gd*', 'desktop/platform.gd*', 'plugins/host/startup_choices.gd*',
     'localization/*', 'assets/art/fonts/NotoSansSC.woff2*', 'config.d/*.toml'

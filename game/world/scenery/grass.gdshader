@@ -4,6 +4,7 @@ render_mode world_vertex_coords, cull_disabled, vertex_lighting, diffuse_lambert
 #include "res://world/regions/ground.gdshaderinc"
 #include "res://world/scenery/sward.gdshaderinc"
 
+global uniform float nooken_vertex_wind;
 uniform sampler2D clearance : repeat_disable, filter_linear;
 uniform sampler2D weather_cover : hint_default_black, repeat_disable, filter_linear;
 uniform float span;
@@ -59,7 +60,7 @@ void vertex() {
 	float pressure = 1.-smoothstep(PRESS_RADIUS,RELEASE_RADIUS,length(step_dir));
 	float phase = TIME*1.74 + dot(base,vec2(.73,.54));
 	float wind = sin(phase) + .49*sin(phase*1.73+COLOR.g*.69);
-	vec2 lean = vec2(.203,.089)*wind + step_dir*pressure*1.56;
+	vec2 lean = vec2(.203,.089)*(wind*nooken_vertex_wind) + step_dir*pressure*1.56;
 	float blade = VERTEX.y * height;
 	float y = blade*(1.-pressure*.78) - .016 - (1.-level)/7.;
 	vec2 pos = base + offset*min(1.,height*3.) + lean*blade;

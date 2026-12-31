@@ -30,8 +30,13 @@ mkdirSync(join(scratch, artwork), { recursive: true });
 copyFileSync(join(root, 'game', artwork, 'nooken-coast.png'), join(scratch, artwork, 'nooken-coast.png'));
 const shaders = join('assets', 'shaders');
 mkdirSync(join(scratch, shaders), { recursive: true });
-copyFileSync(join(root, 'game', shaders, 'scenery_lighting.gdshaderinc'),
-  join(scratch, shaders, 'scenery_lighting.gdshaderinc'));
+for (const name of ['scenery_lighting', 'material_effects', 'paint_noise', 'brushwork']) {
+  const include = join(shaders, name + '.gdshaderinc');
+  copyFileSync(join(root, 'game', include), join(scratch, include));
+}
+mkdirSync(join(scratch, 'world', 'scenery'), { recursive: true });
+const strokes = join('world', 'scenery', 'strokes.res');
+copyFileSync(join(root, 'game', strokes), join(scratch, strokes));
 copyFileSync(new URL('verify.gd', import.meta.url), join(scratch, 'verify.gd'));
 
 if (render) {

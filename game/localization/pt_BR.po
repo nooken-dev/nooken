@@ -15190,3 +15190,330 @@ msgstr "Esta versão do jogo não confia neste plugin nativo."
 
 msgid "The native plugin package is incomplete."
 msgstr "O pacote do plugin nativo está incompleto."
+
+msgid "Graphics lab"
+msgstr "Laboratório gráfico"
+
+msgid "Tune effects while you play and compare them with your preset."
+msgstr "Ajuste os efeitos enquanto joga e compare o resultado com a predefinição atual."
+
+msgid "Open Graphics lab to adjust effects while you play."
+msgstr "Abra o Laboratório gráfico para ajustar os efeitos enquanto joga."
+
+msgid "Open or close the floating Graphics lab while walking. Rebind in Keyboard shortcuts."
+msgstr "Abra ou feche o painel flutuante do Laboratório gráfico ao caminhar. Altere a tecla em Atalhos de teclado."
+
+msgid "The game configuration sets Depth of field."
+msgstr "A profundidade de campo é definida na configuração do jogo."
+
+msgid "Reset Depth of field in Graphics lab to use Distance blur."
+msgstr "Para usar o Desfoque de distância, redefina a Profundidade de campo no Laboratório gráfico."
+
+msgid "Requires Forward+."
+msgstr "Requer o renderizador Forward+."
+
+msgid "Unavailable on Mesa Dozen."
+msgstr "Indisponível no Mesa Dozen."
+
+msgid "Requires Forward+ or Mobile."
+msgstr "Requer o renderizador Forward+ ou Mobile."
+
+msgid "Requires full screen on NVK."
+msgstr "No NVK, requer tela cheia."
+
+msgid "Close Graphics lab"
+msgstr "Fechar o Laboratório gráfico"
+
+msgid "Effect group"
+msgstr "Grupo de efeitos"
+
+msgid "Compare"
+msgstr "Comparar"
+
+msgid "Reset all groups to your preset"
+msgstr "Restaurar a predefinição em todos os grupos"
+
+msgid "Reset %s to preset"
+msgstr "Restaurar o valor predefinido de %s"
+
+msgid "Custom · %d"
+msgstr "Personalizado · %d"
+
+msgid "Preset"
+msgstr "Predefinição"
+
+msgid "Comparing"
+msgstr "Comparando"
+
+msgid "Return to your changes"
+msgstr "Voltar aos seus ajustes"
+
+msgid "Preview your preset without losing your changes"
+msgstr "Ver a predefinição sem perder seus ajustes"
+
+msgid "%d FPS     %.1f ms/frame"
+msgstr "%d FPS     %.1f ms/quadro"
+
+msgid "Measuring frame rate…"
+msgstr "Medindo a taxa de quadros…"
+
+msgid "Managed by the game configuration."
+msgstr "Gerenciado pela configuração do jogo."
+
+msgid "Turn off Reduce motion to try this effect."
+msgstr "Desative Reduzir animações para testar este efeito."
+
+msgid "Try this outdoors on an island."
+msgstr "Experimente este efeito ao ar livre em uma ilha."
+
+msgid "Lighting"
+msgstr "Iluminação"
+
+msgid "Surfaces"
+msgstr "Superfícies"
+
+msgid "Nature"
+msgstr "Natureza"
+
+msgid "Camera"
+msgstr "Câmera"
+
+msgid "HDR lighting"
+msgstr "Iluminação HDR"
+
+msgid "Lift sunlit highlights with adaptive exposure."
+msgstr "Realce as áreas ensolaradas com exposição adaptativa."
+
+msgid "Exposure"
+msgstr "Exposição"
+
+msgid "Soft shadows"
+msgstr "Sombras suaves"
+
+msgid "Soften the edges of sun shadows."
+msgstr "Suavize as bordas das sombras projetadas pelo sol."
+
+msgid "Softness"
+msgstr "Suavidade"
+
+msgid "Ambient occlusion"
+msgstr "Oclusão de ambiente"
+
+msgid "Darken corners and contact points."
+msgstr "Escureça os cantos e os pontos de contato."
+
+msgid "Strength"
+msgstr "Intensidade"
+
+msgid "Global illumination"
+msgstr "Iluminação global"
+
+msgid "Bounce light between visible surfaces. Higher GPU cost."
+msgstr "Reflita a luz entre superfícies visíveis. Exige mais da GPU."
+
+msgid "Light bounce"
+msgstr "Luz refletida"
+
+msgid "Emissive bloom"
+msgstr "Brilho emissivo"
+
+msgid "Spread a soft glow around bright lights."
+msgstr "Crie um brilho suave ao redor das luzes fortes."
+
+msgid "Intensity"
+msgstr "Intensidade"
+
+msgid "Volumetric fog"
+msgstr "Névoa volumétrica"
+
+msgid "Catch sunlight in the mist. Higher GPU cost."
+msgstr "Realce os raios de sol na névoa. Exige mais da GPU."
+
+msgid "Density"
+msgstr "Densidade"
+
+msgid "PBR materials"
+msgstr "Materiais PBR"
+
+msgid "Vary highlights on painted wood, metal and fabric."
+msgstr "Varie o brilho da madeira pintada, do metal e do tecido."
+
+msgid "Reflectivity"
+msgstr "Refletividade"
+
+msgid "Normal mapping"
+msgstr "Mapeamento de normais"
+
+msgid "Reveal fine relief on characters and painted objects."
+msgstr "Realce o relevo sutil dos personagens e objetos pintados."
+
+msgid "Depth"
+msgstr "Profundidade"
+
+msgid "Procedural noise"
+msgstr "Ruído procedural"
+
+msgid "Vary wood grain and the texture of painted surfaces."
+msgstr "Varie os veios da madeira e a textura das superfícies pintadas."
+
+msgid "Grain"
+msgstr "Granulação"
+
+msgid "Subsurface scattering"
+msgstr "Dispersão subsuperficial"
+
+msgid "Diffuse light through organic surfaces."
+msgstr "Espalhe a luz que atravessa superfícies orgânicas."
+
+msgid "Diffusion"
+msgstr "Difusão"
+
+msgid "Fresnel rim light"
+msgstr "Luz de contorno Fresnel"
+
+msgid "Highlight silhouettes as you turn the camera."
+msgstr "Realce as silhuetas ao girar a câmera."
+
+msgid "Brightness"
+msgstr "Brilho"
+
+msgid "Decals"
+msgstr "Decalques"
+
+msgid "Scatter patches of fallen leaves on the meadow."
+msgstr "Espalhe grupos de folhas caídas pelo prado."
+
+msgid "Vertex wind"
+msgstr "Vento nos vértices"
+
+msgid "Sway grass and foliage in the breeze."
+msgstr "Faça a grama e as folhas balançarem com a brisa."
+
+msgid "Sway"
+msgstr "Balanço"
+
+msgid "Gerstner waves"
+msgstr "Ondas de Gerstner"
+
+msgid "Raise rolling crests on the sea."
+msgstr "Crie ondas com cristas que se elevam no mar."
+
+msgid "Wave height"
+msgstr "Altura das ondas"
+
+msgid "Caustics"
+msgstr "Cáusticas"
+
+msgid "Cast ripples of light in shallow water."
+msgstr "Projete ondulações de luz nas águas rasas."
+
+msgid "Planar reflections"
+msgstr "Reflexos planos"
+
+msgid "Mirror the island in the sea. Higher GPU cost."
+msgstr "Reflita a ilha no mar. Exige mais da GPU."
+
+msgid "Reflection"
+msgstr "Reflexo"
+
+msgid "GPU particles"
+msgstr "Partículas de GPU"
+
+msgid "Drift pollen across the meadow."
+msgstr "Faça o pólen flutuar pelo prado."
+
+msgid "Tone mapping"
+msgstr "Mapeamento de tons"
+
+msgid "Compress bright highlights with the ACES curve."
+msgstr "Reduza o brilho das áreas mais claras com a curva ACES."
+
+msgid "White point"
+msgstr "Ponto de branco"
+
+msgid "Color grading"
+msgstr "Gradação de cores"
+
+msgid "Adjust contrast and saturation together."
+msgstr "Ajuste o contraste e a saturação ao mesmo tempo."
+
+msgid "Depth of field"
+msgstr "Profundidade de campo"
+
+msgid "Blur distant scenery. Overrides Distance blur."
+msgstr "Desfoque o cenário distante. Substitui o Desfoque de distância."
+
+msgid "Blur"
+msgstr "Desfoque"
+
+msgid "Camera damping"
+msgstr "Amortecimento da câmera"
+
+msgid "Smooth camera turns, zoom and follow movement."
+msgstr "Suavize a rotação, o zoom e o movimento da câmera ao seguir o personagem."
+
+msgid "Smoothing"
+msgstr "Suavização"
+
+msgid "HDR lighting (exposure). Lift sunlit highlights with adaptive exposure."
+msgstr "Iluminação HDR (exposição). Realce as áreas ensolaradas com exposição adaptativa."
+
+msgid "Soft shadows (softness). Soften the edges of sun shadows."
+msgstr "Sombras suaves (suavidade). Suavize as bordas das sombras projetadas pelo sol."
+
+msgid "Ambient occlusion (strength). Darken corners and contact points."
+msgstr "Oclusão de ambiente (intensidade). Escureça os cantos e os pontos de contato."
+
+msgid "Global illumination (light bounce). Bounce light between visible surfaces. Higher GPU cost."
+msgstr "Iluminação global (luz refletida). Reflita a luz entre superfícies visíveis. Exige mais da GPU."
+
+msgid "Emissive bloom (intensity). Spread a soft glow around bright lights."
+msgstr "Brilho emissivo (intensidade). Crie um brilho suave ao redor das luzes fortes."
+
+msgid "Volumetric fog (density). Catch sunlight in the mist. Higher GPU cost."
+msgstr "Névoa volumétrica (densidade). Realce os raios de sol na névoa. Exige mais da GPU."
+
+msgid "PBR materials (reflectivity). Vary highlights on painted wood, metal and fabric."
+msgstr "Materiais PBR (refletividade). Varie o brilho da madeira pintada, do metal e do tecido."
+
+msgid "Normal mapping (depth). Reveal fine relief on characters and painted objects."
+msgstr "Mapeamento de normais (profundidade). Realce o relevo sutil dos personagens e objetos pintados."
+
+msgid "Procedural noise (grain). Vary wood grain and the texture of painted surfaces."
+msgstr "Ruído procedural (granulação). Varie os veios da madeira e a textura das superfícies pintadas."
+
+msgid "Subsurface scattering (diffusion). Diffuse light through organic surfaces."
+msgstr "Dispersão subsuperficial (difusão). Espalhe a luz que atravessa superfícies orgânicas."
+
+msgid "Fresnel rim light (brightness). Highlight silhouettes as you turn the camera."
+msgstr "Luz de contorno Fresnel (brilho). Realce as silhuetas ao girar a câmera."
+
+msgid "Decals (opacity). Scatter patches of fallen leaves on the meadow."
+msgstr "Decalques (opacidade). Espalhe grupos de folhas caídas pelo prado."
+
+msgid "Vertex wind (sway). Sway grass and foliage in the breeze."
+msgstr "Vento nos vértices (balanço). Faça a grama e as folhas balançarem com a brisa."
+
+msgid "Gerstner waves (wave height). Raise rolling crests on the sea."
+msgstr "Ondas de Gerstner (altura das ondas). Crie ondas com cristas que se elevam no mar."
+
+msgid "Caustics (brightness). Cast ripples of light in shallow water."
+msgstr "Cáusticas (brilho). Projete ondulações de luz nas águas rasas."
+
+msgid "Planar reflections (reflection). Mirror the island in the sea. Higher GPU cost."
+msgstr "Reflexos planos (reflexo). Reflita a ilha no mar. Exige mais da GPU."
+
+msgid "GPU particles (density). Drift pollen across the meadow."
+msgstr "Partículas de GPU (densidade). Faça o pólen flutuar pelo prado."
+
+msgid "Tone mapping (white point). Compress bright highlights with the ACES curve."
+msgstr "Mapeamento de tons (ponto de branco). Reduza o brilho das áreas mais claras com a curva ACES."
+
+msgid "Color grading (strength). Adjust contrast and saturation together."
+msgstr "Gradação de cores (intensidade). Ajuste o contraste e a saturação ao mesmo tempo."
+
+msgid "Depth of field (blur). Blur distant scenery. Overrides Distance blur."
+msgstr "Profundidade de campo (desfoque). Desfoque o cenário distante. Substitui o Desfoque de distância."
+
+msgid "Camera damping (smoothing). Smooth camera turns, zoom and follow movement."
+msgstr "Amortecimento da câmera (suavização). Suavize a rotação, o zoom e o movimento da câmera ao seguir o personagem."

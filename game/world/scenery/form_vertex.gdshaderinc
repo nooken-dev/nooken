@@ -1,6 +1,9 @@
 // Draw the same silhouette for the painted mesh and the cutaway depth pass.
 // Keep the same instance-uniform slots in both paint shaders and the depth pass.
 instance uniform float door_open : hint_range(0.,1.) = 0.;
+#ifndef FORM_STATIC
+global uniform float nooken_vertex_wind;
+#endif
 #include "res://world/regions/foliage.gdshaderinc"
 varying float facing_up;
 varying vec3 local_pos;
@@ -35,7 +38,7 @@ void vertex() {
 			float ripple = sin(phase*2.36+dot(local_pos,vec3(4.21,6.64,5.9)));
 			sway += NORMAL * (.017*ripple);
 		}
-		VERTEX += transpose(mat3(MODEL_MATRIX)) * sway * flex;
+		VERTEX += transpose(mat3(MODEL_MATRIX)) * sway * (flex * nooken_vertex_wind);
 	}
 #endif
 	if (pigment == 12 || pigment == 15) {

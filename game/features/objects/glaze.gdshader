@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 #include "res://assets/shaders/brushwork.gdshaderinc"
+#include "res://assets/shaders/material_effects.gdshaderinc"
 
 // The integer UV cells select materials. Their fractional coordinates can
 // carry cable travel, winding position or the printed board's cork grain.
@@ -44,7 +45,7 @@ void fragment() {
 	vec3 light = vec3(0.);
 	if (finish == 1 || finish == 2 || finish == 12) {
 		vec3 q = finish == 2 ? local.yxz : (finish == 12 ? local.zyx : local);
-		ink *= stained_wood(vec2(q.x,q.y+q.z*.82));
+		ink *= mix(vec3(1.), stained_wood(vec2(q.x,q.y+q.z*.82)), grain_amount());
 		shine = .48;
 	} else if (finish == 3 || finish == 13 || finish == 15 || finish == 16) {
 		// Woven cloth and toothy card. Fade the tight warp and weft with
@@ -111,7 +112,7 @@ void fragment() {
 		vec2 cell = floor(grain);
 		float fleck = fract(sin(dot(cell, vec2(127.1,311.7))) * 43758.5453);
 		float detail = 1. - smoothstep(.45, 1.5, max(fwidth(grain.x), fwidth(grain.y)));
-		ink *= 1. + (fleck - .5) * .24 * detail;
+		ink *= 1. + (fleck - .5) * .24 * detail * grain_amount();
 		shine = .77;
 		metal = .12;
 	} else if (finish == 18) {
@@ -154,4 +155,5 @@ void fragment() {
 	SPECULAR = polish;
 	ROUGHNESS = shine;
 	EMISSION = light;
+	FINISH_PAINT(local, float(first_leaf_dye >= 0 && tint >= first_leaf_dye))
 }

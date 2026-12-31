@@ -32,6 +32,16 @@ bash scripts/launch/linux.sh --prepare
 godot --headless --path "$qa/build/island" --audio-driver Dummy --script res://qa/plugins_test.gd
 ```
 
+Run [Graphics lab](game/graphics_lab_test.gd) in a rendered session to check F7, live island input, the 21 effect controls, Compare, Reset and saved preferences. Add `-- --capture-lab` for screenshots. Use `-- --benchmark-lab` separately for an uncapped camera orbit on Low.
+
+```sh
+export NOOKEN_COMPOSITOR_LIBRARY="$qa/build/compositor/libnooken_wayland.so"
+godot --path "$qa/build/island" --resolution 1280x720 --audio-driver Dummy \
+  --rendering-method forward_plus --script res://qa/graphics_lab_test.gd -- --benchmark-lab
+```
+
+The benchmark measures the preset, the open panel, each available effect at 65% strength, all effects together at several render scales, and the reset preset. Compare runs on the same machine at the same window size. Each sample follows a warm-up and reports FPS, median and 95th-percentile frame times and median GPU time in milliseconds. The first use of a shader can take longer.
+
 Run `res://qa/plugin_catalog_test.gd` in the same isolated environment to check discovery, review, clipboard and link handling, and review of an external community listing. Add `-- --live-catalog` to query the public service and install Hermes Agent from the published ZIP. For a rendered desktop integration run, also pass `--desktop-requests`. At the three waiting messages, copy `nooken plugin install harbor-lens` and refocus the game, run the command in the matching managed environment, then open `nooken://install/harbor-lens`. Use a private desktop and a separate player home and data directory for this test.
 
 The default catalog suite uses offline GitHub responses and the real ZIP reader. For live GitHub testing, set `NOOKEN_TEST_GITHUB_URL` to a trusted public plugin repository with a published ZIP and pass `-- --live-github`. The suite cancels a review, installs the ZIP in a disposable profile and enables it. This can contact any local service declared by the package. Set `NOOKEN_CATALOG_CAPTURE` to an existing folder outside the checkout for rendered screenshots.

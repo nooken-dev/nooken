@@ -16,6 +16,9 @@ uniform sampler2D strokes : repeat_enable, filter_linear_mipmap;
 uniform vec2 sun_bearing = vec2(-.59,.81);
 varying vec2 world;
 #include "res://assets/shaders/paint_noise.gdshaderinc"
+#ifdef WATER_EFFECTS
+#include "res://world/scenery/water_effects.gdshaderinc"
+#endif
 
 float sparkle(vec2 p, float t) {
 	vec2 id = floor(p);
@@ -39,6 +42,13 @@ float droplets(vec2 p) {
 
 void vertex() {
 	world = VERTEX.xz;
+#ifdef WATER_EFFECTS
+	float level = VERTEX.y;
+	if (gerstner_waves > 0.) {
+		swell(world,still_water_effects ? 0. : TIME*wave_speed,UV.x,VERTEX,NORMAL);
+	}
+	mirror_position = mirror_projection * (MODEL_MATRIX * vec4(VERTEX.x,level,VERTEX.z,1.));
+#endif
 	float rolling = sin(TIME*wave_speed*1.42 + dot(world,vec2(.41,.69)));
 	VERTEX.y += wave_height*(.047*rolling + .014*sin(TIME*wave_speed*.67+world.x*.83));
 }
@@ -59,12 +69,24 @@ void fragment() {
 	float shelf = distance_out + 1.82*(wide-.5) + .52*(fringe-.5);
 	vec3 coastal = mix(shallow_tint,lagoon_tint,smoothstep(.21,2.94,shelf));
 	vec3 sea = mix(coastal,deep_tint,smoothstep(1.56,7.89,shelf+1.12*wide));
+	vec3 ray = mat3(INV_VIEW_MATRIX)*(-VIEW);
+#ifdef WATER_EFFECTS
+	if (caustics > 0.) {
+		float light = shelf_light(water,UV.x,ray,still_water_effects ? 0. : t);
+		sea += vec3(.21,.36,.28)*light*caustics;
+	} else if (caustics < 0.) {
+		sea = region_water(sea,distance_out,water,t);
+	}
+	if (gerstner_waves > 0.) {
+		ray = reflect(ray,normalize(mat3(INV_VIEW_MATRIX)*NORMAL));
+	}
+#else
 	sea = region_water(sea,distance_out,water,t);
+#endif
 	float far_fade = smoothstep(8.,57.,distance_out);
 	sea = mix(sea,horizon_tint,far_fade);
 	sea *= .81 + .29*crest + .098*wash.g;
 	float sunset = sin(evening*PI);
-	vec3 ray = mat3(INV_VIEW_MATRIX)*(-VIEW);
 	float sky = 1.-smoothstep(.03,.54,abs(ray.y)+.19*(wave-.5));
 	vec3 reflection = mix(vec3(.113,.284,.616),vec3(.684,.264,.348),sunset);
 	sea = mix(sea,reflection,(.08+.43*sky)*sky);
@@ -72,8 +94,15 @@ void fragment() {
 	float trail = smoothstep(.917,1.,alignment+.038*(wave-.5));
 	float glint = smoothstep(.683,.884,wave)*smoothstep(.36,.75,fringe);
 	float warmth = .0;
-	if (harbour_reflections) {
+	float live = 0.;
+#ifdef WATER_EFFECTS
+	live = planar_reflections;
+#endif
+	if (harbour_reflections && live < 1.) {
+		vec3 base = sea;
 		warmth = reflected_harbour(sea,water,CAMERA_POSITION_WORLD,vec3(wide,fringe,wave),t);
+		sea = mix(sea,base,live);
+		warmth *= 1.-live;
 	}
 	sea += vec3(.24,.318,.34)*glint;
 	float foam = (1.-smoothstep(.091,.202,shore))*(.63+.29*wave);
@@ -92,6 +121,15 @@ void fragment() {
 	}
 	ALBEDO = sea;
 	EMISSION = sea*(.094+sky*sunset*.217)*(1.-evening*.74) + vec3(.93,.979,1.)*gleam*(1.8-evening*1.48);
+#ifdef WATER_EFFECTS
+	if (planar_reflections > 0.) {
+		vec2 slope = NORMAL.xy - VIEW_MATRIX[1].xy;
+		vec4 image = plane_light(vec2(fringe,wave)-.5+3.*slope,abs(ray.y));
+		float blend = image.a * (1.-foam) * (1.-.41*weather);
+		ALBEDO *= 1.-blend;
+		EMISSION += image.rgb*blend;
+	}
+#endif
 	EMISSION += vec3(1.,.463,.129)*warmth*.64*evening*evening*(1.-foam);
 	if (region_id==4) {
 		EMISSION += vec3(.034,.366,.504)*pow(evening,2.)*foam*(.53+.92*fringe);

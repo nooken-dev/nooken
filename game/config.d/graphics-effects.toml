@@ -1,0 +1,48 @@
+# Settings > Graphics > Graphics lab. Every value takes effect live.
+# Each integer is -1 to follow the preset (default), 0 for off, or 1 to 100
+# for a percentage of the effect range. The initial manual strength is 50.
+# Saved choices win unless profile.override_saved_preferences is true and a
+# specific level is set here. Renderer and Reduce motion limits still apply.
+[preferences.graphics_effects]
+# HDR lighting (exposure). Lift sunlit highlights with adaptive exposure.
+hdr_lighting = -1
+# Soft shadows (softness). Soften the edges of sun shadows.
+soft_shadows = -1
+# Ambient occlusion (strength). Darken corners and contact points.
+ambient_occlusion = -1
+# Global illumination (light bounce). Bounce light between visible surfaces. Higher GPU cost.
+global_illumination = -1
+# Emissive bloom (intensity). Spread a soft glow around bright lights.
+emissive_bloom = -1
+# Volumetric fog (density). Catch sunlight in the mist. Higher GPU cost.
+volumetric_fog = -1
+# PBR materials (reflectivity). Vary highlights on painted wood, metal and fabric.
+pbr_materials = -1
+# Normal mapping (depth). Reveal fine relief on characters and painted objects.
+normal_mapping = -1
+# Procedural noise (grain). Vary wood grain and the texture of painted surfaces.
+procedural_noise = -1
+# Subsurface scattering (diffusion). Diffuse light through organic surfaces.
+subsurface_scattering = -1
+# Fresnel rim light (brightness). Highlight silhouettes as you turn the camera.
+fresnel_rim_light = -1
+# Decals (opacity). Scatter patches of fallen leaves on the meadow.
+decals = -1
+# Vertex wind (sway). Sway grass and foliage in the breeze.
+vertex_wind = -1
+# Gerstner waves (wave height). Raise rolling crests on the sea.
+gerstner_waves = -1
+# Caustics (brightness). Cast ripples of light in shallow water.
+caustics = -1
+# Planar reflections (reflection). Mirror the island in the sea. Higher GPU cost.
+planar_reflections = -1
+# GPU particles (density). Drift pollen across the meadow.
+gpu_particles = -1
+# Tone mapping (white point). Compress bright highlights with the ACES curve.
+tone_mapping = -1
+# Color grading (strength). Adjust contrast and saturation together.
+color_grading = -1
+# Depth of field (blur). Blur distant scenery. Overrides Distance blur.
+depth_of_field = -1
+# Camera damping (smoothing). Smooth camera turns, zoom and follow movement.
+camera_damping = -1

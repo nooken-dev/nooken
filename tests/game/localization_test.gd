@@ -4,6 +4,7 @@ extends "res://qa/ui_test.gd"
 
 const U := preload("res://ui/paint.gd")
 const Menu := preload("res://ui/menu_book.gd")
+const GraphicsEffects := preload("res://world/graphics_effects.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const CalendarInk := preload("res://features/interiors/date_ink.gd")
 const SYSTEM := {"en":"System", "pt_BR":"Sistema", "zh_CN":"系统"}
@@ -176,22 +177,41 @@ func _audit_views(locale: String) -> void:
             var source := "Find an installed plugin or paste a GitHub URL"
             check(search != null and search.placeholder_text == L10n.text(source) and
                 (locale == "en" or search.placeholder_text != source), "Rendered the plugin search placeholder in " + locale)
-        var text := _visible_text()
-        check(not text.is_empty(), "%s renders controls for the localization audit" % key)
-        if locale == "en":
-            _english_views[key] = text
-        else:
-            var failures := _untranslated_text(_english_views.get(key, {}), text, locale)
-            check(failures.is_empty(), "%s in %s still renders English UI: %s" % [key, locale, ", ".join(failures)])
+        _audit_controls(game.ui.overlay, key, locale)
         if desk_layout: game.monitors.workspace.set_layout(desk_layout)
         system._windows = windows
+    await _audit_graphics_lab(locale)
     game.open("settings", {"category":"system"})
     await process_frame
 
 
-func _visible_text() -> Dictionary:
+func _audit_graphics_lab(locale: String) -> void:
+    game.open_graphics_lab()
+    await process_frame
+    var lab: Control = game.graphics_lab
+    var picker := lab.find_child("GraphicsLabGroup", true, false) as OptionButton if lab else null
+    var groups := GraphicsEffects.groups()
+    var complete := picker != null and picker.item_count == groups.size()
+    check(complete, "Graphics lab shows all groups in " + locale)
+    if complete:
+        for index in picker.item_count:
+            picker.item_selected.emit(index)
+            await process_frame
+            var group: String = groups[index]
+            check(picker.text == L10n.text(group), "Translated graphics group " + group + " in " + locale)
+            for effect: Dictionary in GraphicsEffects.entries():
+                if effect.group != group: continue
+                var slider := lab.find_child("GraphicsSlider_" + effect.id, true, false) as HSlider
+                check(slider != null and slider.accessibility_name.contains(L10n.text(effect.label)) and
+                    slider.accessibility_name.contains(L10n.text(effect.amount)),
+                    "Translated effect and amount for " + effect.id + " in " + locale)
+            _audit_controls(lab, "Graphics lab " + group, locale)
+    game.close_graphics_lab()
+
+
+func _audit_controls(scope: Node, key: String, locale: String) -> void:
     var text := {}
-    for control: Control in game.ui.overlay.find_children("*", "Control", true, false):
+    for control: Control in scope.find_children("*", "Control", true, false):
         if not control.is_visible_in_tree(): continue
         var name := str(control.name)
         if control is Label or control is Button:
@@ -206,7 +226,12 @@ func _visible_text() -> Dictionary:
         if not control.tooltip_text.is_empty():
             text[control.tooltip_text.strip_edges()] = name + ".tooltip_text"
     text.erase("")
-    return text
+    check(not text.is_empty(), "%s renders controls for the localization audit" % key)
+    if locale == "en":
+        _english_views[key] = text
+    else:
+        var failures := _untranslated_text(_english_views.get(key, {}), text, locale)
+        check(failures.is_empty(), "%s in %s still renders English UI: %s" % [key, locale, ", ".join(failures)])
 
 
 func _untranslated_text(english: Dictionary, visible: Dictionary, locale: String) -> PackedStringArray:

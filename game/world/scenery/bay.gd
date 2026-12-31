@@ -28,6 +28,7 @@ const FLAT := Vector2(19.,15.)
 const AXES := Vector2(22.65,18.85)
 var _seascape := Archipelago.new()
 var grass := preload("res://world/scenery/grass.gd").new()
+var water_effects := preload("res://world/scenery/water_effects.gd").new()
 var _lawn: ShaderMaterial
 var _region := Region.new()
 var region := "bay"
@@ -49,7 +50,9 @@ func setup() -> void:
 	add_child(grass)
 	grass.setup(self)
 	_surfaces.append(grass.paint)
-	_surface("Tide",WATER)
+	var tide := _surface("Tide",WATER)
+	add_child(water_effects)
+	water_effects.setup(tide,TIDE,FLAT)
 	for material in _surfaces:
 		material.set_shader_parameter("strokes",Pieces.STROKES)
 	var pier := Pieces.make("pier")
@@ -72,15 +75,13 @@ func layout(tiles: Texture2D, boxes: Dictionary) -> void:
 
 
 func _configure_ocean() -> void:
-	for surface in _surfaces:
-		if surface.shader != WATER:
-			continue
-		surface.set_shader_parameter("wave_speed",Config.number("world.ocean","wave_speed",1.,0.,4.))
-		surface.set_shader_parameter("wave_height",Config.number("world.ocean","wave_height",1.,0.,2.))
-		surface.set_shader_parameter("harbour_reflections",Config.flag("world.ocean","harbour_reflections",true))
-		surface.set_shader_parameter("foam_color",Config.vector3("world.ocean","foam_color",Vector3(.85,.971,.876)).clamp(Vector3.ZERO,Vector3.ONE))
-		surface.set_shader_parameter("horizon_tint",Config.vector3("world.ocean","horizon_water",Vector3(.064,.195,.433)).clamp(Vector3.ZERO,Vector3.ONE))
-		_water_palette(surface)
+	var surface := water_effects.material
+	surface.set_shader_parameter("wave_speed",Config.number("world.ocean","wave_speed",1.,0.,4.))
+	surface.set_shader_parameter("wave_height",Config.number("world.ocean","wave_height",1.,0.,2.))
+	surface.set_shader_parameter("harbour_reflections",Config.flag("world.ocean","harbour_reflections",true))
+	surface.set_shader_parameter("foam_color",Config.vector3("world.ocean","foam_color",Vector3(.85,.971,.876)).clamp(Vector3.ZERO,Vector3.ONE))
+	surface.set_shader_parameter("horizon_tint",Config.vector3("world.ocean","horizon_water",Vector3(.064,.195,.433)).clamp(Vector3.ZERO,Vector3.ONE))
+	_water_palette(surface)
 
 
 func _water_palette(surface: ShaderMaterial) -> void:
@@ -98,7 +99,7 @@ func set_region(kind: String) -> void:
 	var index := Region.IDS.find(region)
 	for surface in _surfaces:
 		surface.set_shader_parameter("region_id", index)
-		if surface.shader == WATER:
+		if surface == water_effects.material:
 			_water_palette(surface)
 			var cape := Archipelago.HEADLAND if index==0 else Region.ANCHOR
 			surface.set_shader_parameter("landmark_position",Vector2(cape.x,cape.z))
@@ -110,7 +111,7 @@ func set_time(night: float, sun := Vector3(-.59,.73,.81)) -> void:
 	_evening = clampf(night,0.,1.)
 	for surface in _surfaces:
 		surface.set_shader_parameter("evening", _evening)
-		if surface.shader == WATER:
+		if surface == water_effects.material:
 			surface.set_shader_parameter("sun_bearing", Vector2(sun.x,sun.z).normalized())
 	Pieces.set_time(_evening)
 	_seascape.set_time(_evening)
@@ -120,7 +121,7 @@ func set_time(night: float, sun := Vector3(-.59,.73,.81)) -> void:
 func set_weather(amount: Vector2, cover: Texture2D) -> void:
 	for surface in _surfaces:
 		surface.set_shader_parameter("precipitation", amount)
-		if surface.shader != WATER:
+		if surface != water_effects.material:
 			surface.set_shader_parameter("weather_cover", cover)
 	Pieces.set_weather(amount)
 	_seascape.set_weather(amount)

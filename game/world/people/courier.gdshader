@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#define AUTHORED_NORMAL_MAP
+#include "res://assets/shaders/material_effects.gdshaderinc"
 
 uniform sampler2D albedo_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -28,6 +30,12 @@ void fragment() {
 	}
 	ALBEDO = paint;
 	ROUGHNESS = .77;
+#ifndef MATERIAL_NO_NORMAL_MAP
 	NORMAL_MAP = texture(normal_map, UV).rgb;
+#ifdef MATERIAL_RELIEF
+	NORMAL_MAP_DEPTH = 2. * nooken_normal_mapping;
+#endif
+#endif
 	EMISSION = ALBEDO * .07;
+	FINISH_PAINT(vec3(UV * 3., 0.), lids.x >= 0. ? .82 : .32)
 }

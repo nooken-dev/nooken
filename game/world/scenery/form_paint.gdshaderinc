@@ -7,7 +7,7 @@ uniform vec3 leaf_gain = vec3(1.0);
 uniform float evening : hint_range(0.,1.) = 0.;
 uniform vec2 precipitation = vec2(.0);
 
-#include "res://assets/shaders/paint_noise.gdshaderinc"
+#include "res://assets/shaders/material_effects.gdshaderinc"
 
 void paint_form(vec3 color, out vec3 albedo, out vec3 emission,
 		out float roughness, out float specular, inout float metallic) {
@@ -28,13 +28,14 @@ void paint_form(vec3 color, out vec3 albedo, out vec3 emission,
 		vec2 grain = pigment == 1 ? vec2(p.x,p.y+p.z) : (pigment == 2 ? vec2(p.y,p.x+p.z) : vec2(p.z,p.x+p.y));
 		float warp = paint_noise(grain*vec2(2.2,10.));
 		float ring = sin(grain.y*109.+warp*5.8 + sin(grain.x*6.1));
-		color *= .982 + .122*(warp-.5) + .042*ring + .013*sin(grain.y*255.+ring);
+		float wood = .982 + .122*(warp-.5) + .042*ring + .013*sin(grain.y*255.+ring);
+		color *= mix(1., wood, grain_amount());
 	} else if (pigment == 4 || pigment == 6 || pigment == 16) {
 		color *= pigment == 4 ? tiles : joinery;
-		color *= .954 + .10*paint_noise(q*9.);
+		color *= mix(1., .954 + .10*paint_noise(q*9.), grain_amount());
 		rough = pigment == 16 ? .91 : .57;
 	} else if (pigment == 5) {
-		color *= plaster * (.96+.08*paint_noise(q*15.));
+		color *= plaster * mix(1., .96+.08*paint_noise(q*15.), grain_amount());
 	} else if (pigment == 7) {
 		metallic = .41;
 		rough = .31;

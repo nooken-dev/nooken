@@ -7,4 +7,5 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 void fragment() {
 	paint_form(COLOR.rgb, ALBEDO, EMISSION, ROUGHNESS, SPECULAR, METALLIC);
+	FINISH_PAINT(local_pos, float(pigment >= 12 && pigment <= 15))
 }

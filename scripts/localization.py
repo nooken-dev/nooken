@@ -78,6 +78,7 @@ GDSCRIPT_DATA = {
     "game/plugins/host/optional.gd": {"PERMISSIONS": "values"},
     "game/plugins/host/content.gd": {"GROUPS": "first", "ACTIONS": "values"},
     "game/runtime/state.gd": {"POCKET_FULL": "values"},
+    "game/world/graphics_effects.gd": {"GROUPS": "values", "ENTRIES": ("label", "hint", "amount")},
 }
 JSON_DATA = (
     "platform/bridge/catalog.json",
@@ -113,7 +114,7 @@ def data_strings(value, mode):
         yield from walk_strings(value)
     elif mode == "first" or isinstance(mode, tuple):
         positions = (0,) if mode == "first" else mode
-        for labels in value.values():
+        for labels in value.values() if isinstance(value, dict) else value:
             for position in positions:
                 yield labels[position]
     elif mode == "language":

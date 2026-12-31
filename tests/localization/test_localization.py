@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.localization import ROOT, Entry, Message, data_strings, read_catalog, scan_gd, validate
+from scripts.localization import GDSCRIPT_DATA, ROOT, Entry, Message, data_strings, read_catalog, scan_gd, validate
 from scripts.ui_preview import gd_literal, stock_entries
 
 
@@ -50,6 +50,13 @@ func build():
     def test_tab_tables_extract_the_label_without_its_route_or_icon(self):
         tabs = {"tray": ["Tray", "grid", "taskbar"], "power": ["Power", "power", "powersleep"]}
         self.assertEqual(list(data_strings(tabs, "first")), ["Tray", "Power"])
+
+    def test_graphics_effects_extract_visible_fields_and_group_names(self):
+        modes = GDSCRIPT_DATA["game/world/graphics_effects.gd"]
+        entries = [{"id": "ripple", "label": "Ripples", "group": "Water",
+                    "hint": "Animate the water.", "amount": "Height"}]
+        self.assertEqual(list(data_strings(entries, modes["ENTRIES"])), ["Ripples", "Animate the water.", "Height"])
+        self.assertEqual(list(data_strings(["Water"], modes["GROUPS"])), ["Water"])
 
     def test_search_includes_the_visible_title_and_translated_choices_only(self):
         items = {"appearance": [["theme", "Color theme", "colour", "", ["Dark", "Light"]]],

@@ -15190,3 +15190,330 @@ msgstr "This player does not trust this native plugin."
 
 msgid "The native plugin package is incomplete."
 msgstr "The native plugin package is incomplete."
+
+msgid "Graphics lab"
+msgstr "Graphics lab"
+
+msgid "Tune effects while you play and compare them with your preset."
+msgstr "Tune effects while you play and compare them with your preset."
+
+msgid "Open Graphics lab to adjust effects while you play."
+msgstr "Open Graphics lab to adjust effects while you play."
+
+msgid "Open or close the floating Graphics lab while walking. Rebind in Keyboard shortcuts."
+msgstr "Open or close the floating Graphics lab while walking. Rebind in Keyboard shortcuts."
+
+msgid "The game configuration sets Depth of field."
+msgstr "The game configuration sets Depth of field."
+
+msgid "Reset Depth of field in Graphics lab to use Distance blur."
+msgstr "Reset Depth of field in Graphics lab to use Distance blur."
+
+msgid "Requires Forward+."
+msgstr "Requires Forward+."
+
+msgid "Unavailable on Mesa Dozen."
+msgstr "Unavailable on Mesa Dozen."
+
+msgid "Requires Forward+ or Mobile."
+msgstr "Requires Forward+ or Mobile."
+
+msgid "Requires full screen on NVK."
+msgstr "Requires full screen on NVK."
+
+msgid "Close Graphics lab"
+msgstr "Close Graphics lab"
+
+msgid "Effect group"
+msgstr "Effect group"
+
+msgid "Compare"
+msgstr "Compare"
+
+msgid "Reset all groups to your preset"
+msgstr "Reset all groups to your preset"
+
+msgid "Reset %s to preset"
+msgstr "Reset %s to preset"
+
+msgid "Custom · %d"
+msgstr "Custom · %d"
+
+msgid "Preset"
+msgstr "Preset"
+
+msgid "Comparing"
+msgstr "Comparing"
+
+msgid "Return to your changes"
+msgstr "Return to your changes"
+
+msgid "Preview your preset without losing your changes"
+msgstr "Preview your preset without losing your changes"
+
+msgid "%d FPS     %.1f ms/frame"
+msgstr "%d FPS     %.1f ms/frame"
+
+msgid "Measuring frame rate…"
+msgstr "Measuring frame rate…"
+
+msgid "Managed by the game configuration."
+msgstr "Managed by the game configuration."
+
+msgid "Turn off Reduce motion to try this effect."
+msgstr "Turn off Reduce motion to try this effect."
+
+msgid "Try this outdoors on an island."
+msgstr "Try this outdoors on an island."
+
+msgid "Lighting"
+msgstr "Lighting"
+
+msgid "Surfaces"
+msgstr "Surfaces"
+
+msgid "Nature"
+msgstr "Nature"
+
+msgid "Camera"
+msgstr "Camera"
+
+msgid "HDR lighting"
+msgstr "HDR lighting"
+
+msgid "Lift sunlit highlights with adaptive exposure."
+msgstr "Lift sunlit highlights with adaptive exposure."
+
+msgid "Exposure"
+msgstr "Exposure"
+
+msgid "Soft shadows"
+msgstr "Soft shadows"
+
+msgid "Soften the edges of sun shadows."
+msgstr "Soften the edges of sun shadows."
+
+msgid "Softness"
+msgstr "Softness"
+
+msgid "Ambient occlusion"
+msgstr "Ambient occlusion"
+
+msgid "Darken corners and contact points."
+msgstr "Darken corners and contact points."
+
+msgid "Strength"
+msgstr "Strength"
+
+msgid "Global illumination"
+msgstr "Global illumination"
+
+msgid "Bounce light between visible surfaces. Higher GPU cost."
+msgstr "Bounce light between visible surfaces. Higher GPU cost."
+
+msgid "Light bounce"
+msgstr "Light bounce"
+
+msgid "Emissive bloom"
+msgstr "Emissive bloom"
+
+msgid "Spread a soft glow around bright lights."
+msgstr "Spread a soft glow around bright lights."
+
+msgid "Intensity"
+msgstr "Intensity"
+
+msgid "Volumetric fog"
+msgstr "Volumetric fog"
+
+msgid "Catch sunlight in the mist. Higher GPU cost."
+msgstr "Catch sunlight in the mist. Higher GPU cost."
+
+msgid "Density"
+msgstr "Density"
+
+msgid "PBR materials"
+msgstr "PBR materials"
+
+msgid "Vary highlights on painted wood, metal and fabric."
+msgstr "Vary highlights on painted wood, metal and fabric."
+
+msgid "Reflectivity"
+msgstr "Reflectivity"
+
+msgid "Normal mapping"
+msgstr "Normal mapping"
+
+msgid "Reveal fine relief on characters and painted objects."
+msgstr "Reveal fine relief on characters and painted objects."
+
+msgid "Depth"
+msgstr "Depth"
+
+msgid "Procedural noise"
+msgstr "Procedural noise"
+
+msgid "Vary wood grain and the texture of painted surfaces."
+msgstr "Vary wood grain and the texture of painted surfaces."
+
+msgid "Grain"
+msgstr "Grain"
+
+msgid "Subsurface scattering"
+msgstr "Subsurface scattering"
+
+msgid "Diffuse light through organic surfaces."
+msgstr "Diffuse light through organic surfaces."
+
+msgid "Diffusion"
+msgstr "Diffusion"
+
+msgid "Fresnel rim light"
+msgstr "Fresnel rim light"
+
+msgid "Highlight silhouettes as you turn the camera."
+msgstr "Highlight silhouettes as you turn the camera."
+
+msgid "Brightness"
+msgstr "Brightness"
+
+msgid "Decals"
+msgstr "Decals"
+
+msgid "Scatter patches of fallen leaves on the meadow."
+msgstr "Scatter patches of fallen leaves on the meadow."
+
+msgid "Vertex wind"
+msgstr "Vertex wind"
+
+msgid "Sway grass and foliage in the breeze."
+msgstr "Sway grass and foliage in the breeze."
+
+msgid "Sway"
+msgstr "Sway"
+
+msgid "Gerstner waves"
+msgstr "Gerstner waves"
+
+msgid "Raise rolling crests on the sea."
+msgstr "Raise rolling crests on the sea."
+
+msgid "Wave height"
+msgstr "Wave height"
+
+msgid "Caustics"
+msgstr "Caustics"
+
+msgid "Cast ripples of light in shallow water."
+msgstr "Cast ripples of light in shallow water."
+
+msgid "Planar reflections"
+msgstr "Planar reflections"
+
+msgid "Mirror the island in the sea. Higher GPU cost."
+msgstr "Mirror the island in the sea. Higher GPU cost."
+
+msgid "Reflection"
+msgstr "Reflection"
+
+msgid "GPU particles"
+msgstr "GPU particles"
+
+msgid "Drift pollen across the meadow."
+msgstr "Drift pollen across the meadow."
+
+msgid "Tone mapping"
+msgstr "Tone mapping"
+
+msgid "Compress bright highlights with the ACES curve."
+msgstr "Compress bright highlights with the ACES curve."
+
+msgid "White point"
+msgstr "White point"
+
+msgid "Color grading"
+msgstr "Color grading"
+
+msgid "Adjust contrast and saturation together."
+msgstr "Adjust contrast and saturation together."
+
+msgid "Depth of field"
+msgstr "Depth of field"
+
+msgid "Blur distant scenery. Overrides Distance blur."
+msgstr "Blur distant scenery. Overrides Distance blur."
+
+msgid "Blur"
+msgstr "Blur"
+
+msgid "Camera damping"
+msgstr "Camera damping"
+
+msgid "Smooth camera turns, zoom and follow movement."
+msgstr "Smooth camera turns, zoom and follow movement."
+
+msgid "Smoothing"
+msgstr "Smoothing"
+
+msgid "HDR lighting (exposure). Lift sunlit highlights with adaptive exposure."
+msgstr "HDR lighting (exposure). Lift sunlit highlights with adaptive exposure."
+
+msgid "Soft shadows (softness). Soften the edges of sun shadows."
+msgstr "Soft shadows (softness). Soften the edges of sun shadows."
+
+msgid "Ambient occlusion (strength). Darken corners and contact points."
+msgstr "Ambient occlusion (strength). Darken corners and contact points."
+
+msgid "Global illumination (light bounce). Bounce light between visible surfaces. Higher GPU cost."
+msgstr "Global illumination (light bounce). Bounce light between visible surfaces. Higher GPU cost."
+
+msgid "Emissive bloom (intensity). Spread a soft glow around bright lights."
+msgstr "Emissive bloom (intensity). Spread a soft glow around bright lights."
+
+msgid "Volumetric fog (density). Catch sunlight in the mist. Higher GPU cost."
+msgstr "Volumetric fog (density). Catch sunlight in the mist. Higher GPU cost."
+
+msgid "PBR materials (reflectivity). Vary highlights on painted wood, metal and fabric."
+msgstr "PBR materials (reflectivity). Vary highlights on painted wood, metal and fabric."
+
+msgid "Normal mapping (depth). Reveal fine relief on characters and painted objects."
+msgstr "Normal mapping (depth). Reveal fine relief on characters and painted objects."
+
+msgid "Procedural noise (grain). Vary wood grain and the texture of painted surfaces."
+msgstr "Procedural noise (grain). Vary wood grain and the texture of painted surfaces."
+
+msgid "Subsurface scattering (diffusion). Diffuse light through organic surfaces."
+msgstr "Subsurface scattering (diffusion). Diffuse light through organic surfaces."
+
+msgid "Fresnel rim light (brightness). Highlight silhouettes as you turn the camera."
+msgstr "Fresnel rim light (brightness). Highlight silhouettes as you turn the camera."
+
+msgid "Decals (opacity). Scatter patches of fallen leaves on the meadow."
+msgstr "Decals (opacity). Scatter patches of fallen leaves on the meadow."
+
+msgid "Vertex wind (sway). Sway grass and foliage in the breeze."
+msgstr "Vertex wind (sway). Sway grass and foliage in the breeze."
+
+msgid "Gerstner waves (wave height). Raise rolling crests on the sea."
+msgstr "Gerstner waves (wave height). Raise rolling crests on the sea."
+
+msgid "Caustics (brightness). Cast ripples of light in shallow water."
+msgstr "Caustics (brightness). Cast ripples of light in shallow water."
+
+msgid "Planar reflections (reflection). Mirror the island in the sea. Higher GPU cost."
+msgstr "Planar reflections (reflection). Mirror the island in the sea. Higher GPU cost."
+
+msgid "GPU particles (density). Drift pollen across the meadow."
+msgstr "GPU particles (density). Drift pollen across the meadow."
+
+msgid "Tone mapping (white point). Compress bright highlights with the ACES curve."
+msgstr "Tone mapping (white point). Compress bright highlights with the ACES curve."
+
+msgid "Color grading (strength). Adjust contrast and saturation together."
+msgstr "Color grading (strength). Adjust contrast and saturation together."
+
+msgid "Depth of field (blur). Blur distant scenery. Overrides Distance blur."
+msgstr "Depth of field (blur). Blur distant scenery. Overrides Distance blur."
+
+msgid "Camera damping (smoothing). Smooth camera turns, zoom and follow movement."
+msgstr "Camera damping (smoothing). Smooth camera turns, zoom and follow movement."

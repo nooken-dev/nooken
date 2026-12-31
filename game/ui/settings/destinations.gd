@@ -4,6 +4,7 @@ extends RefCounted
 ## a page. Optional labels also find the owning control by a translated choice
 ## or section title. Following a link preserves its arguments and Back target.
 const Book := preload("res://ui/menu_book.gd")
+const GraphicsEffects := preload("res://world/graphics_effects.gd")
 const DESTINATIONS := {
     "environment": [
         ["lighting0", "Time of day", "lighting clock sky", "", ["Day","Sunset","Night","Local time"]],
@@ -18,6 +19,7 @@ const DESTINATIONS := {
         ["DisplaySettings", "Displays", "screen monitor outputs arrangement wallpaper", "displays"],
         ["fullscreen", "Full screen", "fullscreen windowed"],
         ["quality0", "Graphics quality", "preset", "", ["Low","Balanced","High","Ultra"]],
+        ["OpenGraphicsLab", "Graphics lab", "effects surfaces nature water camera", "graphics_lab"],
         ["render_percent", "3D render scale", "resolution graphics performance"],
         ["fps", "Show frame rate", "fps counter"],
         ["FrameLimit", "Frame rate limit", "fps cap framerate performance"],
@@ -84,6 +86,7 @@ const DESTINATIONS := {
 
 static func available(app, item: Array) -> bool:
     match item[0]:
+        "OpenGraphicsLab": return app.has_method("open_graphics_lab")
         "battery_saver": return app.battery_saver.supported()
         "sharing_position0": return OS.get_name() == "Linux"
         "OpenAppShortcuts": return app.feeds.nested and app.pages.has("app_shortcuts")
@@ -115,6 +118,10 @@ static func add_to(index, app, launcher := false) -> void:
             row.control = "EditHud" if item[0] == "HudTab_widgets" else item[0]
             row.link = item.size() >= 4 and not item[3].is_empty()
             var terms := PackedStringArray([tab[0],item[1],item[2]])
+            if row.destination == "OpenGraphicsLab":
+                for effect: Dictionary in GraphicsEffects.entries():
+                    terms.append(effect.label)
+                    terms.append(L10n.text(effect.label))
             if item.size() > 4:
                 for label: String in item[4]:
                     terms.append(label)
