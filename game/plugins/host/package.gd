@@ -1,5 +1,5 @@
 extends RefCounted
-## A plugin ZIP is read as data. Its paths are never mounted into res://.
+## Community ZIPs are data. Only the bridge can authenticate a first-party resource pack.
 const Metrics := preload("res://ui/metrics.gd")
 const Palette := preload("res://ui/palette.gd")
 const InterfaceSpec := preload("res://ui/interface_spec.gd")
@@ -45,9 +45,17 @@ static func read(data: PackedByteArray, reader: RefCounted, full: bool, reviewed
         return {"error": L10n.text("plugin.json needs a JSON object.")}
     if reviewed and json.data != reviewed:
         return {"error": L10n.text("The ZIP’s plugin.json differs from the GitHub manifest you reviewed.")}
-    var manifest := _manifest(json.data, files, full)
+    var native: bool = result.get("native", false)
+    if native != json.data.has("native_api") or (native and json.data.native_api != 1):
+        return {"error": L10n.text("This player does not trust this native plugin.")}
+    var manifest := _manifest(json.data, files, full, native)
     if manifest.has("error"):
         return manifest
+    if native:
+        if full and (not files.has("native.zip") or not files.has("layout.json")):
+            return {"error": L10n.text("The native plugin package is incomplete.")}
+        manifest.native = true
+        manifest.access = [L10n.text("Run verified first-party code with the same access as the game")]
     if not full: return {"manifest": manifest}
     var fonts := InterfaceSpec.open_fonts(manifest.host_theme.get("interface", {}), files)
     if fonts.has("error"): return fonts
@@ -104,10 +112,11 @@ static func display_manifest(manifest: Dictionary) -> Dictionary:
     return display
 
 
-static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictionary:
+static func _manifest(data: Dictionary, files: Dictionary, full: bool, native := false) -> Dictionary:
     var id: Variant = data.get("id")
     if not id is String or id.length() > 80 or not _matches(id, "^[a-z0-9][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*)+$") \
-            or (id.begins_with("nooken.") and id not in FIRST_PARTY_ZIPS):
+            or (id.begins_with("nooken.") and id not in FIRST_PARTY_ZIPS and not native) \
+            or (native and (not id.begins_with("nooken.") or not id.trim_prefix("nooken.").is_valid_ascii_identifier())):
         return {"error": L10n.text("Use a plugin ID such as author.plugin-name. The nooken namespace is reserved.")}
     var display_name: Variant = data.get("name")
     var version: Variant = data.get("version")

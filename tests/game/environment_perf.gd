@@ -1,13 +1,16 @@
 extends "res://qa/ui_test.gd"
 
 const OfficeFixture := preload("res://qa/fixtures/office_location.gd")
-## Uncapped, repeatable renderer comparison. Requires the staged Office and Moon.
+## Uncapped, repeatable renderer comparison. Requires Office and NOOKEN_QA_MOON_PACKAGE.
 const FRAMES := 540
 
 
 func exercise() -> void:
     seed(11987)
     await boot()
+    if not install_moon():
+        await done()
+        return
     game.force_input = true
     db.settings.merge({"quality":2, "focus":true, "cinematic":true, "reduced_motion":false}, true)
     game.stage.apply_graphics()

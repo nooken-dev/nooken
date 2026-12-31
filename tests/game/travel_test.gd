@@ -84,6 +84,9 @@ func _rename_item(id: String, label: String) -> void:
 func exercise() -> void:
     var profile := profile_root().path_join("travel-" + str(Time.get_ticks_usec()))
     await boot(profile)
+    if not install_moon():
+        await done()
+        return
     game.force_input = true
     db.settings.reduced_motion = true
     game.apply_settings()

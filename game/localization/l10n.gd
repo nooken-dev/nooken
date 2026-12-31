@@ -106,6 +106,23 @@ static func date_label(date: Dictionary, abbreviated := false) -> String:
         "day": date.day, "year": date.get("year", 0)})
 
 
+## Native extensions render their own controls and Builder names through this domain.
+static func add_messages(messages: Dictionary) -> Array[Translation]:
+    var catalogs: Array[Translation] = []
+    for locale: String in messages:
+        var catalog := Translation.new()
+        catalog.locale = locale
+        for source: String in messages[locale]:
+            catalog.add_message(source, messages[locale][source])
+        _domain().add_translation(catalog)
+        catalogs.append(catalog)
+    return catalogs
+
+
+static func remove_messages(catalogs: Array) -> void:
+    for catalog: Translation in catalogs: _domain().remove_translation(catalog)
+
+
 static func _domain() -> TranslationDomain:
     if not _translations:
         _translations = TranslationServer.get_or_add_domain(_DOMAIN)

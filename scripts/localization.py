@@ -10,7 +10,7 @@ import re
 import sys
 from zipfile import ZipFile
 
-from scripts.ui_preview import gd_literal, stock_entries
+from scripts.ui_preview import BUILD_PLUGINS, gd_literal, stock_entries
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCALES = {"en": 2, "pt_BR": 2, "zh_CN": 1}
@@ -81,7 +81,6 @@ GDSCRIPT_DATA = {
 }
 JSON_DATA = (
     "platform/bridge/catalog.json",
-    "plugins/plugins/moon/godot/catalog.json", "plugins/plugins/moon/godot/areas.json",
 )
 
 
@@ -175,6 +174,8 @@ def gd_sources():
                 continue
             if tuple(relative.parts[:3]) == ("game", "plugins", "external") or ".godot" in relative.parts:
                 continue
+            if relative.parts[:2] == ("plugins", "plugins") and relative.parts[2] not in (*BUILD_PLUGINS, "tutorial"):
+                continue
             yield path
 
 
@@ -267,11 +268,15 @@ def collect_sources():
             add(Message(value), "", path.relative_to(ROOT).as_posix())
     manifests = (ROOT / "plugins/plugins").glob("*/manifest.json")
     for path in sorted(manifests):
+        if path.parent.name not in (*BUILD_PLUGINS, "tutorial"):
+            continue
         manifest = json.loads(path.read_text(encoding="utf-8-sig"))
         for value in [*json_descriptors(manifest), *manifest.get("access", [])]:
             add(Message(value), "", path.relative_to(ROOT).as_posix())
     for path in sorted((ROOT / "plugins/plugins").glob("*/plugin.json")):
         manifest = json.loads(path.read_text(encoding="utf-8-sig"))
+        if "native_api" in manifest:  # Downloaded packs provide their own translations.
+            continue
         context = manifest["id"]
         for value in json_descriptors(manifest):
             add(Message(value, context), "", path.relative_to(ROOT).as_posix())

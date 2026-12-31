@@ -26,7 +26,6 @@ const VIEWS := [
     {"page":"plugin_details", "args":{"plugin":"nooken.visor"}},
     {"page":"plugin_details", "args":{"plugin":"nooken.tailscale"}},
     {"page":"plugin_details", "args":{"plugin":"nooken.office"}},
-    {"page":"plugin_details", "args":{"plugin":"nooken.moon"}},
 ]
 var _profile: String
 var _record := "--record" in OS.get_cmdline_user_args()

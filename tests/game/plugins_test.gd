@@ -41,10 +41,9 @@ func _run() -> void:
     var defaults: Array = plugins.list_plugins().filter(func(entry): return entry.enabled).map(func(entry): return entry.id)
     defaults.sort()
     var expected := ["nooken.visor", "nooken.watch"]
-    for id in ["nooken.moon", "nooken.office"]:
-        if not _entry(id).is_empty(): expected.append(id)
+    if not _entry("nooken.office").is_empty(): expected.append("nooken.office")
     expected.sort()
-    _check(defaults == expected, "Fresh profiles enable only Nooken Watch, VR Headset and the included Moon and Office plugins")
+    _check(defaults == expected, "Fresh profiles enable only Nooken Watch, VR Headset and the included Office plugin")
     var network := _entry("nooken.tailscale")
     if not network.is_empty():
         _check(network.permissions == [L10n.text("Read and control the local Tailscale client, use Taildrop, and open SSH sessions")],

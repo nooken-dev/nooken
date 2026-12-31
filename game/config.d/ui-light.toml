@@ -167,9 +167,6 @@ dock_divider = "$section_rule"
 # Office ribbon in the dock and location list. Repaints on save.
 dock_office = "$dock_office_surface"
 dock_office_edge = "$dock_office_edge"
-# Moon ribbon in the dock and location list. Repaints on save.
-dock_moon = "$dock_moon_surface"
-dock_moon_edge = "$dock_moon_edge"
 # Text on the selected Island tab while walking.
 dock_disabled_text = "$keycap_legend"
 # Glyph tint of the unavailable Return to island button.

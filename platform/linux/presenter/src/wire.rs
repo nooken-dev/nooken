@@ -182,6 +182,7 @@ pub fn allowed(method: &str, configured: bool) -> bool {
             "catalog"
                 | "uid"
                 | "load_island"
+                | "install_location_layout"
                 | "change"
                 | "home_plots"
                 | "can_stand"

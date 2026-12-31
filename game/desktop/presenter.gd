@@ -99,6 +99,7 @@ func send_result(result): link.exchange("send_result",[result])
 
 func uid(): return _text("uid")
 func catalog(): return _text("catalog")
+func install_location_layout(data): return _text("install_location_layout",[data])
 func load_island(): return _text("load_island")
 func change(patch,commit): return _text("change",[patch,commit])
 func home_plots(area,at,yaw):

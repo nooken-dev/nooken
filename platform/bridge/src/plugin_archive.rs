@@ -18,7 +18,13 @@ impl NookenPluginArchive {
     fn read_package(&self, data: PackedByteArray, manifest_only: bool) -> VarDictionary {
         let mut result = VarDictionary::new();
 
-        match read_package(data.as_slice(), manifest_only) {
+        // Only the exact outer bytes reviewed with the player may carry
+        // executable resources. Never trust the ID, download URL or manifest.
+        let native = crate::plugins::trusted_archive(data.as_slice());
+
+        result.set("native", &native.to_variant());
+
+        match read_package(data.as_slice(), manifest_only, native) {
             Ok(files) => result.set("files", &files.to_variant()),
             Err(error) => result.set("error", &GString::from(&error).to_variant()),
         }
@@ -27,7 +33,7 @@ impl NookenPluginArchive {
     }
 }
 
-fn read_package(data: &[u8], manifest_only: bool) -> Result<VarDictionary, String> {
+fn read_package(data: &[u8], manifest_only: bool, native: bool) -> Result<VarDictionary, String> {
     if data.len() > MAX_ARCHIVE {
         return Err("A plugin package can be at most 16 MiB.".into());
     }
@@ -57,6 +63,9 @@ fn read_package(data: &[u8], manifest_only: bool) -> Result<VarDictionary, Strin
 
         let limit = match name.as_str() {
             "plugin.json" => 64 * 1024,
+            "native.zip" if native => MAX_ARCHIVE,
+            "layout.json" if native => 128 * 1024,
+            "native.zip" | "layout.json" => return Err("This player does not trust this native package. Check for a game update.".into()),
             "LICENSE" | "LICENSE.txt" | "README.txt" => 64 * 1024,
             path if path.ends_with(".png") || path.ends_with(".wasm") => MIB,
             path if path.starts_with("fonts/") && (path.ends_with(".ttf") || path.ends_with(".otf")) => MIB,

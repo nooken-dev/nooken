@@ -53,7 +53,14 @@ func _verify() -> void:
                     quit(1)
                     return
                 print("Office and return to Island verified.")
-            if OS.get_environment("NOOKEN_QA_REQUIRE_MOON") == "1":
+            var moon_zip := OS.get_environment("NOOKEN_QA_MOON_PACKAGE")
+            if not moon_zip.is_empty():
+                var problem: String = app.plugins.install_package(moon_zip)
+                if problem.is_empty(): problem = app.plugins.set_enabled("nooken.moon", true)
+                if not problem.is_empty():
+                    push_error("Could not install Moon: " + problem)
+                    quit(1)
+                    return
                 if not app.plugins.plugin("nooken.moon") or app.db.build_kind_enabled("moon_habitat"):
                     push_error("Moon is missing or its habitat leaked into Island.")
                     quit(1)

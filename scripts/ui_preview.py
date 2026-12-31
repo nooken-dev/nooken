@@ -65,11 +65,14 @@ def stock_entries():
             comments = []
 
 
+BUILD_PLUGINS = ("christmas", "office", "tailscale")
+
+
 def game_sources():
     for path in sorted(ISLAND.rglob("*.gd")):
         relative = path.relative_to(ISLAND).parts
         if relative[0] in (".godot", "addons", "qa") or relative[:2] == ("plugins", "external"):
             continue
         yield path
-    for name in ("christmas", "office", "moon", "tailscale"):
+    for name in BUILD_PLUGINS:
         yield from sorted((ROOT / "plugins/plugins" / name / "godot").rglob("*.gd"))

@@ -112,6 +112,9 @@ func exercise() -> void:
 
     await boot(profile, _host.prepare_apps)
     _host.setup(game)
+    if OS.get_environment("NOOKEN_QA_MOON_PACKAGE") and not install_moon():
+        await _fail("Could not install the Moon QA package")
+        return
     var widget_issue := AddonSample.enable_capture_widgets(game.plugins)
     if widget_issue:
         await _fail(widget_issue)
