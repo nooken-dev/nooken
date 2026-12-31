@@ -114,6 +114,18 @@ static func model(bytes: PackedByteArray, playable := false, require_clips := fa
     return {"scene": scene, "bounds": bounds}
 
 
+## Pack a validated static model and release its temporary scene.
+static func pack_static(model: Dictionary) -> Dictionary:
+    var root: Node3D = model.scene
+    for child: Node in root.find_children("*", "Node3D", true, false):
+        child.owner = root
+    var scene := PackedScene.new()
+    var problem := scene.pack(root)
+    root.free()
+    if problem != OK: return {"error": L10n.text("Couldn’t prepare this model for placement.")}
+    return {"scene": scene, "bounds": model.bounds}
+
+
 static func _be32(bytes: PackedByteArray, at: int) -> int:
     return (bytes[at] << 24) | (bytes[at + 1] << 16) | (bytes[at + 2] << 8) | bytes[at + 3]
 

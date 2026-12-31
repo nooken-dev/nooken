@@ -275,15 +275,8 @@ static func _load_collection(folder: DirAccess, items: Dictionary, files: Dictio
 static func pack_model(bytes: PackedByteArray) -> Dictionary:
     var result := Assets.model(bytes)
     if result.has("error"): return result
-    var model_root: Node3D = result.scene
     var bounds: AABB = result.bounds
-    var scene := PackedScene.new()
-    var problem := ""
     if bounds.size.x > MAX_SIZE.x or bounds.size.y > MAX_SIZE.y or bounds.size.z > MAX_SIZE.z:
-        problem = L10n.text("Use metres and keep the model within 6 × 4 × 6 m (X, Y, Z).")
-    else:
-        for child: Node in model_root.find_children("*", "Node3D", true, false):
-            child.owner = model_root
-        if scene.pack(model_root) != OK: problem = L10n.text("Couldn’t prepare this model for placement.")
-    model_root.free()
-    return {"error": problem} if problem else {"scene": scene, "bounds": bounds}
+        result.scene.free()
+        return {"error": L10n.text("Use metres and keep the model within 6 × 4 × 6 m (X, Y, Z).")}
+    return Assets.pack_static(result)
