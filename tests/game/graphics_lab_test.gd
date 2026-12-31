@@ -2,6 +2,7 @@ extends "res://qa/ui_test.gd"
 ## Exercise the live overlay against the same stage, settings and input as play.
 const Effects := preload("res://world/graphics_effects.gd")
 const Materials := preload("res://world/effects/materials.gd")
+const Props := preload("res://world/props.gd")
 var _patch: String
 
 
@@ -57,7 +58,7 @@ func exercise() -> void:
     var water = stage.bay.water_effects
     db.settings.quality = 0
     game.apply_settings()
-    check(Effects.entries().size() == 21 and Effects.defaults(stage).size() == 21, "Every effect has a preset value")
+    check(Effects.entries().size() == 23 and Effects.defaults(stage).size() == 59, "Every effect and detail has a preset value")
     check(Effects.values(db.settings).is_empty() and not water.is_processing() and not stage.nature.get_child_count(),
         "No manual overrides, extra outdoor nodes or reflection updates on a new island")
     check(Effects.saved({"graphics_effects": {"bad": 60, "decals": 101, "tone_mapping": "test", "vertex_wind": -1}}) == {"decals": 100},
@@ -137,12 +138,13 @@ func exercise() -> void:
         return
     await _press("GraphicsReset_soft_shadows")
     check(not db.settings.has(Effects.KEY) and light._effects.is_empty(), "Reset a single row to the active preset")
+    await _test_details()
     await _all_groups()
     await _press("GraphicsReset")
     check(not db.settings.has(Effects.KEY) and not water.is_processing() and not water._mirror
         and not stage.nature.get_child_count() and Materials._defines.is_empty() and light._effects.is_empty(),
         "Global reset releases optional resources and restores stock materials")
-    await _group(3)
+    await _group(Effects.groups().find("Camera"))
     var damping := _control("GraphicsSlider_camera_damping") as HSlider
     damping.value = 0.
     stage.orbit += .3
@@ -167,6 +169,55 @@ func exercise() -> void:
     await done()
 
 
+func _test_details() -> void:
+    var stage = game.stage
+    var env: Environment = stage.light.env
+    await _press("GraphicsDetails_emissive_bloom")
+    var emission := _control("GraphicsSlider_bloom_emission") as HSlider
+    check(not emission.editable, "Open the tuning page before enabling bloom")
+    await _press("GraphicsToggle_emissive_bloom")
+    stage.lighting(1.)
+    emission.value = 82
+    var threshold := _control("GraphicsSlider_bloom_threshold") as HSlider
+    threshold.value = 30
+    check(is_equal_approx(Props.Kit._window_emission,.82) and env.glow_enabled
+        and env.glow_hdr_threshold < 1.45 and env.glow_blend_mode == Environment.GLOW_BLEND_MODE_ADDITIVE,
+        "Night windows emit above an adjustable bloom threshold")
+    var lamp := Props.Kit.make("lamp_desk",0)
+    for on in [false,true]:
+        Props.update_model(db,lamp,{"kind":"lamp_desk","lit":on})
+        check(lamp.get_node("Craft").get_instance_shader_parameter("bulb_lit") == on, "Desk bulb follows its switch")
+    lamp.free()
+    await _press("GraphicsToggle_emissive_bloom")
+    check(not emission.editable and not env.glow_enabled and Props.Kit._window_emission == 0.
+        and not stage.light._effects.has("bloom_emission"), "Switch off window emission without losing the tuning")
+    await _press("GraphicsToggle_emissive_bloom")
+    check(emission.editable and emission.value == 82 and threshold.value == 30, "Restore the bulb tuning")
+    await _press("GraphicsCompare")
+    check(not emission.editable and not env.glow_enabled and emission.value == 50, "Compare with the Low preset on a detail page")
+    await _press("GraphicsCompare")
+    await _press("GraphicsReset_bloom_threshold")
+    check(emission.value == 82 and threshold.value == 50, "Reset one detail independently")
+    await _press("GraphicsReset_emissive_bloom")
+    check(not db.settings.has(Effects.KEY) and not env.glow_enabled, "Reset the parent and all its details")
+    await _press("GraphicsDetailsBack")
+    check(_control("GraphicsDetails_emissive_bloom").has_focus(), "Return to the original detail button")
+    stage.lighting(0.)
+    await _press("GraphicsDetails_soft_shadows")
+    var reach := _control("GraphicsSlider_shadow_distance") as HSlider
+    reach.value = 68
+    check(stage.light._effects.get("soft_shadows") == 50 and not db.settings.graphics_effects.has("soft_shadows"),
+        "A tuned detail can use an inherited parent")
+    await _override("[profile]\noverride_saved_preferences = true\n[preferences.graphics_effects]\nshadow_distance = 10\n")
+    check(reach.value == 10 and not reach.editable and _control("GraphicsSlider_soft_shadows").editable,
+        "Lock one tuning value without blocking the parent")
+    await _override("")
+    check(reach.value == 68 and reach.editable, "Removing a detail lock restores the saved value")
+    await _press("GraphicsDetailsBack")
+    await _press("GraphicsReset_soft_shadows")
+    check(not db.settings.has(Effects.KEY), "Reset a parent with only a detail override")
+
+
 func _all_groups() -> void:
     var stage = game.stage
     var light = stage.light
@@ -189,6 +240,15 @@ func _all_groups() -> void:
                 continue
             slider.value = 71.
             check(Effects.saved(db.settings).get(entry.id) == 71, "Live strength for " + entry.label)
+            await _press("GraphicsDetails_" + entry.id)
+            for detail: Dictionary in Effects.tuning(entry.id):
+                var control := _control("GraphicsSlider_" + detail.id) as HSlider
+                check(control.editable and control.value == detail["default"], "Open " + detail.label)
+                control.value = 62.
+                check(Effects.saved(db.settings).get(detail.id) == 62, "Live tuning for " + detail.label)
+            await _press("GraphicsDetailsBack")
+            await process_frame
+            await process_frame
         await _shot(group.to_lower())
     await create_timer(.3).timeout
     if light.cinematic_supported:
@@ -198,13 +258,26 @@ func _all_groups() -> void:
     if not Effects.unavailable(stage, "depth_of_field"):
         check(light.lens.dof_blur_far_enabled, "Opt into depth of field on Light")
     check(light.env.adjustment_enabled and light.env.tonemap_white > 5., "Apply grading and tone mapping")
-    check(Materials._values.values().all(func(value): return is_equal_approx(value, .71)), "Update the shared material channels")
+    check(Materials.CONTROLS.all(func(id): return is_equal_approx(Materials._values[id], .71))
+        and Materials.TUNING.all(func(id): return is_equal_approx(Materials._values[id], .62)), "Update the shared material channels")
+    check(is_equal_approx(light.env.volumetric_fog_length,57.6) and light.env.volumetric_fog_density > .06
+        and is_equal_approx(light.env.volumetric_fog_sky_affect,.62), "Adjust mist range, density and sky coverage")
     check(is_equal_approx(stage.nature._wind, 1.42) and stage.nature._pollen != null, "Set foliage motion and emit pollen")
-    if not light.compatibility: check(stage.nature._decals.size() == 8, "Bound decals on the meadow")
+    check(is_equal_approx(stage.nature._pollen.speed_scale,1.24) and stage.nature._heading != Vector2.RIGHT,
+        "Set pollen speed and turn the breeze")
+    if not light.compatibility: check(stage.nature._decals.size() == 8 and stage.nature._decals[0].size.x > 3.4, "Bound and resize meadow decals")
     check(is_equal_approx(water.material.get_shader_parameter("gerstner_waves"), .71)
         and is_equal_approx(water.material.get_shader_parameter("caustics"), .71), "Update the live ocean shader")
     if DisplayServer.get_name() != "headless":
-        check(water._mirror and water._mirror.size.x <= 512, "Reflect a visible shoreline in a bounded viewport")
+        check(water._mirror and water._mirror.size.x <= 1024, "Reflect a visible shoreline in a bounded viewport")
+        check(water._camera and not water._camera.is_physics_interpolated(),
+            "Reflect the current view without a second interpolation step")
+        check(water._max_side > (320 if water._compact else 512) and water._moving_interval < 1./30.,
+            "Raise mirror resolution and follow moving cameras faster")
+    check(is_equal_approx(water.material.get_shader_parameter("shore_width"),.62)
+        and is_equal_approx(stage.bay._lawn.get_shader_parameter("shore_width"),.62)
+        and is_equal_approx(water.material.get_shader_parameter("swell_speed"),.62),
+        "Use the same shallow band on wet sand and moving water")
     db.settings.reduced_motion = true
     game.apply_settings()
     check(not stage.nature._pollen and stage.nature._wind == 0., "Reduce motion suppresses pollen and wind overrides")
@@ -227,20 +300,26 @@ func _benchmark() -> void:
     await boot()
     game.close_all()
     game.force_input = true
-    db.settings.quality = 0
+    var shore := "--shore" in OS.get_cmdline_user_args()
+    var high := shore and "--high" in OS.get_cmdline_user_args()
+    db.settings.quality = 2 if high else 0
     db.settings.render_percent = 100
     game.stage.apply_graphics()
     game.set_vsync(false)
     Engine.max_fps = 0
     var stage = game.stage
+    print("GRAPHICS LAB ", RenderingServer.get_video_adapter_name(), " ", root.size, " High" if high else " Low")
+    RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
+    if shore:
+        await _benchmark_shore(400 if high else 250)
+        await done()
+        return
     stage.arrive("bay", Vector2(-10.,5.46), PI)
     stage.lighting(0.)
     stage.pitch = 21.
     stage.zoom = 9.4
     stage.orbit = .18
     stage.snap_view()
-    print("GRAPHICS LAB ", RenderingServer.get_video_adapter_name(), " ", root.size, " Low")
-    RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
     for i in 90: await RenderingServer.frame_post_draw
     for i in 3: await _sample("preset")
     game.open_graphics_lab()
@@ -276,20 +355,73 @@ func _benchmark() -> void:
     await done()
 
 
-func _sample(label: String, count := 180) -> void:
+func _benchmark_shore(count: int) -> void:
+    var stage = game.stage
+    game.wall_clock_mode = "Day"
+    stage.arrive("bay", Vector2(-5., -13.), PI)
+    stage.orbit = .02
+    stage.pitch = 16.
+    stage.zoom = 7.
+    stage.lighting(0.)
+    stage.snap_view()
+    game.open_graphics_lab()
+    var scenes := {
+        "stock": {},
+        "mirror": {"planar_reflections": 68},
+        "waves": {"gerstner_waves": 75, "caustics": 50, "shoreline": 80, "shore_width": 65},
+        "ground": {"ground_detail": 90, "ground_wetness": 74, "normal_mapping": 70,
+            "procedural_noise": 65, "pbr_materials": 60},
+        "fog": {"volumetric_fog": 55, "fog_sunlight": 68},
+        "reset": {},
+        "dark": {"emissive_bloom": 0},
+        "bloom": {"emissive_bloom": 75, "bloom_emission": 74, "bloom_spread": 70},
+    }
+    for label: String in scenes:
+        if label == "dark":
+            stage.arrive("bay", Vector2(-4.1, 4.25), PI)
+            stage.orbit = 0.
+            stage.pitch = 12.
+            stage.zoom = 7.5
+            stage.snap_view()
+            game.wall_clock_mode = "Night"
+            stage.lighting(.98)
+        game._set_graphics_effects(scenes[label])
+        game.graphics_lab.refresh()
+        for i in 105: await RenderingServer.frame_post_draw
+        await _sample(label, count, .03, .54)
+
+
+func _sample(label: String, count := 180, center := .18, sweep := .65) -> void:
     var intervals: Array[float] = []
     var gpu: Array[float] = []
+    var water = game.stage.bay.water_effects
+    var pose := Transform3D()
+    var reflected := 0
+    var calls := 0
+    var primitives := 0
+    var draws := 0
     var start := Time.get_ticks_usec()
     var last := start
     for i in count:
-        game.stage.orbit = .18 + sin(float(i) / count * TAU) * .65
+        game.stage.orbit = center + sin(float(i) / count * TAU) * sweep
         await RenderingServer.frame_post_draw
         var now := Time.get_ticks_usec()
         intervals.append((now-last)*.001)
         last = now
         gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
+        draws += root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+        # A capped SubViewport retains its previous counters between updates.
+        if water._mirror and water._camera.global_transform != pose:
+            pose = water._camera.global_transform
+            reflected += 1
+            calls += water._mirror.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+            primitives += water._mirror.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
     intervals.sort()
     gpu.sort()
     var mid := count >> 1
-    print("BENCH %s fps=%.2f median=%.2f ms p95=%.2f ms gpu=%.2f ms" % [
-        label, count*1000000./(last-start), intervals[mid], intervals[int(count*.95)], gpu[mid]])
+    var seconds := (last-start) * .000001
+    print("BENCH %s fps=%.2f median=%.2f ms p95=%.2f ms gpu=%.2f ms draws=%.1f" % [
+        label, count/seconds, intervals[mid], intervals[int(count*.95)], gpu[mid], float(draws)/count])
+    if reflected:
+        print("MIRROR %d/%d camera updates (%.1f Hz), %.1f draws and %.0f primitives per update" % [
+            reflected, count, reflected/seconds, float(calls)/reflected, float(primitives)/reflected])

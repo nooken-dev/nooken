@@ -1,5 +1,5 @@
 /** Exercise only the add-on in a disposable project with no native bridge. */
-import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -30,7 +30,7 @@ for (const file of ['features/objects/kit.gd', 'features/objects/glaze.gdshader'
 stage('scripts/workshop/verify.gd', 'verify.gd');
 stage('scripts/workshop/catalog.json', 'catalog.json');
 const project = join(scratch, 'project.godot');
-if (!existsSync(project)) writeFileSync(project, 'config_version=5\n');
+writeFileSync(project, 'config_version=5\n[shader_globals]\nnooken_bloom_emission={"type": "float", "value": 0.0}\n');
 
 function run(...args) {
   const result = spawnSync(engine, ['--path', scratch, ...args], { windowsHide: true, stdio: 'inherit', timeout: 90000 });

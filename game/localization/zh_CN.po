@@ -15508,3 +15508,363 @@ msgstr "景深（模糊程度）。模糊远处的景物。此效果会覆盖“
 
 msgid "Camera damping (smoothing). Smooth camera turns, zoom and follow movement."
 msgstr "镜头阻尼（平滑度）。让镜头转动、缩放和跟随角色时更平滑。"
+
+msgid "Back to effects"
+msgstr "返回效果列表"
+
+msgid "Tune %s"
+msgstr "调整“%s”"
+
+msgid "Turn on %s to adjust these settings."
+msgstr "开启“%s”后即可调整这些设置。"
+
+msgid "Water"
+msgstr "水面"
+
+msgid "Ground detail"
+msgstr "地面细节"
+
+msgid "Bring out texture in grass, sand, paths and floors."
+msgstr "突出草地、沙滩、小路和地板的纹理。"
+
+msgid "Texture"
+msgstr "纹理"
+
+msgid "Shoreline"
+msgstr "海岸线"
+
+msgid "Blend the shallows into wet sand and moving foam."
+msgstr "让浅水、湿沙和涌动的浪花自然交融。"
+
+msgid "Blend"
+msgstr "融合度"
+
+msgid "Adaptation speed"
+msgstr "适应速度"
+
+msgid "Set how quickly exposure follows a change in light."
+msgstr "设置曝光随光线变化而调整的速度。"
+
+msgid "Shadow distance"
+msgstr "阴影距离"
+
+msgid "Choose how far away the sun still casts shadows."
+msgstr "设置日光投射阴影的最远距离。"
+
+msgid "Contact radius"
+msgstr "接触阴影半径"
+
+msgid "Widen the shading around objects and corners."
+msgstr "扩大物体周围和角落的阴影范围。"
+
+msgid "Bounce radius"
+msgstr "反弹光半径"
+
+msgid "Gather reflected light from a wider area."
+msgstr "从更大范围内采集反射光。"
+
+msgid "Lamp brightness"
+msgstr "灯光亮度"
+
+msgid "Brighten lit windows and lamps before glow is applied."
+msgstr "在添加光晕前，提亮已点亮的窗户和灯具。"
+
+msgid "Threshold"
+msgstr "亮度阈值"
+
+msgid "Raise the cutoff to keep glow on the brightest lights."
+msgstr "提高阈值，仅让最亮的光源产生光晕。"
+
+msgid "Halo width"
+msgstr "光晕宽度"
+
+msgid "Spread light farther from the source."
+msgstr "让光晕向光源周围扩散得更远。"
+
+msgid "Fog range"
+msgstr "雾气范围"
+
+msgid "Extend the mist farther into the distance."
+msgstr "让薄雾延伸到更远处。"
+
+msgid "Sun scattering"
+msgstr "日光散射"
+
+msgid "Catch more sunlight in the mist."
+msgstr "让阳光在雾气中更加明显。"
+
+msgid "Sky coverage"
+msgstr "天空覆盖度"
+
+msgid "Blend the sky into the fog at the horizon."
+msgstr "让天空与地平线上的雾气融为一体。"
+
+msgid "Roughness"
+msgstr "粗糙度"
+
+msgid "Soften sharp reflections on painted surfaces."
+msgstr "让涂漆表面的反光更柔和。"
+
+msgid "Relief scale"
+msgstr "凹凸纹理大小"
+
+msgid "Adjust the size of the raised surface pattern."
+msgstr "调整表面凸起纹理的大小。"
+
+msgid "Grain scale"
+msgstr "颗粒大小"
+
+msgid "Adjust the size of the grain in painted textures."
+msgstr "调整涂绘纹理的颗粒大小。"
+
+msgid "Light penetration"
+msgstr "透光深度"
+
+msgid "Adjust how far light travels through the surface."
+msgstr "调整光线透入材质表层的深度。"
+
+msgid "Rim width"
+msgstr "轮廓光宽度"
+
+msgid "Widen highlights along the edges of objects."
+msgstr "加宽物体边缘的高光。"
+
+msgid "Patch size"
+msgstr "落叶范围"
+
+msgid "Change the area covered by each cluster of leaves."
+msgstr "调整每簇落叶覆盖的面积。"
+
+msgid "Texture scale"
+msgstr "纹理大小"
+
+msgid "Change the size of grain and brush marks on the ground."
+msgstr "调整地面颗粒和笔触的大小。"
+
+msgid "Wetness"
+msgstr "湿润度"
+
+msgid "Deepen damp colors and soften dry patches."
+msgstr "加深湿润区域的颜色，柔化干燥的斑块。"
+
+msgid "Wind direction"
+msgstr "风向"
+
+msgid "Turn the breeze across the grass and trees."
+msgstr "调整微风吹过草木的方向。"
+
+msgid "Particle size"
+msgstr "粒子大小"
+
+msgid "Make individual pollen grains easier to see."
+msgstr "让每一粒花粉都更清晰。"
+
+msgid "Drift speed"
+msgstr "飘移速度"
+
+msgid "Set how fast pollen floats across the meadow."
+msgstr "设置花粉飘过草地的速度。"
+
+msgid "Wave speed"
+msgstr "波速"
+
+msgid "Set how fast the crests travel."
+msgstr "设置波峰移动的速度。"
+
+msgid "Wavelength"
+msgstr "波长"
+
+msgid "Change the spacing between crests."
+msgstr "调整相邻波峰之间的距离。"
+
+msgid "Shallows width"
+msgstr "浅水带宽度"
+
+msgid "Widen the transition from sand to open water."
+msgstr "拓宽沙滩到开阔海面的过渡区域。"
+
+msgid "Foam"
+msgstr "浪花"
+
+msgid "Adjust the pale foam along the waterline."
+msgstr "调整岸边浅色浪花的多少。"
+
+msgid "Ripple scale"
+msgstr "光纹大小"
+
+msgid "Adjust the size of the light patterns in the shallows."
+msgstr "调整浅水区光纹的大小。"
+
+msgid "Ripple speed"
+msgstr "光纹速度"
+
+msgid "Change how fast the light patterns move."
+msgstr "调整光纹移动的速度。"
+
+msgid "Mirror resolution"
+msgstr "反射分辨率"
+
+msgid "Trade sharpness for GPU time. The midpoint suits your GPU."
+msgstr "降低清晰度可减轻 GPU 负载。中间值会根据 GPU 自动调整。"
+
+msgid "Refresh rate"
+msgstr "刷新率"
+
+msgid "Raise for smoother turns. The mirror slows when still."
+msgstr "提高刷新率可让转动镜头时的倒影更流畅。镜头静止时会降低刷新率。"
+
+msgid "Scene exposure"
+msgstr "场景曝光"
+
+msgid "Brighten or darken the scene before tone mapping."
+msgstr "在色调映射前调亮或调暗场景。"
+
+msgid "Saturation"
+msgstr "饱和度"
+
+msgid "Adjust color from muted to vivid."
+msgstr "让色彩从素淡变为鲜艳。"
+
+msgid "Contrast"
+msgstr "对比度"
+
+msgid "Increase the difference between light and dark tones."
+msgstr "增强明暗色调之间的对比。"
+
+msgid "Focus distance"
+msgstr "对焦距离"
+
+msgid "Move the sharp area closer to or beyond the player."
+msgstr "把清晰区域移到角色前方或更远处。"
+
+msgid "Blur transition"
+msgstr "模糊过渡"
+
+msgid "Soften the change from sharp to blurred scenery."
+msgstr "让景物从清晰到模糊的变化更平缓。"
+
+msgid "Turn smoothing"
+msgstr "转向平滑度"
+
+msgid "Ease camera rotation and zoom separately from walking."
+msgstr "单独调节镜头旋转和缩放的平滑度，不影响行走跟随。"
+
+msgid "Follow smoothing"
+msgstr "跟随平滑度"
+
+msgid "Set how gently the camera follows the player."
+msgstr "设置镜头跟随角色时的平滑程度。"
+
+msgid "Adaptation speed. Set how quickly exposure follows a change in light."
+msgstr "适应速度。设置曝光随光线变化而调整的速度。"
+
+msgid "Shadow distance. Choose how far away the sun still casts shadows."
+msgstr "阴影距离。设置日光投射阴影的最远距离。"
+
+msgid "Contact radius. Widen the shading around objects and corners."
+msgstr "接触阴影半径。扩大物体周围和角落的阴影范围。"
+
+msgid "Bounce radius. Gather reflected light from a wider area."
+msgstr "反弹光半径。从更大范围内采集反射光。"
+
+msgid "Lamp brightness. Brighten lit windows and lamps before glow is applied."
+msgstr "灯光亮度。在添加光晕前，提亮已点亮的窗户和灯具。"
+
+msgid "Threshold. Raise the cutoff to keep glow on the brightest lights."
+msgstr "亮度阈值。提高阈值，仅让最亮的光源产生光晕。"
+
+msgid "Halo width. Spread light farther from the source."
+msgstr "光晕宽度。让光晕向光源周围扩散得更远。"
+
+msgid "Fog range. Extend the mist farther into the distance."
+msgstr "雾气范围。让薄雾延伸到更远处。"
+
+msgid "Sun scattering. Catch more sunlight in the mist."
+msgstr "日光散射。让阳光在雾气中更加明显。"
+
+msgid "Sky coverage. Blend the sky into the fog at the horizon."
+msgstr "天空覆盖度。让天空与地平线上的雾气融为一体。"
+
+msgid "Roughness. Soften sharp reflections on painted surfaces."
+msgstr "粗糙度。让涂漆表面的反光更柔和。"
+
+msgid "Relief scale. Adjust the size of the raised surface pattern."
+msgstr "凹凸纹理大小。调整表面凸起纹理的大小。"
+
+msgid "Grain scale. Adjust the size of the grain in painted textures."
+msgstr "颗粒大小。调整涂绘纹理的颗粒大小。"
+
+msgid "Light penetration. Adjust how far light travels through the surface."
+msgstr "透光深度。调整光线透入材质表层的深度。"
+
+msgid "Rim width. Widen highlights along the edges of objects."
+msgstr "轮廓光宽度。加宽物体边缘的高光。"
+
+msgid "Patch size. Change the area covered by each cluster of leaves."
+msgstr "落叶范围。调整每簇落叶覆盖的面积。"
+
+msgid "Ground detail (texture). Bring out texture in grass, sand, paths and floors."
+msgstr "地面细节（纹理）。突出草地、沙滩、小路和地板的纹理。"
+
+msgid "Texture scale. Change the size of grain and brush marks on the ground."
+msgstr "纹理大小。调整地面颗粒和笔触的大小。"
+
+msgid "Wetness. Deepen damp colors and soften dry patches."
+msgstr "湿润度。加深湿润区域的颜色，柔化干燥的斑块。"
+
+msgid "Wind direction. Turn the breeze across the grass and trees."
+msgstr "风向。调整微风吹过草木的方向。"
+
+msgid "Particle size. Make individual pollen grains easier to see."
+msgstr "粒子大小。让每一粒花粉都更清晰。"
+
+msgid "Drift speed. Set how fast pollen floats across the meadow."
+msgstr "飘移速度。设置花粉飘过草地的速度。"
+
+msgid "Wave speed. Set how fast the crests travel."
+msgstr "波速。设置波峰移动的速度。"
+
+msgid "Wavelength. Change the spacing between crests."
+msgstr "波长。调整相邻波峰之间的距离。"
+
+msgid "Shoreline (blend). Blend the shallows into wet sand and moving foam."
+msgstr "海岸线（融合度）。让浅水、湿沙和涌动的浪花自然交融。"
+
+msgid "Shallows width. Widen the transition from sand to open water."
+msgstr "浅水带宽度。拓宽沙滩到开阔海面的过渡区域。"
+
+msgid "Foam. Adjust the pale foam along the waterline."
+msgstr "浪花。调整岸边浅色浪花的多少。"
+
+msgid "Ripple scale. Adjust the size of the light patterns in the shallows."
+msgstr "光纹大小。调整浅水区光纹的大小。"
+
+msgid "Ripple speed. Change how fast the light patterns move."
+msgstr "光纹速度。调整光纹移动的速度。"
+
+msgid "Mirror resolution. Trade sharpness for GPU time. The midpoint suits your GPU."
+msgstr "反射分辨率。降低清晰度可减轻 GPU 负载。中间值会根据 GPU 自动调整。"
+
+msgid "Refresh rate. Raise for smoother turns. The mirror slows when still."
+msgstr "刷新率。提高刷新率可让转动镜头时的倒影更流畅。镜头静止时会降低刷新率。"
+
+msgid "Scene exposure. Brighten or darken the scene before tone mapping."
+msgstr "场景曝光。在色调映射前调亮或调暗场景。"
+
+msgid "Saturation. Adjust color from muted to vivid."
+msgstr "饱和度。让色彩从素淡变为鲜艳。"
+
+msgid "Contrast. Increase the difference between light and dark tones."
+msgstr "对比度。增强明暗色调之间的对比。"
+
+msgid "Focus distance. Move the sharp area closer to or beyond the player."
+msgstr "对焦距离。把清晰区域移到角色前方或更远处。"
+
+msgid "Blur transition. Soften the change from sharp to blurred scenery."
+msgstr "模糊过渡。让景物从清晰到模糊的变化更平缓。"
+
+msgid "Turn smoothing. Ease camera rotation and zoom separately from walking."
+msgstr "转向平滑度。单独调节镜头旋转和缩放的平滑度，不影响行走跟随。"
+
+msgid "Follow smoothing. Set how gently the camera follows the player."
+msgstr "跟随平滑度。设置镜头跟随角色时的平滑程度。"

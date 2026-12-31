@@ -1,7 +1,8 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_burley, specular_disabled;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 #include "res://world/weather/surface.gdshaderinc"
 #include "res://assets/shaders/brushwork.gdshaderinc"
+#include "res://assets/shaders/ground_detail.gdshaderinc"
 uniform vec2 room_extent = vec2(0.);
 // One batched surface per room. Red and green encode material and colour.
 // Blue/alpha carry the two edge masks, preserving curved walls of the path
@@ -51,7 +52,7 @@ vec3 boards(vec2 p, int st, vec2 pixel){
     if(st==1){base=vec3(.376,.177,.101);}
     if(st==4){base=vec3(.351,.51,.51);}
     if(st==5){base=vec3(.785,.71,.564);}
-    base*=stained_wood(oak)*(.707+.277*id);
+    base*=mix(vec3(1.),stained_wood(oak),ground_grain()*2.)*(.707+.277*id);
     float lip=smoothstep(-.015-aa,-.015+aa,b)*min(1.,.015/aa);
     return base*(1.-.38*edge+.08*lip*(1.-edge));
 }
@@ -127,6 +128,10 @@ void fragment(){
     }
     col=weather_surface(col,p,0.);
     ALBEDO=col;
-    ROUGHNESS=road?.9:.66;
-    EMISSION=col*.046*(1.-evening*.69);
+    bool wood=road ? st==4 : st!=2 && st!=3;
+    ROUGHNESS=wood?.64:(road?.86:.44);
+    SPECULAR=wood?.31:(road?.2:.42);
+    vec2 marks=ground_marks(p*(wood?vec2(.48,1.64):vec2(1.)));
+    FINISH_GROUND(p,marks.x,marks.y,road?.87:.54);
+    EMISSION=ALBEDO*.046*(1.-evening*.69);
 }

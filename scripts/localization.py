@@ -78,7 +78,9 @@ GDSCRIPT_DATA = {
     "game/plugins/host/optional.gd": {"PERMISSIONS": "values"},
     "game/plugins/host/content.gd": {"GROUPS": "first", "ACTIONS": "values"},
     "game/runtime/state.gd": {"POCKET_FULL": "values"},
-    "game/world/graphics_effects.gd": {"GROUPS": "values", "ENTRIES": ("label", "hint", "amount")},
+    "game/world/graphics_effects.gd": {
+        "GROUPS": "values", "ENTRIES": ("label", "hint", "amount"), "TUNING": "graphics_tuning",
+    },
 }
 JSON_DATA = (
     "platform/bridge/catalog.json",
@@ -117,6 +119,9 @@ def data_strings(value, mode):
         for labels in value.values() if isinstance(value, dict) else value:
             for position in positions:
                 yield labels[position]
+    elif mode == "graphics_tuning":
+        for options in value.values():
+            yield from data_strings(options, ("label", "hint"))
     elif mode == "language":
         yield value["label"]
         yield value["hint"]

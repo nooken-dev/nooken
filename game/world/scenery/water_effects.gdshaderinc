@@ -1,6 +1,9 @@
 uniform float gerstner_waves = 0.;
 uniform float caustics = -1.;
-uniform bool still_water_effects = false;
+uniform float swell_speed : hint_range(0.,1.) = .5;
+uniform float wave_length : hint_range(0.,1.) = .5;
+uniform float caustic_scale : hint_range(0.,1.) = .5;
+uniform float caustic_speed : hint_range(0.,1.) = .5;
 uniform float planar_reflections = 0.;
 uniform sampler2D mirror_map : source_color, repeat_disable, filter_linear;
 uniform mat4 mirror_projection;
@@ -22,6 +25,7 @@ void gerstner(vec2 p, float t, vec2 direction, float wavelength, float height,
 }
 
 void swell(vec2 p, float t, float shore, inout vec3 position, inout vec3 up) {
+	if (shore <= .12 || shore >= 30.) return;
 	// Ease back to the base tide at the pier and under each moored hull
 	// so boats keep their painted wakes and the deck stays above the swell.
 	float clearance = length(max(abs(p-vec2(0.,24.5))-vec2(2.25,4.5),vec2(0.)));
@@ -29,12 +33,15 @@ void swell(vec2 p, float t, float shore, inout vec3 position, inout vec3 up) {
 		clearance = min(clearance,distance(p,berths[i].xy)-1.);
 	}
 	float gain = gerstner_waves * wave_height * smoothstep(.12,3.5,shore) * smoothstep(0.,2.4,clearance);
-	// Taper short waves as the authored rings get farther apart offshore.
+	// Keep the shortest crest above the mesh sampling limit and fade it
+	// earlier as the authored rings get farther apart offshore.
+	float spacing = .65 + wave_length*.7;
+	float ring = shore / min(1.,spacing);
 	vec3 dx = vec3(1.,0.,0.);
 	vec3 dz = vec3(0.,0.,1.);
-	gerstner(p,t,vec2(.6,.8),10.2,.106*gain*(1.-smoothstep(11.,30.,shore)),position,dx,dz);
-	gerstner(p,t,vec2(-.8,.6),6.8,.062*gain*(1.-smoothstep(5.,15.,shore)),position,dx,dz);
-	gerstner(p,t,vec2(.96,-.28),4.6,.032*gain*(1.-smoothstep(3.,8.,shore)),position,dx,dz);
+	gerstner(p,t,vec2(.6,.8),10.2*spacing,.106*gain*(1.-smoothstep(11.,30.,ring)),position,dx,dz);
+	gerstner(p,t,vec2(-.8,.6),6.8*spacing,.062*gain*(1.-smoothstep(5.,15.,ring)),position,dx,dz);
+	gerstner(p,t,vec2(.96,-.28),4.6*spacing,.032*gain*(1.-smoothstep(3.,8.,ring)),position,dx,dz);
 	up = normalize(cross(dz,dx));
 }
 
@@ -46,12 +53,14 @@ vec3 refraction_gradient(vec2 p, vec2 d, float k, float phase) {
 }
 
 float shelf_light(vec2 p, float shore, vec3 ray, float t) {
-	float pixel = length(fwidth(p));
+	float scale = .5 + caustic_scale;
+	float pixel = length(fwidth(p)) / scale;
 	float light = (1.-smoothstep(.032,.119,pixel)) * (1.-smoothstep(3.4,8.,shore));
 	light *= smoothstep(.04,.78,shore) * (1.-evening) * (1.-.79*(precipitation.x+precipitation.y));
 	if (light <= 0.) return 0.;
 	float depth = clamp(.49 + shore*.31, .5, 2.3);
 	p += depth * (refract(ray,vec3(0.,1.,0.),.75).xz + sun_bearing*.55);
+	p /= scale;
 	p += .17 * sin(p.yx * vec2(2.85,2.37) + t*vec2(.69,-.82));
 	vec3 lens = refraction_gradient(p,vec2(.92,.39),7.4,-1.13*t);
 	lens += refraction_gradient(p,vec2(-.28,.96),8.3,.92*t);

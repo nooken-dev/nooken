@@ -3,24 +3,33 @@ extends Node
 ## camera shares the live world but never draws the water it feeds.
 
 const WATER_LAYER := 1 << 19
-const MAX_SIDE := 512.
-const INTERVAL := 1. / 20.
-const OVERSCAN := 1.18
+const OVERSCAN := 1.08
+const SIZES := [192, 256, 320, 384, 512, 640, 768, 1024]
+const RESIZE_DELAY := .15
 
 var material: ShaderMaterial
 var _tide: MeshInstance3D
+var _beach: ShaderMaterial
 var _level: float
 var _inland: Vector2
 var _stock: Shader
 var _effects: Shader
+var _settings := {}
 var _waves := 0.
 var _caustics := -1.
 var _reflections := 0.
 var _still := false
 var _mirror: SubViewport
 var _camera: Camera3D
-var _layers: int
+var _excluded: Dictionary[VisualInstance3D, int] = {}
+var _compact := RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
+var _max_side := 0
+var _resize_wait := 0.
+var _moving_interval := 0.
+var _idle_interval := 0.
 var _wait := 0.
+var _pose := Transform3D()
+var _projection := Projection()
 
 
 func setup(tide: MeshInstance3D, level: float, inland: Vector2) -> void:
@@ -28,15 +37,32 @@ func setup(tide: MeshInstance3D, level: float, inland: Vector2) -> void:
 	_level = level
 	_inland = inland
 	material = tide.material_override
+	var meadow := tide.get_parent().get_node_or_null("Meadow") as MeshInstance3D
+	if meadow: _beach = meadow.material_override as ShaderMaterial
 	_stock = material.shader
 	tide.visibility_changed.connect(_refresh)
 	_refresh()
 
 
 func apply(overrides: Dictionary, reduced_motion: bool) -> void:
+	_settings = overrides
 	_waves = clampf(overrides.get("gerstner_waves",0),0.,100.) * .01
 	_caustics = clampf(overrides.caustics,0.,100.) * .01 if overrides.has("caustics") else -1.
 	_reflections = clampf(overrides.get("planar_reflections",0),0.,100.) * .01
+	# Discrete GPUs follow the camera every frame by default. Shared-memory
+	# devices default to 30 Hz. A still camera only needs slow boat motion.
+	var refresh := _amount("reflection_refresh")
+	var full_rate := refresh >= (1. if _compact else .5)
+	_moving_interval = 0. if full_rate else 1. / lerpf(10.,50. if _compact else 110.,refresh)
+	_idle_interval = 1. / lerpf(5.,25.,refresh)
+	var resolution := clampf(overrides.get("reflection_resolution",50),0.,100.)
+	var base := 2 if _compact else 4
+	var tier := remap(resolution,0.,50.,0.,base) if resolution <= 50. else \
+		remap(resolution,50.,100.,base,SIZES.size()-1)
+	var side: int = SIZES[roundi(tier)]
+	if side != _max_side:
+		_max_side = side
+		_resize_wait = RESIZE_DELAY if _mirror else 0.
 	_still = reduced_motion
 	if _tide:
 		_refresh()
@@ -47,25 +73,34 @@ func _refresh() -> void:
 	set_process(showing and _reflections > 0.)
 	if not is_processing():
 		_release_mirror()
-	elif not _mirror:
-		_wait = 0.
 	if not showing or (_waves == 0. and _caustics < 0. and _reflections == 0.):
 		if material.shader != _stock:
-			for key in ["gerstner_waves","caustics","planar_reflections","still_water_effects"]:
+			for key in ["gerstner_waves","caustics","planar_reflections","swell_speed","wave_length","caustic_scale","caustic_speed"]:
 				material.set_shader_parameter(key,null)
 			material.shader = _stock
-		return
-	# Compile on first use. The stock shader has no extra varyings, samples
-	# or branches. Both variants retain the region, weather and tide uniforms.
-	if not _effects:
-		_effects = Shader.new()
-		_effects.code = "#define WATER_EFFECTS\n" + _stock.code
-	if material.shader != _effects:
-		material.shader = _effects
-	material.set_shader_parameter("gerstner_waves",_waves)
-	material.set_shader_parameter("caustics",_caustics)
-	material.set_shader_parameter("still_water_effects",_still)
-	material.set_shader_parameter("planar_reflections",_reflections if _mirror else 0.)
+	else:
+		# Compile once. Changing sliders only updates uniforms on the shared mesh.
+		if not _effects:
+			_effects = Shader.new()
+			_effects.code = "#define WATER_EFFECTS\n" + _stock.code
+		if material.shader != _effects:
+			material.shader = _effects
+		material.set_shader_parameter("gerstner_waves",_waves)
+		material.set_shader_parameter("caustics",_caustics)
+		material.set_shader_parameter("swell_speed",_amount("wave_speed"))
+		for key in ["wave_length","caustic_scale","caustic_speed"]:
+			material.set_shader_parameter(key,_amount(key))
+		material.set_shader_parameter("planar_reflections",_reflections if _mirror else 0.)
+	for surface: ShaderMaterial in [material,_beach]:
+		if surface:
+			surface.set_shader_parameter("shoreline",_amount("shoreline"))
+			surface.set_shader_parameter("shore_width",_amount("shore_width"))
+			surface.set_shader_parameter("still_water_effects",_still)
+	material.set_shader_parameter("shore_foam",_amount("shore_foam"))
+
+
+func _amount(key: String) -> float:
+	return clampf(_settings.get(key,50),0.,100.) * .01
 
 
 func _notification(what: int) -> void:
@@ -80,28 +115,46 @@ func _release_mirror() -> void:
 	material.set_shader_parameter("planar_reflections",0.)
 	material.set_shader_parameter("mirror_map",null)
 	material.set_shader_parameter("mirror_projection",null)
-	_tide.layers = _layers
+	for item: VisualInstance3D in _excluded:
+		if is_instance_valid(item): item.layers = _excluded[item]
+	_excluded.clear()
 	_mirror.queue_free()
 	_mirror = null
 	_camera = null
 
 
 func _create_mirror() -> void:
-	_layers = _tide.layers
-	_tide.layers = WATER_LAYER
+	# Skip the tide itself and the 34,040 grass blades. Tiny shore details
+	# already have their own batches and don't resolve in the reflection.
+	_exclude(_tide)
+	var land := _tide.get_parent()
+	var grass := land.get_node_or_null("Grass") as MultiMeshInstance3D
+	if grass: _exclude(grass)
+	var coast := land.get_node_or_null("Archipelago")
+	if coast:
+		for child in coast.get_children():
+			if child is MultiMeshInstance3D: _exclude(child)
 	_mirror = SubViewport.new()
 	_mirror.name = "WaterReflection"
 	_mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_mirror.gui_disable_input = true
 	_mirror.canvas_cull_mask = 0
 	_mirror.positional_shadow_atlas_size = 0
-	_mirror.mesh_lod_threshold = 4.
+	_mirror.mesh_lod_threshold = 8. if _compact else 5.
 	add_child(_mirror)
 	_camera = Camera3D.new()
+	# The mirror follows the rendered view. Interpolating its captured pose
+	# again would put the image behind the projection used by the sea.
+	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_camera.environment = Environment.new()
 	_mirror.add_child(_camera)
 	material.set_shader_parameter("mirror_map",_mirror.get_texture())
 	material.set_shader_parameter("planar_reflections",_reflections)
+
+
+func _exclude(item: VisualInstance3D) -> void:
+	_excluded[item] = item.layers
+	item.layers = WATER_LAYER
 
 
 func _sees_water(source: Camera3D, size: Vector2) -> bool:
@@ -110,11 +163,16 @@ func _sees_water(source: Camera3D, size: Vector2) -> bool:
 	# If the entire frustum meets the tide plane inside the flat meadow,
 	# the mesh's huge bounding box is a false positive.
 	var plane := Plane(Vector3.UP,_level)
+	var hits := 0
 	for corner: Vector2 in [Vector2.ZERO,Vector2(size.x,0.),size,Vector2(0.,size.y)]:
-		var point = plane.intersects_ray(source.project_ray_origin(corner),source.project_ray_normal(corner))
-		if point == null or absf(point.x) > _inland.x or absf(point.z) > _inland.y:
+		var point = plane.intersects_segment(source.project_ray_origin(corner),source.project_position(corner,source.far))
+		if point == null: continue
+		hits += 1
+		if absf(point.x) > _inland.x or absf(point.z) > _inland.y:
 			return true
-	return false
+	# A horizon between corners also crosses the sea. An entirely skyward
+	# view never reaches the water.
+	return hits > 0 and hits < 4
 
 
 func _process(delta: float) -> void:
@@ -122,27 +180,44 @@ func _process(delta: float) -> void:
 	if view.disable_3d:
 		_release_mirror()
 		return
-	_wait -= delta
-	if _wait > 0.:
-		return
-	_wait = INTERVAL
 	var source := view.get_camera_3d()
 	var size := view.get_visible_rect().size
-	if not source or size.x < 2. or size.y < 2. or not _sees_water(source,size):
+	if not source or size.x < 2. or size.y < 2.:
+		_release_mirror()
+		return
+	var pose := source.get_camera_transform()
+	var projection := source.get_camera_projection()
+	var lens_changed := projection != _projection or not _mirror
+	var moved := lens_changed or not pose.is_equal_approx(_pose)
+	_resize_wait -= delta
+	_wait += delta
+	var interval := _moving_interval if moved else _idle_interval
+	if _mirror and _wait < interval:
+		return
+	if not _sees_water(source,size):
 		_release_mirror()
 		return
 	if not _mirror:
 		_create_mirror()
-	_mirror.size = Vector2i((size * minf(1.,MAX_SIDE / maxf(size.x,size.y))).round()).maxi(2)
+		_resize_wait = 0.
+	# Carry fractional time through capped refreshes to avoid losing an
+	# entire frame whenever the requested cadence falls between two ticks.
+	_pose = pose
+	_projection = projection
+	_wait = fmod(_wait, interval) if interval > 0. else 0.
+	if _resize_wait <= 0.:
+		var target := Vector2i((size * minf(1.,_max_side / maxf(size.x,size.y))).round()).maxi(2)
+		if target != _mirror.size: _mirror.size = target
 	_camera.cull_mask = source.cull_mask & ~WATER_LAYER
-	_camera.keep_aspect = source.keep_aspect
-	_camera.projection = source.projection
-	# Allow for wave distortion and for camera movement between captures.
-	_camera.size = source.size * OVERSCAN
-	_camera.fov = rad_to_deg(2. * atan(tan(deg_to_rad(source.fov)*.5) * OVERSCAN))
-	_camera.frustum_offset = source.frustum_offset * Vector2(1.,-1.)
-	_camera.near = source.near
-	_camera.far = source.far
+	if lens_changed:
+		_camera.keep_aspect = source.keep_aspect
+		_camera.projection = source.projection
+		# Allow for wave distortion and for movement between captures.
+		_camera.size = source.size * OVERSCAN
+		_camera.fov = rad_to_deg(2. * atan(tan(deg_to_rad(source.fov)*.5) * OVERSCAN))
+		_camera.frustum_offset = source.frustum_offset * Vector2(1.,-1.)
+		_camera.near = source.near
+		_camera.far = source.far
 	# Share the sky and ambient changes without a second set of post effects.
 	var env := source.get_world_3d().environment
 	if env:
@@ -151,7 +226,6 @@ func _process(delta: float) -> void:
 		_camera.environment.ambient_light_source = env.ambient_light_source
 		_camera.environment.ambient_light_color = env.ambient_light_color
 		_camera.environment.ambient_light_energy = env.ambient_light_energy
-	var pose := source.get_camera_transform()
 	pose.origin.y = 2. * _level - pose.origin.y
 	pose.basis = pose.basis.scaled(Vector3(1.,-1.,1.))
 	pose.basis.y = -pose.basis.y # Keep a right-handed camera.

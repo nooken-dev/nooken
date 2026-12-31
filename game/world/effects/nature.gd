@@ -3,6 +3,7 @@ extends Node3D
 ## materials created after the setting changes. The other effects live outdoors.
 
 const WIND := &"nooken_vertex_wind"
+const HEADING := &"nooken_wind_heading"
 const MEADOW_MASK := 1 << 18
 # Stay within Mobile's eight decals per mesh. Leave the path to the pier clear.
 const PATCHES := [
@@ -11,6 +12,10 @@ const PATCHES := [
 ]
 
 var _wind := 1.
+var _heading := Vector2.RIGHT
+var _patch_scale := 1.
+var _pollen_scale := 1.
+var _pollen_speed := 1.
 var _opacity := 0.
 var _density := 0.
 var _bay: Node3D
@@ -25,12 +30,24 @@ func apply(stage, overrides: Dictionary, reduced_motion: bool) -> void:
     if _wind != wind:
         _wind = wind
         RenderingServer.global_shader_parameter_set(WIND, wind)
+    var direction := Vector2.from_angle((overrides.get("wind_heading",50)-50.) * TAU / 100.)
+    if _heading != direction:
+        _heading = direction
+        RenderingServer.global_shader_parameter_set(HEADING, direction)
     var opacity := clampf(float(overrides.get("decals", 0)) / 100., 0., 1.)
     if RenderingServer.get_current_rendering_method() == "gl_compatibility":
         opacity = 0.
     var density := 0. if reduced_motion else clampf(float(overrides.get("gpu_particles", 0)) / 100., 0., 1.)
-    if _density == density and _opacity == opacity:
+    # Reuse the same GPU emitter, quad and eight decal projections while tuning.
+    var patch_scale := .4 + .012 * float(overrides.get("decal_size",50))
+    var pollen_scale := .25 + .015 * float(overrides.get("pollen_size",50))
+    var pollen_speed := .02 * float(overrides.get("pollen_speed",50))
+    if _density == density and _opacity == opacity and _patch_scale == patch_scale \
+            and _pollen_scale == pollen_scale and _pollen_speed == pollen_speed:
         return
+    _patch_scale = patch_scale
+    _pollen_scale = pollen_scale
+    _pollen_speed = pollen_speed
     _density = density
     _opacity = opacity
     _bay = stage.bay
@@ -44,6 +61,8 @@ func apply(stage, overrides: Dictionary, reduced_motion: bool) -> void:
 func _exit_tree() -> void:
     if _wind != 1.:
         RenderingServer.global_shader_parameter_set(WIND, 1.)
+    if _heading != Vector2.RIGHT:
+        RenderingServer.global_shader_parameter_set(HEADING, Vector2.RIGHT)
 
 
 func _refresh() -> void:
@@ -55,8 +74,10 @@ func _refresh() -> void:
         if _decals.is_empty():
             meadow.layers |= MEADOW_MASK
             _scatter_leaves()
-        for patch in _decals:
+        for i in _decals.size():
+            var patch := _decals[i]
             patch.albedo_mix = _opacity
+            patch.size = Vector3(3.4 * _patch_scale, .12, (2.7 + .3 * (i % 4)) * _patch_scale)
     elif not _decals.is_empty():
         meadow.layers &= ~MEADOW_MASK
         for patch in _decals:
@@ -67,6 +88,9 @@ func _refresh() -> void:
             _pollen = _make_pollen()
             add_child(_pollen)
         _pollen.amount_ratio = _density
+        _pollen.speed_scale = _pollen_speed
+        var mote := _pollen.draw_pass_1 as QuadMesh
+        (mote.material as ShaderMaterial).set_shader_parameter("mote_scale", _pollen_scale)
     elif _pollen:
         _pollen.free()
         _pollen = null
@@ -81,7 +105,6 @@ func _scatter_leaves() -> void:
         patch.cull_mask = MEADOW_MASK
         patch.position = Vector3(at.x, 0., at.y)
         patch.rotation.y = i * 2.4
-        patch.size = Vector3(3.4, .12, 2.7 + .3 * (i % 4))
         patch.distance_fade_enabled = true
         patch.distance_fade_begin = 20.
         patch.distance_fade_length = 9.

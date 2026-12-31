@@ -122,6 +122,9 @@ static func add_to(index, app, launcher := false) -> void:
                 for effect: Dictionary in GraphicsEffects.entries():
                     terms.append(effect.label)
                     terms.append(L10n.text(effect.label))
+                    for detail: Dictionary in GraphicsEffects.tuning(effect.id):
+                        terms.append(detail.label)
+                        terms.append(L10n.text(detail.label))
             if item.size() > 4:
                 for label: String in item[4]:
                     terms.append(label)

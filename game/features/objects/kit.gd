@@ -37,6 +37,7 @@ static var _materials: Dictionary = {}
 static var _palettes: Dictionary = {}
 static var _screens: Dictionary = {}
 static var _glass: StandardMaterial3D
+static var _window_emission := 0.
 
 static func model_path(kind: String) -> String:
 	return "res://features/objects/meshes/%s.glb" % kind
@@ -99,6 +100,21 @@ static func glaze(colors: PackedColorArray) -> ShaderMaterial:
 	paint.set_shader_parameter("strokes", STROKES)
 	return paint
 
+## Built windows share a thin transparent pane. Compensate for alpha blending
+## so the pane reaches the same HDR brightness as the cottage's baked glass.
+static func set_window_emission(amount: float) -> void:
+	_window_emission = amount
+	if not _glass: return
+	var tint := Color(.51, .85, .96, .105)
+	var strength := 8. / tint.a
+	if RenderingServer.get_current_rendering_method() == "mobile":
+		# Mobile clamps each channel before blending. Raise the luminous
+		# pane's opacity instead of clipping it to a flat white rectangle.
+		tint.a = lerpf(tint.a, .73, amount)
+		strength = 4.
+	_glass.albedo_color = tint
+	_glass.emission_energy_multiplier = strength * amount
+
 ## Restyle in place, leaving a playing video or running application intact.
 static func set_style(instance: Node3D, style: int) -> void:
 	style = posmod(style, DYES.size())
@@ -117,9 +133,11 @@ static func set_style(instance: Node3D, style: int) -> void:
 				if _glass == null:
 					_glass = StandardMaterial3D.new()
 					_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-					_glass.albedo_color = Color(.51, .85, .96, .105)
 					_glass.roughness = .16
 					_glass.metallic_specular = .44
+					_glass.emission_enabled = true
+					_glass.emission = Color("ffbf68")
+					set_window_emission(_window_emission)
 				child.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				child.material_override = _glass
 			else:

@@ -205,8 +205,27 @@ func _audit_graphics_lab(locale: String) -> void:
                 check(slider != null and slider.accessibility_name.contains(L10n.text(effect.label)) and
                     slider.accessibility_name.contains(L10n.text(effect.amount)),
                     "Translated effect and amount for " + effect.id + " in " + locale)
+                await _audit_effect_details(lab, effect.id, locale)
             _audit_controls(lab, "Graphics lab " + group, locale)
     game.close_graphics_lab()
+
+
+func _audit_effect_details(lab: Control, id: String, locale: String) -> void:
+    var details := lab.find_child("GraphicsDetails_" + id, true, false) as Button
+    check(details != null and details.is_visible_in_tree(), "Open the settings for " + id + " in " + locale)
+    if not details: return
+    details.pressed.emit()
+    await process_frame
+    for option: Dictionary in GraphicsEffects.tuning(id):
+        var slider := lab.find_child("GraphicsSlider_" + option.id, true, false) as HSlider
+        check(slider != null and slider.is_visible_in_tree() and slider.accessibility_name.contains(L10n.text(option.label)),
+            "Translated slider name for " + option.id + " in " + locale)
+    _audit_controls(lab, "Graphics lab " + id, locale)
+    var back := lab.find_child("GraphicsDetailsBack", true, false) as Button
+    check(back != null and back.is_visible_in_tree(), "Return to the effects from " + id + " in " + locale)
+    if back:
+        back.pressed.emit()
+        await process_frame
 
 
 func _audit_controls(scope: Node, key: String, locale: String) -> void:

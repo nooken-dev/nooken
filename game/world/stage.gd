@@ -105,6 +105,7 @@ var _turn_response:=19.
 var _orbit_response:=14.
 var _follow_response:=13.
 var _damping_rate := 1.
+var _follow_damping := 1.
 var _focus_height:=1.21
 var _focus_lead:=.67
 var _distance_blur := true
@@ -262,18 +263,25 @@ func render_percent() -> int:
 func apply_graphics() -> void:
     const DISPLAY := "preferences.display"
     var quality := int(db.graphics_quality()) if db.has_method("graphics_quality") else int(db.settings.get("quality",2))
-    var effects := GraphicsEffects.values({} if preview_preset else db.settings)
+    var previous_emission := light.bloom_emission
+    light.set_quality(quality,Config.preferred(db.settings,DISPLAY,"cinematic",true),render_percent())
+    var effects := GraphicsEffects.active({} if preview_preset else db.settings,self)
     var reduced: bool = Config.preferred(db.settings,DISPLAY,"reduced_motion",false)
     _distance_blur = effects.depth_of_field > 0 if effects.has("depth_of_field") else Config.preferred(db.settings,DISPLAY,"focus",true)
-    light.set_quality(quality,Config.preferred(db.settings,DISPLAY,"cinematic",true),render_percent())
     # The first rebuild lights the stage after terrain and actors are ready.
-    if light.set_effects(effects) and bay.is_inside_tree(): lighting(night)
+    var changed := light.set_effects(effects)
+    if bay.is_inside_tree() and (changed or previous_emission != light.bloom_emission): lighting(night)
+    bay.set_compact_meadow(quality == 0 and light.integrated_scene() and not (
+        effects.has("ground_detail") or effects.has("pbr_materials") or
+        effects.has("normal_mapping") or effects.has("procedural_noise")))
     bay.water_effects.apply(effects,reduced)
     nature.apply(self,effects,reduced)
     Materials.apply(self,effects)
     # 50 follows the configured time constants. Zero snaps to the target.
     var damping: int = effects.get("camera_damping",50)
-    _damping_rate = pow(2.,(50.-damping)/25.) if damping else 0.
+    var response := pow(2.,(50.-damping)/25.) if damping else 0.
+    _damping_rate = response * pow(2.,(50.-effects.get("turn_damping",50))/33.)
+    _follow_damping = response * pow(2.,(50.-effects.get("follow_damping",50))/33.)
     _update_focus()
 
 func _update_focus() -> void:
@@ -352,6 +360,7 @@ func lighting(value:float):
     if christmas: christmas.set_time(night)
     Props.Garden.set_time(night)
     Props.Interiors.set_time(night)
+    Props.Kit.set_window_emission(light.bloom_emission * night)
     light.apply(night,surface == null and not db.outdoors(db.area))
     bay.set_time(night,light.daylight.basis.z)
     if surface:surface.relight()
@@ -904,7 +913,7 @@ func update_view(dt:float):
     yaw=lerp_angle(yaw,work_view.get("yaw",orbit),ease)
     current_pitch=lerpf(current_pitch,plan_pitch if editing else work_view.get("pitch",screen_view.get("pitch",pitch)),ease)
     distance=lerpf(distance,_camera_zoom_target(),ease)
-    look=look.lerp(_look_target(),1.-exp(-_follow_response*dt*_damping_rate) if _damping_rate else 1.)
+    look=look.lerp(_look_target(),1.-exp(-_follow_response*dt*_follow_damping) if _follow_damping else 1.)
     place_camera(dt)
 
 func _camera_zoom_target() -> float:

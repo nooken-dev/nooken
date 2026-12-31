@@ -6,6 +6,7 @@ uniform vec3 fruit : source_color = vec3(1.0);
 uniform vec3 leaf_gain = vec3(1.0);
 uniform float evening : hint_range(0.,1.) = 0.;
 uniform vec2 precipitation = vec2(.0);
+global uniform float nooken_bloom_emission;
 
 #include "res://assets/shaders/material_effects.gdshaderinc"
 
@@ -44,11 +45,13 @@ void paint_form(vec3 color, out vec3 albedo, out vec3 emission,
 	} else if (pigment == 8) {
 		float glint = smoothstep(.905,.98,sin((p.x-p.y*.51+p.z)*19.));
 		color *= vec3(.76,.931,1.) + .21*glint;
-		self_light = mix(color*.22, vec3(1.26,.52,.092), evening);
+		// Brighten only the lit panes and lanterns. The same draw also
+		// paints the frame, plaster and reflected daytime glints.
+		self_light = mix(color*.22, vec3(1.26,.52,.092)*(1.+5.8*nooken_bloom_emission), evening);
 		rough = .29;
 		shine = .37;
 	} else if (pigment == 9 || pigment == 19) {
-		self_light = vec3(1.,.53,.115)*(.22+evening*1.69);
+		self_light = vec3(1.,.53,.115)*(.22+evening*(1.69+8.*nooken_bloom_emission));
 		rough = .36;
 	} else if (pigment == 21) {
 		float glow = 1.-smoothstep(.06,1.739,p.y);

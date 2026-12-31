@@ -9,6 +9,7 @@ signal applied
 var exterior_depth: Callable
 
 const Config:=preload("res://config/game_config.gd")
+const GraphicsEffects := preload("res://world/graphics_effects.gd")
 var daylight:=DirectionalLight3D.new()
 var bounce:=DirectionalLight3D.new()
 var env:=Environment.new()
@@ -26,6 +27,7 @@ var evening:=0.
 var room:=false
 var compatibility := RenderingServer.get_current_rendering_method()=="gl_compatibility"
 var lamps:=Node3D.new()
+var bloom_emission := 0.
 var contact: MeshInstance3D
 var _desktop := false
 var _desktop_render_limit := 1.
@@ -41,6 +43,8 @@ var _shadow_blur := 1.22
 var _integrated_low := false
 var _compact_samples := false
 var _focus_override := -1
+var _focus_scale := 1.
+var _transition_scale := 1.
 var _focus_transition := 8.
 var _focus_amount := .049
 var _cinematic_focus_amount := .20
@@ -135,6 +139,10 @@ func set_effects(effects: Dictionary) -> bool:
     for id: String in effect_defaults():
         if effects.has(id) and (id == "depth_of_field" or effect_unavailable(id).is_empty()):
             next[id] = clampi(int(effects[id]), 0, 100)
+            if next[id] > 0:
+                for control: Dictionary in GraphicsEffects.tuning(id):
+                    if effects.has(control.id):
+                        next[control.id] = clampi(int(effects[control.id]), 0, 100)
     if _effects == next: return false
     _effects = next
     _apply_look()
@@ -176,8 +184,7 @@ func setup(camera: Camera3D) -> void:
     env.ssao_power=1.32
     env.ssao_light_affect=.34
     env.ssao_detail=.55
-    env.glow_blend_mode=Environment.GLOW_BLEND_MODE_SOFTLIGHT
-    env.ssil_radius=2.5
+    env.glow_blend_mode=Environment.GLOW_BLEND_MODE_ADDITIVE
     env.volumetric_fog_length=48.
     env.volumetric_fog_sky_affect=.1
     env.volumetric_fog_gi_inject=0.
@@ -235,7 +242,6 @@ func configure() -> void:
         get_viewport().msaa_3d = _ultra_msaa
         resize_world()
         _apply_ultra_shadow_filter()
-    env.glow_bloom=Config.number("world.lighting","glow_bloom",.018,0.,1.)
     env.fog_depth_curve=Config.number("world.lighting","fog_curve",1.04,.1,4.)
     _focus_transition=Config.number("world.lighting","focus_transition",8.,.1,40.)
     var lamp_color:=Config.color("world.lighting","room_lamp_color",Color("ffbb76"))
@@ -243,18 +249,23 @@ func configure() -> void:
     for lamp:OmniLight3D in lamps.get_children():
         lamp.light_color=lamp_color
         lamp.light_energy=lamp_energy
-    _shadow_reach()
     _apply_look()
 
+# A midpoint of 50 preserves the preset, with symmetric ratios on either side.
+func _factor(key: String, maximum := 2.) -> float:
+    return pow(maximum, (float(_effects.get(key, 50)) - 50.) / 50.)
+
+
 func _shadow_reach() -> void:
+    var distance: float
     if quality==0:
-        daylight.directional_shadow_max_distance=Config.number("world.lighting","light_shadow_distance",20.,5.,90.)
+        distance=Config.number("world.lighting","light_shadow_distance",20.,5.,90.)
     elif quality==1 and compact_gpu():
-        daylight.directional_shadow_max_distance=Config.number("world.lighting","balanced_compact_shadow_distance",24.,5.,90.)
+        distance=Config.number("world.lighting","balanced_compact_shadow_distance",24.,5.,90.)
     else:
-        daylight.directional_shadow_max_distance=Config.number("world.lighting","shadow_distance",41.,5.,90.)
-        if integrated_high(quality):
-            daylight.directional_shadow_max_distance = minf(daylight.directional_shadow_max_distance, 30.)
+        distance=Config.number("world.lighting","shadow_distance",41.,5.,90.)
+        if integrated_high(quality): distance = minf(distance, 30.)
+    daylight.directional_shadow_max_distance = clampf(distance * _factor("shadow_distance"), 5., 90.)
 
 # Change the budget only when opening or leaving the flat desktop. Repeated
 # focus and tile changes must not reallocate render targets.
@@ -348,10 +359,6 @@ func _set_quality(value:int) -> void:
         else:
             vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
     var ultra := value == 3
-    env.ssao_radius=.52 if ultra else .70
-    if contact:
-        var shade := contact.mesh.material as ShaderMaterial
-        shade.set_shader_parameter("radius",.46 if ultra else .70)
     # The angular filter collapses to a texel at contact and searches two
     # overlapping cascades. Spend those samples on one smooth PCF disk,
     # with the nearest quarter of the atlas covering the first six metres.
@@ -372,7 +379,6 @@ func _set_quality(value:int) -> void:
         RenderingServer.directional_shadow_atlas_set_size(4096,false)
         _shadow_filter = RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
         daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if value==1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-    _shadow_reach()
     if ultra:
         _apply_ultra_shadow_filter()
     else:
@@ -396,6 +402,7 @@ func _apply_look() -> void:
     var levels := effect_defaults()
     levels.merge(_effects, true)
     # Keep the preset's shadow atlas and vary the filter radius in place.
+    _shadow_reach()
     var softness := float(_effects.get("soft_shadows", 50)) / 50.
     var filter := _shadow_filter
     if softness == 0.:
@@ -406,20 +413,24 @@ func _apply_look() -> void:
     daylight.shadow_blur = _shadow_blur * (1.42 if cinematic else 1.) * softness
 
     var occlusion := float(levels.ambient_occlusion) / 50.
+    var radius := _factor("ao_radius", 3.)
     env.ssao_enabled = occlusion > 0. and not contact
     env.ssao_intensity = (2.24 if cinematic else 2.) * occlusion
+    env.ssao_radius = (.52 if quality == 3 else .70) * radius
     if contact:
         contact.visible = occlusion > 0.
         var shade := contact.mesh.material as ShaderMaterial
+        shade.set_shader_parameter("radius", (.46 if quality == 3 else .70) * radius)
         shade.set_shader_parameter("strength", occlusion * (1.45 if cinematic else (1.22 if quality == 3 else 1.)))
 
     # Nearby surfaces share diffuse light using Godot's half-resolution SSIL.
     env.ssil_enabled = levels.global_illumination > 0
     env.ssil_intensity = float(levels.global_illumination) / 50.
+    env.ssil_radius = 2.5 * _factor("gi_radius", 3.)
     _set_compact_samples(_integrated_low and (env.ssao_enabled or env.ssil_enabled))
-    env.volumetric_fog_enabled = levels.volumetric_fog > 0
-    env.volumetric_fog_density = .02 * float(levels.volumetric_fog) / 100.
+    _apply_fog(levels.volumetric_fog)
     _apply_color(levels)
+    _apply_bloom(levels.emissive_bloom)
     _apply_lens(levels)
 
 
@@ -441,6 +452,18 @@ func _screen_quality(effect: String, minimum: int, setter: Callable) -> void:
         ProjectSettings.get_setting(path+"fadeout_from"), ProjectSettings.get_setting(path+"fadeout_to"))
 
 
+func _apply_fog(strength: int) -> void:
+    # Keep the weather's distant haze intact. Volumetric density controls
+    # extinction near the camera, while range limits how far it accumulates.
+    env.volumetric_fog_enabled = strength > 0
+    env.volumetric_fog_density = .125 * pow(strength / 100., 1.4)
+    env.volumetric_fog_length = 8. + .8 * float(_effects.get("fog_range", 50))
+    env.volumetric_fog_sky_affect = float(_effects.get("fog_sky", 50)) * .01
+    env.volumetric_fog_ambient_inject = .45
+    env.volumetric_fog_temporal_reprojection_amount = .76
+    daylight.light_volumetric_fog_energy = float(_effects.get("fog_sunlight", 50)) * .032
+
+
 func _apply_color(levels: Dictionary) -> void:
     env.tonemap_mode = Environment.TONE_MAPPER_ACES if levels.tone_mapping > 0 else Environment.TONE_MAPPER_LINEAR
     env.tonemap_white = 1. + 8. * float(levels.tone_mapping) / 100.
@@ -449,13 +472,32 @@ func _apply_color(levels: Dictionary) -> void:
     var contrast := Config.number("world.lighting",prefix+"contrast",.92 if compatibility else 1.033,.2,3.)
     var saturation := Config.number("world.lighting",prefix+"saturation",.90 if compatibility else 1.055,0.,3.)
     env.adjustment_enabled = grade > 0.
+    contrast *= _factor("grade_contrast", 1.55)
+    saturation *= float(_effects.get("grade_saturation", 50)) / 50.
     env.adjustment_contrast = clampf(lerpf(1.,contrast,grade),.2,3.)
     env.adjustment_saturation = clampf(lerpf(1.,saturation,grade),0.,3.)
+
+
+func _apply_bloom(strength: int) -> void:
+    var emission := float(_effects.get("bloom_emission", 50)) * .01 if strength > 0 else 0.
+    if bloom_emission != emission:
+        bloom_emission = emission
+        RenderingServer.global_shader_parameter_set(&"nooken_bloom_emission", emission)
+    env.glow_enabled = strength > 0
     var intensity := Config.number("world.lighting","glow_intensity",.46,0.,2.)
-    var bloom := float(levels.emissive_bloom) / 50.
-    env.glow_enabled = bloom > 0.
-    env.glow_intensity = minf(2., intensity * (1.32 if cinematic else 1.) * bloom)
-    env.glow_hdr_threshold = lerpf(1.35, .65, bloom * .5)
+    env.glow_intensity = minf(2., intensity * (1.32 if cinematic else 1.) * strength / 50.)
+    # The same midpoint applies whether bloom was enabled by a preset or by
+    # hand. Keep ordinary albedo below the cutoff for an isolated halo.
+    env.glow_hdr_threshold = 1.45 * _factor("bloom_threshold", 2.6)
+    env.glow_bloom = Config.number("world.lighting","glow_bloom",.018,0.,1.)
+    # Move weight from the tight to the broad mip levels of the same blur chain.
+    const TIGHT := [.88, .45, .07, 0., 0.]
+    const WIDE := [0., .09, .25, .52, .54]
+    var spread := float(_effects.get("bloom_spread", 50)) * .01
+    for i in TIGHT.size():
+        var weight := lerpf(TIGHT[i], WIDE[i], spread)
+        if not is_equal_approx(env.get_glow_level(i), weight):
+            env.set_glow_level(i, weight)
 
 
 func _apply_lens(levels: Dictionary) -> void:
@@ -465,9 +507,12 @@ func _apply_lens(levels: Dictionary) -> void:
     var span := pow(2., float(levels.hdr_lighting) / 200.)
     lens.auto_exposure_min_sensitivity = target / span
     lens.auto_exposure_max_sensitivity = target * span
+    lens.auto_exposure_speed = .5 * _factor("hdr_response", 12.)
     lens.auto_exposure_enabled = levels.hdr_lighting > 0
 
     _focus_override = _effects.get("depth_of_field", -1)
+    _focus_scale = _factor("focus_distance", 4.)
+    _transition_scale = _factor("focus_transition", 4.)
     var strength := _focus_override / 50. if _focus_override >= 0 else 1.
     _focus_amount = minf(.5, Config.number("world.lighting","focus_amount",.049,0.,.5) * strength)
     var closeup := Config.number("world.lighting","cinematic_focus_amount",.20,0.,MAX_CINEMATIC_FOCUS)
@@ -508,6 +553,8 @@ func _set_cinematic_bokeh_quality() -> void:
 func _exit_tree() -> void:
     _set_compact_samples(false)
     _set_bokeh(false)
+    if bloom_emission > 0.:
+        RenderingServer.global_shader_parameter_set(&"nooken_bloom_emission", 0.)
     if quality >= 0 and _effects.has("soft_shadows"):
         RenderingServer.directional_soft_shadow_filter_set_quality(_shadow_filter)
 
@@ -535,8 +582,10 @@ func focus(distance:float,blur:bool,allow_cinematic := true) -> void:
             # Keep the entire room and the glass sharp. A distant skyline
             # needs much less defocus than a close-up on the island.
             var amount := maxf(_focus_amount,_cinematic_focus_amount * .37) if bokeh else _focus_amount
-            if not is_equal_approx(lens.dof_blur_far_distance,boundary): lens.dof_blur_far_distance = boundary
-            if not is_equal_approx(lens.dof_blur_far_transition,_focus_transition): lens.dof_blur_far_transition = _focus_transition
+            var depth := boundary * maxf(1., _focus_scale)
+            var transition := _focus_transition * _transition_scale
+            if not is_equal_approx(lens.dof_blur_far_distance,depth): lens.dof_blur_far_distance = depth
+            if not is_equal_approx(lens.dof_blur_far_transition,transition): lens.dof_blur_far_transition = transition
             if not is_equal_approx(lens.dof_blur_amount,amount): lens.dof_blur_amount = amount
             _last_focus_distance = -1.
         return
@@ -556,13 +605,13 @@ func focus(distance:float,blur:bool,allow_cinematic := true) -> void:
     _last_focus_distance=distance
     _last_focus_emphasis=emphasis
     var sharp_band := 1.25+.10*distance
-    lens.dof_blur_far_distance=distance+lerpf(6.8,sharp_band,emphasis)
-    lens.dof_blur_far_transition=lerpf(_focus_transition,5.8,emphasis)
+    lens.dof_blur_far_distance=(distance+lerpf(6.8,sharp_band,emphasis))*_focus_scale
+    lens.dof_blur_far_transition=lerpf(_focus_transition,5.8,emphasis)*_transition_scale
     var amount := _focus_amount
     if closeup:
         amount=lerpf(minf(amount,MAX_CINEMATIC_FOCUS),_cinematic_focus_amount,emphasis)
-        lens.dof_blur_near_distance=maxf(.12,distance-lerpf(5.,sharp_band,emphasis))
-        lens.dof_blur_near_transition=minf(4.,.85*lens.dof_blur_near_distance)
+        lens.dof_blur_near_distance=maxf(.12,(distance-lerpf(5.,sharp_band,emphasis))*_focus_scale)
+        lens.dof_blur_near_transition=minf(4.*_transition_scale,.85*lens.dof_blur_near_distance)
     lens.dof_blur_amount=amount
 
 func apply(value:float,inside:bool):
@@ -589,6 +638,7 @@ func apply(value:float,inside:bool):
     env.fog_light_color=fog_day.lerp(fog_sunset,sweet*.94).lerp(fog_night,value*value*value)
     var exposure:=Config.number("world.lighting","exposure",.82,.05,3.)
     env.tonemap_exposure=exposure+value*Config.number("world.lighting","night_exposure_boost",.125,0.,2.)
+    env.tonemap_exposure *= _factor("tone_exposure")
     var sun_day:=Config.color("world.lighting","sun_day_color",Color("ffe6b9"))
     var sun_sunset:=Config.color("world.lighting","sun_sunset_color",Color("ff9f64"))
     var sun_night:=Config.color("world.lighting","sun_night_color",Color("b4caff"))

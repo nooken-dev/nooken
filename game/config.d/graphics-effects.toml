@@ -1,48 +1,147 @@
-# Settings > Graphics > Graphics lab. Every value takes effect live.
-# Each integer is -1 to follow the preset (default), 0 for off, or 1 to 100
-# for a percentage of the effect range. The initial manual strength is 50.
+# Settings > Display & graphics > Graphics lab. Changes take effect live.
+# -1 (default) follows the quality preset. For an effect, 0 disables it and
+# 1 to 100 sets its strength. Its detail sliders run from 0 to 100 percent
+# with a default of 50. They apply only while the parent effect is enabled.
 # Saved choices win unless profile.override_saved_preferences is true and a
 # specific level is set here. Renderer and Reduce motion limits still apply.
 [preferences.graphics_effects]
 # HDR lighting (exposure). Lift sunlit highlights with adaptive exposure.
 hdr_lighting = -1
+# Adaptation speed. Set how quickly exposure follows a change in light.
+hdr_response = -1
+
 # Soft shadows (softness). Soften the edges of sun shadows.
 soft_shadows = -1
+# Shadow distance. Choose how far away the sun still casts shadows.
+shadow_distance = -1
+
 # Ambient occlusion (strength). Darken corners and contact points.
 ambient_occlusion = -1
+# Contact radius. Widen the shading around objects and corners.
+ao_radius = -1
+
 # Global illumination (light bounce). Bounce light between visible surfaces. Higher GPU cost.
 global_illumination = -1
+# Bounce radius. Gather reflected light from a wider area.
+gi_radius = -1
+
 # Emissive bloom (intensity). Spread a soft glow around bright lights.
 emissive_bloom = -1
+# Lamp brightness. Brighten lit windows and lamps before glow is applied.
+bloom_emission = -1
+# Threshold. Raise the cutoff to keep glow on the brightest lights.
+bloom_threshold = -1
+# Halo width. Spread light farther from the source.
+bloom_spread = -1
+
 # Volumetric fog (density). Catch sunlight in the mist. Higher GPU cost.
 volumetric_fog = -1
+# Fog range. Extend the mist farther into the distance.
+fog_range = -1
+# Sun scattering. Catch more sunlight in the mist.
+fog_sunlight = -1
+# Sky coverage. Blend the sky into the fog at the horizon.
+fog_sky = -1
+
 # PBR materials (reflectivity). Vary highlights on painted wood, metal and fabric.
 pbr_materials = -1
+# Roughness. Soften sharp reflections on painted surfaces.
+pbr_roughness = -1
+
 # Normal mapping (depth). Reveal fine relief on characters and painted objects.
 normal_mapping = -1
+# Relief scale. Adjust the size of the raised surface pattern.
+normal_scale = -1
+
 # Procedural noise (grain). Vary wood grain and the texture of painted surfaces.
 procedural_noise = -1
+# Grain scale. Adjust the size of the grain in painted textures.
+noise_scale = -1
+
 # Subsurface scattering (diffusion). Diffuse light through organic surfaces.
 subsurface_scattering = -1
+# Light penetration. Adjust how far light travels through the surface.
+scattering_depth = -1
+
 # Fresnel rim light (brightness). Highlight silhouettes as you turn the camera.
 fresnel_rim_light = -1
+# Rim width. Widen highlights along the edges of objects.
+rim_width = -1
+
 # Decals (opacity). Scatter patches of fallen leaves on the meadow.
 decals = -1
+# Patch size. Change the area covered by each cluster of leaves.
+decal_size = -1
+
+# Ground detail (texture). Bring out texture in grass, sand, paths and floors.
+ground_detail = -1
+# Texture scale. Change the size of grain and brush marks on the ground.
+ground_scale = -1
+# Wetness. Deepen damp colors and soften dry patches.
+ground_wetness = -1
+
 # Vertex wind (sway). Sway grass and foliage in the breeze.
 vertex_wind = -1
-# Gerstner waves (wave height). Raise rolling crests on the sea.
-gerstner_waves = -1
-# Caustics (brightness). Cast ripples of light in shallow water.
-caustics = -1
-# Planar reflections (reflection). Mirror the island in the sea. Higher GPU cost.
-planar_reflections = -1
+# Wind direction. Turn the breeze across the grass and trees.
+wind_heading = -1
+
 # GPU particles (density). Drift pollen across the meadow.
 gpu_particles = -1
+# Particle size. Make individual pollen grains easier to see.
+pollen_size = -1
+# Drift speed. Set how fast pollen floats across the meadow.
+pollen_speed = -1
+
+# Gerstner waves (wave height). Raise rolling crests on the sea.
+gerstner_waves = -1
+# Wave speed. Set how fast the crests travel.
+wave_speed = -1
+# Wavelength. Change the spacing between crests.
+wave_length = -1
+
+# Shoreline (blend). Blend the shallows into wet sand and moving foam.
+shoreline = -1
+# Shallows width. Widen the transition from sand to open water.
+shore_width = -1
+# Foam. Adjust the pale foam along the waterline.
+shore_foam = -1
+
+# Caustics (brightness). Cast ripples of light in shallow water.
+caustics = -1
+# Ripple scale. Adjust the size of the light patterns in the shallows.
+caustic_scale = -1
+# Ripple speed. Change how fast the light patterns move.
+caustic_speed = -1
+
+# Planar reflections (reflection). Mirror the island in the sea. Higher GPU cost.
+planar_reflections = -1
+# Mirror resolution. Trade sharpness for GPU time. The midpoint suits your GPU.
+reflection_resolution = -1
+# Refresh rate. Raise for smoother turns. The mirror slows when still.
+reflection_refresh = -1
+
 # Tone mapping (white point). Compress bright highlights with the ACES curve.
 tone_mapping = -1
+# Scene exposure. Brighten or darken the scene before tone mapping.
+tone_exposure = -1
+
 # Color grading (strength). Adjust contrast and saturation together.
 color_grading = -1
+# Saturation. Adjust color from muted to vivid.
+grade_saturation = -1
+# Contrast. Increase the difference between light and dark tones.
+grade_contrast = -1
+
 # Depth of field (blur). Blur distant scenery. Overrides Distance blur.
 depth_of_field = -1
+# Focus distance. Move the sharp area closer to or beyond the player.
+focus_distance = -1
+# Blur transition. Soften the change from sharp to blurred scenery.
+focus_transition = -1
+
 # Camera damping (smoothing). Smooth camera turns, zoom and follow movement.
 camera_damping = -1
+# Turn smoothing. Ease camera rotation and zoom separately from walking.
+turn_damping = -1
+# Follow smoothing. Set how gently the camera follows the player.
+follow_damping = -1

@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 
 varying float fade;
+uniform float mote_scale = 1.;
 
 void vertex() {
     float age = INSTANCE_CUSTOM.y;
@@ -9,7 +10,7 @@ void vertex() {
     // Never cover a close-up or leave a hard edge at birth and expiry.
     fade = smoothstep(1., 3., length(origin)) * smoothstep(0., .16, age)
         * (1. - smoothstep(.71, 1., age));
-    VERTEX = origin + vec3(VERTEX.xy * length(MODEL_MATRIX[0].xyz), 0.);
+    VERTEX = origin + vec3(VERTEX.xy * length(MODEL_MATRIX[0].xyz) * mote_scale, 0.);
     MODELVIEW_MATRIX = mat4(1.);
 }
 

@@ -30,6 +30,8 @@ var _seascape := Archipelago.new()
 var grass := preload("res://world/scenery/grass.gd").new()
 var water_effects := preload("res://world/scenery/water_effects.gd").new()
 var _lawn: ShaderMaterial
+var _compact_meadow: Shader
+var _meadow_shader := MEADOW
 var _region := Region.new()
 var region := "bay"
 var _surfaces: Array[ShaderMaterial] = []
@@ -44,7 +46,7 @@ func setup() -> void:
 	if _built:
 		return
 	_built = true
-	var meadow := _surface("Meadow",MEADOW)
+	var meadow := _surface("Meadow",_meadow_shader)
 	_read_shore(meadow.mesh)
 	_lawn = meadow.material_override
 	add_child(grass)
@@ -69,6 +71,16 @@ func setup() -> void:
 	Config.watch(self,["world.ocean","world.ocean.coral","world.ocean.alpine","world.ocean.autumn","world.ocean.mist"],_configure_ocean)
 
 
+func set_compact_meadow(compact: bool) -> void:
+	# On integrated Low, reuse the existing brush sample until the player
+	# opts into richer ground materials. Keep one mesh in either mode.
+	if compact and not _compact_meadow:
+		_compact_meadow = Shader.new()
+		_compact_meadow.code = "#define COMPACT_MEADOW\n" + MEADOW.code
+	_meadow_shader = _compact_meadow if compact else MEADOW
+	if _lawn and _lawn.shader != _meadow_shader: _lawn.shader = _meadow_shader
+
+
 func layout(tiles: Texture2D, boxes: Dictionary) -> void:
 	_lawn.set_shader_parameter("paths",tiles)
 	grass.layout(tiles,boxes)
@@ -76,8 +88,11 @@ func layout(tiles: Texture2D, boxes: Dictionary) -> void:
 
 func _configure_ocean() -> void:
 	var surface := water_effects.material
-	surface.set_shader_parameter("wave_speed",Config.number("world.ocean","wave_speed",1.,0.,4.))
-	surface.set_shader_parameter("wave_height",Config.number("world.ocean","wave_height",1.,0.,2.))
+	var speed := Config.number("world.ocean","wave_speed",1.,0.,4.)
+	var height := Config.number("world.ocean","wave_height",1.,0.,2.)
+	for shore: ShaderMaterial in [surface, _lawn]:
+		shore.set_shader_parameter("wave_speed",speed)
+		shore.set_shader_parameter("wave_height",height)
 	surface.set_shader_parameter("harbour_reflections",Config.flag("world.ocean","harbour_reflections",true))
 	surface.set_shader_parameter("foam_color",Config.vector3("world.ocean","foam_color",Vector3(.85,.971,.876)).clamp(Vector3.ZERO,Vector3.ONE))
 	surface.set_shader_parameter("horizon_tint",Config.vector3("world.ocean","horizon_water",Vector3(.064,.195,.433)).clamp(Vector3.ZERO,Vector3.ONE))

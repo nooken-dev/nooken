@@ -1,5 +1,5 @@
 /** Import into an isolated Godot project, then check against the real catalogue. */
-import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -15,7 +15,7 @@ const godot = process.argv.slice(2).find(arg => !arg.startsWith('--')) ?? proces
 
 mkdirSync(join(runtime, 'meshes'), { recursive: true });
 const settings = join(scratch, 'project.godot');
-if (!existsSync(settings)) writeFileSync(settings, 'config_version=5\n');
+writeFileSync(settings, 'config_version=5\n[shader_globals]\nnooken_bloom_emission={"type": "float", "value": 0.0}\n');
 for (const folder of ['', 'meshes']) {
   for (const item of readdirSync(join(input, folder))) {
     if (/\.(gd|gdshader|glb)$/.test(item)) {

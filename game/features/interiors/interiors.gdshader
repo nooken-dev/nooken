@@ -7,6 +7,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform vec4 dyes[21];
 uniform float evening : hint_range(0.,1.) = 0.;
 uniform vec3 needles = vec3(.0);
+global uniform float nooken_bloom_emission;
 instance uniform float drawer = 0.;
 instance uniform bool lit = true;
 instance uniform int contents = 0;
@@ -103,7 +104,7 @@ void fragment() {
         rough=.866;
         spec=.157;
     } else if (finish==20) {
-        glow=lit ? vec3(1.194,.524,.103)*(.78+evening*1.21) : vec3(.0);
+        glow=lit ? vec3(1.194,.524,.103)*(.78+evening*1.21+6.5*nooken_bloom_emission) : vec3(.0);
         rough=.436;
         spec=.376;
     } else if (finish==19 || finish==21 || finish==22) {

@@ -15517,3 +15517,363 @@ msgstr "Depth of field (blur). Blur distant scenery. Overrides Distance blur."
 
 msgid "Camera damping (smoothing). Smooth camera turns, zoom and follow movement."
 msgstr "Camera damping (smoothing). Smooth camera turns, zoom and follow movement."
+
+msgid "Back to effects"
+msgstr "Back to effects"
+
+msgid "Tune %s"
+msgstr "Tune %s"
+
+msgid "Turn on %s to adjust these settings."
+msgstr "Turn on %s to adjust these settings."
+
+msgid "Water"
+msgstr "Water"
+
+msgid "Ground detail"
+msgstr "Ground detail"
+
+msgid "Bring out texture in grass, sand, paths and floors."
+msgstr "Bring out texture in grass, sand, paths and floors."
+
+msgid "Texture"
+msgstr "Texture"
+
+msgid "Shoreline"
+msgstr "Shoreline"
+
+msgid "Blend the shallows into wet sand and moving foam."
+msgstr "Blend the shallows into wet sand and moving foam."
+
+msgid "Blend"
+msgstr "Blend"
+
+msgid "Adaptation speed"
+msgstr "Adaptation speed"
+
+msgid "Set how quickly exposure follows a change in light."
+msgstr "Set how quickly exposure follows a change in light."
+
+msgid "Shadow distance"
+msgstr "Shadow distance"
+
+msgid "Choose how far away the sun still casts shadows."
+msgstr "Choose how far away the sun still casts shadows."
+
+msgid "Contact radius"
+msgstr "Contact radius"
+
+msgid "Widen the shading around objects and corners."
+msgstr "Widen the shading around objects and corners."
+
+msgid "Bounce radius"
+msgstr "Bounce radius"
+
+msgid "Gather reflected light from a wider area."
+msgstr "Gather reflected light from a wider area."
+
+msgid "Lamp brightness"
+msgstr "Lamp brightness"
+
+msgid "Brighten lit windows and lamps before glow is applied."
+msgstr "Brighten lit windows and lamps before glow is applied."
+
+msgid "Threshold"
+msgstr "Threshold"
+
+msgid "Raise the cutoff to keep glow on the brightest lights."
+msgstr "Raise the cutoff to keep glow on the brightest lights."
+
+msgid "Halo width"
+msgstr "Halo width"
+
+msgid "Spread light farther from the source."
+msgstr "Spread light farther from the source."
+
+msgid "Fog range"
+msgstr "Fog range"
+
+msgid "Extend the mist farther into the distance."
+msgstr "Extend the mist farther into the distance."
+
+msgid "Sun scattering"
+msgstr "Sun scattering"
+
+msgid "Catch more sunlight in the mist."
+msgstr "Catch more sunlight in the mist."
+
+msgid "Sky coverage"
+msgstr "Sky coverage"
+
+msgid "Blend the sky into the fog at the horizon."
+msgstr "Blend the sky into the fog at the horizon."
+
+msgid "Roughness"
+msgstr "Roughness"
+
+msgid "Soften sharp reflections on painted surfaces."
+msgstr "Soften sharp reflections on painted surfaces."
+
+msgid "Relief scale"
+msgstr "Relief scale"
+
+msgid "Adjust the size of the raised surface pattern."
+msgstr "Adjust the size of the raised surface pattern."
+
+msgid "Grain scale"
+msgstr "Grain scale"
+
+msgid "Adjust the size of the grain in painted textures."
+msgstr "Adjust the size of the grain in painted textures."
+
+msgid "Light penetration"
+msgstr "Light penetration"
+
+msgid "Adjust how far light travels through the surface."
+msgstr "Adjust how far light travels through the surface."
+
+msgid "Rim width"
+msgstr "Rim width"
+
+msgid "Widen highlights along the edges of objects."
+msgstr "Widen highlights along the edges of objects."
+
+msgid "Patch size"
+msgstr "Patch size"
+
+msgid "Change the area covered by each cluster of leaves."
+msgstr "Change the area covered by each cluster of leaves."
+
+msgid "Texture scale"
+msgstr "Texture scale"
+
+msgid "Change the size of grain and brush marks on the ground."
+msgstr "Change the size of grain and brush marks on the ground."
+
+msgid "Wetness"
+msgstr "Wetness"
+
+msgid "Deepen damp colors and soften dry patches."
+msgstr "Deepen damp colors and soften dry patches."
+
+msgid "Wind direction"
+msgstr "Wind direction"
+
+msgid "Turn the breeze across the grass and trees."
+msgstr "Turn the breeze across the grass and trees."
+
+msgid "Particle size"
+msgstr "Particle size"
+
+msgid "Make individual pollen grains easier to see."
+msgstr "Make individual pollen grains easier to see."
+
+msgid "Drift speed"
+msgstr "Drift speed"
+
+msgid "Set how fast pollen floats across the meadow."
+msgstr "Set how fast pollen floats across the meadow."
+
+msgid "Wave speed"
+msgstr "Wave speed"
+
+msgid "Set how fast the crests travel."
+msgstr "Set how fast the crests travel."
+
+msgid "Wavelength"
+msgstr "Wavelength"
+
+msgid "Change the spacing between crests."
+msgstr "Change the spacing between crests."
+
+msgid "Shallows width"
+msgstr "Shallows width"
+
+msgid "Widen the transition from sand to open water."
+msgstr "Widen the transition from sand to open water."
+
+msgid "Foam"
+msgstr "Foam"
+
+msgid "Adjust the pale foam along the waterline."
+msgstr "Adjust the pale foam along the waterline."
+
+msgid "Ripple scale"
+msgstr "Ripple scale"
+
+msgid "Adjust the size of the light patterns in the shallows."
+msgstr "Adjust the size of the light patterns in the shallows."
+
+msgid "Ripple speed"
+msgstr "Ripple speed"
+
+msgid "Change how fast the light patterns move."
+msgstr "Change how fast the light patterns move."
+
+msgid "Mirror resolution"
+msgstr "Mirror resolution"
+
+msgid "Trade sharpness for GPU time. The midpoint suits your GPU."
+msgstr "Trade sharpness for GPU time. The midpoint suits your GPU."
+
+msgid "Refresh rate"
+msgstr "Refresh rate"
+
+msgid "Raise for smoother turns. The mirror slows when still."
+msgstr "Raise for smoother turns. The mirror slows when still."
+
+msgid "Scene exposure"
+msgstr "Scene exposure"
+
+msgid "Brighten or darken the scene before tone mapping."
+msgstr "Brighten or darken the scene before tone mapping."
+
+msgid "Saturation"
+msgstr "Saturation"
+
+msgid "Adjust color from muted to vivid."
+msgstr "Adjust color from muted to vivid."
+
+msgid "Contrast"
+msgstr "Contrast"
+
+msgid "Increase the difference between light and dark tones."
+msgstr "Increase the difference between light and dark tones."
+
+msgid "Focus distance"
+msgstr "Focus distance"
+
+msgid "Move the sharp area closer to or beyond the player."
+msgstr "Move the sharp area closer to or beyond the player."
+
+msgid "Blur transition"
+msgstr "Blur transition"
+
+msgid "Soften the change from sharp to blurred scenery."
+msgstr "Soften the change from sharp to blurred scenery."
+
+msgid "Turn smoothing"
+msgstr "Turn smoothing"
+
+msgid "Ease camera rotation and zoom separately from walking."
+msgstr "Ease camera rotation and zoom separately from walking."
+
+msgid "Follow smoothing"
+msgstr "Follow smoothing"
+
+msgid "Set how gently the camera follows the player."
+msgstr "Set how gently the camera follows the player."
+
+msgid "Adaptation speed. Set how quickly exposure follows a change in light."
+msgstr "Adaptation speed. Set how quickly exposure follows a change in light."
+
+msgid "Shadow distance. Choose how far away the sun still casts shadows."
+msgstr "Shadow distance. Choose how far away the sun still casts shadows."
+
+msgid "Contact radius. Widen the shading around objects and corners."
+msgstr "Contact radius. Widen the shading around objects and corners."
+
+msgid "Bounce radius. Gather reflected light from a wider area."
+msgstr "Bounce radius. Gather reflected light from a wider area."
+
+msgid "Lamp brightness. Brighten lit windows and lamps before glow is applied."
+msgstr "Lamp brightness. Brighten lit windows and lamps before glow is applied."
+
+msgid "Threshold. Raise the cutoff to keep glow on the brightest lights."
+msgstr "Threshold. Raise the cutoff to keep glow on the brightest lights."
+
+msgid "Halo width. Spread light farther from the source."
+msgstr "Halo width. Spread light farther from the source."
+
+msgid "Fog range. Extend the mist farther into the distance."
+msgstr "Fog range. Extend the mist farther into the distance."
+
+msgid "Sun scattering. Catch more sunlight in the mist."
+msgstr "Sun scattering. Catch more sunlight in the mist."
+
+msgid "Sky coverage. Blend the sky into the fog at the horizon."
+msgstr "Sky coverage. Blend the sky into the fog at the horizon."
+
+msgid "Roughness. Soften sharp reflections on painted surfaces."
+msgstr "Roughness. Soften sharp reflections on painted surfaces."
+
+msgid "Relief scale. Adjust the size of the raised surface pattern."
+msgstr "Relief scale. Adjust the size of the raised surface pattern."
+
+msgid "Grain scale. Adjust the size of the grain in painted textures."
+msgstr "Grain scale. Adjust the size of the grain in painted textures."
+
+msgid "Light penetration. Adjust how far light travels through the surface."
+msgstr "Light penetration. Adjust how far light travels through the surface."
+
+msgid "Rim width. Widen highlights along the edges of objects."
+msgstr "Rim width. Widen highlights along the edges of objects."
+
+msgid "Patch size. Change the area covered by each cluster of leaves."
+msgstr "Patch size. Change the area covered by each cluster of leaves."
+
+msgid "Ground detail (texture). Bring out texture in grass, sand, paths and floors."
+msgstr "Ground detail (texture). Bring out texture in grass, sand, paths and floors."
+
+msgid "Texture scale. Change the size of grain and brush marks on the ground."
+msgstr "Texture scale. Change the size of grain and brush marks on the ground."
+
+msgid "Wetness. Deepen damp colors and soften dry patches."
+msgstr "Wetness. Deepen damp colors and soften dry patches."
+
+msgid "Wind direction. Turn the breeze across the grass and trees."
+msgstr "Wind direction. Turn the breeze across the grass and trees."
+
+msgid "Particle size. Make individual pollen grains easier to see."
+msgstr "Particle size. Make individual pollen grains easier to see."
+
+msgid "Drift speed. Set how fast pollen floats across the meadow."
+msgstr "Drift speed. Set how fast pollen floats across the meadow."
+
+msgid "Wave speed. Set how fast the crests travel."
+msgstr "Wave speed. Set how fast the crests travel."
+
+msgid "Wavelength. Change the spacing between crests."
+msgstr "Wavelength. Change the spacing between crests."
+
+msgid "Shoreline (blend). Blend the shallows into wet sand and moving foam."
+msgstr "Shoreline (blend). Blend the shallows into wet sand and moving foam."
+
+msgid "Shallows width. Widen the transition from sand to open water."
+msgstr "Shallows width. Widen the transition from sand to open water."
+
+msgid "Foam. Adjust the pale foam along the waterline."
+msgstr "Foam. Adjust the pale foam along the waterline."
+
+msgid "Ripple scale. Adjust the size of the light patterns in the shallows."
+msgstr "Ripple scale. Adjust the size of the light patterns in the shallows."
+
+msgid "Ripple speed. Change how fast the light patterns move."
+msgstr "Ripple speed. Change how fast the light patterns move."
+
+msgid "Mirror resolution. Trade sharpness for GPU time. The midpoint suits your GPU."
+msgstr "Mirror resolution. Trade sharpness for GPU time. The midpoint suits your GPU."
+
+msgid "Refresh rate. Raise for smoother turns. The mirror slows when still."
+msgstr "Refresh rate. Raise for smoother turns. The mirror slows when still."
+
+msgid "Scene exposure. Brighten or darken the scene before tone mapping."
+msgstr "Scene exposure. Brighten or darken the scene before tone mapping."
+
+msgid "Saturation. Adjust color from muted to vivid."
+msgstr "Saturation. Adjust color from muted to vivid."
+
+msgid "Contrast. Increase the difference between light and dark tones."
+msgstr "Contrast. Increase the difference between light and dark tones."
+
+msgid "Focus distance. Move the sharp area closer to or beyond the player."
+msgstr "Focus distance. Move the sharp area closer to or beyond the player."
+
+msgid "Blur transition. Soften the change from sharp to blurred scenery."
+msgstr "Blur transition. Soften the change from sharp to blurred scenery."
+
+msgid "Turn smoothing. Ease camera rotation and zoom separately from walking."
+msgstr "Turn smoothing. Ease camera rotation and zoom separately from walking."
+
+msgid "Follow smoothing. Set how gently the camera follows the player."
+msgstr "Follow smoothing. Set how gently the camera follows the player."
