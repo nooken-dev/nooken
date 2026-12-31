@@ -410,11 +410,14 @@ func image_path(o: Dictionary, small:=true) -> String:
     if not o.has("asset"):return ""
     return root.path_join("Objects").path_join(o.asset).path_join("thumb.png" if small else "preview.png")
 
+static func _by_slot(a: Dictionary, b: Dictionary) -> bool:
+    return a.slot < b.slot
+
 func inside(holder: String) -> Array:
     var items: Array=[]
     for item: Dictionary in objects.values():
         if item.holder==holder:items.append(item)
-    items.sort_custom(func(a,b):return a.slot<b.slot)
+    items.sort_custom(_by_slot)
     return items
 
 func pocket_items() -> Array:
@@ -425,6 +428,27 @@ func mounted(on: String) -> Array:
     for item: Dictionary in objects.values():
         if item.on==on:items.append(item)
     return items
+
+# A Builder operation can include many supports. Keep siblings in save order
+# even when a stage update has removed and reinserted one of their nodes.
+func mounted_by_support(ids: Array) -> Dictionary:
+    var mounts := {}
+    if ids.is_empty(): return mounts
+    if ids.size() == 1: return {ids[0]: mounted(ids[0])}
+    for id: String in ids: mounts[id] = []
+    for item: Dictionary in objects.values():
+        if mounts.has(item.on): mounts[item.on].append(item)
+    return mounts
+
+func contents_by_holder(ids: Array) -> Dictionary:
+    var contents := {}
+    if ids.is_empty(): return contents
+    for id: String in ids: contents[id] = []
+    for item: Dictionary in objects.values():
+        if contents.has(item.holder): contents[item.holder].append(item)
+    for items: Array in contents.values():
+        if items.size() > 1: items.sort_custom(_by_slot)
+    return contents
 
 func _occupied_slots(holder: String) -> Dictionary:
     var used: Dictionary={}

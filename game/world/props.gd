@@ -18,6 +18,13 @@ const LiveModel=preload("res://plugins/host/live_model.gd")
 const SURFACE=preload("res://assets/shaders/surface.gdshader")
 const CONTACT=preload("res://world/scenery/contact.gdshader")
 const OUTDOOR=["house","shop","pear_tree","fir","rock","bush","flowers","lamp","fence","mailbox"]+Garden.IDS
+
+# Shared only while constructing a set of ghosts. Many storage devices
+# (e.g. USB drives) never display their contents, so wait for a model to ask.
+class PreviewContents:
+    var ids := []
+    var by_holder := {}
+
 static var _shadow:PlaneMesh
 static var _images:Dictionary={}
 
@@ -114,20 +121,25 @@ static func screen(node:Node3D,texture:Texture2D,gloss:=false,cover:=false):
     material.set_shader_parameter("mat",Color("142d36") if gloss else Color("faf0d8"))
     panel.material_override=material
 
-static func update_model(db,node:Node3D,o:Dictionary):
+static func _contents(db, id: String, preview: PreviewContents) -> Array:
+    if not preview or preview.ids.size() < 2: return db.inside(id)
+    if preview.by_holder.is_empty(): preview.by_holder = db.contents_by_holder(preview.ids)
+    return preview.by_holder[id]
+
+static func update_model(db,node:Node3D,o:Dictionary,preview:PreviewContents=null):
     if Furniture.update_model(node,o):return
     if o.kind in Patterns.IDS:Patterns.update_model(db,node,o);return
     match o.kind:
         "board": Boards.update_model(db,node,o)
         "photo": screen(node,image(db.image_path(o)))
         "wall_light":Interiors.set_lit(node,o.get("lit",true))
-        "book_divider","workbench","tea_table":Interiors.set_contents(node,db.inside(o.id).size())
+        "book_divider","workbench","tea_table":Interiors.set_contents(node,_contents(db,o.id,preview).size())
         "plotter":
-            var pictures:Array=db.inside(o.id)
+            var pictures:Array=_contents(db,o.id,preview)
             if pictures:Workshop.set_print(node,image(db.image_path(pictures[0])))
         "keyboard":Kit.keycaps(node,int(o.get("letters",o.style)),int(o.get("modifiers",o.style)),int(o.get("accent",o.style)))
         "frame","wall_frame","wall_cinema":
-            var contents:Array=db.inside(o.id)
+            var contents:Array=_contents(db,o.id,preview)
             if contents and contents[0].kind=="photo":screen(node,image(db.image_path(contents[0],false)),o.kind=="wall_cinema")
         "door","gate":
             Kit.set_open(node,1. if o.open else 0.)
@@ -140,7 +152,7 @@ static func update_model(db,node:Node3D,o:Dictionary):
                     if local.distance_squared_to(Vector2.DOWN.rotated(-i*PI*.5)*2.)<.0025:mask&=~(1<<i)
             Kit.set_roof_edges(node,mask)
         "shelf","case","basket":
-            var slots:Array=db.inside(o.id)
+            var slots:Array=_contents(db,o.id,preview)
             for i in mini(slots.size(),6 if o.kind=="shelf" else 3):
                 var stored:Dictionary=slots[i]
                 var prop:=make_item(db,stored)
