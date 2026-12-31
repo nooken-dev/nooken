@@ -4,13 +4,13 @@ set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 stage="$work/source"
-mkdir -p "$stage"
+mkdir -p "$stage/plugins/plugins"
 
 git ls-files -z -- LICENSE game platform/bridge platform/linux platform/window-manager \
   scripts/launch scripts/stage-extras.sh tests/game/update_smoke.gd \
   | tar -cf - --null -T - | tar -xf - -C "$stage"
 install -D -m 644 -t "$stage/plugins/scripts" plugins/scripts/package_tutorial.py
-cp -R plugins/plugins/tutorial "$stage/plugins/plugins/tutorial"
+cp -R plugins/plugins/tutorial "$stage/plugins/plugins/"
 git rev-parse HEAD > "$stage/.revision"
 
 source_zip="$work/nooken-source.zip"
