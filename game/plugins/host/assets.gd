@@ -4,6 +4,7 @@ extends RefCounted
 const Package := preload("res://plugins/host/package.gd")
 const CharacterGLB := preload("res://plugins/host/character_glb.gd")
 const CharacterAnimation := preload("res://world/people/character_animation.gd")
+const LiveModel := preload("res://plugins/host/live_model.gd")
 const PNG_MAGIC := [137, 80, 78, 71, 13, 10, 26, 10]
 const ICON_EDGE := 256
 const IMAGE_EDGE := 1024
@@ -28,6 +29,7 @@ const EXCLUDED_KEYS := ["uri", "extensions", "extensionsUsed", "extensionsRequir
 static func validate(manifest: Dictionary, files: Dictionary, installing := false) -> String:
     var icons := {}
     var models := {}
+    var live_models := {}
     if not manifest.icon.is_empty(): icons[manifest.icon] = true
     if not manifest.visitor.is_empty(): models[manifest.visitor.asset] = false
     for group: String in Package.GROUPS:
@@ -39,6 +41,9 @@ static func validate(manifest: Dictionary, files: Dictionary, installing := fals
                 if installing and models.has(path) and models[path] != playable:
                     return L10n.text("Use separate GLBs for playable characters and static assets. Both entries reference %s.") % path
                 models[path] = playable and models.get(path, true)
+                if entry.has("live"):
+                    if not live_models.has(path): live_models[path] = []
+                    live_models[path].append(entry.live)
     for path: String in icons:
         var bytes: PackedByteArray = files.get(path, PackedByteArray())
         if _png_pixels(bytes, 0, bytes.size(), ICON_EDGE) == 0:
@@ -46,14 +51,31 @@ static func validate(manifest: Dictionary, files: Dictionary, installing := fals
     for path: String in models:
         var bytes: PackedByteArray = files.get(path, PackedByteArray())
         var problem: String
-        if installing and models[path]:
-            var decoded := model(bytes, true, true)
+        if live_models.has(path) or (installing and models[path]):
+            var decoded := model(bytes, models[path], installing and models[path])
             problem = decoded.get("error", "")
-            if decoded.has("scene"): decoded.scene.free()
+            if decoded.has("scene"):
+                if live_models.has(path):
+                    for live: Dictionary in live_models[path]:
+                        if not _direct_parts(bytes, live) or not LiveModel.contains_parts(decoded.scene, live):
+                            problem = L10n.text("Live model parts must match unique direct GLB nodes.")
+                            break
+                decoded.scene.free()
         else:
             problem = _check_glb(bytes, models[path])
         if not problem.is_empty(): return "%s · %s" % [path, problem]
     return ""
+
+
+static func _direct_parts(bytes: PackedByteArray, live: Dictionary) -> bool:
+    # The GLB passed _check_glb before this reads the exact authored names.
+    var document: Dictionary = JSON.parse_string(bytes.slice(20, 20 + bytes.decode_u32(12)).get_string_from_utf8())
+    var roots: Array = document.scenes[int(document.get("scene", 0))].nodes
+    var names := {}
+    for index: Variant in roots:
+        var name: Variant = document.nodes[int(index)].get("name")
+        if name is String: names[name] = int(names.get(name, 0)) + 1
+    return live.parts.all(func(name): return names.get(name, 0) == 1)
 
 
 static func icon(bytes: PackedByteArray) -> Texture2D:

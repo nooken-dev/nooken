@@ -15,11 +15,11 @@ func available(id: String) -> bool:
     return _available.get(id, false)
 
 
-func poll_service(id: String, service: Dictionary, approved := Callable()) -> void:
+func poll_service(id: String, service: Dictionary, approved := Callable(), maximum := MAX_BODY) -> void:
     if _stopped or not is_inside_tree() or service.status_path.is_empty(): return
     if _requests.has(id) or _pending.has(id): return
     # The active plugin set bounds this queue. A fixed cutoff would starve later IDs every interval.
-    _pending[id] = {"url": service.origin + service.status_path, "approved": approved}
+    _pending[id] = {"url": service.origin + service.status_path, "approved": approved, "maximum": maximum}
     _drain()
 
 
@@ -37,7 +37,7 @@ func _drain() -> void:
         var id := _first_pending()
         var job := _pending[id]
         _pending.erase(id)
-        _start(id, job.url, job.approved)
+        _start(id, job.url, job.approved, job.maximum)
     _draining = false
 
 
@@ -47,11 +47,11 @@ func _first_pending() -> String:
     return ""
 
 
-func _start(id: String, url: String, approved: Callable) -> void:
+func _start(id: String, url: String, approved: Callable, maximum: int) -> void:
     if not approved.is_null() and (not approved.is_valid() or not approved.call()): return
     var request := HTTPRequest.new()
     request.timeout = 1.5
-    request.body_size_limit = MAX_BODY
+    request.body_size_limit = maximum
     request.max_redirects = 0
     # Nonblocking loopback reads let revocation cancel even a peer withholding its response.
     request.use_threads = false
@@ -59,7 +59,7 @@ func _start(id: String, url: String, approved: Callable) -> void:
     _requests[id] = request
     add_child(request)
     if _requests.get(id) != request: return
-    request.request_completed.connect(_complete.bind(id, request, approved), CONNECT_ONE_SHOT)
+    request.request_completed.connect(_complete.bind(id, request, approved, maximum), CONNECT_ONE_SHOT)
     if request.request(url, PackedStringArray(["Accept: application/json"])) != OK:
         forget(id)
         response.emit(id, null)
@@ -88,13 +88,13 @@ func forget(id: String) -> void:
 
 
 func _complete(result: int, status: int, headers: PackedStringArray, bytes: PackedByteArray,
-        id: String, request: HTTPRequest, approved: Callable) -> void:
+        id: String, request: HTTPRequest, approved: Callable, maximum: int) -> void:
     if _requests.get(id) != request: return
     _requests.erase(id)
     request.queue_free()
     var body: Variant = null
     var allowed: bool = approved.is_null() or (approved.is_valid() and approved.call())
-    if allowed and result == HTTPRequest.RESULT_SUCCESS and status == 200 and bytes.size() <= MAX_BODY:
+    if allowed and result == HTTPRequest.RESULT_SUCCESS and status == 200 and bytes.size() <= maximum:
         for header: String in headers:
             if header.to_lower().get_slice(";", 0).strip_edges() == "content-type: application/json":
                 var decoded := bytes.get_string_from_utf8()
