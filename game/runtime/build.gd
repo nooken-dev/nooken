@@ -157,15 +157,18 @@ func leave():
     if _snap_changed: db.settings.snap=step_index
     db.remember()
 
-func _unghost():
+# Pickup immediately hides this same selection again. Share its ordered
+# mounts within that call, then query the current save on the next reset.
+func _unghost() -> Dictionary:
     ghosts.hide()
     strokes.clear()
     marquee.clear()
     stage.carried_by_builder.clear()
     for child in ghosts.get_children():child.free()
+    var mounts: Dictionary = db.mounted_by_support(selected)
     for id in selected:
         if stage.nodes.has(id):stage.nodes[id].visible=true
-        for child in db.mounted(id):
+        for child: Dictionary in mounts[id]:
             if stage.nodes.has(child.id):stage.nodes[child.id].visible=true
     overlays.clear()
     supports.clear()
@@ -178,6 +181,7 @@ func _unghost():
     dragging=false
     reason=""
     cells.clear()
+    return mounts
 
 func has_gesture()->bool:
     return hold_candidate or dragging or drag_move or strokes.active or marquee.active
@@ -395,7 +399,7 @@ func moving():
             reset()
             app.toast(L10n.text("This selection can’t be placed here."),"build")
             return
-    _unghost()
+    var mounts := _unghost()
     base.clear()
     for id in selected:
         if not db.objects.has(id):continue
@@ -409,7 +413,7 @@ func moving():
         if stage.nodes.has(id):
             stage.nodes[id].visible=false
             stage.carried_by_builder[id]=true
-        for child in db.mounted(id):
+        for child: Dictionary in mounts[id]:
             if stage.nodes.has(child.id):
                 stage.nodes[child.id].visible=false
                 stage.carried_by_builder[child.id]=true
@@ -678,6 +682,15 @@ func _ghost_meshes(objects:Array,opaque:bool):
     for c in ghosts.get_children():c.free()
     overlays.clear()
     supports.clear()
+    var surfaces := []
+    var contents := Props.PreviewContents.new()
+    for item: Dictionary in objects:
+        if item.get("packed", false): continue
+        contents.ids.append(item.id)
+        if db.catalog[item.kind].get("surface", false) or item.kind == "wall": surfaces.append(item.id)
+    var mounts: Dictionary = db.mounted_by_support(surfaces)
+    for children: Array in mounts.values():
+        for child: Dictionary in children: contents.ids.append(child.id)
     for o:Dictionary in objects:
         var holder=Node3D.new()
         ghosts.add_child(holder)
@@ -685,12 +698,12 @@ func _ghost_meshes(objects:Array,opaque:bool):
         var dims:Array=db.PACKED_PROP.size if packed else db.item_spec(o).size
         var node:=Props.parcel(dims) if packed else Props.make_item(db,o)
         holder.add_child(node)
-        if not packed and o.kind!="roof":Props.update_model(db,node,o)
-        if not packed and (db.catalog[o.kind].get("surface",false) or o.kind=="wall"):
-            for child:Dictionary in db.mounted(o.id):
+        if not packed and o.kind!="roof":Props.update_model(db,node,o,contents)
+        if mounts.has(o.id):
+            for child:Dictionary in mounts[o.id]:
                 var sub:=Props.make_item(db,child)
                 sub.transform=Transform3D(Basis(Vector3.UP,child.yaw),Vector3(child.x,child.y,child.z))
-                Props.update_model(db,sub,child)
+                Props.update_model(db,sub,child,contents)
                 holder.add_child(sub)
         var footprint:=MeshInstance3D.new()
         footprint.mesh=PlaneMesh.new()

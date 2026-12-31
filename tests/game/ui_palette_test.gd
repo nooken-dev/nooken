@@ -36,6 +36,8 @@ func _exercise() -> void:
     OS.set_environment("NOOKEN_GAME_CONFIG_SOURCE",Config.MASTER)
     OS.set_environment("NOOKEN_GAME_CONFIG",patch)
     _dynamic_colors()
+    _metric_snapshots()
+    _binding_cleanup()
     var app := App.new()
     app.qa_path = folder.path_join("save")
     root.add_child(app)
@@ -183,6 +185,70 @@ func _dynamic_colors() -> void:
         and calls == ["surface", "surface", "text"], "Resolve callable paints afresh for each usage")
 
 
+func _metric_snapshots() -> void:
+    var stock := Config._sections
+    var local := Config._local_sections
+    var weight := U.metric(U.HEAVY)
+    var gap := U.px(U.MD)
+    var face := U.plate(U.PAPER,U.R_CONTROL,U.MD,0,0,U.INK,U.BUTTON_OUTLINE,true,"button.primary","hover") as U.Surface
+    var ring := U.focus_ring(U.R_CONTROL,U.INK,U.FOCUS,false,"button.primary")
+    var inset := U.focus_ring(U.R_CONTROL,U.INK,U.FOCUS,true,"button.primary")
+    _check(ring.expand_margin_left == 2 * U.px(U.FOCUS) and inset.expand_margin_left == 0
+        and ring.corner_radius_top_left - ring.expand_margin_left == inset.corner_radius_top_left,
+        "Construct inner and outer focus outlines with the same corner centers")
+
+    var recipe := {"padding_x": "space_lg", "states": {"hover": {"border_width": "line_select"}}}
+    U.set_plugin_appearance("qa.sizing", {}, {}, {
+        "metrics": {"space_lg": 18, "line_select": 4, "line_focus": 3, "weight_heavy": 700},
+        "interface": {"components": {"button": recipe}},
+    })
+    _check(U.metric(U.HEAVY) == 700 and face.content_margin_left == 18 and face.border_width_top == 4
+        and ring.expand_margin_left == 6 and inset.expand_margin_left == 0 and ring.content_margin_left == 0,
+        "Installing an interface updates warm metrics and existing surfaces without a config change")
+    recipe.padding_x = "space_sm"
+    face.measure()
+    _check(face.content_margin_left == U.px(U.SM), "Remeasuring reads an edited component recipe")
+
+    # Like the launch screen, read the next snapshot without a Paint watcher.
+    var patch := {
+        "ui.metrics": {"space_md": 14, "weight_heavy": 750, "line_rule": 1},
+        "ui.sizing": {"spacing_scale": .75, "corner_scale": 0.},
+        "ui.paint": {"outline_smoothing_px": 1.75},
+    }
+    Config._replace_sections(patch, patch)
+    _check(U.px(U.LG) == 14 and U.metric(U.LG) == 18 and U.metric(U.HEAVY) == 750,
+        "Scale a package size once and honor a local weight before notification")
+    face.measure()
+    _check(face.content_margin_left == 11 and face.corner_radius_top_left == 0 and face.border_width_top == 1
+        and is_equal_approx(face.anti_aliasing_size, 1.75), "Local metrics take precedence over component geometry")
+    Config._replace_sections(stock, local)
+    _check(U.metric(U.HEAVY) == 700 and U.px(U.LG) == 18, "Dropping the snapshot restores the installed sizes")
+    U.set_plugin_appearance("qa.sizing", {}, {})
+    _check(U.metric(U.HEAVY) == weight and face.content_margin_left == gap and face.border_width_top == U.px(U.BUTTON_OUTLINE),
+        "Removing the interface restores stock sizes on the same surface")
+
+
+func _binding_cleanup() -> void:
+    var live := ColorRect.new()
+    var colors := [Color.RED]
+    U.bind_appearance(live, ^"color", func(): return colors[0])
+    var node := ColorRect.new()
+    var style := U.plate(U.PAPER)
+    U.bind_color(node, ^"color", U.PAPER)
+    var node_id := node.get_instance_id()
+    var style_id := style.get_instance_id()
+    node.free()
+    style = null
+    for i in 256:
+        U.bind_color(StyleBoxFlat.new(), ^"bg_color", Color.WHITE)
+    _check(not U._appearance.has(node_id) and not U._appearance.has(style_id),
+        "Registration sweeps release bindings for freed nodes and unreferenced styles")
+    colors[0] = Color.BLUE
+    U._refresh_appearance()
+    _check(live.color == Color.BLUE, "A detached but live target still repaints after a sweep")
+    live.free()
+
+
 func _theme_notifications(app) -> void:
     U.apply_theme("light")
     var shared := U.theme()
@@ -209,10 +275,18 @@ func _theme_notifications(app) -> void:
         inherited.clear()
 
     var light := panel.bg_color
+    var button := U.secondary(root, "Refresh probe", Callable())
+    var hover := button.get_theme_stylebox("hover") as U.Surface
+    U._tint_button(button, &"hover")
+    var tween: Tween = hover.transition.get_ref() if hover.transition else null
+    if tween: tween.custom_step(U.seconds(.016))
     shared.set_block_signals(true)
     U.apply_theme("dark")
     _check(shared.is_blocking_signals() and changes.is_empty() and panel.bg_color != light,
         "Repaint a blocked theme without unblocking or notifying its listeners")
+    _check(tween and not tween.is_valid() and not hover.transition and hover.bg_color == U._button_color("hover", U.FACE),
+        "A refresh cancels a running tint and repaints the hover role instead of preserving an intermediate color")
+    button.free()
     shared.set_block_signals(false)
 
     # A palette listener can install new paint while the outer refresh is still running.

@@ -1,16 +1,11 @@
-//! Read-only placement previews for a single independent ground item.
+//! Read-only placement previews for independent puts and same-area group moves.
 use super::{Item, Land, Obb, Patch, item_spec, outdoors, placement, valid_id};
-
-use std::{
-    collections::{BTreeMap, HashSet},
-    iter,
-};
+use std::collections::{BTreeMap, HashSet};
 
 impl Land {
-    /// Return the proposed item only when it cannot affect room dimensions,
-    /// mounts, storage, groups, vehicle parking or the archive. Account for every
-    /// patch field so a new operation cannot silently bypass its validation.
-    pub(super) fn standalone_put<'a>(&self, patch: &'a Patch) -> Option<&'a Item> {
+    /// Only handle puts whose effects are confined to one area. Account for
+    /// every patch field so new operations cannot silently bypass validation.
+    pub(super) fn preview_ids(&self, patch: &Patch) -> Option<HashSet<String>> {
         let Patch {
             islands,
             locations,
@@ -29,7 +24,7 @@ impl Land {
             return None;
         };
 
-        let [item] = put.as_slice() else { return None };
+        let area = put.first()?.area.as_str();
 
         if !islands.is_empty()
             || !locations.is_empty()
@@ -37,64 +32,88 @@ impl Land {
             || !retrieve.is_empty()
             || !remove.is_empty()
             || !tiles.is_empty()
-            || player.as_ref().is_some_and(|(area, ..)| *area != item.area)
+            || player.as_ref().is_some_and(|(place, ..)| place != area)
         {
             return None;
         }
 
-        let spec = item_spec(&item.kind)?;
+        let mut changed = HashSet::new();
 
-        if spec.room
-            || spec.segment
-            || spec.surface
-            || spec.wall
-            || spec.under
-            || !spec.accept.is_empty()
-            || spec.vehicle
-            || !valid_id(&item.id)
-            || item.id == "bag"
-            || outdoors(&item.id)
-            || item.area == item.id
-            || self.archive.contains_key(&item.id)
-        {
-            return None;
+        for item in put {
+
+            let spec = item_spec(&item.kind)?;
+            let old = self.objects.get(&item.id);
+
+            if spec.room
+                || spec.segment
+                || spec.wall
+                || !spec.accept.is_empty()
+                || spec.vehicle
+                || !item.stand()
+                || item.packed
+                || !valid_id(&item.id)
+                || item.id == "bag"
+                || outdoors(&item.id)
+                || item.area == item.id
+                || self.archive.contains_key(&item.id)
+                || !changed.insert(item.id.clone())
+                || old.is_some_and(|o| o.kind != item.kind || !o.stand() || o.packed || o.group != item.group)
+            {
+                return None;
+            }
+
+            // Only independent single puts may create items or cross areas.
+            // Keeping group roots in their original area also preserves the
+            // location rules for everything mounted or stored on them.
+            if put.len() == 1 {
+                if spec.surface || spec.under || !item.group.is_empty() {
+                    return None;
+                }
+            } else if item.area != area || old.is_none_or(|o| o.area != area) {
+                return None;
+            }
+
         }
 
-        let independent = |object: &Item| object.kind == item.kind && object.stand() && !object.packed && object.group.is_empty();
-
-        (independent(item) && self.objects.get(&item.id).is_none_or(independent)).then_some(item)
+        Some(changed)
     }
 
-    /// Validate one independent item and return the proposed walk blocks. The
-    /// candidate is the only moved ground item, so appending it preserves the
-    /// order of every conflict partner while omitting its old footprint.
+    /// Overlay borrowed records in saved ID order, including mounts whose own
+    /// saved area can differ from the area of their support.
     ///
     /// # Errors
     /// Returns the same record or placement error as a full edit.
-    pub(super) fn preview_put(&self, item: &Item) -> Result<BTreeMap<String, Vec<Obb>>, String> {
-        let neighbors = self.objects.iter().filter(|(_, other)| {
+    pub(super) fn preview_puts(&self, put: &[Item], changed: &HashSet<String>) -> Result<BTreeMap<String, Vec<Obb>>, String> {
+        let area = put[0].area.as_str();
+        let mut objects: BTreeMap<_, _> = self
+            .objects
+            .values()
+            .filter(|o| o.holder.is_empty() && o.on.is_empty() && o.area == area)
+            .map(|o| (o.id.as_str(), o))
+            .collect();
 
-            if !other.holder.is_empty() || other.id == item.id {
-                return false;
+        objects.extend(put.iter().map(|o| (o.id.as_str(), o)));
+
+        for item in self.objects.values() {
+            if !item.on.is_empty() && objects.contains_key(item.on.as_str()) {
+                objects.insert(item.id.as_str(), item);
             }
+        }
 
-            // Mounted coordinates belong to the support's area, which may
-            // differ from the area saved on the accessory itself.
-            let anchor = if other.on.is_empty() { other } else { &self.objects[&other.on] };
+        let proposed = objects.values().copied();
+        let records = proposed.clone().map(|o| (&o.id, o));
 
-            anchor.area == item.area
+        self.validate_objects(records, Some(changed), |id| objects.get(id).copied())?;
 
-        });
+        // Keep every spelling of a cell in the same order as a full edit.
+        let prefix = format!("{area}:");
+        let from_area = self.tiles.range(prefix.clone()..);
+        let tiles = from_area.take_while(|(key, _)| key.starts_with(&prefix));
 
-        let objects = neighbors.chain(iter::once((&item.id, item)));
-        let changed = HashSet::from([item.id.clone()]);
+        placement::validate(self, tiles, changed, false, proposed.clone())?;
 
-        self.validate_objects(objects.clone(), Some(&changed))?;
-        // This put changes neither terrain nor covers. Only the candidate
-        // needs surface validation, including the same-pose exemption.
-        placement::validate(self, self, &changed, false, iter::once(item))?;
-
-        Ok(self.blocks_for(objects.map(|(_, object)| object)))
+        // Only wall mounts add walk blocks. Their panels cannot move here.
+        Ok(self.blocks_for(proposed))
     }
 }
 
@@ -134,7 +153,7 @@ mod tests {
 
     // Use a real commit on a disposable copy as the oracle. Only a successful
     // commit advances the revision. Both previews and commits return a receipt.
-    fn compare(layout: &mut Layout, root: &Path, patch: &Value, standalone: bool) -> Result<Value, String> {
+    fn compare(layout: &mut Layout, root: &Path, patch: &Value, eligible: bool) -> Result<Value, String> {
         let before = layout.state();
         let files = || ["island.json", "island.last.json"].map(|name| fs::read(root.join(name)).unwrap());
         let saved = files();
@@ -154,15 +173,12 @@ mod tests {
         });
 
         let actual = layout.apply(root, &text, false);
+        let parsed = serde_json::from_str(&text).unwrap();
 
         assert_eq!(actual, expected, "{patch}");
         assert_eq!(layout.state(), before, "{patch}");
         assert_eq!(files(), saved, "{patch}");
-        assert_eq!(
-            layout.data.standalone_put(&serde_json::from_str(&text).unwrap()).is_some(),
-            standalone,
-            "{patch}"
-        );
+        assert_eq!(layout.data.preview_ids(&parsed).is_some(), eligible, "{patch}");
 
         actual
     }
@@ -258,9 +274,118 @@ mod tests {
 
         for (position, success) in [(-4.5, true), (-4.4, false), (-3., true)] {
 
-            let patch = json!({"put":[{"id":"moving","kind":"chair","name":"Renamed","x":position,"z":7.5}]});
+            let item = json!({"id":"moving","kind":"chair","name":"Renamed","x":position,"z":7.5});
 
-            assert_eq!(compare(&mut layout, root, &patch, true).is_ok(), success);
+            for patch in [json!({"put":[item]}), json!({"put":[item,{"id":"omega","kind":"chair","x":10}]})] {
+                assert_eq!(compare(&mut layout, root, &patch, true).is_ok(), success);
+            }
+
+        }
+    }
+
+    #[test]
+    fn workstation_moves_keep_mounts_player_clearance_and_first_errors_in_id_order() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        let mut layout = fixture(root);
+        let away = "bay_00000000000000000000000000000001";
+
+        let setup = json!({
+            "islands":{(away):{"name":"Gallery","style":"bay"}},
+            "put":[
+                {"id":"desk","kind":"desk","x":-7,"z":4},
+                {"id":"computer","kind":"computer","on":"desk","area":"home","x":-0.2,"y":0.86,"z":-0.19},
+                {"id":"keys","kind":"keyboard","on":"desk","x":-0.26,"y":0.86,"z":0.267,"yaw":-0.035},
+                {"id":"light","kind":"lamp_desk","on":"desk","x":0.85,"y":0.86,"z":-0.16,"yaw":-0.37},
+                {"id":"stick","kind":"usb","on":"desk","x":0.694,"y":0.86,"z":0.25,"yaw":0.19},
+                {"id":"note","kind":"paper","holder":"stick"},
+                {"id":"moving","kind":"chair","x":-7.14,"z":5.184,"yaw":3.52},
+                {"id":"rug","kind":"rug","x":-7.04,"z":4.44},
+                {"id":"shelf","kind":"wall_shelf","on":"panel","area":"home","y":1.12,"z":0.15},
+                {"id":"other","kind":"chair","area":away,"x":13.2,"z":6}
+            ],
+            "tiles":{(format!("{away}:11:6")):{"kind":"water","style":0},"bay:3:+8":{"kind":"path","style":0}}
+        });
+
+        commit(&mut layout, root, setup).unwrap();
+
+        // Turn the workstation a quarter turn and submit the desk last.
+        let rotated = json!([
+            {"id":"moving","kind":"chair","x":13.184,"z":6.14,"yaw":5.09},
+            {"id":"rug","kind":"rug","x":12.44,"z":6.04,"yaw":std::f32::consts::FRAC_PI_2},
+            {"id":"desk","kind":"desk","x":12,"z":6,"yaw":std::f32::consts::FRAC_PI_2}
+        ]);
+        let blocked = "Step out of the way before placing this.";
+
+        for (x, z, revision, error) in [
+            (-7., 4., 3, None),
+            (12., 6., 3, Some(blocked)),
+            (0.6, 0., 3, Some(blocked)),
+            (5., 6.6, 3, Some(blocked)),
+            (12., 6., 2, Some("The island changed. Please retry.")),
+        ] {
+
+            let patch = json!({"put":rotated,"player":["bay",x,z],"revision":revision});
+            let expected = error.map_or_else(|| Ok(json!({"ok":true,"revision":3})), |reason| Err(reason.to_owned()));
+
+            assert_eq!(compare(&mut layout, root, &patch, true), expected);
+
+        }
+
+        assert!(!layout.can_stand("bay", super::super::Vec2::new(-7., 4.), 0.352));
+
+        let detach = json!({"put":[rotated[2],{"id":"keys","kind":"keyboard","x":8,"z":4}]});
+
+        compare(&mut layout, root, &detach, false).unwrap();
+
+        for (desk, seat, reason) in [
+            ([0., 0.], [0., 0.], "Give Desk and First a little more space."),
+            ([12., 6.], [12., 6.], "Give Seat and Desk a little more space."),
+            // The shelf clears the worktop but catches the computer on it.
+            ([5., 6.7], [12., 6.], "Make room for Souvenir shelf."),
+            ([3.5, 8.5], [-4.5, 7.5], "Keep water crossings clear of Desk."),
+            ([12., 6.], [-4.5, 7.5], "Seat cannot be placed in water."),
+            ([12., 6.], [-9., -2.06], "Keep a clear landing outside each front door."),
+        ] {
+
+            let patch = json!({"put":[
+                {"id":"moving","kind":"chair","name":"Seat","x":seat[0],"z":seat[1]},
+                {"id":"rug","kind":"rug","x":12,"z":6},
+                {"id":"desk","kind":"desk","name":"Desk","x":desk[0],"z":desk[1]}
+            ]});
+
+            assert_eq!(compare(&mut layout, root, &patch, true).unwrap_err(), reason);
+
+        }
+    }
+
+    #[test]
+    fn group_moves_check_both_sides_of_a_cover() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        let mut layout = fixture(root);
+
+        let setup = json!({"put":[
+            {"id":"rug","kind":"rug","x":9,"z":6,"group":"garden"},
+            {"id":"sprig","kind":"flowers","name":"Iris","x":-6,"z":3,"group":"garden"},
+            {"id":"fixed","kind":"flowers","name":"Rose","x":-2,"z":3}
+        ]});
+
+        commit(&mut layout, root, setup).unwrap();
+
+        // Swapping succeeds only when neither old footprint remains.
+        let moves = [(-6., [9., 6.], None), (-6., [-6., 3.], Some("Iris")), (-2., [9., 6.], Some("Rose"))];
+
+        for (rug, plant, error) in moves {
+
+            let patch = json!({"put":[
+                {"id":"sprig","kind":"flowers","name":"Iris","x":plant[0],"z":plant[1],"group":"garden"},
+                {"id":"rug","kind":"rug","x":rug,"z":3,"group":"garden"}
+            ]});
+
+            let expected = error.map(|name| format!("{name} needs soil. Choose lawn or meadow."));
+
+            assert_eq!(compare(&mut layout, root, &patch, true).err(), expected);
 
         }
     }
@@ -271,8 +396,22 @@ mod tests {
         let root = directory.path();
         let mut layout = fixture(root);
         let chair = json!({"id":"seat","kind":"chair","x":2,"z":7.5});
+        let first = json!({"id":"alpha","kind":"chair","x":-2});
+        let moving = json!({"id":"moving","kind":"chair","x":8});
 
         for patch in [
+            json!({"put":[first,moving],"tiles":{"bay:8:0":{"kind":"water","style":0}}}),
+            json!({"put":[first,moving],"player":["home",2,0]}),
+            json!({"put":[first,first]}),
+            json!({"put":[first,chair]}),
+            json!({"put":[first,{"id":"inside","kind":"chair","x":4}]}),
+            json!({"put":[first,{"id":"moving","kind":"chair","area":"home"}]}),
+            json!({"put":[first,{"id":"moving","kind":"chair","group":"set"}]}),
+            json!({"put":[first,{"id":"moving","kind":"chair","holder":"bag"}]}),
+            json!({"put":[first,{"id":"moving","kind":"chair","packed":true}]}),
+            json!({"put":[first,{"id":"moving","kind":"sofa"}]}),
+            json!({"put":[first,{"id":"panel","kind":"wall","x":1}]}),
+            json!({"put":[first,{"id":"home","kind":"house","x":-10,"z":-5}]}),
             json!({"put":[chair],"tiles":{"bay:2:7":{"kind":"water","style":0}}}),
             json!({"put":[chair],"remove":["home"]}),
             json!({"put":[chair],"pocket_slots":0}),

@@ -75,6 +75,18 @@ struct Readback {
     swizzle: bool,
 }
 
+/// The current slot is complete outside this rectangle. The mapping owns the
+/// read-only GL storage behind the pointer lent to the texture consumer.
+struct MappedRegion {
+    /// Keep the pixel buffer mapped until the host borrow ends.
+    mapping: GlesMapping,
+    /// Accumulated slot damage, which may exceed the latest scene damage.
+    region: Damage,
+    /// Smithay maps the GL buffer once. Moving the owner leaves that external
+    /// address valid until the mapping drops. Only the ABI lends this pointer.
+    data: *const u8,
+}
+
 /// One renderbuffer for the current mode. Publications only rotate CPU-backed images.
 pub(super) struct Canvas {
     /// The image retains all pixels outside the damaged region.
@@ -87,6 +99,10 @@ pub(super) struct Canvas {
     history: VecDeque<Damage>,
     /// Cleared on publication or unmap.
     pending: Option<Readback>,
+    /// Only the texture bridge can consume a separate rectangle.
+    split: bool,
+    /// At most one completed readback is retained alongside the pending one.
+    mapped: Option<MappedRegion>,
 }
 
 impl Canvas {
@@ -99,7 +115,26 @@ impl Canvas {
             tracker: OutputDamageTracker::new(dimensions.size(), 1.0, Transform::Normal),
             history: VecDeque::with_capacity(HISTORY),
             pending: None,
+            split: false,
+            mapped: None,
         })
+    }
+
+    /// Pack the front slot before a host loan. On rotation, save only pixels
+    /// outside the next damage. That damage enters history for this slot, so
+    /// every future reuse will refresh those pixels from the canvas, even
+    /// when the slot ages out of history.
+    fn resolve(&mut self, renderer: &mut GlesRenderer, slots: &mut [Rc<Pixels>], next: Option<Damage>) -> io::Result<()> {
+        let Some(mapped) = self.mapped.take() else { return Ok(()) };
+        if next.is_some_and(|damage| damage.contains_rect(mapped.region)) {
+            return Ok(());
+        }
+        let front = slots
+            .first_mut()
+            .and_then(Rc::get_mut)
+            .ok_or_else(|| io::Error::other("mapped frame is on loan"))?;
+        let source = renderer.map_texture(&mapped.mapping).map_err(driver_error)?;
+        write_region(front, mapped.region, source, false, next)
     }
 
     /// Submit a scene only when the damage tracker reports actual pixel changes.
@@ -158,21 +193,43 @@ fn copy_region(renderer: &mut GlesRenderer, target: &GlesTarget<'_>, damage: Dam
     Ok((mapping, order == PixelOrder::Bgra))
 }
 
-/// Copy packed rows into their original coordinates without changing pixels outside the transfer.
-fn write_region(slot: &mut Pixels, region: Damage, bytes: &[u8], swizzle: bool) -> io::Result<()> {
+/// Check the complete extent before copying or lending a mapped rectangle.
+fn validate_region(slot: &Pixels, region: Damage, bytes: &[u8]) -> io::Result<()> {
     let bounds = Damage::from_size(slot.dimensions.size());
     if !bounds.contains_rect(region) || region.size.w <= 0 || region.size.h <= 0 {
         return Err(io::Error::other("invalid readback region"));
     }
+    if bytes.len() != (region.size.w * region.size.h * 4).cast_unsigned() as usize {
+        return Err(io::Error::other("invalid readback length"));
+    }
+    Ok(())
+}
+
+/// Copy packed rows to the slot. On retirement, skip the intersection with
+/// the next damage, even when the video moved or shrank by just a few pixels.
+fn write_region(slot: &mut Pixels, region: Damage, bytes: &[u8], swizzle: bool, next: Option<Damage>) -> io::Result<()> {
+    validate_region(slot, region, bytes)?;
     let stride = slot.dimensions.stride().cast_unsigned() as usize;
     let start = region.loc.y.cast_unsigned() as usize * stride + region.loc.x.cast_unsigned() as usize * 4;
     let length = region.size.w.cast_unsigned() as usize * 4;
-    if bytes.len() != length * region.size.h.cast_unsigned() as usize {
-        return Err(io::Error::other("invalid readback length"));
-    }
+    let skip = next.and_then(|damage| region.intersection(damage)).map(|overlap| {
+        let top = (overlap.loc.y - region.loc.y).cast_unsigned() as usize;
+        let left = (overlap.loc.x - region.loc.x).cast_unsigned() as usize * 4;
+        let rows = top..top + overlap.size.h.cast_unsigned() as usize;
+        let columns = left..left + overlap.size.w.cast_unsigned() as usize * 4;
+        (rows, columns)
+    });
     for (row, source) in bytes.chunks_exact(length).enumerate() {
         let offset = start + row * stride;
         let destination = &mut slot.memory[offset..offset + length];
+        if let Some((rows, columns)) = &skip
+            && rows.contains(&row)
+        {
+            // Only native-order mappings are ever retained.
+            destination[..columns.start].copy_from_slice(&source[..columns.start]);
+            destination[columns.end..].copy_from_slice(&source[columns.end..]);
+            continue;
+        }
         destination.copy_from_slice(source);
         if swizzle {
             for pixel in destination.chunks_exact_mut(4) {
@@ -184,13 +241,29 @@ fn write_region(slot: &mut Pixels, region: Damage, bytes: &[u8], swizzle: bool) 
 }
 
 impl Frames {
+    /// The mapping and the slot are lent together for the same serial.
+    pub(crate) fn mapped_region(&self) -> Option<(Damage, *const u8)> {
+        let mapped = self.accelerated.as_ref()?.mapped.as_ref()?;
+        Some((mapped.region, mapped.data))
+    }
+
     /// A fence can signal after dispatch but before the host asks for pixels.
     /// Never advance a serial after the host has borrowed it during this poll.
-    pub(crate) fn acquire(&mut self, renderer: &mut GlesRenderer) -> io::Result<()> {
-        if let Some(transfer) = self.accelerated.as_mut().and_then(|canvas| canvas.pending.as_mut())
+    pub(crate) fn acquire(&mut self, renderer: &mut GlesRenderer, split: bool) -> io::Result<()> {
+        let Some(canvas) = &mut self.accelerated else { return Ok(()) };
+        canvas.split = split;
+        if let Some(transfer) = &mut canvas.pending
             && !std::mem::replace(&mut transfer.inspected, true)
         {
             self.complete(renderer, false)?;
+        }
+        if let Some(canvas) = &mut self.accelerated
+            && !canvas.split
+            && canvas.mapped.is_some()
+        {
+            let host_binding = Binding::save()?;
+            let _ = &host_binding;
+            canvas.resolve(renderer, &mut self.slots, None)?;
         }
         Ok(())
     }
@@ -212,16 +285,30 @@ impl Frames {
         let _ = &host_binding;
         let Some(transfer) = canvas.pending.take() else { return Ok(true) };
         let bytes = renderer.map_texture(&transfer.mapping).map_err(driver_error)?;
+        canvas.resolve(renderer, &mut self.slots, Some(transfer.damage))?;
         let slot = self
             .slots
             .get_mut(transfer.index)
             .and_then(Rc::get_mut)
             .ok_or_else(|| io::Error::other("GPU destination is on loan"))?;
-        write_region(slot, transfer.region, bytes, transfer.swizzle)?;
+        let split = canvas.split && !transfer.swizzle;
+        if split {
+            validate_region(slot, transfer.region, bytes)?;
+        } else {
+            write_region(slot, transfer.region, bytes, transfer.swizzle, None)?;
+        }
+        let data = bytes.as_ptr();
         self.serial += 1;
         slot.serial = self.serial;
         self.damage = Some(transfer.damage);
         self.slots.swap(0, transfer.index);
+        if split {
+            canvas.mapped = Some(MappedRegion {
+                mapping: transfer.mapping,
+                region: transfer.region,
+                data,
+            });
+        }
         if canvas.history.len() == HISTORY {
             canvas.history.pop_back();
         }

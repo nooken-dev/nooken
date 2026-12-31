@@ -86,11 +86,64 @@ extern "C" fn pb_window_flags(handle: Handle) -> i32 {
 /// Non-null output arguments must each be writable for a single value of their type.
 #[unsafe(no_mangle)]
 unsafe extern "C" fn pb_frame(handle: Handle, width: *mut i32, height: *mut i32, serial: *mut u64) -> *const u8 {
+    // SAFETY: The caller provides the same outputs. Null requires a packed frame.
+    unsafe { pb_frame_parts(handle, width, height, serial, ptr::null_mut()) }
+}
+
+/// Optional rectangle overriding the same coordinates in the base image.
+#[repr(C)]
+#[derive(Default)]
+struct FrameRegion {
+    /// Packed rows in the display's byte order, or null for a complete base.
+    pixels: *const u8,
+    /// Left, top, exclusive right and exclusive bottom in physical pixels.
+    bounds: [i32; 4],
+}
+
+/// Both scene damage and slot readback use exclusive right and bottom edges.
+fn bounds(region: crate::frame::Damage) -> [i32; 4] {
+    [
+        region.loc.x,
+        region.loc.y,
+        region.loc.x + region.size.w,
+        region.loc.y + region.size.h,
+    ]
+}
+
+impl FrameRegion {
+    /// Return no override for software compositions and packed consumers.
+    fn for_view(view: &View) -> Self {
+        #[cfg(feature = "gpu")]
+        if let Some((region, pixels)) = view.frames.mapped_region() {
+            return Self {
+                pixels,
+                bounds: bounds(region),
+            };
+        }
+        #[cfg(not(feature = "gpu"))]
+        let _ = view;
+        Self::default()
+    }
+}
+
+/// Borrow the completed readback directly for synchronous texture uploads.
+///
+/// # Safety
+/// Each non-null output must be writable for one value. Both pixel pointers
+/// expire on the next poll, packed frame request, presentation or destruction.
+#[unsafe(no_mangle)]
+unsafe extern "C" fn pb_frame_parts(
+    handle: Handle,
+    width: *mut i32,
+    height: *mut i32,
+    serial: *mut u64,
+    region: *mut FrameRegion,
+) -> *const u8 {
     if width.is_null() || height.is_null() || serial.is_null() {
         return ptr::null();
     }
     with_runtime(handle, |runtime, identifier| {
-        let Some(view) = runtime.host_view(identifier) else {
+        let Some(view) = runtime.host_view(identifier, !region.is_null()) else {
             return ptr::null();
         };
         let Some(frame) = view.frames.current().filter(|_| !view.failed()) else {
@@ -102,6 +155,9 @@ unsafe extern "C" fn pb_frame(handle: Handle, width: *mut i32, height: *mut i32,
             width.write(size.w);
             height.write(size.h);
             serial.write(frame.serial);
+            if !region.is_null() {
+                region.write(FrameRegion::for_view(view));
+            }
         }
         frame.data()
     })
@@ -125,14 +181,8 @@ unsafe extern "C" fn pb_damage(handle: Handle, serial: u64, output: *mut [i32; 4
         else {
             return 0;
         };
-        let bounds = [
-            region.loc.x,
-            region.loc.y,
-            region.loc.x + region.size.w,
-            region.loc.y + region.size.h,
-        ];
         // SAFETY: output is a non-null writable four-integer record per the C ABI.
-        unsafe { output.write(bounds) };
+        unsafe { output.write(bounds(region)) };
         1
     })
     .unwrap_or_default()
@@ -152,7 +202,7 @@ unsafe extern "C" fn pb_present(handle: Handle, display: Handle, surface: Handle
             && !surface.is_null()
             && runtime.shell.views.order == PixelOrder::Bgra
             && runtime.shell.views.active == Some(identifier);
-        let Some(view) = runtime.host_view(identifier) else {
+        let Some(view) = runtime.host_view(identifier, false) else {
             return -1;
         };
         let result = match view.frames.current() {

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Add -- --live-catalog or -- --live-github to exercise real downloads in a disposable profile.
 const Game := preload("res://runtime/island.gd")
+const U := preload("res://ui/paint.gd")
 const Catalog := preload("res://plugins/host/catalog.gd")
 const Package := preload("res://plugins/host/package.gd")
 const Requests := preload("res://plugins/host/install_requests.gd")
@@ -97,6 +98,31 @@ func _capture(name: String) -> void:
     await create_timer(1.0).timeout
 
 
+func _row_states(lens: Button, office: Button) -> void:
+    var title := lens.get_node("Line/Text/Title") as Label
+    var summary := lens.get_node("Line/Text/Summary") as Label
+    _check(lens.focus_mode == Control.FOCUS_ALL and lens.accessibility_name == Sample.COMMUNITY.name
+        and lens.tooltip_text == title.text and lens.accessibility_description == summary.text,
+        "Catalog rows expose their visible title and description to keyboard and screen reader users")
+    lens.mouse_entered.emit()
+    _check(lens.get_meta(&"paint_state", &"") == &"hover"
+        and lens.get_theme_stylebox("hover") != office.get_theme_stylebox("hover"),
+        "The first hover animates only the pointed row")
+    lens.mouse_exited.emit()
+    var dark := U.Palette.dark
+    U.apply_theme("light" if dark else "dark")
+    for tile: Button in [lens, office]:
+        var face := tile.get_theme_stylebox("normal") as StyleBoxFlat
+        _check(face.bg_color.is_equal_approx(U.background(U.FACE)),
+            "Live appearance reaches both visited and untouched rows · " + tile.name)
+    U.apply_theme("dark" if dark else "light")
+    office.button_down.emit()
+    _check(office.get_meta(&"paint_state", &"") == &"pressed" and lens.get_meta(&"paint_state", &"") == &"normal",
+        "Pressing without a prior hover leaves the other row at rest")
+    office.button_up.emit()
+    _check(office.self_modulate == U.color(&"button_up_modulate"), "Releasing restores the button tint")
+
+
 func _run() -> void:
     var command := "nooken plugin install " + Sample.SLUG
     var uri := "nooken://install/" + Sample.SLUG
@@ -158,6 +184,7 @@ func _run() -> void:
         var icon := _find(entry).get_node("Line").get_child(0) as TextureRect
         _check(icon.texture != null and icon.texture != app.ui.badge("group"),
             "Render the published thumbnail for " + entry)
+    _row_states(_find(row) as Button, _find("Catalog_office") as Button)
     await _capture("catalog")
     var search := _find("DirectorySearch") as LineEdit
     search.text = "harbor"

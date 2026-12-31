@@ -114,6 +114,17 @@ fence when available. The host keeps the previous image until the new
 readback completes. A slot that missed an update receives the accumulated
 damage or a full frame if its history expired. Both paths publish the
 same packed image and serial. `pb_gpu()` reports device support.
+
+The native texture bridge can also use `pb_frame_parts()` to read a base
+image and one mapped rectangle. The rectangle replaces the same pixels in
+the base and can include older damage for that slot. The bridge converts
+the two sources directly into the normal RGBA packet. A subsequent change
+covering the rectangle lets the compositor discard that mapping because
+the next reuse of the slot will refresh those pixels. Otherwise it packs
+only the old pixels outside the next change. The ordinary `pb_frame()` and
+direct presentation always resolve a pending rectangle before lending
+the image. At most one completed mapping is retained per GPU view.
+
 The Linux bridge sets
 `NOOKEN_APP_GPU=1` and leaves `LIBGL_ALWAYS_SOFTWARE` unset for children of
 a GPU display. The T3 launcher then drops `--disable-gpu`.

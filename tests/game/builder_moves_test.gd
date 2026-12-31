@@ -9,8 +9,29 @@ class CountedBuilder extends "res://runtime/build.gd":
         placements += 1
         return super.placement(p, mouse, fine)
 
+class CountedState extends "res://runtime/state.gd":
+    var mount_queries := 0
+    var content_queries := 0
+
+    func mounted(on: String) -> Array:
+        mount_queries += 1
+        return super.mounted(on)
+
+    func mounted_by_support(ids: Array) -> Dictionary:
+        if ids.size() > 1: mount_queries += 1
+        return super.mounted_by_support(ids)
+
+    func inside(holder: String) -> Array:
+        content_queries += 1
+        return super.inside(holder)
+
+    func contents_by_holder(ids: Array) -> Dictionary:
+        if ids: content_queries += 1
+        return super.contents_by_holder(ids)
+
 func exercise():
     await boot("", func(app):
+        app.db = CountedState.new()
         app.builder.lines.free()
         app.builder.ghosts.free()
         app.builder.free()
@@ -42,6 +63,7 @@ func exercise():
     stage.plan_pitch=56.
     stage.snap_view()
     await create_timer(.35).timeout
+    grouped_mounts()
     group_preview()
     await selection_finishes()
     await display_moves()
@@ -51,6 +73,57 @@ func exercise():
     game.close_all()
     await done()
 
+func grouped_mounts() -> void:
+    var shelf: Dictionary = db.create("shelf", "preview_shelf", Vector2(0., -4.))
+    var frame: Dictionary = db.create("frame", "preview_frame", Vector2(-.41, 0.))
+    frame.on = "dest"
+    frame.y = db.catalog.display_rack.shelves.levels[2]
+    var first: Dictionary = db.at_slot(db.create("usb", "first_stick"), shelf.id, 2)
+    var last: Dictionary = db.at_slot(db.create("usb", "last_stick"), shelf.id, 5)
+    # Rebuild left after right on stage, without changing their order in the save.
+    var problem: String = db.change({"put":[shelf, last, frame, first, db.objects.left]}, true)
+    check(not problem, "Set up two mounted displays and an occupied shelf " + problem)
+    if problem: return
+    var revision: int = db.revision
+    var history_size: int = db.undo_stack.size()
+    var siblings := ["left", "right"]
+    var pieces := ["dest", frame.id, shelf.id, "rack"] + siblings
+    var studio_visible: bool = stage.nodes.studio.visible
+    b.selected = ["right", "dest", frame.id, shelf.id, "left", "rack", "dest"]
+    var before: int = db.mount_queries
+    b.moving()
+    check(db.mount_queries == before + 1 and b.selected == ["dest", shelf.id, "rack"]
+        and stage.carried_by_builder.keys() == pieces and pieces.all(func(id): return not stage.nodes[id].visible)
+        and stage.nodes.studio.visible == studio_visible,
+        "Carry each root in selection order followed by its direct mounts in save order")
+    var stored_before: int = db.content_queries
+    b.motion(screen(2., -.25))
+    check(not b.reason and b.ghosts.visible and b.supports.size() == 3
+        and db.mount_queries == before + 2 and db.content_queries == stored_before + 1,
+        "Build all ghost models with one query each for mounts and stored contents")
+    if b.supports.size() == 3:
+        var rack: Node3D = b.supports[2]
+        check(b.supports[0].get_child_count() == 3 and rack.get_child_count() == 4,
+            "Only the owning display includes each mounted model")
+        for i in siblings.size():
+            var item: Dictionary = db.objects[siblings[i]]
+            var pose := Transform3D(Basis(Vector3.UP, item.yaw), Vector3(item.x, item.y, item.z))
+            var mounted: Node3D = rack.get_child(i + 1) if rack.get_child_count() > i + 1 else null
+            check(mounted and mounted.transform.is_equal_approx(pose),
+                "Preserve the local pose and order of " + item.id)
+        var miniatures := []
+        for model in b.supports[1].get_child(0).get_children():
+            if model.has_meta(&"stored_id"): miniatures.append(model.get_meta(&"stored_id"))
+        check(miniatures == [first.id, last.id], "Show stored items in slot order across gaps")
+    b.reset()
+    check(db.mount_queries == before + 3, "Pickup, first ghost and cancel each query mounts once")
+    check(pieces.all(func(id): return stage.nodes[id].visible) and stage.nodes.studio.visible == studio_visible
+        and not stage.carried_by_builder and not b.ghosts.get_child_count() and not b.supports and not b.overlays
+        and db.revision == revision and db.undo_stack.size() == history_size,
+        "Cancel restores the entire selection and leaves the save and history alone")
+    b.history(true)
+    check(not db.objects.has(frame.id) and not db.objects.has(shelf.id), "Undo the fixture after cancel")
+
 func group_preview() -> void:
     b.selected = ["rack", "dest"]
     b.moving()
@@ -59,11 +132,14 @@ func group_preview() -> void:
     b.feedback.connect(record)
     var point := screen(.1, 0.)
     var before: int = b.placements
+    var stored_before: int = db.content_queries
     b.motion(screen(0., 0.))
     b.motion(point)
     check(b.placements == before + 1 and messages.size() == 1 and not b.reason
         and b.cursor.distance_to(Vector2(.1, 0.)) < .001 and b.patch.put[1].x == 4.,
         "Sub-cell motion tracks the pointer without rebuilding an unchanged group")
+    check(b.supports[1].get_child_count() == 2 and db.content_queries == stored_before,
+        "After undo the racks carry only USB drives and need no storage lookup")
     var valid_ink: Color = b.overlays[0].material_override.get_shader_parameter("ink")
     b.base[1].style = 4
     b.motion(point)

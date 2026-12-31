@@ -910,12 +910,13 @@ impl Land {
         }
 
         archive::validate(self)?;
-        self.validate_objects(self.objects.iter(), changed)?;
+        self.validate_objects(self.objects.iter(), changed, |id| self.objects.get(id))?;
 
         self.validate_tiles(&self.tiles)
     }
 
-    /// Check the supplied records against the island's rooms and supports.
+    /// Check the supplied records against the island's rooms and the proposed
+    /// supports, including supports that sort after their mounted items.
     ///
     /// # Errors
     /// Returns the first invalid object or spatial conflict in iteration order.
@@ -923,6 +924,7 @@ impl Land {
         &'a self,
         objects: impl Iterator<Item = (&'a String, &'a Item)>,
         changed: Option<&HashSet<String>>,
+        get_support: impl Fn(&str) -> Option<&'a Item>,
     ) -> Result<(), String> {
         let mut slots = HashSet::new();
         let mut groups = BTreeMap::new();
@@ -1078,7 +1080,7 @@ impl Land {
 
             if !o.on.is_empty() {
 
-                let parent = self.objects.get(&o.on).ok_or("Move the items resting on it first.")?;
+                let parent = get_support(&o.on).ok_or("Move the items resting on it first.")?;
                 let ps = item_spec(&parent.kind).ok_or("Unknown mounting surface.")?;
 
                 if parent.packed || !parent.holder.is_empty() || !parent.on.is_empty() || parent.id == o.id {
@@ -1462,9 +1464,9 @@ impl Layout {
 
         if patch.revision.is_some_and(|r| r != self.data.revision as f64) {
             return Err("The island changed. Please retry.".into());
-        } else if !commit && let Some(item) = self.data.standalone_put(&patch) {
+        } else if !commit && let Some(changed) = self.data.preview_ids(&patch) {
 
-            let blocks = self.data.preview_put(item)?;
+            let blocks = self.data.preview_puts(&patch.put, &changed)?;
 
             self.data.validate_player(patch.player, &blocks)?;
             return Ok(json!({"ok":true,"revision":self.data.revision}));
@@ -1566,7 +1568,7 @@ impl Layout {
         }
 
         next.validate(Some(&changed))?;
-        placement::validate(&self.data, &next, &changed, ground_edited, next.objects.values())?;
+        placement::validate(&self.data, next.tiles.iter(), &changed, ground_edited, next.objects.values())?;
 
         let blocks = next.blocks();
 
