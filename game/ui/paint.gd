@@ -59,11 +59,9 @@ static var _badge_sampling: ShaderMaterial
 static var reduced_motion := false
 static var audio: WeakRef
 
-class AppearanceBinding:
-    var target: WeakRef
-    var properties: Dictionary[NodePath, Array] = {}
-
-static var _appearance: Dictionary[int, AppearanceBinding] = {}
+# The instance ID already identifies the target without keeping it alive.
+# Map each ID to its property paths and [resolver, last applied value] pairs.
+static var _appearance: Dictionary[int, Dictionary] = {}
 static var _registrations := 0
 
 class AppearanceEvents extends RefCounted:
@@ -128,15 +126,16 @@ static func _repaint_appearance() -> void:
             _display_font.fallbacks = [fallback]
     _prune_appearance()
     Badges.refresh()
-    for binding in _appearance.values():
-        var object: Object = binding.target.get_ref()
+    for id in _appearance.keys():
+        var object: Object = instance_from_id(id)
         if not is_instance_valid(object): continue
+        var properties: Dictionary = _appearance[id]
         if object is Surface: object.finish_tint()
-        for property in binding.properties.keys():
-            var entry: Array = binding.properties[property]
+        for property in properties.keys():
+            var entry: Array = properties[property]
             # A control can override a shared style for its own state or layout.
             if object.get_indexed(property) != entry[1]:
-                binding.properties.erase(property)
+                properties.erase(property)
                 continue
             var value: Variant = entry[0].call()
             if value == entry[1]: continue
@@ -147,7 +146,7 @@ static func _repaint_appearance() -> void:
 
 static func _prune_appearance() -> void:
     for id in _appearance.keys():
-        if not _appearance[id].target.get_ref():
+        if not is_instance_id_valid(id):
             _appearance.erase(id)
     _registrations = 0
 
@@ -159,10 +158,9 @@ static func bind_appearance(object: Object, property: NodePath, resolve: Callabl
     if not _appearance.has(id):
         _registrations += 1
         if _registrations == 256: _prune_appearance()
-        var binding := AppearanceBinding.new()
-        binding.target = weakref(object)
-        _appearance[id] = binding
-    _appearance[id].properties[property] = [resolve, value]
+        var properties: Dictionary[NodePath, Array] = {}
+        _appearance[id] = properties
+    _appearance[id][property] = [resolve, value]
 
 
 static func watch_palette(owner: Node, callback: Callable) -> void:
@@ -215,6 +213,7 @@ static func bind_color(object: Object, property: NodePath, paint: Variant, usage
 
 static func _component_color(part: String, state: String, key: String, paint: Variant,
         usage: String, stock_role: Variant = null) -> Color:
+    if not part or not Interface.active_id(): return Palette.resolve(paint, usage)
     var recipe: Variant = Interface.component(part, state, key)
     if recipe == null and key == "ink" and state in ["hover","pressed","hover_pressed","focus"]:
         recipe = Interface.component(part,"normal",key)
@@ -579,20 +578,29 @@ class Surface extends StyleBoxFlat:
         transition = null
 
     func measure() -> void:
-        var smoothing := Config.number("ui.paint","outline_smoothing_px",1.5,.75,2.)
+        var smoothing := Metrics.outline_smoothing()
         if not is_equal_approx(anti_aliasing_size,smoothing): anti_aliasing_size = smoothing
-        var curve := Metrics.scaled(Metrics.part_metric(part,"","radius",radius), "corner")
-        var in_focus := state == "focus"
-        var edge_width: Variant = stroke if in_focus else Metrics.part_metric(part,"","border_width",stroke)
-        var line := Metrics.scaled(Metrics.part_metric(part,state,"border_width",edge_width), "")
+        var corners: Variant = radius
+        var edge: Variant = stroke
+        var padding_x: Variant = horizontal
+        var padding_y: Variant = vertical
+        if part and Interface.active_id():
+            corners = Metrics.part_metric(part,"","radius",radius)
+            if state != "focus":
+                edge = Metrics.part_metric(part,"","border_width",stroke)
+                padding_x = Metrics.part_metric(part,"","padding_x",horizontal)
+                padding_y = Metrics.part_metric(part,"","padding_y",vertical)
+            edge = Metrics.part_metric(part,state,"border_width",edge)
+        var curve := Metrics.scaled(corners, "corner")
+        var line := Metrics.scaled(edge, "")
         # An outside focus ring needs the same corner centers as the button.
         # Leave one stroke of space between the two outlines.
         if ring:
             var outset := line * 2
             if expand_margin_left != outset: set_expand_margin_all(outset)
             if curve > 0: curve += outset
-        var x := Metrics.scaled(horizontal if in_focus else Metrics.part_metric(part,"","padding_x",horizontal), "spacing")
-        var y := Metrics.scaled(vertical if in_focus else Metrics.part_metric(part,"","padding_y",vertical), "spacing")
+        var x := Metrics.scaled(padding_x, "spacing")
+        var y := Metrics.scaled(padding_y, "spacing")
         if square_end == SIDE_RIGHT:
             corner_radius_top_right = 0
             corner_radius_bottom_right = 0
@@ -615,18 +623,20 @@ class Surface extends StyleBoxFlat:
             content_margin_bottom = y
         if stroke or part:
             if border_width_top != line: set_border_width_all(line)
-        if depth:
-            var shadows: bool = Interface.control("shadows", true)
-            shadow_offset = Vector2.DOWN * Metrics.px(depth) if shadows else Vector2.ZERO
-            shadow_size = Metrics.px(Metrics.HAIR) if shadows else 0
+        if depth: measure_shadow()
         if bevel: emit_changed()
+
+    func measure_shadow() -> void:
+        var shadows: bool = Interface.control("shadows", true)
+        shadow_offset = Vector2.DOWN * Metrics.px(depth) if shadows else Vector2.ZERO
+        shadow_size = Metrics.px(Metrics.HAIR) if shadows else 0
 
 
 static func _shadow(style: Surface, depth: StringName, pigment: Variant = FRAME_SHADOW, themed := true) -> void:
     style.depth = depth
     if themed: bind_color(style,^"shadow_color",pigment)
     else: style.shadow_color = background(pigment)
-    style.measure()
+    if depth: style.measure_shadow()
 
 
 # The inset lip is drawn inside the keyline. It must not alter minimum size,
@@ -665,7 +675,7 @@ static func _draw_lip(c: Control) -> void:
 
 
 static func _flat_plate(radius: Variant, x: Variant, y: Variant, width: Variant = 0, themed := true,
-        part := "", state := "normal") -> Surface:
+        part := "", state := "normal", ring := false) -> Surface:
     var style := Surface.new()
     style.radius = radius
     style.horizontal = x
@@ -673,6 +683,7 @@ static func _flat_plate(radius: Variant, x: Variant, y: Variant, width: Variant 
     style.stroke = width
     style.part = part if themed else ""
     style.state = state
+    style.ring = ring
     style.corner_detail = 12
     style.measure()
     if themed: _events.refreshed.connect(style.measure)
@@ -692,8 +703,8 @@ static func plate(color: Variant, r: Variant = R_CARD, x: Variant = 0, y: Varian
 
 
 static func _component_face(color: Variant, radius: Variant, x: Variant, y: Variant, edge: Variant,
-        width: Variant, themed: bool, part: String, state: String, stock_role: Variant = null) -> Surface:
-    var style := _flat_plate(radius,x,y,width,themed,part,state)
+        width: Variant, themed: bool, part: String, state: String, stock_role: Variant = null, ring := false) -> Surface:
+    var style := _flat_plate(radius,x,y,width,themed,part,state,ring)
     if themed:
         bind_appearance(style,^"bg_color",_component_color.bind(part,state,"fill",color,"surface",stock_role))
     else: style.bg_color=background(color)
@@ -713,10 +724,8 @@ static func _card_fill(paint: Variant) -> bool:
 
 static func focus_ring(radius: Variant = R_CONTROL, paint: Variant = &"button_focus", width: Variant = FOCUS,
         inset := false, part := "") -> StyleBoxFlat:
-    var style := plate(CLEAR,radius,0,0,0,paint,width,true,part,"focus") as Surface
+    var style := _component_face(CLEAR,radius,0,0,paint,width,true,part,"focus",null,not inset)
     style.draw_center = false
-    style.ring = not inset
-    style.measure()
     return style
 
 
