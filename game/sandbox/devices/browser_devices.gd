@@ -65,6 +65,8 @@ func setup(scene) -> void:
     _tools.hide()
     scene.desktop.host.browser_window.connect(_browser_window)
     scene.desktop.host.window_released.connect(_window_released)
+    scene.desktop.host.frame_exposed.connect(_frame_exposed)
+    scene.desktop.host.screen_off_camera = _screen_off_camera
     set_process(false)
 
 
@@ -240,11 +242,7 @@ func _process(_delta: float) -> void:
         if slot == STAGE:
             prop.visible = _scene.band_stage.visible
         else:
-            var window = desk.frame("app%d" % slot)
-            prop.visible = window != null and not window.minimized and window.workspace == desk.workspace
-            if prop.visible:
-                if window.is_expanding(): device.feed.hide()
-                else: device.feed.present(desk.host.feeds.info(slot), desk.host.feeds.texture(slot))
+            _present_feed(slot, device)
         if not prop.visible:
             if _selected == slot:
                 cancel_edit()
@@ -260,6 +258,20 @@ func _process(_delta: float) -> void:
         var extent := _tools.get_combined_minimum_size()
         _tools.size = extent
         _tools.position = Vector2(room.get_center().x - extent.x * .5, room.end.y - extent.y).round()
+
+
+func _present_feed(slot: int, device: Device) -> void:
+    var desk = _scene.desktop
+    var window = desk.frame("app%d" % slot)
+    device.prop.visible = window != null and not window.minimized and window.workspace == desk.workspace
+    if not device.prop.visible: return
+    if window.is_expanding(): device.feed.hide()
+    else: device.feed.present(desk.host.feeds.info(slot), desk.host.feeds.texture(slot))
+
+
+func _frame_exposed(slot: int) -> void:
+    var device: Device = _devices.get(slot)
+    if device: _present_feed(slot, device)
 
 
 func _update_footprints(footprints: PackedVector4Array) -> void:
@@ -290,18 +302,51 @@ func _open_browser() -> void:
     _select(-1)
 
 
-func _screen_bounds(device: Device) -> Rect2:
-    var screen := device.screen
-    var size := (device.feed.mesh as QuadMesh).size if device.feed.visible else device.aperture
-    var half := size * .5
+func has_visible_feed() -> bool:
+    if not _scene: return false
+    var desk = _scene.desktop
+    if not desk.host.feeds: return false
+    for slot: int in _devices:
+        if slot == STAGE: continue
+        var window = desk.frame("app%d" % slot)
+        if window and not window.minimized and window.workspace == desk.workspace \
+                and desk.host.feeds.texture(slot) and not _screen_off_camera(slot):
+            return true
+    return false
+
+
+func _screen_off_camera(slot: int) -> bool:
+    var device: Device = _devices.get(slot)
     var camera: Camera3D = _scene.camera
-    if camera.is_position_behind(screen.global_position): return Rect2()
-    var area := Rect2(camera.unproject_position(screen.global_position), Vector2.ZERO)
+    if not device or not camera.current: return false
+    var viewport := camera.get_viewport().get_visible_rect()
+    if not viewport.has_area(): return false
+    # A new buffer can change how it fits the screen. Cover only when the
+    # whole aperture is outside the viewport, allowing for subpixel edges.
+    var bounds := _projected_bounds(device.screen, device.aperture)
+    return bounds.has_area() and not viewport.grow(1.).intersects(bounds)
+
+
+func _screen_bounds(device: Device) -> Rect2:
+    var size := (device.feed.mesh as QuadMesh).size if device.feed.visible else device.aperture
+    return _projected_bounds(device.screen, size).intersection(_scene.desktop.room())
+
+
+func _projected_bounds(screen: Marker3D, dimensions: Vector2) -> Rect2:
+    var camera: Camera3D = _scene.camera
+    var pose := camera.get_camera_transform()
+    var center := camera.unproject_position(screen.global_position)
+    if not center.is_finite(): return Rect2()
+    var half := dimensions * .5
+    var area := Rect2(center, Vector2.ZERO)
     for corner: Vector2 in [Vector2(-half.x, -half.y), Vector2(-half.x, half.y), half, Vector2(half.x, -half.y)]:
         var at := screen.to_global(Vector3(corner.x, corner.y, 0.))
-        if camera.is_position_behind(at): return Rect2()
-        area = area.expand(camera.unproject_position(at))
-    return area.intersection(_scene.desktop.room())
+        # When the aperture crosses the near plane, let the renderer clip it.
+        if (pose.origin - at).dot(pose.basis.z) <= camera.near: return Rect2()
+        var point := camera.unproject_position(at)
+        if not point.is_finite(): return Rect2()
+        area = area.expand(point)
+    return area
 
 
 func _place() -> void:

@@ -10,11 +10,13 @@ const Frame := preload("res://sandbox/desktop/window_frame.gd")
 
 signal browser_window(slot: int, info: Dictionary)
 signal window_released(slot: int)
+signal frame_exposed(slot: int)
 
 var desk
 var feeds: Feeds
 var choices := []
 var ready_catalog := true
+var screen_off_camera: Callable
 var _revision := ""
 var _catalog_at := 0
 var _pending := ""
@@ -61,6 +63,7 @@ func setup(manager, profile: String) -> void:
     feeds.process_priority = process_priority - 1
     add_child(feeds)
     feeds.setup(self)
+    feeds.present_exposed = _present_exposed
     feeds.direct._available = false
     refresh_apps()
 
@@ -170,9 +173,27 @@ func covered_slots() -> Array[int]:
     var hidden: Array[int] = []
     for slot: int in _surfaces:
         var view := _view(slot)
-        if view.has_device and not view.minimized and view.workspace == desk.workspace: continue
-        if not _surfaces[slot].is_visible_in_tree(): hidden.append(slot)
+        if _surfaces[slot].is_visible_in_tree(): continue
+        if view.has_device and not view.minimized and view.workspace == desk.workspace:
+            # The device can still sample this texture when the canvas is hidden.
+            if not view.in_world or not feeds.current_image(slot, feeds.texture(slot)) \
+                    or not screen_off_camera.is_valid() or not screen_off_camera.call(slot):
+                continue
+        hidden.append(slot)
     return hidden
+
+
+func _update_surface(slot: int, view: Frame, info: Dictionary) -> void:
+    if not view.visible: return
+    var allow_resize: bool = not view.is_expanding() and not desk.resizing(view)
+    _surfaces[slot].update_client(info, feeds.texture(slot), allow_resize)
+
+
+func _present_exposed(slot: int) -> void:
+    var view := _view(slot)
+    if not view or not _surfaces.has(slot): return
+    _update_surface(slot, view, feeds.info(slot))
+    frame_exposed.emit(slot)
 
 
 func _arrivals() -> void:
@@ -207,9 +228,7 @@ func _process(_delta: float) -> void:
                 desk.changed.emit()
             if not view.transient and Apps.browser(view.kind):
                 browser_window.emit(slot, info)
-        if view.visible:
-            var allow_resize: bool = not view.is_expanding() and not desk.resizing(view)
-            _surfaces[slot].update_client(info, feeds.texture(slot), allow_resize)
+        _update_surface(slot, view, info)
         if slot != _selected: continue
         if _input.pending() and info.get("state") == "live":
             select(slot)

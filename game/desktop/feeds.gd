@@ -18,6 +18,7 @@ const VK={
 var app
 var native
 var desktop_command_override: Callable
+var present_exposed: Callable
 var host:int
 var active:=-1
 var _scroll_remainder := Vector2.ZERO
@@ -461,20 +462,25 @@ func frame_time_usec() -> int:
     return Time.get_ticks_usec()
 
 
-# Only visible siblings hidden by an opaque foreground need this extra
-# check. Remember the acknowledged textures before handling window events.
+# Remember textures that may become visible after the pump. The island
+# watches floating siblings in Focus. The sandbox also moves its camera.
 func _watch_exposure(covered: Dictionary) -> void:
     var space = app.monitors.workspace
-    if not space or not space.showing or space.tiled or not app.work_focus.active: return
+    if not space or not space.showing: return
+    var custom := present_exposed.is_valid()
+    if not custom and (not app.work_focus.active or space.tiled): return
     var occluded: Dictionary[int, Texture2D] = {}
     for id: int in covered:
-        var view = space.views.get(id)
-        if view and view.visible and images.has(id): occluded[id] = images[id]
+        if not images.has(id): continue
+        if not custom:
+            var view = space.views.get(id)
+            if not view or not view.visible: continue
+        occluded[id] = images[id]
     if not occluded.is_empty():
         get_tree().create_timer(0.).timeout.connect(_check_exposure.bind(occluded), CONNECT_DEFERRED)
 
 
-# A move, close or focus request can change the stack after this tick's
+# A camera move or window change can reveal a texture after this tick's
 # pump. Check once after idle timers and tweens, while a resized client can
 # still refit and redraw. frame_pre_draw is too late to replace it.
 func _check_exposure(occluded: Dictionary[int, Texture2D]) -> void:
@@ -490,6 +496,7 @@ func _check_exposure(occluded: Dictionary[int, Texture2D]) -> void:
         if images.get(id) != occluded[id] or _queued_uploads.has(id) \
                 or record.get("state") != "live" or record.get("suspended", false): continue
         _refresh_exposed(id, occluded[id])
+        if present_exposed.is_valid(): present_exposed.call(id)
 
 
 func _refresh_exposed(id: int, previous: Texture2D) -> void:
@@ -500,7 +507,7 @@ func _refresh_exposed(id: int, previous: Texture2D) -> void:
     if not (image is WindowTexture and image.get_size() == Vector2(packet[0]) and image.update_full(packet)):
         image = frame_texture(packet, image)
     _publish_frame(id, image, packet, stamp, Time.get_ticks_usec() - stamp)
-    if not image or not app.monitors.screens.has(id): return
+    if not image or present_exposed.is_valid() or not app.monitors.screens.has(id): return
     var screen = app.monitors.screens[id]
     if image != previous: screen.present(clients[id], image)
     if app.companions.has_app(id): app.companions.update_app(id, screen, clients[id])
