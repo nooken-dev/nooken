@@ -24,7 +24,7 @@ func setup(controller, id: int) -> void:
     resized.connect(_fit)
 
 
-func update_client(info: Dictionary, texture: Texture2D) -> void:
+func update_client(info: Dictionary, texture: Texture2D, allow_resize := true) -> void:
     if _image != texture:
         _image = texture
         _fit()
@@ -32,7 +32,7 @@ func update_client(info: Dictionary, texture: Texture2D) -> void:
         _status.present(L10n.text("Connecting…"))
         return
     _status.hide()
-    if not info.get("resizable", false): return
+    if not allow_resize or not info.get("resizable", false): return
     var scale_factor := Vector2(get_window().size) / get_viewport_rect().size
     var pixels := Vector2i((size * scale_factor).round())
     if pixels == _requested or pixels.x <= 0 or pixels.y <= 0: return
@@ -79,4 +79,4 @@ func _gui_input(event: InputEvent) -> void:
     elif event is InputEventMouseMotion and host.feeds.active != slot:
         host.feeds.cursor.hover(slot, at)
     else:
-        host.pointer(slot, event, at, global_position + event.position)
+        host.pointer(slot, event, at, get_global_transform_with_canvas() * event.position)

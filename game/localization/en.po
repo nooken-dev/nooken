@@ -15463,3 +15463,9 @@ msgstr "Rotate device"
 
 msgid "Show on device"
 msgstr "Show on device"
+
+msgid "Click device"
+msgstr "Click device"
+
+msgid "Expand its Firefox window."
+msgstr "Expand its Firefox window."

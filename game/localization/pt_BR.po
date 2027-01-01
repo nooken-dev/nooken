@@ -15463,3 +15463,9 @@ msgstr "Girar aparelho"
 
 msgid "Show on device"
 msgstr "Mostrar no aparelho"
+
+msgid "Click device"
+msgstr "Clicar no aparelho"
+
+msgid "Expand its Firefox window."
+msgstr "Expande a janela do Firefox."

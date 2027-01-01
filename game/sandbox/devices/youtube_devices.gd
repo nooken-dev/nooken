@@ -9,6 +9,7 @@ const Enamel := preload("res://sandbox/hud/skin.gd")
 const QUERY_MS := 350
 const SITE_GRACE_MS := 2500
 const FOOTPRINT_LIMIT := 8
+const DRAG_THRESHOLD := 6.
 # Separate the frame, headset, legs and tray so gaps stay walkable.
 const GRIPS := [
     AABB(Vector3(-1.53, 1.08, -.26), Vector3(3.06, 2.08, .71)),
@@ -25,12 +26,11 @@ var _poses: Dictionary[int, Transform3D] = {}
 var _query_at: Dictionary[int, int] = {}
 var _seen_at: Dictionary[int, int] = {}
 var _selected := -1
-var _hover := -1
-var _pointer := Vector2i.ZERO
 var _drag := -1
 var _drag_offset := Vector3.ZERO
 var _drag_press := Vector2.ZERO
 var _rotate_drag := false
+var _drag_moved := false
 var _placing := false
 var _initial := Transform3D.IDENTITY
 var _tools: PanelContainer
@@ -151,7 +151,6 @@ func _remove(slot: int, restore := true) -> void:
     if _drag == slot and _placing: cancel_edit()
     if _drag == slot: _drag = -1
     if _selected == slot: _select(-1)
-    if _hover == slot: clear_hover()
     var prop := _props[slot]
     if restore: _poses[slot] = prop.transform
     prop.hide()
@@ -177,7 +176,8 @@ func _process(_delta: float) -> void:
                 _select(-1)
             continue
         var info: Dictionary = desk.host.feeds.info(slot)
-        _screens[slot].present(info, desk.host.feeds.texture(slot))
+        if window.is_expanding(): _screens[slot].hide()
+        else: _screens[slot].present(info, desk.host.feeds.texture(slot))
         if footprints.size() < FOOTPRINT_LIMIT:
             var right := prop.basis.x
             footprints.append(Vector4(prop.position.x, prop.position.z, right.x, right.z))
@@ -212,8 +212,18 @@ func _turn_once() -> void:
 func _open_browser() -> void:
     if _selected < 0: return
     cancel_edit()
-    _scene.desktop.focus("app%d" % _selected)
+    _scene.desktop.open_from_device(_selected, _screen_bounds(_props[_selected].screen))
     _select(-1)
+
+
+func _screen_bounds(screen: Marker3D) -> Rect2:
+    var half := Prop.SCREEN_SIZE * .5
+    var camera: Camera3D = _scene.camera
+    var area := Rect2(camera.unproject_position(screen.global_position), Vector2.ZERO)
+    for corner: Vector2 in [Vector2(-half.x, -half.y), Vector2(-half.x, half.y), half, Vector2(half.x, -half.y)]:
+        var projected := camera.unproject_position(screen.to_global(Vector3(corner.x, corner.y, 0.)))
+        area = area.expand(projected)
+    return area.intersection(_scene.desktop.room())
 
 
 func _place() -> void:
@@ -237,6 +247,7 @@ func cancel_edit() -> void:
 func _finish_drag() -> void:
     _drag = -1
     _rotate_drag = false
+    _drag_moved = false
     if not _placing: return
     _placing = false
     _sync_labels()
@@ -286,100 +297,46 @@ func _placement_key(event: InputEventKey) -> bool:
 
 
 func captured(event: InputEvent) -> bool:
-    if _drag >= 0:
-        if event is InputEventKey: return _placement_key(event)
-        if _placing: return false
-        if event is InputEventMouseMotion: _drag_motion(event.position)
-        if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
-            _finish_drag()
-        return event is InputEventMouse or event is InputEventGesture
-    if not event is InputEventMouse: return false
-    for slot: int in _props:
-        if not _scene.desktop.host.has_capture(slot) or not _scene.desktop.frame("app%d" % slot).in_world: continue
-        var pixel = _project_pixel(_screens[slot], event.position, true)
-        if pixel != null: _pointer = pixel
-        _scene.desktop.host.pointer(slot, event, _pointer, event.position)
-        return true
-    return false
+    if _drag < 0: return false
+    if event is InputEventKey: return _placement_key(event)
+    if _placing: return false
+    var released: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed
+    if event is InputEventMouseMotion or released:
+        _drag_moved = _drag_moved or _drag_press.distance_to(event.position) >= DRAG_THRESHOLD
+        if _drag_moved: _drag_motion(event.position)
+    if released:
+        var clicked := not _drag_moved and not _rotate_drag
+        _finish_drag()
+        if clicked: _open_browser()
+    return event is InputEventMouse or event is InputEventGesture
 
 
-func clear_hover() -> void:
-    if _hover < 0: return
-    var feeds = _scene.desktop.host.feeds
-    if feeds.cursor.slot == _hover: feeds.cursor.leave()
-    _hover = -1
-
-
-func pointer(event: InputEvent) -> bool:
-    if not event is InputEventMouse and not event is InputEventPanGesture: return false
+func press(event: InputEventMouseButton) -> bool:
     if _placing:
-        if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-            _props[_drag].position = _ground(event.position)
-            _finish_drag()
-            return true
-        return false
-    if _props.is_empty(): return false
-    # Right and middle remain camera gestures, including over the case.
-    if event is InputEventMouseButton and event.button_index not in [
-            MOUSE_BUTTON_LEFT, MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN,
-            MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]: return false
-    var target := _hit(event.position)
-    var slot: int = target.get("slot", -1)
-    if slot < 0:
-        clear_hover()
-        if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed: _select(-1)
-        return false
-    var pixel: Variant = target.get("pixel")
-    var host = _scene.desktop.host
-    if event is InputEventMouseMotion:
-        if pixel == null:
-            clear_hover()
-        else:
-            if _hover != slot: clear_hover()
-            _hover = slot
-            if host.feeds.active == slot: host.pointer(slot, event, pixel, event.position)
-            else: host.feeds.cursor.hover(slot, pixel)
-        return false
-    if event is InputEventMouseButton and not event.pressed: return false
-    if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-        _select(slot)
-        if pixel == null or event.shift_pressed:
-            _start_drag(slot, event)
-            return true
-    if pixel == null: return false
-    _scene.navigation.cancel()
-    if not _scene.desktop.focus_device(slot): return true
-    if event is InputEventPanGesture:
-        host.feeds.scroll(slot, event, pixel, event.delta)
-    else:
-        _pointer = pixel
-        host.pointer(slot, event, pixel, event.position)
+        _props[_drag].position = _ground(event.position)
+        _finish_drag()
+        return true
+    var slot := _hit(event.position)
+    _select(slot)
+    if slot < 0: return false
+    _start_drag(slot, event)
     return true
 
 
-func _project_pixel(screen: Feed, point: Vector2, clamp_to_screen := false) -> Variant:
-    var camera: Camera3D = _scene.camera
-    var hit: Variant = screen.intersection(camera.project_ray_origin(point), camera.project_ray_normal(point))
-    if hit == null: return null
-    return screen.pixel_at(hit, clamp_to_screen)
-
-
-func _hit(point: Vector2) -> Dictionary:
+func _hit(point: Vector2) -> int:
+    if _props.is_empty(): return -1
     var camera: Camera3D = _scene.camera
     var origin := camera.project_ray_origin(point)
     var ray := camera.project_ray_normal(point)
     var nearest := INF
-    var target := {}
+    var target := -1
     for slot: int in _props:
         var prop := _props[slot]
         if not prop.visible: continue
-        var screen := _screens[slot]
-        var hit: Variant = screen.intersection(origin, ray)
-        var pixel: Variant = null if hit == null else screen.pixel_at(hit)
-        var distance := origin.distance_to(hit) if pixel != null else _grip_distance(prop, origin, ray)
+        var distance := _grip_distance(prop, origin, ray)
         if distance < nearest:
             nearest = distance
-            target = {"slot":slot, "pixel":pixel}
+            target = slot
     return target
 
 

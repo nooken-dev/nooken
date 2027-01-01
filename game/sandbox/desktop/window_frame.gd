@@ -23,6 +23,10 @@ var _bar: Control
 var _maximize: Button
 var _place: Button
 var _focused := false
+var _resting_position := Vector2.ZERO
+var _from := Rect2()
+var _progress := 1.
+var _expansion: Tween
 var _normal := Enamel.Box.new(Enamel.Face.WINDOW)
 var _selected := Enamel.Box.new(Enamel.Face.ACTIVE)
 
@@ -82,8 +86,9 @@ func rename_window(caption: String) -> void:
 
 
 func present(area: Rect2, focused: bool) -> void:
-    position = area.position
+    _resting_position = area.position
     size = area.size
+    _place_frame(_progress)
     if focused != _focused:
         _focused = focused
         add_theme_stylebox_override("panel", _selected if focused else _normal)
@@ -94,6 +99,39 @@ func present(area: Rect2, focused: bool) -> void:
         U.glyph_icon(_maximize, "window_restore" if maximized else "window_maximize", &"sandbox.keycap")
         Enamel.button(_maximize)
     show()
+
+
+func expand_from(origin: Rect2) -> void:
+    if U.reduced_motion or not origin.has_area(): return
+    finish_expansion()
+    _from = origin
+    _expansion = U.motion(self, _place_frame, 0., 1., .22)
+    if _expansion:
+        _place_frame(0.)
+        _expansion.finished.connect(finish_expansion)
+
+
+func is_expanding() -> bool:
+    return _expansion != null
+
+
+func finish_expansion() -> void:
+    if not _expansion: return
+    _expansion.kill()
+    _expansion = null
+    _place_frame(1.)
+
+
+func _place_frame(progress: float) -> void:
+    _progress = progress
+    if progress >= 1.:
+        position = _resting_position
+        scale = Vector2.ONE
+    else:
+        # Animate only the canvas transform. The browser sees the final
+        # layout once, after the window finishes opening.
+        position = _from.position.lerp(_resting_position, progress).round()
+        scale = (_from.size / size.max(Vector2.ONE)).lerp(Vector2.ONE, progress)
 
 
 func _layout() -> void:
@@ -107,7 +145,7 @@ func _layout() -> void:
 func _title_input(event: InputEvent) -> void:
     if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
         if event.double_click: desk.maximize(id)
-        else: desk.begin_drag(self, _bar.global_position + event.position)
+        else: desk.begin_drag(self, _bar.get_global_transform_with_canvas() * event.position)
 
 
 func _edges(at: Vector2) -> Vector2:
@@ -128,4 +166,4 @@ func _get_cursor_shape(at: Vector2) -> CursorShape:
 func _gui_input(event: InputEvent) -> void:
     if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
         var edges := _edges(event.position)
-        if edges: desk.begin_drag(self, global_position + event.position, edges)
+        if edges: desk.begin_drag(self, get_global_transform_with_canvas() * event.position, edges)

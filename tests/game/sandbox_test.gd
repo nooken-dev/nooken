@@ -481,6 +481,7 @@ func _client_pointer() -> void:
 func _youtube_device() -> void:
     var desk = game.desktop
     var original = desk.host
+    var motion: bool = game.reduced_motion
     var host := ClientHost.new()
     desk.host = host
     var surface := Surface.new()
@@ -491,30 +492,52 @@ func _youtube_device() -> void:
     texture.width = 480
     texture.height = 270
     host.feeds.images[0] = texture
+    surface.update_client(host.feeds.info(0), texture)
     var controller = game.devices
     controller.present_site(0, true)
     await process_frame
     var prop = controller.get_node_or_null("YouTubeDevice0")
     var window = desk.frame("app0")
-    check(prop and window.in_world and not window.visible and not desk.focused(),
+    check(prop and window and window.in_world and not window.visible and not desk.focused(),
         "YouTube stows the browser frame and places its receiver without suspending the client")
-    if prop:
-        var screen = prop.screen.get_node("LiveBrowser")
-        var center: Vector2 = game.camera.unproject_position(screen.global_position)
-        await hit(center)
-        check(desk.focused() and host.buttons == [MOUSE_BUTTON_LEFT],
-            "Clicking the world screen sends the press to the same Wayland client")
+    if prop and window:
+        var screen := prop.get_node("Screen/LiveBrowser") as MeshInstance3D
+        var return_button := window.get_node("TitleBar/ShowOnDevice") as Button
         var start: Vector3 = prop.position
+        game.reduced_motion = false
+        await _device_expansion(window, surface, screen, host)
+        check(prop.position.is_equal_approx(start), "A click with five pixels of motion keeps the device in place")
+        await click(return_button)
+        check(not window.visible and window.in_world, "Show on device returns the client to the meadow")
+
+        game.reduced_motion = true
         var handle: Vector2 = game.camera.unproject_position(prop.to_global(Vector3(0., 2.89, .16)))
-        await _drag(handle, handle + Vector2(-65., 32.))
-        check(prop.position.distance_to(start) > .45 and not game.navigation.moving,
-            "Dragging the top of the device repositions it without walking")
+        await _motion(handle)
+        await _mouse(handle, MOUSE_BUTTON_LEFT, true)
+        _send_mouse(handle, MOUSE_BUTTON_LEFT, false)
+        check(window.visible and not window.in_world and not window.is_expanding()
+            and window.scale.is_equal_approx(Vector2.ONE) and host.buttons.is_empty() and host.releases.is_empty(),
+            "A click on the casing opens the browser immediately with Reduce motion enabled")
+        await click(return_button)
+
+        var center: Vector2 = game.camera.unproject_position(screen.global_position)
+        await _motion(center)
+        await _mouse(center, MOUSE_BUTTON_LEFT, true)
+        await _motion(center + Vector2(7., 0.), Vector2(7., 0.), MOUSE_BUTTON_MASK_LEFT)
+        await _motion(center, Vector2(-7., 0.), MOUSE_BUTTON_MASK_LEFT)
+        await _mouse(center, MOUSE_BUTTON_LEFT, false)
+        check(window.in_world and not window.visible and prop.position.is_equal_approx(start),
+            "Dragging seven pixels and returning to the press point keeps the browser on the device")
+        await _drag(center, center + Vector2(-65., 32.))
+        check(prop.position.distance_to(start) > .45 and window.in_world and not game.navigation.moving,
+            "Dragging the screen repositions the device without opening the browser or walking")
         var turn: float = prop.rotation.y
         var placed: Vector3 = prop.position
         handle = game.camera.unproject_position(prop.to_global(Vector3(0., 2.89, .16)))
         await _drag(handle, handle + Vector2(80., 0.), 0., MOUSE_BUTTON_LEFT, true)
-        check(prop.position.is_equal_approx(placed) and absf(angle_difference(turn, prop.rotation.y)) > .3,
-            "Shift-drag rotates the device in place")
+        check(prop.position.is_equal_approx(placed) and absf(angle_difference(turn, prop.rotation.y)) > .3
+            and window.in_world and host.buttons.is_empty() and host.releases.is_empty(),
+            "Shift-drag rotates the casing in place without delivering a browser click")
         var toolbar := game.hud.get_node("YouTubeDeviceControls") as Control
         var move := toolbar.find_child("MoveDevice", true, false) as Button
         var rotate := toolbar.find_child("RotateDevice", true, false) as Button
@@ -527,8 +550,7 @@ func _youtube_device() -> void:
         check(prop.position.is_equal_approx(placed), "Escape restores the original pose")
         await click(browser)
         check(window.visible and not window.in_world, "Browser opens the original live client in its floating frame")
-        await click(window.get_node("TitleBar/ShowOnDevice"))
-        check(not window.visible and window.in_world, "Show on device returns the client to the meadow")
+        await click(return_button)
         controller.present_site(0, false)
         await process_frame
         check(window.visible and not controller.has_node("YouTubeDevice0"), "Leaving YouTube restores the browser")
@@ -537,10 +559,60 @@ func _youtube_device() -> void:
         var restored = controller.get_node_or_null("YouTubeDevice0")
         check(restored and restored.position.is_equal_approx(placed), "Returning to YouTube reuses its position")
         controller.present_site(0, false)
+    game.reduced_motion = motion
     desk.detach("app0")
     desk.host = original
     host.free()
     await process_frame
+
+
+func _device_expansion(window, surface: Surface, screen: MeshInstance3D, host: ClientHost) -> void:
+    var camera: Camera3D = game.camera
+    var center := camera.unproject_position(screen.global_position)
+    var half := (screen.mesh as QuadMesh).size * .5
+    var projected := Rect2(center, Vector2.ZERO)
+    for x: float in [-half.x, half.x]:
+        for y: float in [-half.y, half.y]:
+            projected = projected.expand(camera.unproject_position(screen.to_global(Vector3(x, y, 0.))))
+    projected = projected.intersection(game.desktop.room())
+    var resting: Rect2 = window.get_rect()
+    var client_size := surface.size
+    var layouts: Array[Vector2] = []
+    var resized := func(): layouts.append(window.size)
+    window.resized.connect(resized)
+    surface.resized.connect(resized)
+
+    await _motion(center)
+    await _mouse(center, MOUSE_BUTTON_LEFT, true)
+    var shift := Vector2(5., 0.)
+    await _motion(center + shift, shift, MOUSE_BUTTON_MASK_LEFT)
+    check(window.in_world and not window.visible and not window.is_expanding()
+        and host.buttons.is_empty() and host.releases.is_empty(),
+        "Pressing the screen with slight motion leaves the browser on the device until release")
+    _send_mouse(center + shift, MOUSE_BUTTON_LEFT, false)
+    check(window.visible and not window.in_world and game.desktop.frame("app0") == window
+        and surface.get_parent() == window.client and game.desktop.focused() and host.feeds.active == 0
+        and host.buttons.is_empty() and host.releases.is_empty(),
+        "Releasing opens the same focused Firefox window without sending the client a click")
+    check(window.is_expanding() and window.position.is_equal_approx(projected.position.round())
+        and (window.size * window.scale).distance_to(projected.size) < .5,
+        "The floating window starts expanding from the projected screen bounds")
+
+    var remaining: float = window.scale.distance_to(Vector2.ONE)
+    var grows := remaining > 0.
+    var deadline := Time.get_ticks_msec() + 2000
+    while window.is_expanding() and Time.get_ticks_msec() < deadline:
+        await process_frame
+        var next: float = window.scale.distance_to(Vector2.ONE)
+        grows = grows and next <= remaining + .001
+        remaining = next
+    window.resized.disconnect(resized)
+    surface.resized.disconnect(resized)
+    check(layouts.is_empty() and window.size.is_equal_approx(resting.size) and surface.size.is_equal_approx(client_size),
+        "Expansion keeps the logical frame and browser client dimensions fixed")
+    check(grows and not window.is_expanding() and window.scale.is_equal_approx(Vector2.ONE)
+        and window.get_rect().is_equal_approx(resting),
+        "The floating window expands to its normal placement and scale")
 
 
 func _key(key: Key, down: bool, shift := false, echo := false) -> void:
@@ -585,6 +657,11 @@ func _motion(at: Vector2, relative := Vector2.ZERO, buttons: MouseButtonMask = 0
 
 
 func _mouse(at: Vector2, button: MouseButton, down: bool, shift := false) -> void:
+    _send_mouse(at, button, down, shift)
+    await process_frame
+
+
+func _send_mouse(at: Vector2, button: MouseButton, down: bool, shift := false) -> void:
     var event := InputEventMouseButton.new()
     event.position = at
     event.global_position = at
@@ -593,7 +670,6 @@ func _mouse(at: Vector2, button: MouseButton, down: bool, shift := false) -> voi
     event.button_mask = _button_mask(button) if down else 0
     event.shift_pressed = shift
     root.push_input(event, true)
-    await process_frame
 
 
 func _drag(from: Vector2, to: Vector2, hold := .0, button := MOUSE_BUTTON_LEFT, shift := false) -> void:

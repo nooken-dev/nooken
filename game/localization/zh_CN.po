@@ -15454,3 +15454,9 @@ msgstr "旋转设备"
 
 msgid "Show on device"
 msgstr "在设备上显示"
+
+msgid "Click device"
+msgstr "点击设备"
+
+msgid "Expand its Firefox window."
+msgstr "展开其 Firefox 窗口。"

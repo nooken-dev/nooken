@@ -173,13 +173,15 @@ func show_in_world(id: String) -> void:
     else: _update()
 
 
-func focus_device(slot: int) -> bool:
+func open_from_device(slot: int, origin: Rect2) -> void:
     var view := frame("app%d" % slot)
-    if not view or not view.has_device or view.minimized: return false
-    return focus(view.id, true) and active == view.id
+    if not view: return
+    var expand := view.in_world
+    if focus(view.id) and active == view.id and expand:
+        view.expand_from(origin)
 
 
-func focus(id: String, in_world := false) -> bool:
+func focus(id: String) -> bool:
     var view := frame(id)
     if not view: return false
     if view.slot >= 0:
@@ -195,7 +197,7 @@ func focus(id: String, in_world := false) -> bool:
     active = view.id
     _focused = true
     view.minimized = false
-    view.in_world = in_world and view.has_device
+    view.in_world = false
     view.move_to_front()
     if view.slot >= 0: host.select(view.slot)
     _update()
@@ -309,7 +311,9 @@ func _reflow() -> void:
     var visible: Array[Frame] = []
     var count := 0
     for view: Frame in _open.values():
-        if view.workspace != workspace or view.minimized or view.in_world: view.hide()
+        if view.workspace != workspace or view.minimized or view.in_world:
+            view.finish_expansion()
+            view.hide()
         else:
             visible.append(view)
             if not view.transient: count += 1
@@ -371,6 +375,7 @@ func _view_at(point: Vector2) -> Frame:
 
 func begin_drag(view: Frame, point: Vector2, edges := Vector2.ZERO) -> void:
     if not focus(view.id) or active != view.id: return
+    view.finish_expansion()
     _drag = view
     _press = point
     _edges = edges
@@ -448,8 +453,6 @@ func handle(event: InputEvent) -> bool:
         if view:
             if active != view.id or not _focused: focus(view.id)
             if active != view.id: return true # Native modal redirected the press.
-        elif event.button_index == MOUSE_BUTTON_LEFT:
-            var selected := frame(active)
-            if not selected or not selected.in_world: release_focus()
+        elif event.button_index == MOUSE_BUTTON_LEFT: release_focus()
     # Let Godot dispatch to the topmost client, toolbar or HUD control.
     return false

@@ -167,7 +167,6 @@ func reopen_clock() -> void:
 func action(id: String) -> void:
     if id in ["apps", "windows", "system", "clock"]:
         devices.cancel_edit()
-        devices.clear_hover()
         _stop_input()
         desktop.release_focus()
         if panel == id: _menus.dismiss()
@@ -212,14 +211,11 @@ func _input(event: InputEvent) -> void:
         handled = true
     elif not panel:
         handled = desktop.handle(event)
-    if event is InputEventMouseMotion and not _field_at(event.position):
-        devices.clear_hover()
     if handled: get_viewport().set_input_as_handled()
 
 
 func _start_camera_drag(event: InputEventMouseButton) -> void:
     desktop.release_focus()
-    devices.clear_hover()
     navigation.stop_steering()
     _camera_button = event.button_index
     _camera_pan = _camera_button == MOUSE_BUTTON_MIDDLE or event.shift_pressed
@@ -243,7 +239,6 @@ func _stop_input() -> void:
 
 func _window_unfocused() -> void:
     devices.cancel_edit()
-    devices.clear_hover()
     _stop_input()
 
 
@@ -320,10 +315,10 @@ func _keyboard(event: InputEventKey) -> bool:
 
 func _unhandled_input(event: InputEvent) -> void:
     if panel: return
-    if (event is InputEventMouse or event is InputEventPanGesture) and _field_at(event.position):
-        if devices.pointer(event):
-            get_viewport().set_input_as_handled()
-            return
+    if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
+            and _field_at(event.position) and devices.press(event):
+        get_viewport().set_input_as_handled()
+        return
     if event is InputEventScreenTouch and event.pressed:
         if not _field_at(event.position): return
         desktop.release_focus()

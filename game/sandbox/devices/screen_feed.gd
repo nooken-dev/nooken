@@ -1,6 +1,5 @@
 extends MeshInstance3D
-## An opaque, unlit view of the native Wayland buffer. The same fitted rectangle
-## and client crop are used for pixels and pointer input.
+## An opaque, unlit view of the native Wayland buffer, fitted to the face.
 const NativeSurface := preload("res://desktop/monitor_surface.gd")
 
 var _aperture: Vector2
@@ -39,17 +38,3 @@ func present(info: Dictionary, texture: Texture2D) -> void:
         _video.uv1_offset = Vector3(offset.x, offset.y, 0.)
     if _video.albedo_texture != texture: _video.albedo_texture = texture
     show()
-
-
-func intersection(origin: Vector3, ray: Vector3) -> Variant:
-    if ray.dot(global_basis.z) >= -.001: return null
-    return Plane(global_basis.z, global_position).intersects_ray(origin, ray)
-
-
-func pixel_at(world: Vector3, clamp_to_screen := false) -> Variant:
-    if not visible or not _source.has_area(): return null
-    var local := to_local(world)
-    var uv := Vector2(local.x, -local.y) / _quad.size + Vector2(.5, .5)
-    if not clamp_to_screen and not Rect2(0., 0., 1., 1.).has_point(uv): return null
-    var pixel := Vector2i((uv * Vector2(_source.size)).floor())
-    return _source.position + pixel.clamp(Vector2i.ZERO, _source.size - Vector2i.ONE)

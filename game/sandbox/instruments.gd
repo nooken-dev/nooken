@@ -86,6 +86,7 @@ func _controls() -> Control:
     _shortcut(contents, "+ / −", L10n.text("Zoom with the keys, wheel or pinch"))
     _shortcut(contents, "Q / R", L10n.text("Orbit left or right"))
     _shortcut(contents, "YouTube", L10n.text("Open YouTube in Firefox to place its live screen."))
+    _shortcut(contents, L10n.text("Click device"), L10n.text("Expand its Firefox window."))
     _shortcut(contents, L10n.text("Drag device"), L10n.text("Drag the frame to move it. Shift + drag turns it."))
     _shortcut(contents, L10n.text("Move device"), L10n.text("Choose a spot or use arrows. Enter places it. Esc cancels."))
     _shortcut(contents, "Home", L10n.text("Reset the camera and follow the player"))

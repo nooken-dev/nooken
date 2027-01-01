@@ -193,7 +193,7 @@ func _process(_delta: float) -> void:
                 desk.changed.emit()
             if not view.transient and Apps.browser(view.kind):
                 browser_window.emit(slot, info)
-        if view.visible: _surfaces[slot].update_client(info, feeds.texture(slot))
+        if view.visible: _surfaces[slot].update_client(info, feeds.texture(slot), not view.is_expanding())
         if slot != _selected: continue
         if _input.pending() and info.get("state") == "live":
             select(slot)
@@ -240,14 +240,10 @@ func pointer(slot: int, event: InputEventMouse, at: Vector2i, point: Vector2) ->
     _input.delivered(slot, index, down, sent, point, at)
 
 
-func has_capture(slot: int) -> bool:
-    return _selected == slot and _input.held() != 0
-
-
 func captured(event: InputEventMouse) -> bool:
-    if _selected < 0 or not has_capture(_selected) or _view(_selected).in_world: return false
+    if _selected < 0 or not _input.held(): return false
     var surface := _surfaces[_selected]
-    var at := surface.pixel(event.position - surface.global_position)
+    var at := surface.pixel(surface.get_global_transform_with_canvas().affine_inverse() * event.position)
     pointer(_selected, event, at, event.position)
     return true
 
