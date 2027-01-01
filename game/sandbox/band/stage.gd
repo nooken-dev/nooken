@@ -120,7 +120,9 @@ func _process(delta: float) -> void:
     # Reversing the timeline retracts the figures before the lights fade.
     _drum.set_projection(smoothstep(0., .58, _progress))
     _band.set_projection(smoothstep(.13, 1., _progress))
-    global_transform = _drum.band_mount.global_transform.scaled_local(Vector3.ONE * BAND_SCALE)
+    var mount := _drum.band_mount.global_transform.scaled_local(Vector3.ONE * BAND_SCALE)
+    if mount != global_transform:
+        global_transform = mount
     var position := _playhead()
     if _state == "playing" and position >= 0.:
         _band.perform(position, delta, reduced, _scene.band_cues.activity_at(position))

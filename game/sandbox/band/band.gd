@@ -22,6 +22,9 @@ var _projection := 1.
 var _last_beat := Vector4.ZERO
 var _activity := Vector4.ZERO
 var _idle_time := .0
+var _posed_beat := Vector4.ZERO
+var _posed_activity := Vector4.ZERO
+var _posed_waiting := INF
 
 
 func _ready() -> void:
@@ -129,10 +132,16 @@ func _advance_activity(target: Vector4, delta: float, rate: float) -> void:
 
 
 func _pose(beat: Vector4, activity: Vector4, waiting: float) -> void:
+    # Playback and cue easing still advance before a held pose reaches here.
+    if waiting == _posed_waiting and beat == _posed_beat and activity == _posed_activity:
+        return
     _sing(beat.x, activity.x, waiting)
     _play_strings(_guitarist, beat.y, activity.y, waiting, false)
     _play_strings(_bassist, beat.z, activity.z, waiting, true)
     _play_drums(beat.w, activity.w, waiting)
+    _posed_beat = beat
+    _posed_activity = activity
+    _posed_waiting = waiting
 
 
 func _sing(beat: float, activity: float, waiting: float) -> void:
