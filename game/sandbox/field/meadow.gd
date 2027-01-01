@@ -34,7 +34,17 @@ var _far: ArrayMesh
 var _center := Vector2.INF
 var _right := Vector2.ZERO
 var _half_extents := Vector2.ZERO
+var _soil_center := Vector2.INF
+var _soil_radius := 0.
+var _grass_viewport := Vector2.INF
+var _grass_pose := Transform3D.IDENTITY
+var _grass_camera_transform := Transform3D.IDENTITY
+var _grass_projection := Projection()
+var _grass_lens_known := false
+var _grass_height := -INF
+var _grass_focus := Vector3.INF
 var _wind := 0.
+var _painted_wind := 0.
 
 
 func _ready() -> void:
@@ -69,6 +79,7 @@ func _apply_ground_style() -> void:
 			_blades.hide()
 			_grass.visible_instance_count = 0
 			_center = Vector2.INF
+			_grass_viewport = Vector2.INF
 	_soil.material_override = material
 	_apply_device_footprints(material)
 	ground_changed.emit()
@@ -98,6 +109,7 @@ func _start_grass() -> void:
 	_paint.shader = preload("res://sandbox/field/meadow.gdshader")
 	_paint.set_shader_parameter("gusts", gusts)
 	_paint.set_shader_parameter("detail_radius", DETAIL_RADIUS)
+	_paint.set_shader_parameter("wind_time", _wind)
 	_grass.transform_format = MultiMesh.TRANSFORM_3D
 	_near = _plot(BLADES_PER_TUFT)
 	_far = _plot(DISTANT_BLADES)
@@ -126,22 +138,60 @@ func update_field(delta: float, camera: Camera3D,
 	var viewport := camera.get_viewport().get_visible_rect().size
 	var aspect := viewport.x / maxf(1., viewport.y)
 	var soil_radius := camera.far * 2. + view_height * maxf(1., aspect)
-	_soil.position = Vector3(focus.x, -.004, focus.z)
-	_soil.scale = Vector3(soil_radius, 1., soil_radius)
+	var soil_center := Vector2(focus.x, focus.z)
+	if soil_center != _soil_center:
+		_soil_center = soil_center
+		_soil.position = Vector3(focus.x, -.004, focus.z)
+	if soil_radius != _soil_radius:
+		_soil_radius = soil_radius
+		_soil.scale = Vector3(soil_radius, 1., soil_radius)
 	if ground_style != "grass": return
+
+	_update_grass_geometry(camera, viewport, view_height, focus)
+	# Keep elapsed wind when the blades disappear at overview scale.
+	if not reduced_motion:
+		_wind += delta
+	if _wind != _painted_wind and _grass.visible_instance_count > 0:
+		_painted_wind = _wind
+		_paint.set_shader_parameter("wind_time", _wind)
+
+
+func _update_grass_geometry(camera: Camera3D, viewport: Vector2, view_height: float,
+		focus: Vector3) -> void:
+	var pose := camera.global_transform
+	var height_changed := view_height != _grass_height
+	var same_view := viewport == _grass_viewport and pose == _grass_pose \
+			and not height_changed and focus == _grass_focus
+	if same_view:
+		# A stationary camera can still change its lens. Check it once the
+		# view holds still, since a moving camera already needs new coverage.
+		var camera_transform := camera.get_camera_transform()
+		var projection := camera.get_camera_projection()
+		if _grass_lens_known and camera_transform == _grass_camera_transform and projection == _grass_projection:
+			return
+		_grass_camera_transform = camera_transform
+		_grass_projection = projection
+	_grass_lens_known = same_view
 
 	# The finer ribbons shrink away before the mesh stops submitting them.
 	# The remaining grass blends into the soil at landscape scale and
 	# fades beneath the roots to keep the underside of the scene visible.
-	var thinning := smoothstep(7.6, 10.5, view_height)
-	var detail := (1. - smoothstep(24., 64., view_height)) * smoothstep(-.7, .1, camera.global_position.y)
-	var mesh := _far if thinning >= 1. else _near
-	if _grass.mesh != mesh:
-		_grass.mesh = mesh
-	_paint.set_shader_parameter("thinning", thinning)
-	_paint.set_shader_parameter("detail", detail)
-	_paint.set_shader_parameter("detail_focus", Vector2(focus.x, focus.z))
-	var right := Vector2(camera.global_basis.x.x, camera.global_basis.x.z)
+	if height_changed:
+		var thinning := smoothstep(7.6, 10.5, view_height)
+		var mesh := _far if thinning >= 1. else _near
+		if _grass.mesh != mesh:
+			_grass.mesh = mesh
+		_paint.set_shader_parameter("thinning", thinning)
+	var detail := (1. - smoothstep(24., 64., view_height)) * smoothstep(-.7, .1, pose.origin.y)
+	if height_changed or pose.origin.y != _grass_pose.origin.y:
+		_paint.set_shader_parameter("detail", detail)
+	if focus != _grass_focus:
+		_paint.set_shader_parameter("detail_focus", Vector2(focus.x, focus.z))
+	_grass_viewport = viewport
+	_grass_pose = pose
+	_grass_height = view_height
+	_grass_focus = focus
+	var right := Vector2(pose.basis.x.x, pose.basis.x.z)
 	var footprint := _footprint(camera, focus, right) if detail > 0. else Rect2()
 	if footprint.has_area():
 		var middle := footprint.get_center()
@@ -150,10 +200,6 @@ func update_field(delta: float, camera: Camera3D,
 	elif _grass.visible_instance_count != 0:
 		_grass.visible_instance_count = 0
 		_center = Vector2.INF
-
-	if not reduced_motion:
-		_wind += delta
-	_paint.set_shader_parameter("wind_time", _wind)
 
 
 func _footprint(camera: Camera3D, focus: Vector3, right: Vector2) -> Rect2:

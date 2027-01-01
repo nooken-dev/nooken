@@ -26,10 +26,16 @@ var _height := 6.3
 var _view_yaw := TURN
 var _view_pitch := ISOMETRIC_PITCH
 var _pivot := Vector3.ZERO
+var _posed_mode := -1
+var _posed_height := 0.
+var _posed_yaw := 0.
+var _posed_pitch := 0.
+var _posed_pivot := Vector3.ZERO
 
 
 func setup(camera: Camera3D) -> void:
     _camera = camera
+    _posed_mode = -1
     # This camera is posed in _process and during input. Picking must
     # use the same transform immediately when panning or anchoring zoom.
     _camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -153,23 +159,43 @@ func _view_height_pixels() -> float:
     return maxf(1., _camera.get_viewport().get_visible_rect().size.y)
 
 
+func is_moving() -> bool:
+    # The asymptotic tail need not keep the frame rate up after easing.
+    return not is_zero_approx(angle_difference(_view_yaw, yaw)) \
+        or not is_zero_approx(angle_difference(_view_pitch, pitch)) \
+        or not is_equal_approx(view_height, _height / zoom)
+
+
 func advance(delta: float, reduced_motion: bool) -> void:
-    var blend := 1. if reduced_motion else 1. - exp(-14. * delta)
-    _view_yaw = yaw if reduced_motion else lerp_angle(_view_yaw, yaw, blend)
-    _view_pitch = pitch if reduced_motion else lerp_angle(_view_pitch, pitch, blend)
-    view_height = lerpf(view_height, _height / zoom, blend)
+    var height := _height / zoom
+    if _view_yaw != yaw or _view_pitch != pitch or view_height != height:
+        var blend := 1. if reduced_motion else 1. - exp(-14. * delta)
+        _view_yaw = yaw if reduced_motion else lerp_angle(_view_yaw, yaw, blend)
+        _view_pitch = pitch if reduced_motion else lerp_angle(_view_pitch, pitch, blend)
+        view_height = lerpf(view_height, height, blend)
     _pose_camera()
 
 
 func _pose_camera() -> void:
+    var lens_changed := mode != _posed_mode or view_height != _posed_height
+    if not lens_changed and _view_yaw == _posed_yaw and _view_pitch == _posed_pitch \
+            and _pivot == _posed_pivot:
+        return
     var basis := Basis(Vector3.UP, _view_yaw) * Basis(Vector3.RIGHT, _view_pitch)
     # Match the size of both projections at the ground focus.
     var distance: float
     if mode == Mode.PERSPECTIVE:
         distance = view_height * .5 / tan(deg_to_rad(PERSPECTIVE_FOV * .5))
-        _camera.set_perspective(PERSPECTIVE_FOV, clampf(distance * .02, .01, .1),
-            maxf(100., distance + view_height * 2.4))
+        if lens_changed:
+            _camera.set_perspective(PERSPECTIVE_FOV, clampf(distance * .02, .01, .1),
+                maxf(100., distance + view_height * 2.4))
     else:
         distance = maxf(32., view_height)
-        _camera.set_orthogonal(view_height, .1, maxf(100., distance + view_height * 2.4))
+        if lens_changed:
+            _camera.set_orthogonal(view_height, .1, maxf(100., distance + view_height * 2.4))
     _camera.transform = Transform3D(basis, _pivot + basis.z * distance)
+    _posed_mode = mode
+    _posed_height = view_height
+    _posed_yaw = _view_yaw
+    _posed_pitch = _view_pitch
+    _posed_pivot = _pivot
