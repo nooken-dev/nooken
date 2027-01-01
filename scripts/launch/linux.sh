@@ -25,6 +25,15 @@ sandbox=0
 if [[ ${1:-} == --white-sandbox ]]; then
   sandbox=1
   shift
+  if [[ -n ${WSL_DISTRO_NAME:-} ]]; then
+    # Keep the source on WSL's Linux filesystem before starting Cargo.
+    case "$(findmnt --noheadings --output FSTYPE --target "$repo" 2>/dev/null || :)" in
+      9p|drvfs)
+        echo "Open White Sandbox from a WSL Linux checkout such as ~/src/nooken-hub/nooken." >&2
+        exit 2
+        ;;
+    esac
+  fi
 fi
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 export NOOKEN_PROJECT="${NOOKEN_SOURCE_PROJECT:-$repo}"

@@ -37,7 +37,7 @@ curl -fsS https://sh.nooken.dev | bash
 
 ## White sandbox experiment
 
-From a development checkout, run [Sandbox.cmd](scripts/launch/windows/Sandbox.cmd) to play in the **Nooken** WSL distribution. Set `NOOKEN_WSL_DISTRIBUTION` if your installation uses a different name. On Linux, run `bash scripts/launch/linux.sh --white-sandbox`. The meadow uses a separate profile and build cache.
+Keep the checkout on the Linux filesystem when developing in WSL. Run `bash scripts/launch/linux.sh --white-sandbox` from the game repository. On Windows, [Sandbox.cmd](scripts/launch/windows/Sandbox.cmd) opens the same Linux launcher. It looks for `~/src/nooken-hub/nooken` in the **Nooken** distribution. Set `NOOKEN_WSL_PROJECT` and `NOOKEN_WSL_DISTRIBUTION` for a different Linux checkout or distribution. The meadow has a separate profile and build cache.
 
 - Walk with **WASD** or the arrow keys. Hold **Shift** to run, click to set a destination or drag to steer.
 - Right-drag on the meadow to orbit a full 360° and tilt. Middle-drag or **Shift + right-drag** pans freely. The wheel, pinch, or **+ / −** zooms from 50% to 200%. **Home** or **8** restores the starting angle, zoom and player following. **Q** and **R** are keyboard alternatives for turning.
