@@ -86,6 +86,7 @@ pocket_slots = 6
 # High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades.
 # High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels.
 # Sandbox directional shadows use Auto or High on discrete Forward+ GPUs, or Ultra on any Forward+ GPU.
+# On discrete Linux Forward+, sandbox Auto and High use native-resolution SMAA at Full HD and above. Compact windows retain multisampling.
 quality = -1
 # Maximum FPS for the visible island or sandbox (0 for automatic, 1 to 240 FPS otherwise).
 # Applies immediately. Stricter launch and battery limits still win. The island’s Work Focus keeps its own rate.

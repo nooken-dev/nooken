@@ -6,6 +6,7 @@ const Config := preload("res://config/game_config.gd")
 const Field := preload("res://sandbox/field/meadow.gd")
 const Navigation := preload("res://sandbox/navigation.gd")
 const U := preload("res://ui/paint.gd")
+const FULL_HD_PIXELS := 1920 * 1080
 
 var _camera: Camera3D
 var _navigation: Navigation
@@ -23,6 +24,10 @@ var _shadows := false
 # NVK can wash out a composited Wayland window when the lens pass runs.
 var _fullscreen_only := DisplayServer.get_name() == "Wayland" and "(NVK " in RenderingServer.get_video_adapter_name()
 var _resize_until := 0
+var _aa_resize_pending := false
+var _use_screen_space_aa := false
+var _initial_msaa: Viewport.MSAA
+var _initial_screen_space_aa: Viewport.ScreenSpaceAA
 
 
 func _init(camera: Camera3D, navigation: Navigation, field: Field) -> void:
@@ -50,7 +55,10 @@ func _ready() -> void:
     _camera.environment = _sky
     if RenderingServer.get_current_rendering_method() == "forward_plus":
         _camera.attributes = _lens
+        _initial_msaa = get_viewport().msaa_3d
+        _initial_screen_space_aa = get_viewport().screen_space_aa
         get_viewport().size_changed.connect(_resize)
+        Config.watch(self, ["preferences.display"], _configure)
     _field.ground_changed.connect(_configure)
     U.watch_palette(self, _configure)
     _configure()
@@ -83,6 +91,9 @@ func _configure() -> void:
     var quality := Config.integer("preferences.display", "quality", -1)
     var discrete := RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
     _shadows = _camera.attributes != null and (quality == 3 or (discrete and quality in [-1, 2]))
+    _use_screen_space_aa = OS.get_name() == "Linux" and discrete and quality in [-1, 2]
+    if _camera.attributes:
+        _update_antialiasing()
     _sky.fog_aerial_perspective = .42 if _shadows else 0.
     _sky.fog_sun_scatter = .075 if dark else .025
     var soften := _effects and Config.flag("preferences.display", "focus", true)
@@ -97,9 +108,24 @@ func _configure() -> void:
 func _resize() -> void:
     # Reuse the field's own distance filtering during continuous resize.
     _resize_until = Time.get_ticks_msec() + 150
+    _aa_resize_pending = true
+
+
+func _update_antialiasing() -> void:
+    var viewport := get_viewport()
+    var size := get_window().size
+    var use_smaa := _use_screen_space_aa and size.x * size.y >= FULL_HD_PIXELS
+    var msaa := Viewport.MSAA_DISABLED if use_smaa else _initial_msaa
+    var screen_space := Viewport.SCREEN_SPACE_AA_SMAA if use_smaa else _initial_screen_space_aa
+    if viewport.msaa_3d != msaa: viewport.msaa_3d = msaa
+    if viewport.screen_space_aa != screen_space: viewport.screen_space_aa = screen_space
 
 
 func _process(_delta: float) -> void:
+    # A resize may cross the quality threshold repeatedly while dragging.
+    if _aa_resize_pending and Time.get_ticks_msec() >= _resize_until:
+        _aa_resize_pending = false
+        _update_antialiasing()
     _sync_camera()
 
 
