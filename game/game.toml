@@ -39,8 +39,14 @@ agent_tools_enabled = true
 walk_speed = 2.8
 # Shift and pointer travel speed in metres per second, 0.5 to 10, at least walk_speed.
 run_speed = 4.8
-# Height in metres visible at 100% zoom, 5.8 to 9.
+# Height in metres at the camera's focus at 100% zoom, 5.8 to 9.
+# Applies on reload in both projections. Camera zoom spans 2% to 3200%.
 view_height = 6.3
+
+[sandbox.dock]
+# Slide the dock out of the way when a Linux app has focus. True or false.
+# Takes effect immediately and is saved per sandbox when changed in System.
+auto_hide = true
 
 [plugins]
   # Recognize catalog commands and links on returning to Nooken or copying in a hosted app.

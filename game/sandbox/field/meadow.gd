@@ -1,11 +1,14 @@
 extends Node3D
-## A single opaque batch of bent ribbons and five-petal flowers. Only the
-## plots crossing the camera's footprint are needed, even on a long walk.
+## A single opaque batch of bent ribbons and five-petal flowers.
+## The soil continues past the detailed grass around the camera's focus.
 
 const PLOT := 2.5
 const ROWS := 18
 const BLADES_PER_TUFT := 5
 const DISTANT_BLADES := 2
+const DETAIL_RADIUS := 16.
+const GRASS_HEIGHT := .55
+const FOOTPRINT_PADDING := 1.1
 const SHAPE := [
 	Vector2(-1., 0.), Vector2(1., 0.),
 	Vector2(-.68, .55), Vector2(.68, .55),
@@ -33,6 +36,7 @@ func _ready() -> void:
 	var gusts := ImageTexture.create_from_image(noise.get_seamless_image(256, 256))
 	_paint.shader = preload("res://sandbox/field/meadow.gdshader")
 	_paint.set_shader_parameter("gusts", gusts)
+	_paint.set_shader_parameter("detail_radius", DETAIL_RADIUS)
 	_grass.transform_format = MultiMesh.TRANSFORM_3D
 	_near = _plot(BLADES_PER_TUFT)
 	_far = _plot(DISTANT_BLADES)
@@ -56,20 +60,34 @@ func set_device_footprints(footprints: PackedVector4Array) -> void:
 	_paint.set_shader_parameter("device_count", footprints.size())
 
 
-func update_field(delta: float, player: Vector3, view_center: Vector3,
-		view_size: Vector2, reduced_motion: bool) -> void:
-	var camera := get_viewport().get_camera_3d()
-	var axes := camera.global_basis if camera else Basis(Vector3.RIGHT, -.625)
-	var center := view_center + axes.z * ((.2 - view_center.y) / axes.z.y)
-	var half_extents := Vector2(view_size.x, view_size.y / axes.z.y) * .5
-	# The finer ribbons shrink to nothing before we stop submitting them.
-	# The two remaining blades of every tuft stay rooted in both meshes.
-	var thinning := smoothstep(7.6, 10.5, view_size.y)
+func update_field(delta: float, player: Vector3, camera: Camera3D,
+		view_height: float, focus: Vector3, reduced_motion: bool) -> void:
+	var viewport := camera.get_viewport().get_visible_rect().size
+	var aspect := viewport.x / maxf(1., viewport.y)
+	var soil_radius := camera.far * 2. + view_height * maxf(1., aspect)
+	_soil.position = Vector3(focus.x, -.004, focus.z)
+	_soil.scale = Vector3(soil_radius, 1., soil_radius)
+
+	# The finer ribbons shrink away before the mesh stops submitting them.
+	# The remaining grass blends into the soil at landscape scale and
+	# fades beneath the roots to keep the underside of the scene visible.
+	var thinning := smoothstep(7.6, 10.5, view_height)
+	var detail := (1. - smoothstep(24., 64., view_height)) * smoothstep(-.7, .1, camera.global_position.y)
 	var mesh := _far if thinning >= 1. else _near
 	if _grass.mesh != mesh:
 		_grass.mesh = mesh
 	_paint.set_shader_parameter("thinning", thinning)
-	_cover(Vector2(center.x, center.z), Vector2(axes.x.x, axes.x.z), half_extents)
+	_paint.set_shader_parameter("detail", detail)
+	_paint.set_shader_parameter("detail_focus", Vector2(focus.x, focus.z))
+	var right := Vector2(camera.global_basis.x.x, camera.global_basis.x.z)
+	var footprint := _footprint(camera, focus, right) if detail > 0. else Rect2()
+	if footprint.has_area():
+		var middle := footprint.get_center()
+		var center := Vector2(focus.x, focus.z) + right * middle.x + right.orthogonal() * middle.y
+		_cover(center, right, footprint.size * .5)
+	elif _grass.visible_instance_count != 0:
+		_grass.visible_instance_count = 0
+		_center = Vector2.INF
 
 	if not reduced_motion:
 		_wind += delta
@@ -92,6 +110,38 @@ func update_field(delta: float, player: Vector3, view_center: Vector3,
 	_paint.set_shader_parameter("trail_length", trail)
 
 
+func _footprint(camera: Camera3D, focus: Vector3, right: Vector2) -> Rect2:
+	# Clip the detailed field to the finite frustum. This also works when
+	# the horizon crosses the screen and some corner rays miss the ground.
+	var points := PackedVector2Array([
+		Vector2(-DETAIL_RADIUS, -DETAIL_RADIUS), Vector2(DETAIL_RADIUS, -DETAIL_RADIUS),
+		Vector2(DETAIL_RADIUS, DETAIL_RADIUS), Vector2(-DETAIL_RADIUS, DETAIL_RADIUS),
+	])
+	var inside := camera.global_position - camera.global_basis.z * (camera.near + camera.far) * .5
+	var front := right.orthogonal()
+	for plane: Plane in camera.get_frustum():
+		if plane.is_point_over(inside): plane = -plane
+		var horizontal := Vector2(plane.normal.x, plane.normal.z)
+		var slope := Vector2(horizontal.dot(right), horizontal.dot(front))
+		var distance := plane.distance_to(focus) + minf(0., plane.normal.y * GRASS_HEIGHT) - FOOTPRINT_PADDING
+		var clipped := PackedVector2Array()
+		var from := points[-1]
+		var from_distance := slope.dot(from) + distance
+		for to in points:
+			var to_distance := slope.dot(to) + distance
+			if (from_distance > 0.) != (to_distance > 0.):
+				clipped.append(from.lerp(to, from_distance / (from_distance - to_distance)))
+			if to_distance <= 0.: clipped.append(to)
+			from = to
+			from_distance = to_distance
+		if clipped.is_empty(): return Rect2()
+		points = clipped
+	var bounds := Rect2(points[0], Vector2.ZERO)
+	for point in points:
+		bounds = bounds.expand(point)
+	return bounds
+
+
 func _cover(center: Vector2, right: Vector2, half_extents: Vector2) -> void:
 	# Leave room for a blade leaning into the view and for camera travel
 	# between refreshes. All roots stay fixed in world space.
@@ -102,7 +152,7 @@ func _cover(center: Vector2, right: Vector2, half_extents: Vector2) -> void:
 	_right = right
 	_half_extents = half_extents
 	var front := right.orthogonal()
-	var pad := PLOT * .5 * (absf(right.x) + absf(right.y)) + 1.65
+	var pad := PLOT * .5 * (absf(right.x) + absf(right.y))
 	var bounds := half_extents + Vector2(pad, pad)
 	var radius := bounds.length()
 	var first := ((center - Vector2(radius, radius)) / PLOT).ceil()
@@ -123,8 +173,6 @@ func _cover(center: Vector2, right: Vector2, half_extents: Vector2) -> void:
 	_grass.visible_instance_count = plots.size()
 	var extent := Vector3(radius, 1., radius) + Vector3(PLOT, 0., PLOT)
 	_grass.custom_aabb = AABB(Vector3(center.x, 0., center.y) - extent, extent * 2.)
-	_soil.position = Vector3(center.x, -.004, center.y)
-	_soil.scale = Vector3(radius, 1., radius)
 
 
 func _plot(blades_per_tuft: int) -> ArrayMesh:

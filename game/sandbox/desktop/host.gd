@@ -34,6 +34,8 @@ var showing: bool:
     get: return not _surfaces.is_empty()
 var native_windows
 var _next_check := 0
+var _isolated_browser := false
+var _restore_browser_pending := true
 
 
 func setup(manager, profile: String) -> void:
@@ -47,7 +49,9 @@ func setup(manager, profile: String) -> void:
     elif ClassDB.class_exists(&"IslandBridge"): db.native = ClassDB.instantiate(&"IslandBridge")
     else: return
     if not db.native.has_method("desktop_command"): return
-    if not profile: profile = Platform.profile().path_join("Sandbox")
+    var player_profile := Platform.profile().path_join("Sandbox")
+    if not profile: profile = player_profile
+    _isolated_browser = profile != player_profile
     var reply: Variant = JSON.parse_string(db.native.configure(profile))
     if not reply is Dictionary or _failed(reply): return
     _input = ClassDB.instantiate(&"NookenAppInput")
@@ -75,7 +79,11 @@ func _catalog(reply: Dictionary) -> void:
     ready_catalog = not reply.get("pending", false)
     _catalog_at = Time.get_ticks_msec() + 80
     if not ready_catalog: set_process(true)
-    if _failed(reply) or not reply.has("apps"): return
+    if _failed(reply): return
+    if ready_catalog and _restore_browser_pending:
+        _restore_browser_pending = false
+        _restore_browser.call_deferred()
+    if not reply.has("apps"): return
     Apps.update(reply.apps, reply.get("icons", {}), reply.get("stock", []), reply.get("default_browser", ""))
     _revision = str(int(reply.get("revision", 0)))
     choices.clear()
@@ -84,9 +92,15 @@ func _catalog(reply: Dictionary) -> void:
     desk.changed.emit()
 
 
+func _restore_browser() -> void:
+    if feeds._call("sandbox_browser_resume", -1, "qa" if _isolated_browser else "").get("resume", false):
+        launch("firefox")
+
+
 func launch(kind: String) -> bool:
     if not feeds or _pending or not choices.any(func(item): return item.kind == kind): return false
-    var reply := feeds.launch(kind, "sandbox")
+    var options := {"sandbox_qa":true} if kind == "firefox" and _isolated_browser else {}
+    var reply := feeds.launch(kind, "sandbox", 0, options)
     if _failed(reply): return false
     if reply.get("pending", false):
         _pending = kind

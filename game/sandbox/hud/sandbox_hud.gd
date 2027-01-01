@@ -5,10 +5,12 @@ const U := preload("res://ui/paint.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
 const BEZEL := preload("res://sandbox/hud/bezel.svg")
 const SYMBOLS := preload("res://sandbox/hud/symbols.svg")
+const LAUNCHER_HINT := "Ctrl + Alt + A"
 const ACTIONS := ["apps", "windows", "next", "tile", "hide", "left", "right", "center"]
 
 signal action_requested(action: String)
 signal clock_changed(now: Dictionary)
+signal dock_inset_changed
 
 var _buttons: Dictionary[String, Button] = {}
 var _caps: Dictionary[StringName, StyleBoxFlat] = {}
@@ -20,6 +22,11 @@ var _scale := 1.
 var _pulse := 0.
 var _flashing: Button
 var _animation: Tween
+var _dock_slide: Tween
+var _dock_shown := true
+var _dock_offset := 0.
+var _dock_top := 0.
+var _dock_depth := 0.
 
 
 func _ready() -> void:
@@ -77,8 +84,9 @@ func _refresh() -> void:
         var button: Button = _buttons[ACTIONS[i]]
         button.accessibility_name = labels[i]
         button.tooltip_text = "%s  ·  %d" % [hints[i], i + 1]
+        if i == 0: button.tooltip_text = "%s  ·  %s" % [button.tooltip_text, LAUNCHER_HINT]
         button.accessibility_description = button.tooltip_text
-        button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
+        _dock_input(button)
         button.mouse_default_cursor_shape = CURSOR_ARROW if button.disabled else CURSOR_POINTING_HAND
         button.queue_redraw()
     _bar.update(_state)
@@ -114,10 +122,12 @@ func _layout() -> void:
     var cell := roundf(width * _scale)
     var height := cell + roundf(U.px(U.LEAD) * maxf(.9, _scale))
     var x := roundf((size.x - ACTIONS.size() * cell) * .5)
+    _dock_top = size.y - height - roundf(U.px(U.SECTION) * _scale)
+    _dock_depth = ceilf(size.y - _dock_top + U.px(U.XS) * _scale)
     for id: String in ACTIONS:
         var button := _buttons[id]
         button.size = Vector2(cell, height)
-        button.position = Vector2(x, size.y - height - roundf(U.px(U.SECTION) * _scale))
+        button.position = Vector2(x, roundf(_dock_top + _dock_depth * _dock_offset))
         button.queue_redraw()
         x += cell
     _bar.update(_state)
@@ -133,7 +143,34 @@ func target(id: String) -> Button:
 
 
 func bottom_inset() -> float:
-    return ceilf(size.y - _buttons.apps.position.y + U.px(U.XS) * _scale)
+    return _dock_depth if _dock_shown else 0.
+
+
+func show_dock(value: bool) -> void:
+    if value == _dock_shown and not (U.reduced_motion and _dock_slide): return
+    _dock_shown = value
+    if _dock_slide: _dock_slide.kill()
+    _dock_slide = null
+    for button: Button in _buttons.values():
+        _dock_input(button)
+    # Resize the work area once, independently of the dock's slide.
+    dock_inset_changed.emit()
+    var target := 0. if value else 1.
+    _dock_slide = U.motion(self, _slide_dock, _dock_offset, target, .22)
+    if _dock_slide:
+        _dock_slide.finished.connect(func(): _dock_slide = null)
+
+
+func _dock_input(button: Button) -> void:
+    button.mouse_filter = Control.MOUSE_FILTER_STOP if _dock_shown else Control.MOUSE_FILTER_IGNORE
+    button.focus_mode = Control.FOCUS_ALL if _dock_shown and not button.disabled else Control.FOCUS_NONE
+
+
+func _slide_dock(offset: float) -> void:
+    _dock_offset = offset
+    for button: Button in _buttons.values():
+        button.position.y = roundf(_dock_top + offset * _dock_depth)
+        button.visible = offset < 1. or _dock_shown
 
 
 func datetime() -> Dictionary:

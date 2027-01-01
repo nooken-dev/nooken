@@ -15407,8 +15407,6 @@ msgstr "Walking speed in metres per second, 0.5 to 6."
 msgid "Shift and pointer travel speed in metres per second, 0.5 to 10, at least walk_speed."
 msgstr "Shift and pointer travel speed in metres per second, 0.5 to 10, at least walk_speed."
 
-msgid "Height in metres visible at 100% zoom, 5.8 to 9."
-msgstr "Height in metres visible at 100% zoom, 5.8 to 9."
 
 msgid "Sandbox status bar and shortcuts over the white field in both appearances. Repaint on save."
 msgstr "Sandbox status bar and shortcuts over the white field in both appearances. Repaint on save."
@@ -15469,3 +15467,27 @@ msgstr "Click device"
 
 msgid "Expand its Firefox window."
 msgstr "Expand its Firefox window."
+
+msgid "Auto-hide dock"
+msgstr "Auto-hide dock"
+
+msgid "Camera projection"
+msgstr "Camera projection"
+
+msgid "Could not save the dock setting."
+msgstr "Could not save the dock setting."
+
+msgid "Height in metres at the camera's focus at 100% zoom, 5.8 to 9. Applies on reload in both projections. Camera zoom spans 2% to 3200%."
+msgstr "Height in metres at the camera's focus at 100% zoom, 5.8 to 9. Applies on reload in both projections. Camera zoom spans 2% to 3200%."
+
+msgid "Isometric"
+msgstr "Isometric"
+
+msgid "Perspective"
+msgstr "Perspective"
+
+msgid "Slide the dock out of the way when a Linux app has focus. True or false. Takes effect immediately and is saved per sandbox when changed in System."
+msgstr "Slide the dock out of the way when a Linux app has focus. True or false. Takes effect immediately and is saved per sandbox when changed in System."
+
+msgid "Switch between Isometric and Perspective"
+msgstr "Switch between Isometric and Perspective"

@@ -6,6 +6,7 @@ const SCENE := "res://sandbox/sandbox.tscn"
 const U := preload("res://ui/paint.gd")
 const Platform := preload("res://desktop/platform.gd")
 const Surface := preload("res://sandbox/desktop/surface.gd")
+const Navigation := preload("res://sandbox/navigation.gd")
 const ACTIONS := ["Apps", "Windows", "Next", "Tile", "Hide", "Left", "Right", "Center"]
 const STATUS := ["StatusWorkspace1", "StatusWorkspace2", "StatusWorkspace3", "StatusWorkspace4",
     "System", "Clock", "Help"]
@@ -38,6 +39,9 @@ class ClientHost extends "res://sandbox/desktop/host.gd":
         feeds.nested = true
         feeds.clients[0] = {"width":480, "height":270, "state":"live"}
         feeds.set_process(false)
+
+    func refresh_apps() -> void:
+        pass
 
     func focus_target(view: Frame) -> Frame:
         return view
@@ -81,6 +85,7 @@ func exercise() -> void:
         await _status_bar()
         await _camera()
         await _client_pointer()
+        await _dock_and_launcher()
         await _youtube_device()
         await _movement()
         await _windows()
@@ -359,25 +364,19 @@ func _camera() -> void:
     check(is_equal_approx(absf(angle_difference(yaw, left)), PI / 4.), "Q rotates the view by 45 degrees")
     await keyboard(KEY_R)
     check(is_zero_approx(angle_difference(nav.yaw, yaw)), "R reverses the turn")
-    await keyboard(KEY_6)
-    check(is_zero_approx(angle_difference(nav.yaw, left)), "6 turns left like Q")
-    await keyboard(KEY_7)
-    check(is_zero_approx(angle_difference(nav.yaw, yaw)), "7 turns right like R")
     await hit(root.get_visible_rect().get_center(), MOUSE_BUTTON_WHEEL_UP)
     check(nav.zoom > 1., "Scroll up zooms in over the field")
     for i in 12: await keyboard(KEY_PLUS)
-    check(is_equal_approx(nav.zoom, 2.), "Keyboard zoom stops at 200 percent")
-    for i in 17: await keyboard(KEY_MINUS)
-    check(is_equal_approx(nav.zoom, .5), "Keyboard zoom stops at 50 percent")
+    check(nav.zoom > 2., "Keyboard zoom can move closer than 200 percent")
+    for i in 27: await keyboard(KEY_MINUS)
+    check(nav.zoom < .5, "Keyboard zoom can move farther away than 50 percent")
     await keyboard(KEY_Q)
     await keyboard(KEY_HOME)
     check(is_equal_approx(nav.zoom, 1.) and is_zero_approx(angle_difference(nav.yaw, yaw)),
         "Home restores the default view")
-    await click(game.hud.get_node("Left"))
-    await keyboard(KEY_8)
-    check(is_zero_approx(angle_difference(nav.yaw, yaw)) and game.pilot.global_position.is_equal_approx(at),
-        "Center restores the view and camera actions never move the pilot")
+    check(game.pilot.global_position.is_equal_approx(at), "Camera actions never move the pilot")
     await _camera_gestures()
+    await _camera_modes()
 
 
 func _camera_gestures() -> void:
@@ -433,8 +432,8 @@ func _camera_gestures() -> void:
         and is_equal_approx(nav.zoom, 1.), "Home restores tracking, heading, tilt and zoom together")
     await _drag(start, end, 0., MOUSE_BUTTON_RIGHT, true)
     check(not nav.following and is_zero_approx(nav.yaw), "Shift with a right drag pans without orbiting")
-    await keyboard(KEY_8)
-    check(nav.following, "The numbered Center action restores tracking after a pan")
+    await keyboard(KEY_HOME)
+    check(nav.following, "Home restores tracking after a pan")
     await keyboard(KEY_1)
     check(game.panel == "apps", "Open Apps before testing modal input ownership")
     await _drag(start, end, 0., MOUSE_BUTTON_RIGHT)
@@ -442,6 +441,93 @@ func _camera_gestures() -> void:
     check(is_zero_approx(nav.yaw) and is_equal_approx(nav.zoom, 1.) and nav.following,
         "An open menu shields the camera from drags and scrolling")
     await keyboard(KEY_ESCAPE)
+
+
+func _camera_modes() -> void:
+    var nav = game.navigation
+    var camera: Camera3D = game.camera
+    var viewport := root.get_visible_rect().size
+    var center := viewport * .5
+    var start := viewport * Vector2(.15, .43)
+    var end := start + Vector2(.18, .08) * viewport.y
+    await keyboard(KEY_P)
+    check(nav.mode == Navigation.Mode.PERSPECTIVE and camera.projection == Camera3D.PROJECTION_PERSPECTIVE,
+        "P switches the sandbox camera to Perspective")
+    var anchor: Variant = nav.ground_at(start)
+    await _drag(start, end, 0., MOUSE_BUTTON_MIDDLE)
+    await hit(end, MOUSE_BUTTON_WHEEL_UP)
+    check(anchor is Vector3 and not nav.following and camera.unproject_position(anchor).distance_to(end) < 2.,
+        "Perspective pan and pointer zoom retain the grabbed ground")
+    await keyboard(KEY_HOME)
+    check(nav.mode == Navigation.Mode.PERSPECTIVE and nav.following and is_equal_approx(nav.zoom, 1.),
+        "Home resets the framing and follows without switching projections")
+
+    await _motion(start)
+    await _mouse(start, MOUSE_BUTTON_RIGHT, true)
+    var turn := 0.
+    var point := start
+    for i in range(1, 9):
+        var next := start + Vector2.DOWN * viewport.y * (float(i) / 4.)
+        var before: float = nav.pitch
+        await _motion(next, next - point, MOUSE_BUTTON_MASK_RIGHT)
+        turn += angle_difference(before, nav.pitch)
+        point = next
+    await _mouse(point, MOUSE_BUTTON_RIGHT, false)
+    check(absf(turn) > TAU * .95 and is_equal_approx(nav.pitch, Navigation.DEFAULT_PITCH),
+        "A continuous vertical orbit crosses the overhead and underside views")
+
+    nav.drag_view(Vector2.DOWN * (nav.pitch * viewport.y / PI))
+    await hit(center)
+    check(nav.ground_at(center) == null and not nav.moving, "A horizontal ray cannot start a walk")
+    await _drag(start, end, 0., MOUSE_BUTTON_MIDDLE)
+    check(camera.global_transform.is_finite() and not nav.following,
+        "Panning across the horizon stays finite")
+    nav.drag_view(Vector2.UP * viewport.y * .25)
+    check(camera.global_position.y < 0. and nav.ground_at(center) is Vector3,
+        "An underside orbit can still target the ground when the ray meets it")
+    nav.pinch(.001, center)
+    await process_frame
+    var grass: MultiMesh = game._field._grass
+    check(nav.zoom == Navigation.MIN_ZOOM and grass.visible_instance_count <= 256
+        and camera.global_transform.is_finite(), "Wide zoom keeps the camera and meadow workload bounded")
+    nav.pinch(10000., center)
+    check(nav.zoom == Navigation.MAX_ZOOM and camera.near > 0. and camera.far > camera.near,
+        "Close zoom keeps valid clipping distances")
+
+    await keyboard(KEY_P)
+    check(nav.mode == Navigation.Mode.ISOMETRIC and camera.projection == Camera3D.PROJECTION_ORTHOGONAL,
+        "P switches back to orthographic projection")
+    await keyboard(KEY_HOME)
+    await _camera_picker()
+
+
+func _camera_picker() -> void:
+    game.desktop.launch("navigation")
+    await process_frame
+    var window = game.desktop.frame("navigation")
+    var picker := window.find_child("CameraProjection", true, false) as OptionButton if window else null
+    check(picker and _target(picker) and picker.accessibility_name == L10n.text("Camera projection"),
+        "Navigation exposes an accessible projection picker")
+    if not picker: return
+    var menu := picker.get_popup()
+    await click(picker)
+    check(menu.visible and menu.item_count == 2, "The projection picker opens both camera choices")
+    if menu.visible:
+        await keyboard(KEY_DOWN)
+        await keyboard(KEY_ENTER)
+        check(not menu.visible and game.navigation.mode == Navigation.Mode.PERSPECTIVE,
+            "The keyboard can select Perspective in Navigation")
+        if menu.visible: menu.hide()
+        await click(picker)
+        await keyboard(KEY_UP)
+        await keyboard(KEY_ENTER)
+        check(not menu.visible and game.navigation.mode == Navigation.Mode.ISOMETRIC
+            and is_equal_approx(game.navigation.yaw, PI / 4.)
+            and is_equal_approx(game.navigation.pitch, Navigation.ISOMETRIC_PITCH),
+            "Choosing Isometric restores its 45-degree heading and equal axes")
+        if menu.visible: menu.hide()
+    await _tap(window, "Close")
+    await keyboard(KEY_HOME)
 
 
 func _client_pointer() -> void:
@@ -478,6 +564,63 @@ func _client_pointer() -> void:
     await process_frame
 
 
+func _dock_and_launcher() -> void:
+    var desk = game.desktop
+    var original = desk.host
+    var motion: bool = game.reduced_motion
+    var host := ClientHost.new()
+    desk.host = host
+    game.reduced_motion = false
+    var body := Surface.new()
+    body.setup(host, 0)
+    desk.attach(0, "firefox", "Sandbox app", body, desk.workspace, true)
+    var dock: Button = game.hud.target("apps")
+    var previous_y: float = roundf(game.hud._dock_top)
+    check(game.auto_hide_dock and game.hud.bottom_inset() == 0 and dock.visible,
+        "Native application focus frees the work area before the dock finishes sliding out")
+    await create_timer(.3).timeout
+    check(not dock.visible and dock.position.y > previous_y and game.hud.target("clock").visible,
+        "The dock slides below the viewport while the status bar stays visible")
+    for down in [true, false]:
+        var event := InputEventKey.new()
+        event.pressed = down
+        event.ctrl_pressed = down
+        event.alt_pressed = down
+        event.keycode = KEY_A
+        event.physical_keycode = KEY_A
+        root.push_input(event, true)
+        await process_frame
+    check(game.panel == "apps" and not desk.focused(), "Ctrl + Alt + A opens Apps while the native client has focus")
+    await create_timer(.3).timeout
+    check(dock.visible and is_equal_approx(dock.position.y, previous_y) and game.hud.bottom_inset() > 0,
+        "Returning to the field animates the dock back from below")
+    await keyboard(KEY_ESCAPE)
+    game.reduced_motion = true
+    desk.focus("app0")
+    check(not dock.visible, "Reduce motion hides the dock immediately")
+    await keyboard(KEY_SPACE, false, false, true)
+    check(game.panel == "apps" and dock.visible, "Super + Space opens Apps without forwarding the chord")
+    await keyboard(KEY_ESCAPE)
+    await click(game.hud.target("system"))
+    var toggle := game.find_child("AutoHideDock", true, false) as Button
+    if toggle:
+        await click(toggle)
+        check(not game.auto_hide_dock, "System controls can disable dock auto-hide")
+        var preferences := ConfigFile.new()
+        check(preferences.load(game._interface_path) == OK and not preferences.get_value("dock", "auto_hide", true),
+            "The dock preference is stored in this sandbox profile")
+        game.close_panel()
+        desk.focus("app0")
+        check(dock.visible and game.hud.bottom_inset() > 0, "The always-visible dock stays when Firefox resumes")
+        game.toggle_dock()
+    else: check(false, "System controls exposes Auto-hide dock")
+    desk.detach("app0")
+    desk.host = original
+    host.free()
+    game.reduced_motion = motion
+    await process_frame
+
+
 func _youtube_device() -> void:
     var desk = game.desktop
     var original = desk.host
@@ -494,7 +637,7 @@ func _youtube_device() -> void:
     host.feeds.images[0] = texture
     surface.update_client(host.feeds.info(0), texture)
     var controller = game.devices
-    controller.present_site(0, true)
+    controller.present_site(0, "youtube")
     await process_frame
     var prop = controller.get_node_or_null("YouTubeDevice0")
     var window = desk.frame("app0")
@@ -538,7 +681,7 @@ func _youtube_device() -> void:
         check(prop.position.is_equal_approx(placed) and absf(angle_difference(turn, prop.rotation.y)) > .3
             and window.in_world and host.buttons.is_empty() and host.releases.is_empty(),
             "Shift-drag rotates the casing in place without delivering a browser click")
-        var toolbar := game.hud.get_node("YouTubeDeviceControls") as Control
+        var toolbar := game.hud.get_node("BrowserDeviceControls") as Control
         var move := toolbar.find_child("MoveDevice", true, false) as Button
         var rotate := toolbar.find_child("RotateDevice", true, false) as Button
         var browser := toolbar.find_child("OpenBrowser", true, false) as Button
@@ -551,14 +694,41 @@ func _youtube_device() -> void:
         await click(browser)
         check(window.visible and not window.in_world, "Browser opens the original live client in its floating frame")
         await click(return_button)
-        controller.present_site(0, false)
+        controller.present_site(0, "")
         await process_frame
         check(window.visible and not controller.has_node("YouTubeDevice0"), "Leaving YouTube restores the browser")
-        controller.present_site(0, true)
+        controller.present_site(0, "youtube")
         await process_frame
         var restored = controller.get_node_or_null("YouTubeDevice0")
         check(restored and restored.position.is_equal_approx(placed), "Returning to YouTube reuses its position")
-        controller.present_site(0, false)
+        var band = game.band_stage
+        band.observe(0, {"state":"playing", "position":9.})
+        await process_frame
+        var band_position: Vector3 = band.global_position
+        check(band.visible, "Matching playback places a band beside the receiver")
+        band.observe(0, {"state":"paused", "position":9.})
+        await process_frame
+        check(band.visible and band.global_position.is_equal_approx(band_position), "Pausing leaves the band waiting in place")
+        band.observe(0, {"state":"stopped"})
+        await process_frame
+        check(not band.visible, "When playback ends the stage clears in Reduce motion")
+
+        controller.present_site(0, "gmail")
+        await process_frame
+        var mail = controller.get_node_or_null("GmailDevice0")
+        check(mail and window.in_world and not window.visible and not controller.has_node("YouTubeDevice0"),
+            "Gmail swaps the receiver for its mailbox and keeps the same Firefox window")
+        if mail: mail.position += Vector3(1.6, 0., .4)
+        var mailbox_position: Vector3 = mail.position if mail else Vector3.INF
+        controller.present_site(0, "youtube")
+        await process_frame
+        restored = controller.get_node_or_null("YouTubeDevice0")
+        check(restored and restored.position.is_equal_approx(placed), "YouTube keeps its own pose after visiting Gmail")
+        controller.present_site(0, "gmail")
+        await process_frame
+        mail = controller.get_node_or_null("GmailDevice0")
+        check(mail and mail.position.is_equal_approx(mailbox_position), "Gmail keeps a separate pose for the same browser")
+        controller.present_site(0, "")
     game.reduced_motion = motion
     desk.detach("app0")
     desk.host = original

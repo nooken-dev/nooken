@@ -1,16 +1,20 @@
 extends RefCounted
-## Movement stays on the ground. The orthographic view can follow the
-## courier or orbit and pan around a point of the player's choosing.
+## Movement stays on the ground while the camera follows the courier
+## or orbits a point of the player's choosing.
+
+enum Mode { ISOMETRIC, PERSPECTIVE }
+
+signal mode_changed(value: Mode)
 
 const Config := preload("res://config/game_config.gd")
 const DEFAULT_PITCH := -35.8 * PI / 180.
-const LOW_PITCH := -20. * PI / 180.
-const HIGH_PITCH := -82. * PI / 180.
+const ISOMETRIC_PITCH := -35.26438968 * PI / 180.
 const TURN := PI / 4.
 const GROUND := Plane(Vector3.UP, 0.)
-const ZOOM_STEP := .1
-const MIN_ZOOM := .5
-const MAX_ZOOM := 2.
+const ZOOM_STEP := 1.1
+const MIN_ZOOM := .02
+const MAX_ZOOM := 32.
+const PERSPECTIVE_FOV := 45.
 const PILOT_CLEARANCE := 2.2
 const MOUSE := -2
 const DIRECTIONS := {
@@ -20,6 +24,7 @@ const DIRECTIONS := {
     KEY_D: Vector3.RIGHT, KEY_RIGHT: Vector3.RIGHT,
 }
 
+var mode := Mode.ISOMETRIC
 var zoom := 1.
 var yaw := 0.
 var pitch := DEFAULT_PITCH
@@ -27,7 +32,10 @@ var following := true
 var speed := 0.
 var destination := Vector3.ZERO
 var moving := false
+var view_height := 6.3
 var view_center := Vector3.ZERO
+var focus_point: Vector3:
+    get: return _pivot
 var _camera: Camera3D
 var _pilot: Node3D
 var _marker := MeshInstance3D.new()
@@ -51,10 +59,10 @@ var _opacity := 0.
 func setup(pilot: Node3D, camera: Camera3D) -> void:
     _camera = camera
     _pilot = pilot
-    _camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+    # This camera is posed in _process and during input. Picking must
+    # use the same transform immediately when panning or anchoring zoom.
+    _camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     _camera.keep_aspect = Camera3D.KEEP_HEIGHT
-    _camera.near = .1
-    _camera.far = 100.
     _camera.current = true
     _marker.name = "Destination"
     var disc := PlaneMesh.new()
@@ -81,53 +89,85 @@ func orbit(direction: int) -> void:
 
 
 func drag_view(delta: Vector2) -> void:
-    if delta.is_zero_approx(): return
+    if not delta.is_finite() or delta.is_zero_approx(): return
     var travel := delta / _view_height_pixels()
     yaw = wrapf(yaw - travel.x * TAU, -PI, PI)
-    pitch = clampf(pitch - travel.y * PI, HIGH_PITCH, LOW_PITCH)
+    pitch = wrapf(pitch - travel.y * PI, -PI, PI)
     _view_yaw = yaw
     _view_pitch = pitch
     _pose_camera()
 
 
-func pan(delta: Vector2) -> void:
-    if delta.is_zero_approx(): return
-    # Drag the surface under the pointer in the same screen direction.
-    # Project the screen displacement onto the ground along the viewing ray.
-    var basis := _camera.basis
-    var units := _camera.size / _view_height_pixels()
-    var offset := (basis.x * delta.x - basis.y * delta.y) * units
-    _pivot -= offset - basis.z * (offset.y / basis.z.y)
+func pan(delta: Vector2, point := Vector2.INF) -> void:
+    if not delta.is_finite() or delta.is_zero_approx(): return
+    if not point.is_finite(): point = _camera.get_viewport().get_visible_rect().get_center()
+    var source: Variant = ground_at(point)
+    var target: Variant = ground_at(point + delta)
+    var units := view_height / _view_height_pixels()
+    var reach := units * delta.length() * 8.
+    var offset: Vector3
+    if source is Vector3 and target is Vector3:
+        offset = (target - source).limit_length(reach)
+    else:
+        # At the horizon there may be no ground below the drag. Pan in
+        # the horizontal camera axes until both rays meet the ground again.
+        var vertical := -delta.y if sin(_view_pitch) > 0. else delta.y
+        offset = Vector3(delta.x, 0., vertical).rotated(Vector3.UP, _view_yaw) * units
+    var next_pivot := _pivot - offset
+    if not next_pivot.is_finite(): return
+    _pivot = next_pivot
     following = false
     _pose_camera()
 
 
+func set_mode(value: Mode) -> void:
+    var changed := mode != value
+    mode = value
+    _pose_camera()
+    if changed: mode_changed.emit(mode)
+
+
+func isometric_preset() -> void:
+    yaw = TURN
+    pitch = ISOMETRIC_PITCH
+    _view_yaw = yaw
+    _view_pitch = pitch
+    set_mode(Mode.ISOMETRIC)
+
+
+func toggle_mode() -> void:
+    set_mode(Mode.ISOMETRIC if mode == Mode.PERSPECTIVE else Mode.PERSPECTIVE)
+
+
 func magnify(steps: float) -> void:
-    zoom = _bounded_zoom(zoom + ZOOM_STEP * steps)
+    if is_finite(steps): zoom = _stepped_zoom(steps)
 
 
 func scroll(steps: float, point: Vector2) -> void:
-    _zoom_at(zoom + ZOOM_STEP * steps, point)
+    if is_finite(steps): _zoom_at(_stepped_zoom(steps), point)
 
 
 func pinch(factor: float, point: Vector2) -> void:
-    if is_finite(factor) and factor > 0.: _zoom_at(zoom * factor, point)
+    if is_finite(factor) and factor > 0.:
+        _zoom_at(clampf(zoom * factor, MIN_ZOOM, MAX_ZOOM), point)
 
 
-func _bounded_zoom(value: float) -> float:
-    return clampf(snappedf(value, .001), MIN_ZOOM, MAX_ZOOM)
+func _stepped_zoom(steps: float) -> float:
+    # One notch applies the same relative change at any scale.
+    return clampf(zoom * pow(ZOOM_STEP, clampf(steps, -96., 96.)), MIN_ZOOM, MAX_ZOOM)
 
 
-func _zoom_at(value: float, point: Vector2) -> void:
-    var target := _bounded_zoom(value)
+func _zoom_at(target: float, point: Vector2) -> void:
     if is_equal_approx(target, zoom): return
-    var anchor := Vector3.ZERO if following else _project(point)
+    var anchor: Variant = null if following else ground_at(point)
     zoom = target
-    _camera.size = _height / zoom
+    view_height = _height / zoom
     _pose_camera()
-    if not following:
-        _pivot += anchor - _project(point)
-        _pose_camera()
+    if anchor is Vector3:
+        var target_point: Variant = ground_at(point)
+        if target_point is Vector3:
+            _pivot += anchor - target_point
+            _pose_camera()
 
 
 func center() -> void:
@@ -151,6 +191,7 @@ func stop_steering() -> void:
 
 
 func walk_to(point: Vector3) -> void:
+    if not point.is_finite(): return
     _keys.clear()
     destination = point
     moving = true
@@ -172,12 +213,14 @@ func key(event: InputEventKey) -> bool:
 
 func press(index: int, point: Vector2) -> void:
     if _pointer != -1: return
+    var hit: Variant = ground_at(point)
+    if not hit is Vector3: return
     _pointer = index
     _press = point
     _cursor = point
     _hold = 0.
     _steering = false
-    walk_to(_project(point))
+    walk_to(hit)
 
 
 func drag(index: int, point: Vector2) -> bool:
@@ -190,15 +233,27 @@ func drag(index: int, point: Vector2) -> bool:
 
 func release(index: int, point: Vector2) -> bool:
     if not drag(index, point): return false
-    if _steering:
-        destination = _project(point)
-        moving = true
+    if _steering: _steer(point)
     _pointer = -1
     return true
 
 
-func _project(point: Vector2) -> Vector3:
-    return GROUND.intersects_ray(_camera.project_ray_origin(point), _camera.project_ray_normal(point))
+func ground_at(point: Vector2) -> Variant:
+    if not point.is_finite(): return null
+    var ray := _camera.project_ray_normal(point)
+    if absf(ray.y) < .0001: return null
+    var hit: Variant = GROUND.intersects_ray(_camera.project_ray_origin(point), ray)
+    if not hit is Vector3 or not hit.is_finite(): return null
+    var depth: float = -(hit - _camera.global_position).dot(_camera.global_basis.z)
+    if depth < _camera.near - .001 or depth > _camera.far: return null
+    return Vector3(hit.x, 0., hit.z)
+
+
+func _steer(point: Vector2) -> void:
+    var hit: Variant = ground_at(point)
+    if hit is Vector3:
+        destination = hit
+        moving = true
 
 
 func _view_height_pixels() -> float:
@@ -209,13 +264,12 @@ func advance(delta: float, reduced_motion: bool) -> void:
     if _pointer != -1:
         _hold += delta
         if _hold > .245: _steering = true
-        if _steering:
-            destination = _project(_cursor)
-            moving = true
+        if _steering: _steer(_cursor)
     var course := Vector3.ZERO
     for code in _keys:
         if code != KEY_SHIFT: course += DIRECTIONS[code]
     # Holding an arrow and its WASD equivalent should never accelerate a diagonal.
+    if sin(_view_pitch) > 0.: course.z *= -1.
     course = course.clamp(-Vector3.ONE, Vector3.ONE).normalized().rotated(Vector3.UP, _view_yaw)
     var pace := _run if _keys.has(KEY_SHIFT) else _walk
     var distance := 0.
@@ -246,21 +300,30 @@ func advance(delta: float, reduced_motion: bool) -> void:
 
 func _view(delta: float, instant: bool) -> void:
     var blend := 1. if instant else 1. - exp(-14. * delta)
-    _view_yaw = lerp_angle(_view_yaw, yaw, blend)
-    _view_pitch = lerpf(_view_pitch, pitch, blend)
+    _view_yaw = yaw if instant else lerp_angle(_view_yaw, yaw, blend)
+    _view_pitch = pitch if instant else lerp_angle(_view_pitch, pitch, blend)
     if following:
         _pivot = _pivot.lerp(_pilot.position, 1. if instant else 1. - exp(-11. * delta))
-    _camera.size = lerpf(_camera.size, _height / zoom, blend)
+    view_height = lerpf(view_height, _height / zoom, blend)
     _pose_camera()
 
 
 func _pose_camera() -> void:
     var basis := Basis(Vector3.UP, _view_yaw) * Basis(Vector3.RIGHT, _view_pitch)
-    # Leave space below the courier for the action bar, and enough headroom
-    # to see both the pilot and her headgear at a shallow, close view.
-    var lift := maxf(_camera.size * .05, PILOT_CLEARANCE * basis.y.y - _camera.size * .44)
+    # Match the framing of both projections at the focus depth. Keep
+    # the orbit point in view even when zooming in on part of the pilot.
+    var lift := clampf(PILOT_CLEARANCE * basis.y.y - view_height * .44,
+        view_height * .05, view_height * .2)
     view_center = _pivot + basis.y * lift
-    _camera.transform = Transform3D(basis, view_center + basis.z * 32.)
+    var distance: float
+    if mode == Mode.PERSPECTIVE:
+        distance = view_height * .5 / tan(deg_to_rad(PERSPECTIVE_FOV * .5))
+        _camera.set_perspective(PERSPECTIVE_FOV, clampf(distance * .02, .01, .1),
+            maxf(100., distance + view_height * 2.4))
+    else:
+        distance = maxf(32., view_height)
+        _camera.set_orthogonal(view_height, .1, maxf(100., distance + view_height * 2.4))
+    _camera.transform = Transform3D(basis, view_center + basis.z * distance)
 
 
 func _destination_feedback(delta: float, reduced: bool) -> void:
@@ -268,9 +331,15 @@ func _destination_feedback(delta: float, reduced: bool) -> void:
     _marker.visible = _opacity > 0.
     if not _marker.visible: return
     _pulse += delta
-    # Raise the plane clear of the grass without shifting its projected center.
+    # Offset along the viewing ray to keep the projected center fixed.
+    # Cap the move at grazing angles and keep it in front of the eye.
     var toward_eye := _camera.basis.z
-    _marker.position = destination + toward_eye * (.46 / toward_eye.y)
+    var limit := 2.
+    if mode == Mode.PERSPECTIVE:
+        var offset := _camera.position - destination
+        limit = minf(limit, offset.length() * .4)
+        toward_eye = offset.normalized()
+    _marker.position = destination + toward_eye * minf(limit, .46 / maxf(.001, absf(toward_eye.y)))
     var radius := 1. if reduced else 1. + .35 * exp(-12. * _pulse) + .035 * sin(_pulse * 8.)
     _marker.scale = Vector3.ONE * radius
     _marker.transparency = 1. - _opacity

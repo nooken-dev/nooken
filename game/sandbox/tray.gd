@@ -12,6 +12,7 @@ var _system := preload("res://ui/settings/system_panel.gd").new()
 var _controls: Array[Controls] = []
 var _fullscreen: Button
 var _motion: Button
+var _dock: Button
 var _time: Label
 var _today := Vector3i.ZERO
 var _wifi := ""
@@ -70,6 +71,9 @@ func draw(body: VBoxContainer, id: String) -> void:
     else:
         _fullscreen = _toggle(body, L10n.text("Full screen"), _windows.is_fullscreen(), toggle_fullscreen)
         _motion = _toggle(body, L10n.text("Reduce motion"), _scene.reduced_motion, _toggle_motion)
+        _dock = _toggle(body, L10n.text("Auto-hide dock"), _scene.auto_hide_dock, _toggle_dock)
+        _dock.name = "AutoHideDock"
+        _dock.disabled = _scene.dock_preference_managed()
         if DockStatus.windows_host():
             var grid := U.grid(body, 2, U.SM)
             for entry: Array in [["volume", L10n.text("Sound"), "volume"],
@@ -110,6 +114,11 @@ func _toggle_motion() -> void:
     _sync_toggles()
 
 
+func _toggle_dock() -> void:
+    _scene.toggle_dock()
+    _sync_toggles()
+
+
 func toggle_fullscreen() -> void:
     _windows.fullscreen(not _windows.is_fullscreen())
     _sync_toggles()
@@ -118,6 +127,7 @@ func toggle_fullscreen() -> void:
 func _sync_toggles() -> void:
     if _fullscreen: Enamel.toggle(_fullscreen, _windows.is_fullscreen())
     if _motion: Enamel.toggle(_motion, _scene.reduced_motion)
+    if _dock: Enamel.toggle(_dock, _scene.auto_hide_dock)
 
 
 func _calendar(body: VBoxContainer, now: Dictionary) -> void:
@@ -161,4 +171,5 @@ func leave() -> void:
     _controls.clear()
     _fullscreen = null
     _motion = null
+    _dock = null
     _time = null

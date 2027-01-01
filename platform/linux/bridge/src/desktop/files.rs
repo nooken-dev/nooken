@@ -709,7 +709,7 @@ impl Desktop {
 
                 self.clients.values().any(|view| {
                     view.application.as_ref().is_some_and(|owner| Rc::ptr_eq(owner, app))
-                        && view.browser_site.borrow_mut().resolve(id, value["youtube"].as_bool())
+                        && view.browser_site.borrow_mut().resolve(id, &value)
                 });
 
                 continue;

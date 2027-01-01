@@ -2,6 +2,7 @@ extends RefCounted
 ## These two tools use the same window controls as hosted applications.
 const U := preload("res://ui/paint.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
+const Navigation := preload("res://sandbox/navigation.gd")
 
 var _position: Label
 var _bearing: Label
@@ -41,6 +42,21 @@ func _navigation(scene) -> Control:
     _position = Enamel.label(U.trim(U.txt(here, "", U.TITLE, &"sandbox.readout", U.HEAVY)), true)
     _position.uppercase = false
     _bearing = Enamel.label(U.txt(here, "", U.HEADING, &"sandbox.windows"), true)
+    var projection := U.col(contents, U.XS)
+    var title := L10n.text("Camera projection")
+    Enamel.label(U.txt(projection, title, U.BODY, &"sandbox.readout"))
+    var picker := U.dropdown(projection, title)
+    picker.name = "CameraProjection"
+    picker.allow_reselect = true
+    picker.add_item(L10n.text("Isometric"), Navigation.Mode.ISOMETRIC)
+    picker.add_item(L10n.text("Perspective"), Navigation.Mode.PERSPECTIVE)
+    picker.select(scene.navigation.mode)
+    Enamel.button(picker)
+    picker.item_selected.connect(func(index: int):
+        if index == Navigation.Mode.ISOMETRIC: scene.navigation.isometric_preset()
+        else: scene.navigation.set_mode(Navigation.Mode.PERSPECTIVE)
+    )
+    scene.navigation.mode_changed.connect(picker.select)
     var zoom := U.row(contents, U.SM)
     _icon(zoom, "minus", L10n.text("Zoom out"), scene.action.bind("out"))
     _zoom = Enamel.label(U.trim(U.txt(zoom, "", U.LEAD, &"sandbox.readout", U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)))
@@ -85,12 +101,15 @@ func _controls() -> Control:
     _shortcut(contents, L10n.text("Middle drag"), L10n.text("Pan the camera. Shift + right drag also works."))
     _shortcut(contents, "+ / −", L10n.text("Zoom with the keys, wheel or pinch"))
     _shortcut(contents, "Q / R", L10n.text("Orbit left or right"))
+    _shortcut(contents, "P", L10n.text("Switch between Isometric and Perspective"))
     _shortcut(contents, "YouTube", L10n.text("Open YouTube in Firefox to place its live screen."))
     _shortcut(contents, L10n.text("Click device"), L10n.text("Expand its Firefox window."))
     _shortcut(contents, L10n.text("Drag device"), L10n.text("Drag the frame to move it. Shift + drag turns it."))
     _shortcut(contents, L10n.text("Move device"), L10n.text("Choose a spot or use arrows. Enter places it. Esc cancels."))
     _shortcut(contents, "Home", L10n.text("Reset the camera and follow the player"))
     _shortcut(contents, "1 – 8", L10n.text("Use the numbered actions"))
+    _shortcut(contents, "Ctrl + Alt + A", L10n.text("Open the app launcher"))
+    _shortcut(contents, "Super + Space", L10n.text("Open the app launcher"))
     _shortcut(contents, "Ctrl + 1 – 4", L10n.text("Switch workspace"))
     _shortcut(contents, "Ctrl + Shift + 1 – 4", L10n.text("Move the active window"))
     _shortcut(contents, "Esc", L10n.text("Release focus, close a menu or stop walking"))

@@ -8,6 +8,8 @@ const Windows := preload("res://runtime/window_layout.gd")
 const Hud := preload("res://sandbox/hud/sandbox_hud.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
 const Navigation := preload("res://sandbox/navigation.gd")
+const DOCK_SECTION := "sandbox.dock"
+const DOCK_SETTING := "auto_hide"
 
 signal started
 
@@ -15,15 +17,18 @@ var qa_path := ""
 var camera := Camera3D.new()
 var pilot := preload("res://sandbox/character/pilot.gd").new()
 var navigation := Navigation.new()
-var devices := preload("res://sandbox/devices/youtube_devices.gd").new()
+var devices := preload("res://sandbox/devices/browser_devices.gd").new()
+var band_stage := preload("res://sandbox/band/stage.gd").new()
 var desktop := preload("res://sandbox/desktop/desktop.gd").new()
 var tray := preload("res://sandbox/tray.gd").new()
 var hud := Hud.new()
 var panel := ""
+var auto_hide_dock := true
 var reduced_motion := false:
     set(value):
         reduced_motion = value
         U.reduced_motion = value
+        if hud.is_node_ready(): _sync_dock()
 var _field := preload("res://sandbox/field/meadow.gd").new()
 var _instruments := preload("res://sandbox/instruments.gd").new()
 var _menus := preload("res://sandbox/menus.gd").new()
@@ -31,12 +36,21 @@ var _toast: PanelContainer
 var _notice_timeout: Timer
 var _camera_button := MOUSE_BUTTON_NONE
 var _camera_pan := false
+var _pan_anchor := Vector2.ZERO
+var _launcher_key: Key = KEY_NONE
+var _right_alt := false
+var _interface := ConfigFile.new()
+var _interface_path := ""
+var _device_footprints := PackedVector4Array()
+var _band_footprint: Variant
 var _previous_mouse_mode := Input.MOUSE_MODE_VISIBLE
 
 
 func _ready() -> void:
     physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     var directory := Platform.session_folder(qa_path).path_join("Sandbox")
+    _interface_path = directory.path_join("interface.cfg")
+    _interface.load(_interface_path)
     var config := Config.active()
     if not config:
         config = Config.new()
@@ -50,7 +64,7 @@ func _ready() -> void:
     window.theme = Enamel.theme()
     window.focus_exited.connect(_window_unfocused)
     _configure()
-    Config.watch(self, ["preferences.display", "sandbox.navigation"], _configure)
+    Config.watch(self, ["preferences.display", "sandbox.navigation", DOCK_SECTION], _configure)
     U.watch_appearance(self)
     _world()
     var canvas := CanvasLayer.new()
@@ -61,6 +75,7 @@ func _ready() -> void:
     canvas.add_child(hud)
     hud.action_requested.connect(action)
     hud.resized.connect(_layout)
+    hud.dock_inset_changed.connect(_layout)
     U.watch_palette(hud, _layout)
     _notice_timeout = Timer.new()
     _notice_timeout.one_shot = true
@@ -70,6 +85,8 @@ func _ready() -> void:
     desktop.setup(directory)
     add_child(devices)
     devices.setup(self)
+    add_child(band_stage)
+    band_stage.setup(self)
     add_child(tray)
     tray.setup(self)
     _layout()
@@ -91,6 +108,33 @@ func _configure() -> void:
     reduced_motion = Config.flag("preferences.display", "reduced_motion", false)
     U.apply_theme(U.theme_mode({}), U.accent_mode({}))
     navigation.configure()
+    _load_dock_preference()
+
+
+func dock_preference_managed() -> bool:
+    return Config.prefers_file(DOCK_SECTION, DOCK_SETTING)
+
+
+func toggle_dock() -> void:
+    if dock_preference_managed(): return
+    _interface.set_value("dock", DOCK_SETTING, not auto_hide_dock)
+    if DirAccess.make_dir_recursive_absolute(_interface_path.get_base_dir()) != OK \
+            or _interface.save(_interface_path) != OK:
+        desktop.notice.emit(L10n.text("Could not save the dock setting."))
+    _load_dock_preference()
+
+
+func _load_dock_preference() -> void:
+    var saved := {}
+    if _interface.has_section_key("dock", DOCK_SETTING):
+        var value: Variant = _interface.get_value("dock", DOCK_SETTING)
+        if value is bool: saved[DOCK_SETTING] = value
+    auto_hide_dock = Config.preferred(saved, DOCK_SECTION, DOCK_SETTING, true)
+    if hud.is_node_ready(): _sync_dock()
+
+
+func _sync_dock() -> void:
+    hud.show_dock(not auto_hide_dock or not desktop.app_focused())
 
 
 func _world() -> void:
@@ -124,13 +168,28 @@ func _process(delta: float) -> void:
 
 
 func _update_field(delta: float) -> void:
-    var view := get_viewport().get_visible_rect().size
-    _field.update_field(delta, pilot.position, navigation.view_center,
-        view * (camera.size / maxf(1., view.y)), reduced_motion)
+    _field.update_field(delta, pilot.position, camera, navigation.view_height, navigation.focus_point, reduced_motion)
 
 
 func set_device_footprints(footprints: PackedVector4Array) -> void:
-    _field.set_device_footprints(footprints)
+    _device_footprints = footprints
+    _update_footprints()
+
+
+func set_band_footprint(footprint: Variant) -> void:
+    if _band_footprint == footprint: return
+    _band_footprint = footprint
+    _update_footprints()
+
+
+func _update_footprints() -> void:
+    if _band_footprint == null:
+        _field.set_device_footprints(_device_footprints)
+    else:
+        var combined := _device_footprints.duplicate()
+        if combined.size() == 8: combined.resize(7)
+        combined.append(_band_footprint)
+        _field.set_device_footprints(combined)
 
 
 func _layout() -> void:
@@ -139,6 +198,7 @@ func _layout() -> void:
 
 func _desktop_changed() -> void:
     if desktop.focused(): _stop_input()
+    _sync_dock()
     update_status()
     _menus.request_refresh()
 
@@ -219,6 +279,7 @@ func _start_camera_drag(event: InputEventMouseButton) -> void:
     navigation.stop_steering()
     _camera_button = event.button_index
     _camera_pan = _camera_button == MOUSE_BUTTON_MIDDLE or event.shift_pressed
+    _pan_anchor = event.position
     _previous_mouse_mode = Input.mouse_mode
     if DisplayServer.get_name() != "headless":
         # Relative motion keeps either drag usable at the edge of the window.
@@ -239,6 +300,8 @@ func _stop_input() -> void:
 
 func _window_unfocused() -> void:
     devices.cancel_edit()
+    _launcher_key = KEY_NONE
+    _right_alt = false
     _stop_input()
 
 
@@ -251,7 +314,7 @@ func _camera_drag_input(event: InputEvent) -> bool:
     # A drag that starts in the field owns its motion and release even when
     # the pointer crosses an application or a HUD button.
     if event is InputEventMouseMotion:
-        if _camera_pan: navigation.pan(event.relative)
+        if _camera_pan: navigation.pan(event.relative, _pan_anchor)
         else: navigation.drag_view(event.relative)
     elif event is InputEventMouseButton:
         if not event.pressed and event.button_index == _camera_button:
@@ -263,6 +326,7 @@ func _camera_drag_input(event: InputEvent) -> bool:
 
 func _keyboard(event: InputEventKey) -> bool:
     var key := event.keycode if event.keycode else event.physical_keycode
+    if _apps_shortcut(event, key): return true
     if not event.pressed:
         navigation.key(event)
         return not panel and desktop.handle(event)
@@ -307,9 +371,28 @@ func _keyboard(event: InputEventKey) -> bool:
         KEY_PLUS, KEY_EQUAL, KEY_KP_ADD: action("in")
         KEY_MINUS, KEY_KP_SUBTRACT: action("out")
         KEY_HOME: action("center")
+        KEY_P:
+            if not event.echo: navigation.toggle_mode()
         KEY_Q, KEY_R:
             if not event.echo: action("left" if key == KEY_Q else "right")
         _: return navigation.key(event)
+    return true
+
+
+func _apps_shortcut(event: InputEventKey, key: Key) -> bool:
+    var code := event.physical_keycode if event.physical_keycode else key
+    if key == KEY_ALT and event.location == KEY_LOCATION_RIGHT: _right_alt = event.pressed
+    if not event.pressed and _launcher_key == code:
+        _launcher_key = KEY_NONE
+        return true
+    if not event.pressed or _right_alt: return false
+    var modifiers := event.get_modifiers_mask()
+    var super_space := key == KEY_SPACE and modifiers == KEY_MASK_META
+    var alternate := key == KEY_A and modifiers == (KEY_MASK_CTRL | KEY_MASK_ALT)
+    if not super_space and not alternate: return false
+    if not event.echo:
+        _launcher_key = code
+        action("apps")
     return true
 
 

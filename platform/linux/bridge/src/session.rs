@@ -1,6 +1,6 @@
 //! Linux app identity and launch settings. A Wayland socket isolates display
 //! traffic, while the profile determines which documents and cookies reopen.
-use super::{application, profiles, registry::installed_id};
+use super::{application, profiles, registry::installed_id, sandbox_browser};
 use rustix::fs::{Access, AtFlags, CWD, accessat};
 use serde::Deserialize;
 
@@ -37,6 +37,8 @@ pub(super) struct Launch {
     pub(super) new_window: bool,
     #[serde(default)]
     restore_session: bool,
+    #[serde(default)]
+    pub(super) sandbox_qa: bool,
     #[serde(default, deserialize_with = "supplied")]
     previous_portable: Option<String>,
     #[serde(default)]
@@ -155,7 +157,8 @@ impl Launch {
             application(&request.kind)?;
         }
 
-        if ((request.new_window || request.restore_session) && !request.browser())
+        if (request.sandbox_qa && !request.persistent_sandbox_browser())
+            || ((request.new_window || request.restore_session) && !request.browser())
             || request.previous_portable.as_ref().is_some_and(|owner| {
                 !request.shared
                     || request.kind != "chrome"
@@ -310,8 +313,16 @@ impl Launch {
         matches!(self.kind.as_str(), "firefox" | "chrome")
     }
 
-    pub(super) fn probes_browser_site(&self) -> bool {
+    fn sandbox_firefox(&self) -> bool {
         self.kind == "firefox" && self.computer == "sandbox" && !self.shared && !self.desktop_browser
+    }
+
+    pub(super) fn probes_browser_site(&self) -> bool {
+        self.sandbox_firefox()
+    }
+
+    pub(super) fn persistent_sandbox_browser(&self) -> bool {
+        self.sandbox_firefox() && self.instance == 0
     }
 
     pub(super) fn scoped(&self) -> bool {
@@ -487,7 +498,11 @@ impl Launch {
 
         }
 
-        let qa = profiles::qa_folder();
+        let qa = if self.persistent_sandbox_browser() {
+            sandbox_browser::qa_folder(self.sandbox_qa.then_some(root))
+        } else {
+            profiles::qa_folder()
+        };
         let data = profiles::data_home(qa.as_deref())?;
 
         self.set_profile(command, &data, qa.as_deref())?;
@@ -596,7 +611,12 @@ impl Launch {
 
         }
 
-        let Some(profile) = self.profile(data) else {
+        let sandbox_browser = self.persistent_sandbox_browser();
+        let profile = if sandbox_browser {
+            sandbox_browser::profile(qa)?
+        } else if let Some(profile) = self.profile(data) {
+            profile
+        } else {
             return Ok(());
         };
 
@@ -663,7 +683,9 @@ impl Launch {
 
                 }
 
-                if self.restore_session && target.join("prefs.js").is_file() {
+                if sandbox_browser {
+                    command.env("NOOKEN_SANDBOX_FIREFOX", if self.restore_session { "restore" } else { "1" });
+                } else if self.restore_session && target.join("prefs.js").is_file() {
 
                     let mut prefs = fs::OpenOptions::new().append(true).open(target.join("prefs.js"))?;
 
@@ -802,6 +824,24 @@ mod tests {
 
         assert!(Launch::parse(r#"{"kind":"nautilus","folder":"relative"}"#).is_err());
         assert!(Launch::parse(r#"{"kind":"nautilus","url":"https://example.com"}"#).is_err());
+    }
+
+    #[test]
+    fn sandbox_firefox_keeps_qa_profiles_across_data_roots() {
+        let fixture = tempfile::tempdir().unwrap();
+        let profile = fixture.path().join("sandbox-browser/firefox");
+        let launch = Launch::parse(r#"{"kind":"firefox","computer":"sandbox","sandbox_qa":true}"#).unwrap();
+
+        for data in ["first-build", "second-build"] {
+            let mut command = Command::new("nooken-firefox");
+            launch
+                .set_profile(&mut command, &fixture.path().join(data), Some(fixture.path()))
+                .unwrap();
+            assert_eq!(env(&command, "NOOKEN_FIREFOX_PROFILE").as_deref(), Some(profile.as_path()));
+            assert_eq!(env(&command, "NOOKEN_APP_KEYRING").as_deref(), Some(Path::new("0")));
+        }
+
+        assert!(Launch::parse(r#"{"kind":"firefox","computer":"work","sandbox_qa":true}"#).is_err());
     }
 
     #[test]

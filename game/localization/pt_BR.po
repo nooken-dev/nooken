@@ -15407,8 +15407,6 @@ msgstr "Velocidade ao caminhar, de 0,5 a 6 m/s."
 msgid "Shift and pointer travel speed in metres per second, 0.5 to 10, at least walk_speed."
 msgstr "Velocidade ao se mover com Shift ou com o ponteiro, de 0,5 a 10 m/s. Não pode ser menor que walk_speed."
 
-msgid "Height in metres visible at 100% zoom, 5.8 to 9."
-msgstr "Altura visível com zoom de 100%, de 5,8 a 9 metros."
 
 msgid "Sandbox status bar and shortcuts over the white field in both appearances. Repaint on save."
 msgstr "Cores da barra de status e dos atalhos do sandbox sobre o campo branco nos temas claro e escuro. Atualizadas ao salvar."
@@ -15469,3 +15467,27 @@ msgstr "Clicar no aparelho"
 
 msgid "Expand its Firefox window."
 msgstr "Expande a janela do Firefox."
+
+msgid "Auto-hide dock"
+msgstr "Ocultar a barra automaticamente"
+
+msgid "Camera projection"
+msgstr "Projeção da câmera"
+
+msgid "Could not save the dock setting."
+msgstr "Não foi possível salvar o ajuste da barra."
+
+msgid "Height in metres at the camera's focus at 100% zoom, 5.8 to 9. Applies on reload in both projections. Camera zoom spans 2% to 3200%."
+msgstr "Altura em metros no ponto focal da câmera a 100% de zoom, de 5,8 a 9. Vale após recarregar em ambas as projeções. O zoom vai de 2% a 3200%."
+
+msgid "Isometric"
+msgstr "Isométrica"
+
+msgid "Perspective"
+msgstr "Perspectiva"
+
+msgid "Slide the dock out of the way when a Linux app has focus. True or false. Takes effect immediately and is saved per sandbox when changed in System."
+msgstr "Recolhe a barra quando um aplicativo Linux está em foco. Verdadeiro ou falso. A alteração em Sistema é imediata e salva para esta caixa de areia."
+
+msgid "Switch between Isometric and Perspective"
+msgstr "Alternar entre projeção isométrica e perspectiva"

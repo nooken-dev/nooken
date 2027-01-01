@@ -1,24 +1,87 @@
 """Read the selected Firefox document from this application's private accessibility bus."""
 
+from urllib.parse import parse_qs, urlsplit
 
-def firefox_youtube_url(url):
-    from urllib.parse import urlsplit
+YOUTUBE_HOSTS = ("youtube.com", "www.youtube.com", "m.youtube.com")
+SANDBOX_VIDEO_ID = "HyHNuVaZJ-k"
 
-    if not isinstance(url, str) or not url:
+
+def firefox_https_url(url):
+    if not isinstance(url, str) or not 0 < len(url) <= 8192:
         return None
-    if len(url) > 8192 or any(ch.isspace() or ch < " " or ch in "\\\x7f" for ch in url):
-        return False
+    if any(ch.isspace() or ch < " " or ch in "\\\x7f" for ch in url):
+        return None
     try:
         target = urlsplit(url)
-        return (target.scheme == "https" and target.username is None and target.password is None
-                and target.port in (None, 443)
-                and target.hostname in ("youtube.com", "www.youtube.com", "m.youtube.com"))
+        if (target.scheme == "https" and target.username is None and target.password is None
+                and target.port in (None, 443)):
+            return target
+    except ValueError:
+        pass
+    return None
+
+
+def firefox_site_url(url):
+    if not isinstance(url, str) or not url:
+        return None
+    target = firefox_https_url(url)
+    if target is not None:
+        if target.hostname in YOUTUBE_HOSTS:
+            return "youtube"
+        if target.hostname == "mail.google.com":
+            return "gmail"
+    return ""
+
+
+def sandbox_video_url(url):
+    target = firefox_https_url(url)
+    if target is None or target.hostname not in YOUTUBE_HOSTS or target.path != "/watch":
+        return False
+    try:
+        return parse_qs(target.query, keep_blank_values=True, max_num_fields=64).get("v") == [SANDBOX_VIDEO_ID]
     except ValueError:
         return False
 
 
-def firefox_window_youtube(bus, app_pid, title):
-    """Return a site flag only for a uniquely identified native Firefox window."""
+def firefox_band_playback(properties):
+    """Reduce a trusted Firefox MPRIS owner's sample to an animation cue."""
+    status = properties.get("PlaybackStatus")
+    if status not in ("Playing", "Paused"):
+        return None
+    metadata = properties.get("Metadata")
+    if not isinstance(metadata, dict):
+        return None
+    source = metadata.get("xesam:url", "")
+    if source != "":
+        if not sandbox_video_url(source):
+            return None
+    else:
+        # The selected document is checked separately. Older Firefox versions
+        # may omit the source URI. Reject partial or ambiguous metadata.
+        title = metadata.get("xesam:title")
+        if not isinstance(title, str) or len(title) > 128:
+            return None
+        title = " ".join(title.casefold().split())
+        artists = metadata.get("xesam:artist", [])
+        official_title = "gorillaz - feel good inc. (official video)"
+        full_title = title == official_title and artists in ([], [""], ["Gorillaz"])
+        titled_by_artist = title == "feel good inc." and artists == ["Gorillaz"]
+        if not (full_title or titled_by_artist):
+            return None
+
+    sample = {"state": status.lower()}
+    position = properties.get("Position")
+    length = metadata.get("mpris:length")
+    if type(position) is int and 0 <= position <= 86_400_000_000:
+        # Firefox can announce Paused and retain its media session at the end.
+        if status == "Paused" and type(length) is int and 0 < length <= position:
+            return {"state": "stopped"}
+        sample["position"] = position / 1_000_000
+    return sample
+
+
+def firefox_window_document(bus, app_pid, title):
+    """Classify the selected document for a uniquely identified native Firefox window."""
     import time
 
     from gi.repository import Gio, GLib
@@ -89,7 +152,9 @@ def firefox_window_youtube(bus, app_pid, title):
         url = call(owner, document, "org.a11y.atspi.Document", "GetAttributeValue", "s",
                    GLib.Variant("(s)", ("DocURL",)))
         if selected(panel) and caption(frame) == title:
-            return firefox_youtube_url(url)
+            site = firefox_site_url(url)
+            if site is not None:
+                return site, site == "youtube" and sandbox_video_url(url)
     except (GLib.Error, TimeoutError, TypeError, ValueError, AttributeError):
         pass
     return None

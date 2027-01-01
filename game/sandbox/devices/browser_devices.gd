@@ -1,9 +1,11 @@
 extends Node3D
-## One world device per hosted browser window on YouTube. The browser keeps
-## its own tabs, process, profile and compositor seat throughout placement.
-const Prop := preload("res://sandbox/devices/youtube_prop.gd")
+## One world device per hosted browser window on a supported site. The browser
+## keeps its tabs, process, profile and compositor seat throughout placement.
+signal playback_sampled(slot: int, playback: Dictionary)
+
+const YouTube := preload("res://sandbox/devices/youtube_prop.gd")
+const Gmail := preload("res://sandbox/devices/gmail_prop.gd")
 const Feed := preload("res://sandbox/devices/screen_feed.gd")
-const Navigation := preload("res://sandbox/navigation.gd")
 const U := preload("res://ui/paint.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
 const QUERY_MS := 350
@@ -11,23 +13,36 @@ const SITE_GRACE_MS := 2500
 const FOOTPRINT_LIMIT := 8
 const DRAG_THRESHOLD := 6.
 # Separate the frame, headset, legs and tray so gaps stay walkable.
-const GRIPS := [
+const YOUTUBE_GRIPS := [
     AABB(Vector3(-1.53, 1.08, -.26), Vector3(3.06, 2.08, .71)),
     AABB(Vector3(1.32, 1.37, -.32), Vector3(.95, 1.1, .88)),
     AABB(Vector3(-1.43, .13, -.95), Vector3(2.86, 1.02, 1.64)),
     AABB(Vector3(1.27, .14, .11), Vector3(1.52, 1.04, 1.43)),
-    AABB(Vector3(-2.12, .015, -1.01), Vector3(4.91, .10, 2.66)),
 ]
+const MAT_GRIP := AABB(Vector3(-2.12, .015, -1.01), Vector3(4.91, .10, 2.66))
+const MODELS := {
+    "youtube": {"prop": YouTube, "name": "YouTubeDevice", "aperture": YouTube.SCREEN_SIZE, "grips": YOUTUBE_GRIPS},
+    "gmail": {"prop": Gmail, "name": "GmailDevice", "aperture": Gmail.SCREEN_SIZE, "grips": Gmail.GRIPS},
+}
+
+
+class Device:
+    var site: String
+    var prop: Node3D
+    var screen: Marker3D
+    var feed: Feed
+    var aperture: Vector2
+    var grips: Array
+
 
 var _scene
-var _props: Dictionary[int, Prop] = {}
-var _screens: Dictionary[int, Feed] = {}
-var _poses: Dictionary[int, Transform3D] = {}
+var _devices: Dictionary[int, Device] = {}
+var _poses: Dictionary[int, Dictionary] = {}
 var _query_at: Dictionary[int, int] = {}
 var _seen_at: Dictionary[int, int] = {}
 var _selected := -1
 var _drag := -1
-var _drag_offset := Vector3.ZERO
+var _drag_offset: Variant
 var _drag_press := Vector2.ZERO
 var _rotate_drag := false
 var _drag_moved := false
@@ -42,9 +57,9 @@ var _footprints := PackedVector4Array()
 
 func setup(scene) -> void:
     _scene = scene
-    name = "YouTubeDevices"
+    name = "BrowserDevices"
     _tools = Enamel.sheet(scene.hud, U.SM, U.XS)
-    _tools.name = "YouTubeDeviceControls"
+    _tools.name = "BrowserDeviceControls"
     var row := U.row(_tools, U.XS)
     _move = _button(row, "MoveDevice", "Move", "move", _place)
     _turn = _button(row, "RotateDevice", "Rotate", "rotate", _turn_once)
@@ -79,86 +94,117 @@ func _sync_labels() -> void:
 
 
 func _browser_window(slot: int, info: Dictionary) -> void:
-    if info.get("state") != "live" or info.get("suspended", false): return
+    if info.get("state") != "live": return
+    if info.get("suspended", false) and not band_anchor(slot): return
     var now := Time.get_ticks_msec()
     if now < _query_at.get(slot, 0): return
     _query_at[slot] = now + QUERY_MS
-    var site: Dictionary = _scene.desktop.host.feeds._call("browser_site", slot)
-    if site.get("youtube", false):
-        _seen_at[slot] = now
-        present_site(slot, true)
-    elif site.has("youtube") or now - _seen_at.get(slot, now) > SITE_GRACE_MS:
-        present_site(slot, false)
+    var result: Dictionary = _scene.desktop.host.feeds._call("browser_site", slot)
+    if result.has("site"):
+        var site: String = result.site
+        if MODELS.has(site): _seen_at[slot] = now
+        present_site(slot, site)
+        playback_sampled.emit(slot, result.get("playback", {}))
+    elif now - _seen_at.get(slot, now) > SITE_GRACE_MS:
+        present_site(slot, "")
 
 
-func present_site(slot: int, youtube: bool) -> void:
-    if youtube == _props.has(slot): return
-    if not youtube:
-        _remove(slot)
+func band_anchor(slot: int) -> Node3D:
+    var device: Device = _devices.get(slot)
+    return device.prop if device and device.site == "youtube" else null
+
+
+func present_site(slot: int, site: String) -> void:
+    var previous: Device = _devices.get(slot)
+    if previous and previous.site == site: return
+    if not MODELS.has(site):
+        if previous: _remove(slot, true)
         return
-    var prop := Prop.new()
-    prop.name = "YouTubeDevice%d" % slot
-    add_child(prop)
-    prop.transform = _poses.get(slot, _spawn_pose())
-    var screen := Feed.new()
-    screen.setup(Prop.SCREEN_SIZE)
-    prop.screen.add_child(screen)
-    _props[slot] = prop
-    _screens[slot] = screen
+
+    if previous: _remove(slot, false)
+    var model: Dictionary = MODELS[site]
+    var script: GDScript = model.prop
+    var device := Device.new()
+    device.site = site
+    device.prop = script.new()
+    device.prop.name = "%s%d" % [model.name, slot]
+    device.aperture = model.aperture
+    device.grips = model.grips.duplicate()
+    device.grips.append(MAT_GRIP)
+    add_child(device.prop)
+    var poses: Dictionary = _poses.get_or_add(slot, {})
+    if poses.has(site): device.prop.transform = poses[site]
+    else: device.prop.transform = _spawn_pose(device.grips)
+    device.screen = device.prop.get_node("Screen") as Marker3D
+    device.feed = Feed.new()
+    device.feed.setup(device.aperture)
+    device.screen.add_child(device.feed)
+    _devices[slot] = device
+
     _scene.desktop.set_device(slot, true)
     var window = _scene.desktop.frame("app%d" % slot)
-    if window and window.workspace == _scene.desktop.workspace and not window.minimized:
-        _select(slot)
+    if window:
+        if previous: _scene.desktop.show_in_world(window.id)
+        if window.workspace == _scene.desktop.workspace and not window.minimized: _select(slot)
     set_process(true)
 
 
-func _spawn_pose() -> Transform3D:
+func _spawn_pose(grips: Array) -> Transform3D:
     var camera: Camera3D = _scene.camera
     var area: Rect2 = _scene.desktop.room()
     var point := area.position + area.size * Vector2(.68, .65)
-    var position := _ground(point)
+    var ground: Variant = _scene.navigation.ground_at(point)
+    var right := camera.global_basis.x.slide(Vector3.UP).normalized()
+    if not right.is_finite() or right.is_zero_approx(): right = Vector3.RIGHT
+    var pilot: Vector3 = _scene.pilot.global_position
+    var position: Vector3 = ground if ground is Vector3 else Vector3(pilot.x, 0., pilot.z) + right * 3.2
     var face := camera.global_basis.z.slide(Vector3.UP)
+    if not face.is_finite() or face.is_zero_approx(): face = right.cross(Vector3.UP)
     var bearing := atan2(face.x, face.z) - .16
     # Keep a second browser screen beside the first in the current view.
-    for prop: Prop in _props.values():
-        if prop.position.distance_to(position) < 4.35:
-            position += camera.global_basis.x.slide(Vector3.UP).normalized() * 4.7
+    for device: Device in _devices.values():
+        if device.prop.position.distance_to(position) < 4.35:
+            position += right * 4.7
     var pose := Transform3D(Basis(Vector3.UP, bearing), position)
-    if _props.is_empty():
+    if _devices.is_empty() and ground is Vector3:
         # Leave room around the prop and for its contextual controls. Fit
         # the actual projection so compact windows do not crop the badge.
         var bounds := Rect2(point, Vector2.ZERO)
-        for grip: AABB in GRIPS:
+        for grip: AABB in grips:
             for corner in 8:
-                bounds = bounds.expand(camera.unproject_position(pose * grip.get_endpoint(corner)))
+                var at := pose * grip.get_endpoint(corner)
+                if camera.is_position_behind(at): return pose
+                bounds = bounds.expand(camera.unproject_position(at))
         area = area.grow(-U.px(U.SM))
         area.size.y -= U.px(U.COMPACT)
         var edge := area.end - bounds.size
         var fitted := Vector2(clampf(bounds.position.x, area.position.x, maxf(area.position.x, edge.x)),
             clampf(bounds.position.y, area.position.y, maxf(area.position.y, edge.y)))
-        pose.origin += _ground(point + fitted - bounds.position) - _ground(point)
+        var adjusted: Variant = _scene.navigation.ground_at(point + fitted - bounds.position)
+        if adjusted is Vector3: pose.origin += adjusted - ground
     return pose
 
 
 func _window_released(slot: int) -> void:
-    if _props.has(slot): _remove(slot, false)
+    if _devices.has(slot): _remove(slot, false)
     _query_at.erase(slot)
     _poses.erase(slot)
     _seen_at.erase(slot)
 
 
-func _remove(slot: int, restore := true) -> void:
-    if _drag == slot and _placing: cancel_edit()
-    if _drag == slot: _drag = -1
+func _remove(slot: int, restore_window: bool) -> void:
+    if _drag == slot:
+        if _placing: cancel_edit()
+        else: _finish_drag()
     if _selected == slot: _select(-1)
-    var prop := _props[slot]
-    if restore: _poses[slot] = prop.transform
-    prop.hide()
-    prop.queue_free()
-    _props.erase(slot)
-    _screens.erase(slot)
-    if restore: _scene.desktop.set_device(slot, false)
-    if _props.is_empty():
+    var device := _devices[slot]
+    var poses: Dictionary = _poses.get_or_add(slot, {})
+    poses[device.site] = device.prop.transform
+    remove_child(device.prop)
+    device.prop.queue_free()
+    _devices.erase(slot)
+    if restore_window: _scene.desktop.set_device(slot, false)
+    if _devices.is_empty():
         _update_footprints(PackedVector4Array())
         set_process(false)
 
@@ -166,8 +212,9 @@ func _remove(slot: int, restore := true) -> void:
 func _process(_delta: float) -> void:
     var desk = _scene.desktop
     var footprints := PackedVector4Array()
-    for slot: int in _props:
-        var prop := _props[slot]
+    for slot: int in _devices:
+        var device := _devices[slot]
+        var prop := device.prop
         var window = desk.frame("app%d" % slot)
         prop.visible = window != null and not window.minimized and window.workspace == desk.workspace
         if not prop.visible:
@@ -176,8 +223,8 @@ func _process(_delta: float) -> void:
                 _select(-1)
             continue
         var info: Dictionary = desk.host.feeds.info(slot)
-        if window.is_expanding(): _screens[slot].hide()
-        else: _screens[slot].present(info, desk.host.feeds.texture(slot))
+        if window.is_expanding(): device.feed.hide()
+        else: device.feed.present(info, desk.host.feeds.texture(slot))
         if footprints.size() < FOOTPRINT_LIMIT:
             var right := prop.basis.x
             footprints.append(Vector4(prop.position.x, prop.position.z, right.x, right.z))
@@ -198,31 +245,36 @@ func _update_footprints(footprints: PackedVector4Array) -> void:
 
 func _select(slot: int) -> void:
     if _selected == slot: return
-    if _props.has(_selected): _props[_selected].set_selected(false)
+    if _devices.has(_selected): _devices[_selected].prop.call("set_selected", false)
     _selected = slot
-    if _props.has(slot): _props[slot].set_selected(true)
+    if _devices.has(slot): _devices[slot].prop.call("set_selected", true)
     else: _tools.hide()
 
 
 func _turn_once() -> void:
-    var prop := _props.get(_selected) as Prop
-    if prop: prop.rotation.y = wrapf(prop.rotation.y + PI / 6., -PI, PI)
+    if not _devices.has(_selected): return
+    var prop := _devices[_selected].prop
+    prop.rotation.y = wrapf(prop.rotation.y + PI / 6., -PI, PI)
 
 
 func _open_browser() -> void:
     if _selected < 0: return
     cancel_edit()
-    _scene.desktop.open_from_device(_selected, _screen_bounds(_props[_selected].screen))
+    _scene.desktop.open_from_device(_selected, _screen_bounds(_devices[_selected]))
     _select(-1)
 
 
-func _screen_bounds(screen: Marker3D) -> Rect2:
-    var half := Prop.SCREEN_SIZE * .5
+func _screen_bounds(device: Device) -> Rect2:
+    var screen := device.screen
+    var size := (device.feed.mesh as QuadMesh).size if device.feed.visible else device.aperture
+    var half := size * .5
     var camera: Camera3D = _scene.camera
+    if camera.is_position_behind(screen.global_position): return Rect2()
     var area := Rect2(camera.unproject_position(screen.global_position), Vector2.ZERO)
     for corner: Vector2 in [Vector2(-half.x, -half.y), Vector2(-half.x, half.y), half, Vector2(half.x, -half.y)]:
-        var projected := camera.unproject_position(screen.to_global(Vector3(corner.x, corner.y, 0.)))
-        area = area.expand(projected)
+        var at := screen.to_global(Vector3(corner.x, corner.y, 0.))
+        if camera.is_position_behind(at): return Rect2()
+        area = area.expand(camera.unproject_position(at))
     return area.intersection(_scene.desktop.room())
 
 
@@ -230,17 +282,17 @@ func _place() -> void:
     if _placing:
         _finish_drag()
         return
-    if not _props.has(_selected): return
+    if not _devices.has(_selected): return
     _scene.desktop.release_focus()
     _scene.navigation.cancel()
     _drag = _selected
-    _initial = _props[_drag].transform
+    _initial = _devices[_drag].prop.transform
     _placing = true
     _sync_labels()
 
 
 func cancel_edit() -> void:
-    if _drag >= 0 and _props.has(_drag): _props[_drag].transform = _initial
+    if _drag >= 0 and _devices.has(_drag): _devices[_drag].prop.transform = _initial
     _finish_drag()
 
 
@@ -253,31 +305,30 @@ func _finish_drag() -> void:
     _sync_labels()
 
 
-func _ground(point: Vector2) -> Vector3:
-    var camera: Camera3D = _scene.camera
-    return Navigation.GROUND.intersects_ray(camera.project_ray_origin(point), camera.project_ray_normal(point))
-
-
 func _start_drag(slot: int, event: InputEventMouseButton) -> void:
     _scene.desktop.release_focus()
     _scene.navigation.cancel()
     _drag = slot
-    var prop := _props[slot]
+    var prop := _devices[slot].prop
     _initial = prop.transform
-    _drag_offset = prop.position - _ground(event.position)
+    var ground: Variant = _scene.navigation.ground_at(event.position)
+    _drag_offset = prop.position - ground if ground is Vector3 else null
     _drag_press = event.position
     _rotate_drag = event.shift_pressed
 
 
 func _drag_motion(point: Vector2) -> void:
-    var prop := _props[_drag]
+    var prop := _devices[_drag].prop
     if _rotate_drag:
         var bearing := _initial.basis.get_euler().y
         var camera: Camera3D = _scene.camera
         var travel := (point.x - _drag_press.x) / camera.get_viewport().get_visible_rect().size.y
         prop.rotation.y = wrapf(bearing + travel * TAU, -PI, PI)
     else:
-        prop.position = _ground(point) + _drag_offset
+        var ground: Variant = _scene.navigation.ground_at(point)
+        if not ground is Vector3: return
+        if _drag_offset == null: _drag_offset = prop.position - ground
+        prop.position = ground + _drag_offset
 
 
 func _placement_key(event: InputEventKey) -> bool:
@@ -292,7 +343,8 @@ func _placement_key(event: InputEventKey) -> bool:
         var right: Vector3 = _scene.camera.global_basis.x.slide(Vector3.UP).normalized()
         var forward := Vector3.UP.cross(right)
         var axes := {KEY_LEFT:-right, KEY_RIGHT:right, KEY_UP:forward, KEY_DOWN:-forward}
-        _props[_drag].position += axes[key] * .35
+        var reach: float = _scene.navigation.view_height / 18.
+        _devices[_drag].prop.position += axes[key] * reach
     return true
 
 
@@ -313,8 +365,10 @@ func captured(event: InputEvent) -> bool:
 
 func press(event: InputEventMouseButton) -> bool:
     if _placing:
-        _props[_drag].position = _ground(event.position)
-        _finish_drag()
+        var ground: Variant = _scene.navigation.ground_at(event.position)
+        if ground is Vector3:
+            _devices[_drag].prop.position = ground
+            _finish_drag()
         return true
     var slot := _hit(event.position)
     _select(slot)
@@ -324,28 +378,28 @@ func press(event: InputEventMouseButton) -> bool:
 
 
 func _hit(point: Vector2) -> int:
-    if _props.is_empty(): return -1
+    if _devices.is_empty(): return -1
     var camera: Camera3D = _scene.camera
     var origin := camera.project_ray_origin(point)
     var ray := camera.project_ray_normal(point)
     var nearest := INF
     var target := -1
-    for slot: int in _props:
-        var prop := _props[slot]
-        if not prop.visible: continue
-        var distance := _grip_distance(prop, origin, ray)
+    for slot: int in _devices:
+        var device := _devices[slot]
+        if not device.prop.visible: continue
+        var distance := _grip_distance(device, origin, ray)
         if distance < nearest:
             nearest = distance
             target = slot
     return target
 
 
-func _grip_distance(prop: Prop, origin: Vector3, ray: Vector3) -> float:
-    var local := prop.global_transform.affine_inverse()
+func _grip_distance(device: Device, origin: Vector3, ray: Vector3) -> float:
+    var local := device.prop.global_transform.affine_inverse()
     var at := local * origin
     var direction := local.basis * ray
     var distance := INF
-    for grip: AABB in GRIPS:
+    for grip: AABB in device.grips:
         var hit: Variant = grip.intersects_ray(at, direction)
         if hit != null: distance = minf(distance, at.distance_to(hit))
     return distance

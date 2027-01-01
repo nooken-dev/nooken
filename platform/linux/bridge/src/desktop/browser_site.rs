@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
 const INTERVAL: Duration = Duration::from_millis(400);
+const BAND_INTERVAL: Duration = Duration::from_millis(350);
 const TIMEOUT: Duration = Duration::from_secs(1);
 
 #[derive(Default)]
@@ -12,7 +13,8 @@ pub(super) struct Probe {
     generation: u64,
     requested_at: Option<Instant>,
     pending: Option<String>,
-    youtube: Option<bool>,
+    site: Option<&'static str>,
+    playback: Option<Value>,
 }
 
 impl Probe {
@@ -30,11 +32,13 @@ impl Probe {
         if age.is_some_and(|elapsed| elapsed >= TIMEOUT) {
 
             self.pending = None;
-            self.youtube = None;
+            self.site = None;
+            self.playback = None;
 
         }
 
-        if self.pending.is_none() && channel.ready_to_send() && age.is_none_or(|elapsed| elapsed >= INTERVAL) {
+        let interval = if self.playback.is_some() { BAND_INTERVAL } else { INTERVAL };
+        if self.pending.is_none() && channel.ready_to_send() && age.is_none_or(|elapsed| elapsed >= interval) {
 
             self.requested_at = Some(Instant::now());
 
@@ -46,8 +50,12 @@ impl Probe {
 
         }
 
-        if let Some(youtube) = self.youtube {
-            json!({"youtube": youtube})
+        if let Some(site) = self.site {
+            let mut response = json!({"site": site});
+            if let Some(playback) = &self.playback {
+                response["playback"] = playback.clone();
+            }
+            response
         } else if self.pending.is_some() {
             json!({"pending": true})
         } else {
@@ -55,15 +63,43 @@ impl Probe {
         }
     }
 
-    pub(super) fn resolve(&mut self, id: &str, youtube: Option<bool>) -> bool {
+    pub(super) fn resolve(&mut self, id: &str, response: &Value) -> bool {
         if self.pending.as_deref() != Some(id) {
             return false;
         }
 
         self.pending = None;
-        self.youtube = youtube;
+
+        self.site = match response["site"].as_str() {
+            Some("youtube") => Some("youtube"),
+            Some("gmail") => Some("gmail"),
+            Some("") => Some(""),
+            _ => None,
+        };
+
+        self.playback = if self.site == Some("youtube") {
+            playback(&response["playback"])
+        } else {
+            None
+        };
+
         true
     }
+}
+
+fn playback(sample: &Value) -> Option<Value> {
+    let state = sample["state"].as_str()?;
+    if !matches!(state, "playing" | "paused" | "stopped") {
+        return None;
+    }
+    let mut response = json!({"state": state});
+    if let Some(position) = sample["position"]
+        .as_f64()
+        .filter(|position| (0.0..=86_400.0).contains(position))
+    {
+        response["position"] = json!(position);
+    }
+    Some(response)
 }
 
 impl Desktop {
@@ -103,5 +139,37 @@ impl Desktop {
         let generation = unsafe { generation(client.server) };
 
         client.browser_site.borrow_mut().poll(channel, title, generation)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn report_only_the_current_youtube_cue() {
+        let mut probe = Probe {
+            pending: Some("current".into()),
+            ..Probe::default()
+        };
+        let response = json!({
+            "site": "youtube",
+            "playback": {"state": "playing", "position": 12.5, "title": "Private"}
+        });
+        assert!(!probe.resolve("stale", &response));
+        assert!(probe.playback.is_none());
+
+        assert!(probe.resolve("current", &response));
+        assert_eq!(
+            probe.playback,
+            Some(json!({"state": "playing", "position": 12.5}))
+        );
+
+        probe.pending = Some("other".into());
+        assert!(probe.resolve(
+            "other",
+            &json!({"site": "gmail", "playback": response["playback"]})
+        ));
+        assert!(probe.playback.is_none());
     }
 }

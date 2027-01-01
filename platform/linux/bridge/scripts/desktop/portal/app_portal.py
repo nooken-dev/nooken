@@ -1,5 +1,6 @@
 """Private file, screen sharing, appearance and playback for one nested app."""
 
+import fcntl
 import json
 import os
 import re
@@ -12,7 +13,9 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from collections import deque
+from pathlib import Path
 
 CHOOSER = "org.freedesktop.portal.FileChooser"
 OPEN_URI = "org.freedesktop.portal.OpenURI"
@@ -128,8 +131,9 @@ class Playback:
     PLAYER = ROOT + ".Player"
     PROPS = "org.freedesktop.DBus.Properties"
 
-    def __init__(self, portal):
+    def __init__(self, portal, controls):
         self.portal = portal
+        self.controls = controls
         self.players = {}
         self.current = None
         self.chrome = False
@@ -140,8 +144,9 @@ class Playback:
             "org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged",
             "/org/freedesktop/DBus", self.ROOT, Gio.DBusSignalFlags.MATCH_ARG0_NAMESPACE,
             self.owner_changed)
-        portal.bus.signal_subscribe(None, self.PROPS, "PropertiesChanged", self.PATH, None,
-                                    Gio.DBusSignalFlags.NONE, self.changed)
+        if self.controls:
+            portal.bus.signal_subscribe(None, self.PROPS, "PropertiesChanged", self.PATH, None,
+                                        Gio.DBusSignalFlags.NONE, self.changed)
 
     def owner_changed(self, _bus, _sender, _path, _iface, _signal, args):
         name, previous, owner = args.unpack()
@@ -157,9 +162,14 @@ class Playback:
                 return
         except (GLib.Error, OSError):
             return
-        self.players[owner] = {"chrome": self.chrome and pid == self.portal.app_pid}
-        for interface in (self.ROOT, self.PLAYER):
-            self.fetch(owner, interface)
+        firefox = (self.portal.browser_site and pid == self.portal.app_pid
+                   and (name == self.ROOT + ".firefox" or name.startswith(self.ROOT + ".firefox.")))
+        if not self.controls and not firefox:
+            return
+        self.players[owner] = {"chrome": self.chrome and pid == self.portal.app_pid, "sandbox_firefox": firefox}
+        if self.controls:
+            for interface in (self.ROOT, self.PLAYER):
+                self.fetch(owner, interface)
 
     def fetch(self, owner, interface):
         self.portal.bus.call(
@@ -221,6 +231,29 @@ class Playback:
         if current != self.current:
             self.current = current
             self.portal.send((json.dumps({"player": current}) + "\n").encode())
+
+    def sample_band(self, completed):
+        owners = [owner for owner, state in self.players.items() if state["sandbox_firefox"]]
+        if len(owners) != 1:
+            completed(None)
+            return
+        owner = owners[0]
+        # Sample position, status and metadata together after AT-SPI confirms
+        # the selected document.
+        self.portal.bus.call(
+            owner, self.PATH, self.PROPS, "GetAll", GLib.Variant("(s)", (self.PLAYER,)),
+            GLib.VariantType.new("(a{sv})"), Gio.DBusCallFlags.NO_AUTO_START, 250, None,
+            self.band_sampled, (owner, completed))
+
+    def band_sampled(self, bus, result, request):
+        owner, completed = request
+        try:
+            props = bus.call_finish(result).get_child_value(0)
+        except GLib.Error:
+            completed(None)
+            return
+        valid = owner in self.players and props.get_size() <= OUT_LIMIT
+        completed(firefox_band_playback(props.unpack()) if valid else None)
 
     def control(self, owner, action):
         current = self.current
@@ -365,6 +398,8 @@ class Portal:
         self.bus = Gio.DBusConnection.new_for_address_sync(
             address, flags.AUTHENTICATION_CLIENT | flags.MESSAGE_BUS_CONNECTION, None, None)
         self.bus.set_exit_on_close(False)
+        if enabled or browser_site:
+            self.playback = Playback(self, enabled)
         if not enabled:
             return
         self.interfaces = Gio.DBusNodeInfo.new_for_xml(XML)
@@ -374,7 +409,6 @@ class Portal:
             self.bus.register_object(PORTAL, self.interfaces.lookup_interface(OPEN_URI),
                                      self.open_uri, self.get_property)
         self.appearance = Appearance(self.bus)
-        self.playback = Playback(self)
         self.cast = None
         helper = os.environ.pop("NOOKEN_SHARE_HELPER", "")
         if (os.path.isabs(helper) and os.path.isfile(helper) and os.access(helper, os.X_OK)
@@ -541,16 +575,30 @@ class Portal:
         self.site_running = True
 
         def inspect():
-            youtube = firefox_window_youtube(self.bus, self.app_pid, title)
-            GLib.idle_add(self.finish_browser_site, identifier, youtube)
+            document = firefox_window_document(self.bus, self.app_pid, title)
+            GLib.idle_add(self.browser_document, identifier, document)
 
         threading.Thread(target=inspect, daemon=True).start()
 
-    def finish_browser_site(self, identifier, youtube):
+    def browser_document(self, identifier, document):
+        if document is None:
+            self.finish_browser_site(identifier, None)
+            return False
+        site, video = document
+        if video and self.playback:
+            self.playback.sample_band(lambda sample: self.finish_browser_site(
+                identifier, site, sample or {"state": "stopped"}))
+        else:
+            self.finish_browser_site(identifier, site)
+        return False
+
+    def finish_browser_site(self, identifier, site, playback=None):
         self.site_running = False
         response = {"browser_site": identifier}
-        if type(youtube) is bool:
-            response["youtube"] = youtube
+        if site is not None:
+            response["site"] = site
+        if playback is not None:
+            response["playback"] = playback
         self.send((json.dumps(response) + "\n").encode())
         self.poll_browser_site()
         return False
@@ -799,6 +847,41 @@ def launch(argv):
             keyring.close()
 
 
+def launch_with_firefox_profile(argv):
+    mode = os.environ.pop("NOOKEN_SANDBOX_FIREFOX", "")
+    if mode not in ("1", "restore"):
+        return launch(argv)
+
+    profile = Path(os.environ["NOOKEN_FIREFOX_PROFILE"])
+    root = profile.parent
+    # The supervisor outlives the game briefly after a crash. Hold the lock
+    # until Firefox exits so the next launch can safely write the restart pref.
+    fd = os.open(root / "launch.lock", os.O_CREAT | os.O_RDWR, 0o600)
+    disconnected = select.poll()
+    disconnected.register(0, select.POLLHUP | select.POLLERR)
+    with os.fdopen(fd, "wb") as lock:
+        deadline = time.monotonic() + 4
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise
+                if disconnected.poll(50):
+                    return 0
+
+        if disconnected.poll(0):
+            return 0
+
+        prefs = profile / "prefs.js"
+        if prefs.is_file() and (mode == "restore" or (root / "open").is_file()):
+            with prefs.open("a", encoding="utf-8") as file:
+                file.write('\nuser_pref("browser.sessionstore.resume_session_once", true);\n')
+
+        return launch(argv)
+
+
 def launch_with_bus(config, argv):
     # Activated services can write to the bus daemon's stdout. Keep that
     # stream away from the supervisor's JSON connection to the game.
@@ -819,7 +902,7 @@ def launch_with_bus(config, argv):
                 if not address.startswith(b"unix:") or not address.endswith(b"\n"):
                     return 1
                 os.environ["DBUS_SESSION_BUS_ADDRESS"] = os.fsdecode(address[:-1])
-                return launch(argv)
+                return launch_with_firefox_profile(argv)
             finally:
                 bus.terminate()
                 try:

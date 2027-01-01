@@ -146,6 +146,11 @@ func focused() -> bool:
     return _focused
 
 
+func app_focused() -> bool:
+    var view := frame(active)
+    return _focused and view != null and view.slot >= 0
+
+
 func release_focus() -> void:
     _drag = null
     _held_keys.clear()

@@ -15398,8 +15398,6 @@ msgstr "行走速度，范围为 0.5 至 6 米/秒。"
 msgid "Shift and pointer travel speed in metres per second, 0.5 to 10, at least walk_speed."
 msgstr "按住 Shift 或用指针移动时的速度，范围为 0.5 至 10 米/秒，不能低于 walk_speed。"
 
-msgid "Height in metres visible at 100% zoom, 5.8 to 9."
-msgstr "缩放比例为 100% 时的可见高度，范围为 5.8 至 9 米。"
 
 msgid "Sandbox status bar and shortcuts over the white field in both appearances. Repaint on save."
 msgstr "浅色和深色模式下，白色沙盒场地上方的状态栏和快捷操作配色。保存时更新。"
@@ -15460,3 +15458,27 @@ msgstr "点击设备"
 
 msgid "Expand its Firefox window."
 msgstr "展开其 Firefox 窗口。"
+
+msgid "Auto-hide dock"
+msgstr "自动隐藏快捷栏"
+
+msgid "Camera projection"
+msgstr "摄像机投影"
+
+msgid "Could not save the dock setting."
+msgstr "无法保存快捷栏设置。"
+
+msgid "Height in metres at the camera's focus at 100% zoom, 5.8 to 9. Applies on reload in both projections. Camera zoom spans 2% to 3200%."
+msgstr "缩放为 100% 时摄像机焦点处的高度，单位为米，范围为 5.8 至 9。重新加载后在两种投影中生效。摄像机缩放范围为 2% 至 3200%。"
+
+msgid "Isometric"
+msgstr "等距投影"
+
+msgid "Perspective"
+msgstr "透视投影"
+
+msgid "Slide the dock out of the way when a Linux app has focus. True or false. Takes effect immediately and is saved per sandbox when changed in System."
+msgstr "Linux 应用处于焦点时收起快捷栏。可设为 true 或 false。在系统菜单中更改后立即生效，并保存到当前沙盒。"
+
+msgid "Switch between Isometric and Perspective"
+msgstr "在等距投影与透视投影之间切换"

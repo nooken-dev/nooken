@@ -611,20 +611,57 @@ class AppPortal(unittest.TestCase):
             self.assertLess(time.monotonic(), deadline)
             time.sleep(.01)
 
-    def test_youtube_classification_checks_the_committed_host(self):
+    def test_browser_site_classification_checks_the_committed_host(self):
         from runpy import run_path
 
-        classify = run_path(str(SCRIPT.with_name("firefox_site.py")))["firefox_youtube_url"]
+        classify = run_path(str(SCRIPT.with_name("firefox_site.py")))["firefox_site_url"]
         self.assertIsNone(classify(""))
         for url in ("https://www.youtube.com/watch?v=x7f", "https://YOUTUBE.com:443/",
                     "https://m.youtube.com/"):
-            self.assertIs(classify(url), True, url)
-        for url in ("http://www.youtube.com", "https://www.youtube.com.example.net/",
+            self.assertEqual(classify(url), "youtube", url)
+        for url in ("https://mail.google.com/mail/u/0/", "https://MAIL.GOOGLE.COM:443/"):
+            self.assertEqual(classify(url), "gmail", url)
+        for url in ("about:blank", "http://www.youtube.com", "https://www.youtube.com.example.net/",
                     "https://example.net/www.youtube.com", "https://www.youtube.com@example.net",
                     "https://example.net@www.youtube.com", "https://www.youtube.com:8443/",
                     "https://www.youtube.com:bad/", "https://www.you\\\\tube.com/", "blob:https://youtube.com/",
-                    " https://youtube.com/", "https://www.you\\ntube.com/"):
-            self.assertIs(classify(url), False, url)
+                    " https://youtube.com/", "https://www.you\\ntube.com/",
+                    "https://accounts.google.com/?continue=https://mail.google.com/", "https://gmail.com/",
+                    "http://mail.google.com/", "https://mail.google.com.example.net/",
+                    "https://mail.google.com@example.net", "https://mail.google.com:8443/"):
+            self.assertEqual(classify(url), "", url)
+
+    def test_sandbox_band_cue_only_uses_the_exact_media(self):
+        from runpy import run_path
+
+        definitions = run_path(str(SCRIPT.with_name("firefox_site.py")))
+        matches = definitions["sandbox_video_url"]
+        sample = definitions["firefox_band_playback"]
+        video_id = definitions["SANDBOX_VIDEO_ID"]
+        source = "https://www.youtube.com/watch?v=" + video_id
+        self.assertTrue(matches(source + "&t=6s"))
+        self.assertFalse(matches(source + "&v=fictional"))
+        self.assertFalse(matches(source.replace("www.youtube.com", "youtube.example")))
+        self.assertFalse(matches(source.replace("/watch", "/results")))
+        self.assertFalse(matches(source.replace("https:", "http:")))
+
+        metadata = {"xesam:url": source, "mpris:length": 24_000_000, "xesam:title": "Private title"}
+        properties = {"PlaybackStatus": "Playing", "Position": 6_000_000, "Metadata": metadata}
+        self.assertEqual(sample(properties), {"state": "playing", "position": 6.0})
+        properties["PlaybackStatus"] = "Paused"
+        self.assertEqual(sample(properties), {"state": "paused", "position": 6.0})
+        properties["Position"] = 24_000_000
+        self.assertEqual(sample(properties), {"state": "stopped"})
+        properties.update(PlaybackStatus="Playing", Position=15_000_000)
+        self.assertEqual(sample(properties), {"state": "playing", "position": 15.0})
+
+        metadata.update({"xesam:title": "Feel Good Inc.", "xesam:artist": ["Gorillaz"],
+                         "xesam:url": "https://example.invalid/media"})
+        self.assertIsNone(sample(properties))
+        del metadata["xesam:url"]
+        self.assertEqual(sample(properties), {"state": "playing", "position": 15.0})
+        metadata["xesam:artist"] = ["Harbor ensemble"]
+        self.assertIsNone(sample(properties))
 
     def test_busy_name(self):
         self.start("fallback", collision=True)

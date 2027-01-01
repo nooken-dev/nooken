@@ -42,6 +42,8 @@ mod pixels;
 mod profiles;
 #[path = "desktop/registry.rs"]
 mod registry;
+#[path = "desktop/sandbox_browser.rs"]
+mod sandbox_browser;
 #[path = "session.rs"]
 mod session;
 #[path = "desktop/share.rs"]
@@ -519,7 +521,12 @@ impl Client {
         let private_browser = launch.browser() && std::env::var("NOOKEN_SERVE").as_deref() != Ok("1");
         let run_terminal_command = launch.terminal_command();
         let portal = theme::use_portal();
-        let supervise_browser = cfg!(feature = "godot") && launch.browser() && files::app_portal_available();
+        let sandbox_browser = launch.persistent_sandbox_browser();
+        let supervise_browser = (cfg!(feature = "godot") || sandbox_browser) && launch.browser() && files::app_portal_available();
+
+        if sandbox_browser && !supervise_browser {
+            return Err("The Firefox session supervisor is unavailable.".into());
+        }
 
         if launch.uses_terminal() && (!terminal_program_available(&launch.kind, &home) || chosen_terminal.is_none()) {
             return Err("No installed app can run this terminal command.".into());
@@ -600,7 +607,7 @@ impl Client {
 
         let mut client = Self::display(api, launch, exe, w, h)?;
 
-        if client.launch.scoped() {
+        if client.launch.scoped() && !sandbox_browser {
 
             let data = profiles::data_home(profiles::qa_folder().as_deref()).map_err(|_| "Couldn’t find the app profile folder.")?;
             let lock = profiles::hold(&data, &client.launch.computer)
@@ -676,6 +683,7 @@ impl Client {
             .env_remove("NOOKEN_SHARE_HELPER")
             .env_remove("NOOKEN_SERVE")
             .env_remove("NOOKEN_RENDER_NODE")
+            .env_remove("NOOKEN_SANDBOX_FIREFOX")
             .env("GSK_RENDERER", "cairo")
             .env("GTK_CSD", "0")
             .env("NO_AT_BRIDGE", "1")
@@ -1260,6 +1268,7 @@ pub(crate) struct Desktop {
     share: Option<share::Share>,
     handoff: Option<share::Handoff>,
     clients: BTreeMap<String, Client>,
+    sandbox_browser_open: Option<PathBuf>,
     profile_copy: Option<profiles::CopyJob>,
     #[cfg(feature = "godot")]
     audio: audio::Monitor,

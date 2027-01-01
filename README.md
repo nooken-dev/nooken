@@ -39,15 +39,16 @@ curl -fsS https://sh.nooken.dev | bash
 
 Keep the checkout on the Linux filesystem when developing in WSL. Run `bash scripts/launch/linux.sh --white-sandbox` from the game repository. On Windows, [Sandbox.cmd](scripts/launch/windows/Sandbox.cmd) opens the same Linux launcher. It looks for `~/src/nooken-hub/nooken` in the **Nooken** distribution. Set `NOOKEN_WSL_PROJECT` and `NOOKEN_WSL_DISTRIBUTION` for a different Linux checkout or distribution. The meadow has a separate profile and build cache.
 
-- Walk with **WASD** or the arrow keys. Hold **Shift** to run, click to set a destination or drag to steer.
-- Right-drag on the meadow to orbit a full 360° and tilt. Middle-drag or **Shift + right-drag** pans freely. The wheel, pinch, or **+ / −** zooms from 50% to 200%. **Home** or **8** restores the starting angle, zoom and player following. **Q** and **R** are keyboard alternatives for turning.
-- Press **1** for Apps, **2** for Windows or **F1** for Controls. Try Navigation and Controls together, then press **4** to tile. Press **5** to hide a window and select its title in the top bar to restore it.
-- Use **Ctrl + 1–4** to switch workspaces and **Ctrl + Shift + 1–4** to move the active window. **Esc** hands input back to the field. Click the clock for a calendar or the system icons for display and motion controls.
+- Walk with **WASD** or the arrows. Hold **Shift** to run, click to set a destination or drag to steer.
+- Right-drag to orbit freely around either axis. Middle-drag or **Shift + right-drag** pans. Use the wheel, pinch or **+ / −** to zoom from 2% to 3200%. **P** switches projection, and **Home** resets the view in that mode. Choose **Isometric** in the Navigation window to snap to the isometric angle.
+- Press **1** for Apps while in the meadow. **Ctrl + Alt + A** or **Super + Space** opens Apps while using a Linux app. Press **2** for Windows, **F1** for Controls, **4** to tile and **5** to minimize a window.
+- **System → Auto-hide dock** lets you keep the action dock visible. With auto-hide enabled, selecting a Linux app retracts the dock. Press **Esc** or click back into the field to bring it up. Use **Ctrl + 1–4** to switch workspaces and add **Shift** to move the active window.
 
-Apps lists the tools and Linux applications available through Nooken's Wayland compositor. On Windows, these apps run inside WSL. On native Linux, they run in your Linux session. Navigation and Controls also work when playing [sandbox.tscn](game/sandbox/sandbox.tscn) directly in Godot 4.8.
+The browser runs inside Nooken's Wayland compositor. On Windows, it runs in WSL. Sandbox Firefox uses a persistent Linux profile for sign-ins and can restore the windows and tabs that were open when the game last stopped. Closing Firefox yourself keeps it closed the next time the game starts.
 
+Open **Firefox** from Apps and visit **Gmail** or **YouTube** to show the real tab on a movable mailbox or screen in the meadow. Click a device to expand its browser window, drag to move it or **Shift + drag** to rotate it. Use **Show on device** to stow the same window again. When the supported Gorillaz video is playing in Firefox, an animated band performs beside the YouTube device. It waits when paused and leaves when playback ends.
 
-Open **Firefox** from the sandbox Apps menu and navigate to YouTube. The live browser screen appears in the meadow. Click the device to expand the same Firefox window from its screen. Drag the frame to move it or hold **Shift** while dragging to turn it. The device controls let you place it using the mouse or arrow keys, turn it by 30°, or reopen the browser window. Choose **Show on device** in that window’s title bar to return to the field. Switching away from YouTube restores the floating browser. Returning to the YouTube tab reuses the device’s pose for that window.
+Use `scripts/launch/sandbox-dev.sh prepare` to stage a cached QA build, `check` to run its game suites with disposable profiles, `guide` to regenerate the hub preview, and `play` to open the sandbox. Pass `--help` for the available arguments.
 
 <br>
 

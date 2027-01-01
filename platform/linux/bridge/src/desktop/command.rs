@@ -103,6 +103,9 @@ impl<'argument> DesktopCommand<'argument> {
             },
 
             "launch" => SessionCommand::Launch(argument),
+            "sandbox_browser_resume" if slot == -1 && matches!(argument, "" | "qa") => {
+                SessionCommand::SandboxBrowserResume { qa: argument == "qa" }
+            }
             "close_computers" if slot == -1 => SessionCommand::CloseComputers(argument),
             "copy_computer" if slot == -1 => SessionCommand::CopyComputer(argument),
             "copy_computer_status" if slot == -1 => SessionCommand::CopyComputerStatus,
@@ -139,6 +142,8 @@ enum SessionCommand<'argument> {
     },
     /// Launch or reopen an application described by this request.
     Launch(&'argument str),
+    /// Check whether Firefox was open when the sandbox last exited.
+    SandboxBrowserResume { qa: bool },
     CloseComputers(&'argument str),
     CopyComputer(&'argument str),
     CopyComputerStatus,
@@ -359,6 +364,8 @@ impl Desktop {
                 self.handoff = None;
                 self.blur();
                 self.telemetry = None;
+                self.shutdown_sandbox_browser();
+                self.sandbox_browser_open = None;
                 self.slots.clear();
                 self.clients.clear();
                 self.profile_copy = None;
@@ -374,6 +381,7 @@ impl Desktop {
             SessionCommand::Blur => self.blur(),
             SessionCommand::Catalog { refresh, known_revision } => return Ok(self.registry.query(refresh, known_revision)),
             SessionCommand::Launch(argument) => return self.launch_client(argument),
+            SessionCommand::SandboxBrowserResume { qa } => return self.sandbox_browser_resume(qa),
             SessionCommand::CloseComputers(argument) => return self.close_computers(argument),
             SessionCommand::CopyComputer(argument) => return self.copy_computer(argument),
             SessionCommand::CopyComputerStatus => return self.copy_computer_status(),
@@ -667,6 +675,7 @@ impl Desktop {
         self.pump_host_clipboard();
 
         let opened = if request.take_events { self.take_windows() } else { Vec::new() };
+        self.track_sandbox_browser();
 
         let mut reply = json!({"count":self.clients.values().filter(|client| !client.closed).count(),
             "covered":coverage});

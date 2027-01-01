@@ -4,13 +4,19 @@ render_mode world_vertex_coords, unshaded, cull_disabled, fog_disabled;
 uniform sampler2D gusts : repeat_enable, filter_linear;
 uniform float wind_time;
 uniform float thinning;
+uniform float detail;
+uniform float detail_radius;
+uniform vec2 detail_focus;
 uniform vec2 wake[5];
 uniform float trail_length;
 uniform vec4 device_footprints[8];
 uniform int device_count;
 
+const vec3 SOIL_COLOR = vec3(.67, .688, .719);
+
 varying vec3 pigment;
 varying vec2 to_feet;
+varying flat float soil;
 
 vec3 part_grass(vec2 foot) {
 	vec2 offset = foot - wake[0];
@@ -52,9 +58,10 @@ float grass_clearance(vec2 foot) {
 }
 
 void vertex() {
-	if (VERTEX.y < -.001) {
+	soil = VERTEX.y < -.001 ? 1. : 0.;
+	if (soil > .5) {
 		// The ground plane sits just beneath the roots.
-		pigment = vec3(.67, .688, .719);
+		pigment = SOIL_COLOR;
 	} else {
 		// Every plot gets an independent scatter. The wind and the wake
 		// sample that same world-space root for every vertex of a stem.
@@ -94,8 +101,16 @@ void vertex() {
 			light += UV2.x * (.032 + (COLOR.g - .5) * .05);
 			pigment = vec3(light, light + .017, light + .045);
 		}
+		vec2 offset = foot - detail_focus;
+		float inner = detail_radius - 3.;
+		float visibility = detail * (1. - smoothstep(inner * inner, detail_radius * detail_radius, dot(offset, offset)));
+		// Fade the nearest roots when the lens is level with the blades.
+		vec3 to_camera = INV_VIEW_MATRIX[3].xyz - vec3(foot.x, 0., foot.y);
+		visibility *= smoothstep(1., 3.24, dot(to_camera, to_camera));
+		VERTEX.xz = mix(foot, VERTEX.xz, visibility);
+		pigment = mix(SOIL_COLOR, pigment, visibility);
 		float clearance = grass_clearance(foot);
-		height *= clearance;
+		height *= clearance * visibility;
 		float bent = .37 + t * .63;
 		VERTEX.xz += height * bent * mix(lean, lean * .36 + part.xy * .83, part.z);
 		VERTEX.y = height * (1. - .17 * dot(lean, lean) * t) * (1. - .86 * part.z) - .008 * (1. - clearance);
@@ -104,6 +119,8 @@ void vertex() {
 }
 
 void fragment() {
+	// Keep the view of the scene open when the camera orbits underneath.
+	if (soil > .5 && !FRONT_FACING) discard;
 	vec2 body = (to_feet + vec2(.56, .35)) * vec2(1.39, 1.9);
 	float shade = .19 * exp(-dot(body, body)) + .29 * exp(-10. * dot(to_feet, to_feet));
 	vec3 color = pigment * (1. - shade);
