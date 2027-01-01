@@ -668,9 +668,12 @@ func _paint_switch(key: String) -> void:
         overridden = effects.has("depth_of_field")
         if overridden:
             on = effects.depth_of_field > 0
-            explanation = (L10n.text("The game configuration sets Depth of field.")
-                if GraphicsEffects.values({}).has("depth_of_field")
-                else L10n.text("Reset Depth of field in Visual effects to use Distance blur."))
+            explanation = app.stage.light.effect_unavailable("depth_of_field")
+            unavailable = not explanation.is_empty()
+            if not unavailable:
+                explanation = (L10n.text("The game configuration sets Depth of field.")
+                    if GraphicsEffects.values({}).has("depth_of_field")
+                    else L10n.text("Reset Depth of field in Visual effects to use Distance blur."))
         else:
             unavailable = not app.stage.light.distance_blur_available(db.graphics_quality())
         if toggle.has_meta(&"setting_detail"): toggle.get_meta(&"setting_detail").text = explanation

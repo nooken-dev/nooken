@@ -15,9 +15,34 @@ func exercise() -> void:
     _check_nature()
     _check_lighting()
     _check_coast()
+    _check_mirror_motion()
     if DisplayServer.get_name() != "headless": await _check_mirror()
     game.close_graphics_lab()
+    _check_island_caustics()
     await done()
+
+
+func _check_island_caustics() -> void:
+    var stage = game.stage
+    var water = stage.bay.water_effects
+    var coral: String = "bay_" + db.native.uid()
+    check(db.change({"islands": {coral: {"name": "Reef", "style": "coral"}}}).is_empty(),
+        "Create a coral island with an inherited caustics preset")
+    db.settings[Effects.KEY] = {"caustic_speed": 79}
+    stage.apply_graphics()
+    stage.arrive(coral, Vector2(0.,2.75), 0.)
+    check(water._caustics == .5 and is_equal_approx(water.material.get_shader_parameter("caustic_speed"), .79),
+        "Travel applies saved ripple speed to the coral preset")
+    stage.arrive("bay", Vector2(0.,2.75), 0.)
+    check(water._caustics < 0. and not water._settings.has("caustic_speed"),
+        "The bay uses its own water after leaving the reef")
+    stage.preview_preset = true
+    stage.bay.set_region("coral")
+    check(not water._settings.has("caustic_speed") and db.settings[Effects.KEY].caustic_speed == 79,
+        "Changing island style in Compare preserves the saved speed without applying it")
+    stage.preview_preset = false
+    db.settings.erase(Effects.KEY)
+    stage.bay.set_region("bay")
 
 
 func _check_preferences(profile: String) -> void:
@@ -162,6 +187,58 @@ func _check_coast() -> void:
                 safe = false
                 break
         check(safe, label + " triangles leave the reflection guard clear")
+
+
+# Resize a private view synchronously, independent of the window manager.
+func _check_mirror_motion() -> void:
+    var bay = game.stage.bay
+    var view := SubViewport.new()
+    view.size = Vector2i(720, 1280)
+    root.add_child(view)
+    var camera := Camera3D.new()
+    camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+    view.add_child(camera)
+    camera.fov = 39.8
+    camera.look_at_from_position(Vector3(0., 4., 10.), Vector3.ZERO)
+    var tide := MeshInstance3D.new()
+    tide.material_override = bay.water_effects.material.duplicate()
+    view.add_child(tide)
+    var water := preload("res://world/scenery/water_effects.gd").new()
+    view.add_child(water)
+    water.setup(tide, bay.TIDE, bay.FLAT)
+    water.apply({"planar_reflections": 60, "reflection_refresh": 0}, false)
+    water._process(.2)
+    check(water._mirror != null, "Capture the portrait view at the lowest refresh rate")
+    if water._mirror:
+        var first := water._camera.global_transform
+        camera.rotate_y(.02)
+        camera.position.x += .1
+        water._process(.016)
+        check(water._camera.global_transform == first, "Pace small turns and steps at the chosen rate")
+        camera.rotate_y(PI)
+        water._process(.016)
+        check(is_equal_approx(water._camera.global_basis.z.z, camera.global_basis.z.z),
+            "Reflect an abrupt turn on the first frame")
+        camera.position.x += 12.
+        water._process(.016)
+        check(is_equal_approx(water._camera.global_position.x, camera.global_position.x),
+            "Reflect a teleport without waiting for the next refresh")
+        var portrait := water._mirror.size
+        water.apply({"planar_reflections": 60, "reflection_refresh": 0, "reflection_resolution": 0}, false)
+        camera.position.x += .1
+        water._process(.11)
+        check(water._mirror.size == portrait, "Defer resizing during mirror resolution edits")
+        view.size = Vector2i(1280, 720)
+        water._process(.016)
+        check(is_equal_approx(water._mirror.size.aspect(), view.size.aspect()),
+            "Cover the wider view immediately even during a resolution edit")
+    camera.look_at_from_position(Vector3(.16,21.91552,81.55406), Vector3(.16,1.21,4.28))
+    camera.set_orthogonal(80.,.06,170.)
+    check(camera.is_position_in_frustum(Vector3(29.79,-.83,-.47)) and water._sees_water(camera,view.size),
+        "Parallel corner rays can straddle a visible strip of sea")
+    camera.cull_mask &= ~water.WATER_LAYER
+    check(not water._sees_water(camera,view.size), "An excluded water layer needs no reflection")
+    view.free()
 
 
 func _check_mirror() -> void:

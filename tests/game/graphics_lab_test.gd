@@ -333,11 +333,7 @@ func _all_groups() -> void:
         and is_equal_approx(stage.bay._lawn.get_shader_parameter("shore_width"),.62)
         and is_equal_approx(water.material.get_shader_parameter("swell_speed"),.62),
         "Use the same shallow band on wet sand and moving water")
-    db.settings.reduced_motion = true
-    game.apply_settings()
-    check(not stage.nature._pollen and stage.nature._wind == 0., "Reduce motion suppresses pollen and wind overrides")
-    db.settings.reduced_motion = false
-    game.apply_settings()
+    await _check_reduced_motion()
     var house := Props.Pieces.material_for(0)
     var tuned: Shader = house.shader
     var strokes: Texture2D = house.get_shader_parameter("strokes")
@@ -350,6 +346,34 @@ func _all_groups() -> void:
     check(stage.nature._pollen != null and water.is_processing(), "Resume restores outdoor effects")
     check(house.shader == tuned and strokes != null and house.get_shader_parameter("strokes") == strokes,
         "Resume reuses the compiled variant and keeps the material's textures")
+
+
+func _check_reduced_motion() -> void:
+    var stage = game.stage
+    var water = stage.bay.water_effects
+    db.settings.reduced_motion = true
+    game.apply_settings()
+    check(not stage.nature._pollen and stage.nature._wind == 0., "Reduce motion suppresses pollen and wind overrides")
+    check(water.material.get_shader_parameter("still_water_effects") and stage.bay._lawn.get_shader_parameter("still_water_effects"),
+        "Reduce motion holds both the sea and its wet shoreline still")
+    await _press("GraphicsCompare")
+    check(stage.preview_preset and stage.nature._wind == 0., "Reduce motion also suppresses the preset breeze")
+    await _press("GraphicsCompare")
+    await _group(Effects.groups().find("Water"))
+    for row in [["gerstner_waves","wave_speed","wave_length"], ["caustics","caustic_speed","caustic_scale"]]:
+        await _press("GraphicsDetails_" + row[0])
+        var speed := _control("GraphicsSlider_" + row[1]) as HSlider
+        var scale := _control("GraphicsSlider_" + row[2]) as HSlider
+        check(not speed.editable and speed.value == 62 and speed.accessibility_description.contains("Reduce motion"),
+            "Explain the paused speed and keep its value for " + row[0])
+        check(scale.editable and _control("GraphicsSlider_" + row[0]).editable,
+            "Keep static water controls available for " + row[0])
+        await _press("GraphicsDetailsBack")
+    db.settings.reduced_motion = false
+    game.apply_settings()
+    check(is_equal_approx(stage.nature._wind, 1.42) and stage.nature._pollen and not water.material.get_shader_parameter("still_water_effects")
+        and Effects.unavailable(stage,"wave_speed").is_empty() and Effects.unavailable(stage,"caustic_speed").is_empty(),
+        "Turning off Reduce motion restores the wind, pollen and both water speeds")
 
 
 # Keep measurement separate from the input suite. Warm each pass before the

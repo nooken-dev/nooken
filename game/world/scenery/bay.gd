@@ -2,6 +2,8 @@ extends Node3D
 ## Permanent, unfurnished terrain. The buildable rectangle is level at Y=0.
 ## UV.x is distance in metres from the surf, vertex alpha locates the grass/sand seam.
 
+signal region_changed
+
 const Config := preload("res://config/game_config.gd")
 const Pieces := preload("res://world/scenery/pieces.gd")
 const Archipelago := preload("res://world/scenery/archipelago.gd")
@@ -108,6 +110,7 @@ func _water_palette(surface: ShaderMaterial) -> void:
 
 
 func set_region(kind: String) -> void:
+	var previous := region
 	region = Region.key(kind)
 	if not _built:
 		return
@@ -120,6 +123,8 @@ func set_region(kind: String) -> void:
 			surface.set_shader_parameter("landmark_position",Vector2(cape.x,cape.z))
 	_seascape.set_home(region == "bay")
 	_region.set_region(region)
+	if region != previous:
+		region_changed.emit()
 
 
 func set_time(night: float, sun := Vector3(-.59,.73,.81)) -> void:

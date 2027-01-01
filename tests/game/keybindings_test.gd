@@ -175,6 +175,7 @@ func _configure() -> void:
     await keyboard(KEY_F6)
     check(game.graphics_lab != null and not game.mode,"The new shortcut opens live preview from Settings")
     await keyboard(KEY_ESCAPE)
+    await _preview_control_keys(model)
     var explore := Guide._topic(game,0)
     check(explore.keys.any(func(row): return row[0] == "F6"),"F1 shows the active live preview shortcut")
     var files := Guide._topic(game,1)
@@ -199,6 +200,41 @@ func _configure() -> void:
     await chord(KEY_SEMICOLON,ALT)
     check(palette.visible,"Custom editor shortcut works")
     await keyboard(KEY_ESCAPE)
+
+
+func _preview_control_keys(model: Bindings) -> void:
+    var previous: int = model.bindings.graphics_lab
+    model.assign("graphics_lab",CTRL | KEY_HOME)
+    await chord(KEY_HOME,CTRL)
+    var lab = game.graphics_lab
+    check(lab and lab.has_control_focus(),"Ctrl + Home opens live preview with keyboard focus")
+    if lab:
+        var slider := lab.find_child("GraphicsSlider_soft_shadows",true,false) as HSlider
+        var reset := lab.find_child("GraphicsReset_soft_shadows",true,false) as Button
+        var toggle := lab.find_child("GraphicsToggle_soft_shadows",true,false) as Button
+        var compare := lab.find_child("GraphicsCompare",true,false) as Button
+        slider.grab_focus()
+        await keyboard(KEY_TAB)
+        check(lab.find_child("GraphicsDetails_ambient_occlusion",true,false).has_focus()
+            and compare.focus_mode == Control.FOCUS_NONE,"Tab skips unavailable reset and comparison actions")
+        slider.grab_focus()
+        await keyboard(KEY_END)
+        await keyboard(KEY_HOME)
+        await keyboard(KEY_TAB)
+        check(slider.value == 0 and reset.has_focus(),"Plain Home adjusts the slider and Tab reaches its enabled Reset")
+        compare.grab_focus()
+        await keyboard(KEY_ENTER)
+        check(game.stage.preview_preset and toggle.focus_mode == Control.FOCUS_NONE and reset.focus_mode == Control.FOCUS_NONE
+            and lab.find_child("GraphicsReset",true,false).focus_mode == Control.FOCUS_NONE,
+            "Compare removes locked switches and resets from keyboard navigation")
+        await keyboard(KEY_ENTER)
+        reset.grab_focus()
+        await keyboard(KEY_ENTER)
+        check(toggle.has_focus() and reset.focus_mode == Control.FOCUS_NONE,"Reset restores focus to the enabled switch")
+        await chord(KEY_HOME,CTRL)
+        check(not game.graphics_lab and not game.mode,"Ctrl + Home closes live preview from a focused control")
+        if game.graphics_lab: await keyboard(KEY_ESCAPE)
+    model.assign("graphics_lab",previous)
 
 
 func _restored() -> void:

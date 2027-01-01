@@ -3,7 +3,8 @@
 # 1 to 100 sets its strength. Its detail sliders run from 0 to 100 percent
 # with a default of 50. They apply only while the parent effect is enabled.
 # Saved choices win unless profile.override_saved_preferences is true and a
-# specific level is set here. Renderer and Reduce motion limits still apply.
+# specific level is set here. Renderer limits still apply. Reduce motion
+# stops wind and pollen and holds waves and caustics still.
 [preferences.graphics_effects]
 # HDR lighting (exposure). Lift sunlit highlights with adaptive exposure.
 hdr_lighting = -1

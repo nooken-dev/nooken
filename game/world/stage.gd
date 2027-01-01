@@ -162,6 +162,7 @@ func setup(database) -> void:
     apply_graphics()
     add_child(bay)
     bay.setup()
+    bay.region_changed.connect(_region_water)
     regenerated.connect(_meadow_layout)
     add_child(ground)
     add_child(room_shell)
@@ -259,6 +260,13 @@ func _configure_lighting() -> void:
 
 func render_percent() -> int:
     return clampi(int(Config.preferred(db.settings,"preferences.display","render_percent",100)),50,100)
+
+# Caustics can inherit the destination's preset while retaining custom speed
+# or scale. Travel and editing an island's style both change that preset.
+func _region_water() -> void:
+    var settings: Dictionary = {} if preview_preset else db.settings
+    bay.water_effects.apply(GraphicsEffects.active(settings,self),
+        Config.preferred(db.settings,"preferences.display","reduced_motion",false))
 
 func apply_graphics() -> void:
     const DISPLAY := "preferences.display"
@@ -367,7 +375,7 @@ func lighting(value:float):
     light.apply(night,surface == null and not db.outdoors(db.area))
     bay.set_time(night,light.daylight.basis.z)
     if surface:surface.relight()
-    weather.relight()
+    weather.relight(true)
     ecology.relight(night)
     ground.streams.set_time(night)
     ground.material.set_shader_parameter("evening",night)

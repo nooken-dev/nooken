@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://assets/shaders/scenery_lighting.gdshaderinc"
 #include "res://assets/shaders/brushwork.gdshaderinc"
+#include "res://assets/shaders/ground_detail.gdshaderinc"
 
 // A continuous substrate beneath Builder's individual, removable floor tiles.
 // The room boundaries match layout.gd. Coordinates are in metres.
@@ -145,4 +146,6 @@ void fragment() {
     ALBEDO = floor_color;
     ROUGHNESS = surface;
     SPECULAR = .19;
+    vec2 marks = ground_marks(p);
+    FINISH_GROUND(p, marks.x, marks.y, .54);
 }

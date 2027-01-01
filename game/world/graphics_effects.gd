@@ -217,11 +217,12 @@ static func defaults(stage) -> Dictionary:
 
 static func unavailable(stage, id: String) -> String:
     if managed(id): return L10n.text("Managed by the game configuration.")
-    id = _parent.get(id, id)
-    if id == "decals" and stage.light.compatibility:
+    var parent: String = _parent.get(id, id)
+    if parent == "decals" and stage.light.compatibility:
         return L10n.text("Requires Forward+ or Mobile.")
-    if id in ["gpu_particles", "vertex_wind"] and Config.preferred(stage.db.settings, "preferences.display", "reduced_motion", false):
+    var motion_only := parent in ["gpu_particles", "vertex_wind"] or id in ["wave_speed", "caustic_speed"]
+    if motion_only and Config.preferred(stage.db.settings, "preferences.display", "reduced_motion", false):
         return L10n.text("Turn off Reduce motion to try this effect.")
-    if id in ["decals", "gpu_particles", "gerstner_waves", "caustics", "planar_reflections", "shoreline"] and not stage.bay.visible:
+    if parent in ["decals", "gpu_particles", "gerstner_waves", "caustics", "planar_reflections", "shoreline"] and not stage.bay.visible:
         return L10n.text("Try this outdoors on an island.")
-    return stage.light.effect_unavailable(id)
+    return stage.light.effect_unavailable(parent)

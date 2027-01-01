@@ -29,9 +29,7 @@ var _mote: QuadMesh
 
 
 func apply(stage, overrides: Dictionary, reduced_motion: bool) -> void:
-    var wind := clampf(float(overrides.get("vertex_wind", 50)) / 50., 0., 2.)
-    if reduced_motion and overrides.has("vertex_wind"):
-        wind = 0.
+    var wind := 0. if reduced_motion else clampf(float(overrides.get("vertex_wind", 50)) / 50., 0., 2.)
     if _wind != wind:
         _wind = wind
         RenderingServer.global_shader_parameter_set(WIND, wind)

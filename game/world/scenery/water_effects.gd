@@ -6,6 +6,8 @@ const WATER_LAYER := 1 << 19
 const OVERSCAN := 1.08
 const SIZES := [192, 256, 320, 384, 512, 640, 768, 1024]
 const RESIZE_DELAY := .15
+const SNAP_DISTANCE := 6.
+const SNAP_DIRECTION_DOT := cos(deg_to_rad(25.))
 # Measured from the authored Meadow and Tide triangles, relative to Bay.FLAT.
 # The meadow stays level for another metre. Even after the maximum .4 m
 # horizontal swell, the sea starts more than 2.75 m beyond the build area.
@@ -34,6 +36,7 @@ var _resize_wait := 0.
 var _moving_interval := 0.
 var _idle_interval := 0.
 var _wait := 0.
+var _last_view := Transform3D()
 var _pose := Transform3D()
 var _projection := Projection()
 var _mirror_projection := Projection()
@@ -176,6 +179,10 @@ func _exclude(item: VisualInstance3D) -> void:
 func _sees_water(source: Camera3D, size: Vector2) -> bool:
 	if source.global_position.y <= _level or (source.cull_mask & WATER_LAYER) == 0:
 		return false
+	# Limit the corner test to the stage's perspective lens. Parallel rays
+	# can straddle the sea without any corner segment touching it.
+	if source.projection != Camera3D.PROJECTION_PERSPECTIVE:
+		return true
 	# From above, test the opaque meadow first. A ray can pass through it
 	# long before reaching sea level, especially at a shallow angle.
 	var above := source.get_camera_transform().origin.y > 2. * source.near
@@ -271,8 +278,15 @@ func _process(delta: float) -> void:
 	var lens_changed := projection != _projection or not _mirror
 	var moved := lens_changed or not pose.is_equal_approx(_pose)
 	var interval := _moving_interval if moved else _idle_interval
+	var previous := _last_view
+	_last_view = pose
 	if _mirror and _wait < interval and not lens_changed and _dry_time == 0.:
-		return
+		# A teleport or sharp cut can leave the new shore outside the old
+		# image. Compare consecutive views so a steady orbit stays capped.
+		if not moved or (pose.origin.distance_squared_to(previous.origin) < SNAP_DISTANCE * SNAP_DISTANCE
+				and pose.basis.z.dot(previous.basis.z) > SNAP_DIRECTION_DOT):
+			return
+		_wait = 0.
 	if not _sees_water(source,size):
 		# UPDATE_ONCE is already dormant. Keep the target briefly during
 		# horizon crossings instead of recreating it and retagging layers.
@@ -289,7 +303,8 @@ func _process(delta: float) -> void:
 	_pose = pose
 	_projection = projection
 	_wait = fmod(_wait, interval) if interval > 0. else 0.
-	if _resize_wait <= 0.:
+	# Defer slider edits only while the target still fits the source lens.
+	if lens_changed or _resize_wait <= 0.:
 		var target := Vector2i((size * minf(1.,_max_side / maxf(size.x,size.y))).round()).maxi(2)
 		if target != _mirror.size:
 			_mirror.size = target

@@ -260,6 +260,13 @@ func _add_row(entry: Dictionary, tuning := false) -> void:
     row.reset.name = "GraphicsReset_" + id
 
 
+func _set_disabled(button: Button, disabled: bool) -> void:
+    if disabled and button.has_focus():
+        (_back if _effect else _group).grab_focus()
+    button.disabled = disabled
+    button.focus_mode = FOCUS_NONE if disabled else FOCUS_ALL
+
+
 func refresh() -> void:
     _saved = Effects.saved(_app.db.settings)
     _defaults = Effects.defaults(_app.stage)
@@ -281,17 +288,17 @@ func refresh() -> void:
             if id == _effect and off and not reason:
                 row.detail.text = L10n.text("Turn on %s to adjust these settings.") % row.title
             row.toggle.accessibility_description = row.detail.text
-            row.toggle.disabled = not row.slider.editable
+            _set_disabled(row.toggle,not row.slider.editable)
         elif off:
             row.slider.editable = false
         row.slider.accessibility_description = row.detail.text
         row.slider.focus_mode = FOCUS_ALL if row.slider.editable else FOCUS_NONE
         _paint_value(id,value)
-        row.reset.disabled = _comparing or _reset_keys(id).is_empty()
-    _reset.disabled = _comparing or not changes
+        _set_disabled(row.reset,_comparing or _reset_keys(id).is_empty())
+    _set_disabled(_reset,_comparing or not changes)
     _status.text = L10n.text("Custom · %d") % changes if changes else L10n.text("Preset")
     if not _compare: return
-    _compare.disabled = not changes
+    _set_disabled(_compare,not changes)
     if _comparing: _status.text = L10n.text("Comparing")
     _compare.text = L10n.text("Resume") if _comparing else L10n.text("Compare")
     _compare.tooltip_text = (L10n.text("Return to your changes") if _comparing

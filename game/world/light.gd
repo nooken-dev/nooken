@@ -89,8 +89,12 @@ func _discrete_high() -> bool:
         RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU)
 
 
+func _preset_blur(preset: int) -> bool:
+    return preset >= 2 and not integrated_high(preset)
+
+
 func distance_blur_available(preset: int) -> bool:
-    return preset >= 2 and not integrated_high(preset) and _blur_supported()
+    return _preset_blur(preset) and _blur_supported()
 
 
 func _blur_supported() -> bool:
@@ -128,7 +132,8 @@ func effect_defaults(distance_blur := true) -> Dictionary:
         "global_illumination": 0,
         "emissive_bloom": 50 if post else 0,
         "volumetric_fog": 0,
-        "depth_of_field": 50 if distance_blur and distance_blur_available(quality) else 0,
+        # Keep inherited tuning while windowed. focus() gates the lens each frame.
+        "depth_of_field": 50 if distance_blur and not compatibility and _preset_blur(quality) else 0,
     }
 
 

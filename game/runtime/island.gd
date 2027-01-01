@@ -694,12 +694,16 @@ func _input(event:InputEvent):
         if stage.walking_travel() and stage.travel_director.travel_input(event): consume()
         return
     if _choosing_file():return
+    var custom: bool = feeds.nested and monitors.workspace.keys.bindings != null
     if graphics_lab:
         if event is InputEventMouse and not moving_view and not carry.source and graphics_lab.contains_point(event.position):
             return
-        if event is InputEventKey and (graphics_lab.dropdown_open() or (graphics_lab.has_control_focus() and
-                event.keycode in [KEY_TAB,KEY_SPACE,KEY_ENTER,KEY_KP_ENTER,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_HOME,KEY_END,KEY_PAGEUP,KEY_PAGEDOWN])):
-            return
+        if event is InputEventKey:
+            if graphics_lab.dropdown_open(): return
+            if graphics_lab.has_control_focus() and event.keycode in [KEY_TAB,KEY_SPACE,KEY_ENTER,KEY_KP_ENTER,
+                    KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_HOME,KEY_END,KEY_PAGEUP,KEY_PAGEDOWN]:
+                # A rebound preview shortcut can share a key with slider or focus navigation.
+                if not custom or monitors.workspace.keys.bindings.lookup(event) != "graphics_lab": return
     if ui.teaching():
         if ui.tutorial.gui_input_only(event):return
         if ui.tutorial.blocks_shortcut(event):
@@ -711,7 +715,6 @@ func _input(event:InputEvent):
             consume()
         return
     if event is InputEventKey and modules.debug_console.route_key(event):return
-    var custom: bool = feeds.nested and monitors.workspace.keys.bindings != null
     var travel_panel := travel_over_app()
     if feeds.nested:
         var workspace = monitors.workspace

@@ -471,6 +471,7 @@ func _visual_effects() -> void:
         and _control("GraphicsSlider_soft_shadows").value == 67 and game.stage.light._effects.get("shadow_distance") == 51,
         "Balanced updates inherited effects and preserves custom strength and tuning")
     await _depth_of_field()
+    _windowed_depth_of_field()
     await _press("quality2")
 
 
@@ -504,6 +505,39 @@ func _depth_of_field() -> void:
     await _press("MenuBack")
     check(_control("focus").text == "Off" and not game.stage.light.lens.dof_blur_far_enabled,
         "Reset restores the Balanced preset's distance blur policy")
+
+
+func _windowed_depth_of_field() -> void:
+    var light = game.stage.light
+    if light.compatibility or root.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]: return
+    # Simulate NVK's window restriction without moving the QA window or
+    # requiring an NVK adapter. Ultra includes blur on integrated GPUs too.
+    var requires_fullscreen: bool = light.distance_blur_requires_fullscreen
+    var focus := _control("focus") as Button
+    var saved: Dictionary = db.settings.graphics_effects
+    db.settings.quality = 3
+    light.distance_blur_requires_fullscreen = false
+    game.apply_settings()
+    var distance: float = light.lens.dof_blur_far_distance
+    light.distance_blur_requires_fullscreen = true
+    db.settings.graphics_effects = saved.merged({"focus_distance": 75})
+    game.apply_settings()
+    check(focus.disabled and focus.text == "Off" and not light.lens.dof_blur_far_enabled,
+        "Windowed NVK pauses inherited distance blur")
+    light.distance_blur_requires_fullscreen = false
+    game.windows.fullscreen_settled.emit()
+    game.stage._update_focus()
+    check(not focus.disabled and focus.text == "On" and light.lens.dof_blur_far_enabled
+        and light.lens.dof_blur_far_distance > distance * 1.5,
+        "Returning to full screen resumes inherited blur with its saved focus distance")
+    light.distance_blur_requires_fullscreen = true
+    db.settings.graphics_effects.depth_of_field = 61
+    game.apply_settings()
+    check(focus.disabled and focus.text == "Off" and focus.accessibility_description.contains("full screen")
+        and not light.lens.dof_blur_far_enabled, "Windowed NVK explains a paused manual Depth of field choice")
+    light.distance_blur_requires_fullscreen = requires_fullscreen
+    db.settings.graphics_effects = saved
+    game.apply_settings()
 
 
 func _character_rules() -> void:
