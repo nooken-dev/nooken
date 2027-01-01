@@ -37,6 +37,8 @@ func setup(scene) -> void:
     jobs.db = scene.desktop.host.db
     add_child(jobs)
     connect_controls(jobs.request)
+    if DisplayServer.get_name() == "Wayland" and not OS.has_environment("SSH_CONNECTION"):
+        scene.battery_saver.setup(jobs.request)
 
 
 func connect_controls(transport: Callable) -> void:

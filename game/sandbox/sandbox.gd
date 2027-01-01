@@ -25,6 +25,8 @@ var band_stage := preload("res://sandbox/band/stage.gd").new()
 var band_cues := preload("res://sandbox/band/cue_controls.gd").new()
 var desktop := preload("res://sandbox/desktop/desktop.gd").new()
 var tray := preload("res://sandbox/tray.gd").new()
+var world_rendering := preload("res://runtime/world_rendering.gd").new()
+var battery_saver := preload("res://runtime/battery_saver.gd").new()
 var hud := Hud.new()
 var dock_pins := preload("res://sandbox/hud/dock_pins.gd").new()
 var panel := ""
@@ -71,6 +73,11 @@ func _ready() -> void:
     window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
     window.theme = Enamel.theme()
     window.focus_exited.connect(_window_unfocused)
+    window.focus_entered.connect(_wake_rendering)
+    window.size_changed.connect(_wake_rendering)
+    world_rendering.setup(window)
+    Config.watch(self, ["world.rendering"], _reload_world_pacing)
+    Config.watch(self, ["display.window"], _configure_frame_limit)
     _configure()
     Config.watch(self, ["preferences.display", "sandbox.navigation", DOCK_SECTION, GROUND_SECTION], _configure)
     U.watch_appearance(self)
@@ -125,6 +132,8 @@ func _configure() -> void:
     navigation.configure()
     _load_dock_preference()
     _load_ground_preference()
+    _configure_frame_limit()
+    _wake_rendering()
 
 
 func dock_preference_managed() -> bool:
@@ -186,6 +195,7 @@ func _load_ground_preference() -> void:
     if style == ground_style: return
     ground_style = style
     _field.set_ground_style(style)
+    _wake_rendering()
 
 
 func _load_dock_preference() -> void:
@@ -215,6 +225,32 @@ func _process(delta: float) -> void:
     navigation.advance(delta, reduced_motion)
     _update_field(delta)
     _instruments.update(navigation.focus_point, navigation.yaw, navigation.zoom)
+    _pace_rendering()
+
+
+func _configure_frame_limit() -> void:
+    battery_saver.configure(Config.flag("preferences.display", "battery_saver", true),
+        Config.integer("display.window", "battery_frame_cap", 60, 30, 120),
+        Config.integer("preferences.display", "frame_limit", 0, 0, 240))
+
+
+func _reload_world_pacing() -> void:
+    world_rendering.configure()
+    battery_saver.set_idle_poll_cap(0)
+
+
+func _wake_rendering() -> void:
+    world_rendering.wake()
+    battery_saver.set_idle_poll_cap(0)
+
+
+func _pace_rendering() -> void:
+    battery_saver.poll()
+    if not world_rendering.enabled(): return
+    var still := _camera_button == MOUSE_BUTTON_NONE and not navigation.is_moving() \
+        and not desktop.has_visible_clients() and not devices.has_visible_feed() and not band_stage.visible
+    var animated_ground := ground_style == "grass" and not reduced_motion
+    battery_saver.set_idle_poll_cap(world_rendering.pace(still, animated_ground))
 
 
 func _update_field(delta: float) -> void:
@@ -230,6 +266,7 @@ func _layout() -> void:
 
 
 func _desktop_changed() -> void:
+    _wake_rendering()
     if desktop.focused(): _stop_input()
     _sync_dock()
     update_status()
@@ -258,6 +295,7 @@ func reopen_clock() -> void:
 
 
 func action(id: String) -> void:
+    _wake_rendering()
     if id in ["apps", "windows", "system", "clock", "dock_settings"]:
         devices.cancel_edit()
         _stop_input()
@@ -285,6 +323,7 @@ func action(id: String) -> void:
 
 func _input(event: InputEvent) -> void:
     if not is_node_ready(): return
+    _wake_rendering()
     var handled := _camera_drag_input(event) or devices.captured(event)
     if handled:
         get_viewport().set_input_as_handled()
@@ -327,6 +366,8 @@ func _window_unfocused() -> void:
 
 func _exit_tree() -> void:
     _end_camera_drag()
+    world_rendering.stop()
+    battery_saver.restore()
 
 
 func _camera_drag_input(event: InputEvent) -> bool:

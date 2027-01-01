@@ -56,7 +56,11 @@ Use **System → Dock settings** to search installed Linux apps, pin their origi
 
 Choose **System → Window layout** per workspace. **Windows** gives you floating windows with edge snapping. **Hyprland** uses resizable splits, **Niri** scrolls a horizontal strip, and **Tiled** puts windows in an even grid. Press **4** to switch between Windows and the last tiling layout for this workspace.
 
+The sandbox uses the shared idle pacing settings in `[world.rendering]`. By default a still floor draws at 30 FPS, or 48 FPS with animated White meadow. Input, visible hosted windows, live browser screens and band performances restore the active cadence. On native Linux, `preferences.display.battery_saver` and `display.window.battery_frame_cap` limit active rendering to 60 FPS by default while the system is discharging.
+
 Use `scripts/launch/sandbox-dev.sh prepare` to stage a cached QA build, `check` to run its game suites with disposable profiles, `guide` to regenerate the hub preview, and `play` to open the sandbox. Pass `--help` for the available arguments.
+
+Use `scripts/performance/sandbox.sh BUILD RESULTS` inside a Linux Wayland session to benchmark a prepared runtime. Set `GODOT` to the engine used by both builds. The runner opens a disposable profile and measures the same idle, orbit and synthetic projector workloads without starting Firefox. Its JSON log includes viewport draw cadence, frame percentiles and CPU and GPU render times. Use the runner’s `--help` for workload, resolution and frame cap options.
 
 <br>
 

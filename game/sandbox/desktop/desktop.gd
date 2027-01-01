@@ -178,6 +178,12 @@ func app_focused() -> bool:
     return _focused and view != null and view.slot >= 0
 
 
+func has_visible_clients() -> bool:
+    for view: Frame in _open.values():
+        if view.slot >= 0 and view.is_visible_in_tree(): return true
+    return false
+
+
 func release_focus() -> void:
     _cancel_interaction()
     _held_keys.clear()

@@ -85,6 +85,7 @@ func exercise() -> void:
         "Launch the standalone sandbox scene in a disposable profile")
     if current_scene is Sandbox:
         game = current_scene
+        _render_pacing()
         await _interface()
         await _keyboard_focus()
         await _status_bar()
@@ -100,6 +101,32 @@ func exercise() -> void:
     check(saved == _saves(profile), "Opening, using and leaving the sandbox preserves island saves")
     print("QA checks ", checks, " issues ", failures)
     quit(1 if failures else 0)
+
+
+func _render_pacing() -> void:
+    var saver = game.battery_saver
+    var pacing = game.world_rendering
+    var previous := Engine.max_fps
+    Engine.max_fps = 120
+    if DisplayServer.get_name() != "headless":
+        pacing._last_activity = Time.get_ticks_usec() - 11000000
+        game._pace_rendering()
+        check(Engine.max_fps < 120 and (pacing.is_idling() or Engine.max_fps == 30),
+            "A settled sandbox uses the room's idle pacing")
+        game._input(InputEventMouseMotion.new())
+        check(pacing.drawing and not pacing.is_idling() and Engine.max_fps == 120,
+            "Pointer input restores active rendering before handling the event")
+    var source := ["battery"]
+    saver.setup(func(_job: String, args: Dictionary, reply: Callable):
+        if args.get("action") == "power_source": reply.call({"source":source[0]}))
+    game._pace_rendering()
+    check(Engine.max_fps == 60, "The sandbox frame loop applies the battery cap")
+    source[0] = "external"
+    saver._next_poll = 0
+    game._pace_rendering()
+    check(Engine.max_fps == 120, "External power restores the sandbox's active cap")
+    saver.setup(Callable())
+    Engine.max_fps = previous
 
 
 func _saves(profile: String) -> Dictionary:

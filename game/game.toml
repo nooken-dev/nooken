@@ -87,8 +87,8 @@ pocket_slots = 6
 # High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels.
 # Sandbox directional shadows use Auto or High on discrete Forward+ GPUs, or Ultra on any Forward+ GPU.
 quality = -1
-# Maximum FPS for the visible island (0 for automatic, 1 to 240 FPS otherwise).
-# Applies immediately. Stricter launch and battery limits still win. Hosted desktops keep their own rate.
+# Maximum FPS for the visible island or sandbox (0 for automatic, 1 to 240 FPS otherwise).
+# Applies immediately. Stricter launch and battery limits still win. The island’s Work Focus keeps its own rate.
 frame_limit = 0
 # 3D resolution as a percentage of the preset’s render budget per axis, 50 to 100.
 # Applies immediately to the island. Desktop surfaces and the HUD keep their native resolution.
@@ -105,7 +105,7 @@ cinematic = true
 vsync = "auto"
 # VSync in the Windows high-refresh presenter. Use "on", "off" or "auto" for the platform default.
 host_vsync = "auto"
-# Limit the visible 3D island to the battery frame cap when native Linux reports it is discharging. Applies immediately.
+# Limit the visible 3D island or sandbox to the battery frame cap when native Linux reports it is discharging. Applies immediately.
 battery_saver = true
 # Show a frame-rate counter on the island HUD.
 fps = false
@@ -504,15 +504,15 @@ chest_seconds = 0.34
 drawer_seconds = 0.38
 
 [world.rendering]
-# Main viewport FPS while a room is idle, from 1 to 60. Use 0 to disable idle pacing.
-# Input and simulation remain active. Applies on save.
+# Main viewport FPS in an idle room or a static sandbox, from 1 to 60. Use 0 to disable idle pacing.
+# Input and simulation remain active. The sandbox resumes its regular rate during input and for visible live apps or the band. Applies on save.
 room_idle_fps = 30
-# Seconds of stillness before pacing an indoor view, from 0.25 to 10. Applies on save.
+# Seconds of stillness before pacing an indoor view or a static sandbox, from 0.25 to 10. Applies on save.
 room_idle_seconds = 1.25
-# Main viewport FPS while the player and camera are still outdoors, from 1 to 60.
+# Main viewport FPS while the outdoor view or the sandbox’s animated White meadow is idle, from 1 to 60.
 # Scenery and wildlife still animate. Use 0 to disable outdoor pacing. Applies on save.
 outdoor_idle_fps = 48
-# Seconds of player and camera stillness before pacing an outdoor view, from 0.25 to 10. Applies on save.
+# Seconds of stillness before pacing an outdoor view or White meadow, from 0.25 to 10. Applies on save.
 outdoor_idle_seconds = 2.0
 
 [world.lighting]
