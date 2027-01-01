@@ -1,5 +1,5 @@
 extends "res://qa/ui_test.gd"
-## Capture the live UI into a physical-pixel PNG from a disposable island.
+## Capture the live UI into a physical-pixel PNG from a disposable profile.
 
 const U := preload("res://ui/paint.gd")
 const Host := preload("res://qa/ui_pixel_host.gd")
@@ -12,6 +12,7 @@ const InstallChoice := preload("res://ui/install_choice.gd")
 const LaunchScreen := preload("res://ui/launch_screen.gd")
 const WindowPreview := preload("res://ui/settings/window_preview.gd")
 const HudWidth := preload("res://qa/ui_pixel_hud_width.gd")
+const Sandbox := preload("res://sandbox/sandbox.gd")
 const DEFAULT_SETTLE_MS := 360
 const MAX_WAIT_MS := 5000
 const UPDATE_SOURCE := "b8ae8a91884396fee74897fd2725bf11e3074650"
@@ -33,6 +34,7 @@ var _host := Host.new()
 var _hud_width := HudWidth.new()
 var _settings: Dictionary
 var _setup: CanvasLayer
+var _sandbox: Sandbox
 var _update
 
 
@@ -94,7 +96,7 @@ func exercise() -> void:
         config.close()
         OS.set_environment("NOOKEN_GAME_CONFIG", patch)
     root.size = _size
-    _add_matte()
+    var matte := _add_matte()
     await process_frame
     var probe := await _image()
     if not _physical(probe):
@@ -109,7 +111,33 @@ func exercise() -> void:
     _report.renderer = RenderingServer.get_current_rendering_method()
     _report.rendering_driver = RenderingServer.get_current_rendering_driver_name()
     _report.graphics_device = RenderingServer.get_video_adapter_name()
+    _report.sample_fps = int(sample_fps)
 
+    # The sandbox is a standalone scene. Exercise its real camera and controls
+    # before the island installs its input handlers and hides the world.
+    var declared := {}
+    var island_cases := []
+    var scale_mode := root.content_scale_mode
+    var motion := U.reduced_motion
+    for entry: Dictionary in cases:
+        var target: Variant = entry.get("native")
+        if target is Dictionary and not target.get("skip_reason", target.get("skip", false)):
+            for key: String in ["page", "expected_initial_page", "expected_page"]:
+                if target.has(key): declared[target[key]] = true
+            if target.get("page") == "sandbox":
+                matte.hide()
+                await _capture_sandbox(entry, profile.path_join(entry.id))
+                continue
+        island_cases.append(entry)
+    if island_cases.is_empty():
+        await _finish(declared)
+        return
+
+    # The sandbox uses physical pixels. Restore the game's logical canvas.
+    root.content_scale_mode = scale_mode
+    U.reduced_motion = motion
+    matte.show()
+    _hide_island_rendering()
     await boot(profile, _host.prepare_apps)
     _host.setup(game)
     if OS.get_environment("NOOKEN_QA_MOON_PACKAGE") and not install_moon():
@@ -119,8 +147,7 @@ func exercise() -> void:
     if widget_issue:
         await _fail(widget_issue)
         return
-    game.world_rendering.sample_fps = int(sample_fps)
-    _report.sample_fps = game.world_rendering.sample_fps
+    game.world_rendering.sample_fps = _report.sample_fps
     game.force_input = true
     # This full-window tint belongs to the outer island camera, alongside the 3D scene.
     game.stage.light.edge.get_parent().hide()
@@ -144,27 +171,53 @@ func exercise() -> void:
             if issue:
                 await _fail("Could not name the sample shelf. " + issue)
                 return
-    var declared := {}
-    for entry: Dictionary in cases:
-        var target: Variant = entry.get("native")
-        if target is Dictionary and not target.get("skip_reason", target.get("skip", false)):
-            for key: String in ["page", "expected_initial_page", "expected_page"]:
-                if target.has(key): declared[target[key]] = true
+    for entry: Dictionary in island_cases:
         _host.allow_terminal = entry.get("web_window_sample", false)
-        var result := await _capture_case(entry)
+        _record(await _capture_case(entry))
         _host.allow_terminal = false
-        _report.cases.append(result)
-        print("UI PIXELS ", result.id, " ", result.status, " ", result.get("reason", ""))
-        if result.status == "error": failures += 1
+    await _finish(declared)
+
+
+func _capture_sandbox(entry: Dictionary, profile: String) -> void:
+    if DirAccess.make_dir_recursive_absolute(profile) != OK:
+        _record({"id": entry.id, "status": "error", "reason": "Could not create the sandbox profile."})
+        return
+    _acted.clear()
+    _motion(Vector2(-1, -1))
+    _sandbox = Sandbox.new()
+    _sandbox.qa_path = profile
+    root.add_child(_sandbox)
+    await _sandbox.started
+    _host.prepare_sandbox(_sandbox)
+    _sandbox.reduced_motion = entry.native.get("reduced_motion", false)
+    U.apply_theme(_appearance)
+    _record(await _capture_case(entry))
+    if _held:
+        _motion(Vector2(-1, -1))
+        _button(MOUSE_BUTTON_LEFT, false)
+    _sandbox.queue_free()
+    await process_frame
+    _sandbox = null
+
+
+func _record(result: Dictionary) -> void:
+    _report.cases.append(result)
+    print("UI PIXELS ", result.id, " ", result.status, " ", result.get("reason", ""))
+    if result.status == "error": failures += 1
+
+
+func _finish(declared: Dictionary) -> void:
     if declared.has("launcher"): declared["quick_find"] = true
-    var routes: Array = game.pages.keys()
+    var routes: Array = game.pages.keys() if game else []
+    routes.append("sandbox")
     routes.sort()
     _report.inventory = {"routes": routes,
         "unpaired_routes": routes.filter(func(route: String) -> bool: return not declared.has(route))}
     if not _write_report(): failures += 1
-    game.ui.removable_drives.observe([])
-    game.quittable = true
-    await game.shutdown()
+    if game:
+        game.ui.removable_drives.observe([])
+        game.quittable = true
+        await game.shutdown()
     quit(1 if failures else 0)
 
 
@@ -185,7 +238,7 @@ func _absolute(path: String) -> bool:
     return path.is_absolute_path() and not path.begins_with("res://") and not path.begins_with("user://")
 
 
-func _add_matte() -> void:
+func _add_matte() -> CanvasLayer:
     var backing := CanvasLayer.new()
     backing.layer = -1
     root.add_child(backing)
@@ -194,6 +247,7 @@ func _add_matte() -> void:
     fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
     backing.add_child(fill)
     fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    return backing
 
 
 func _screen_changed(_previous: String, _current: String) -> void:
@@ -207,8 +261,9 @@ func _hide_island_rendering() -> void:
 
 
 func _image() -> Image:
-    _hide_island_rendering()
-    if is_instance_valid(game): game.world_rendering.wake()
+    if is_instance_valid(game):
+        _hide_island_rendering()
+        game.world_rendering.wake()
     await RenderingServer.frame_post_draw
     return root.get_texture().get_image()
 
@@ -260,6 +315,8 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         return _error(id, "Unrecognized tutorial lesson.")
     if not layout_frame is String or (layout_frame and not WindowPreview.Picker.CHOICES.has(layout_frame)):
         return _error(id, "Unrecognized settled window layout.")
+    if _sandbox:
+        return await _capture_controls(id, native, initial, expected, settle)
 
     var reset_issue := _reset_case()
     if reset_issue: return _error(id, reset_issue)
@@ -324,8 +381,27 @@ func _capture_case(entry: Dictionary) -> Dictionary:
     if not page.is_empty(): game.open(page, args.duplicate(true))
     var host_issue := await _wait_host(native.get("host_wait", []))
     if host_issue: return _error(id, host_issue)
+    return await _capture_controls(id, native, initial, expected, settle)
+
+
+func _mode() -> String:
+    return "sandbox" if _sandbox else game.mode
+
+
+func _args() -> Dictionary:
+    if _sandbox:
+        return {"panel": _sandbox.panel, "windows": _sandbox.desktop.windows().size(),
+            "tiled": _sandbox.desktop.tiled, "workspace": _sandbox.desktop.workspace,
+            "heading": posmod(-roundi(rad_to_deg(_sandbox.navigation.yaw)), 360),
+            "zoom": roundi(_sandbox.navigation.zoom * 100.)}
+    return game.args
+
+
+func _capture_controls(id: String, native: Dictionary, initial: String, expected: String, settle: int) -> Dictionary:
+    var steps: Array = native.get("steps", [])
+    var layout_frame: String = native.get("settled_layout", "")
     await _settle(settle)
-    if game.mode != initial: return _error(id, "Opening %s reached %s. Expected %s." % [page, game.mode, initial])
+    if _mode() != initial: return _error(id, "Opening %s reached %s. Expected %s." % [native.page, _mode(), initial])
     if native.has("hud_width_phase"):
         var sample_issue := _hud_width.arm(game, native.hud_width_phase)
         if sample_issue: return _error(id, sample_issue)
@@ -333,10 +409,10 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         var problem := await _act(step)
         if problem: return _error(id, problem)
     if not steps.is_empty(): await _settle(settle)
-    if game.mode != expected: return _error(id, "Final page is %s. Expected %s." % [game.mode, expected])
+    if _mode() != expected: return _error(id, "Final page is %s. Expected %s." % [_mode(), expected])
     if U.Palette.dark != (_appearance == "dark"):
         return _error(id, "The final appearance changed during this case.")
-    for assertion: Variant in assertions:
+    for assertion: Variant in native.get("assertions", []):
         var problem := _assert_state(assertion)
         if problem: return _error(id, problem)
         if assertion.has("target"): _acted.append(assertion.target)
@@ -356,7 +432,7 @@ func _capture_case(entry: Dictionary) -> Dictionary:
     var file := id + ".png"
     var saved := image.save_png(OUT.path_join(file))
     if saved != OK: return _error(id, "Writing %s failed (%s)." % [file, error_string(saved)])
-    var details := _evidence(measure)
+    var details := _evidence(native.get("measure", []))
     details.samples = _samples(image)
     if not frame.is_empty(): details.frame = frame
     return {"id": id, "status": "captured", "path": file, "details": details}
@@ -467,7 +543,7 @@ func _wait_host(value: Variant) -> String:
 
 
 func _act(step: Variant) -> String:
-    var network: Node = game.plugins.plugin("nooken.tailscale")
+    var network: Node = game.plugins.plugin("nooken.tailscale") if game else null
     if network and not network.client.preview:
         return "Refusing to automate controls with a live Tailscale client."
     if not step is Dictionary or not step.get("action") is String:
@@ -697,14 +773,15 @@ func _assert_state(assertion: Variant) -> String:
     if target: matches = _matches(target, true)
     if matches.size() > 1: return "Assertion target %s matches %d controls." % [target, matches.size()]
     var state := _control_state(matches[0]) if not matches.is_empty() else {"visible": false}
-    state.work_focus = game.work_focus.active
+    state.work_focus = game != null and game.work_focus.active
     for property: String in assertion.expect:
         var expected: Variant = assertion.expect[property]
         if property == "args":
             if not expected is Dictionary: return "An args assertion requires an object."
+            var args := _args()
             for key: String in expected:
-                if not game.args.has(key) or game.args[key] != expected[key]:
-                    return "Argument %s is %s. Expected %s." % [key, game.args.get(key), expected[key]]
+                if not args.has(key) or args[key] != expected[key]:
+                    return "Argument %s is %s. Expected %s." % [key, args.get(key), expected[key]]
         elif not state.has(property) or state[property] != expected:
             return "%s %s is %s. Expected %s." % [target, property, state.get(property), expected]
     return ""
@@ -810,10 +887,10 @@ func _evidence(measure: Array) -> Dictionary:
     var scale := root.get_final_transform().get_scale()
     var focused := root.gui_get_focus_owner()
     var hovered := root.gui_get_hovered_control()
-    var report := {"mode": game.mode, "args": game.args.duplicate(true), "logical_viewport": [bounds.x, bounds.y],
+    var report := {"mode": _mode(), "args": _args().duplicate(true), "logical_viewport": [bounds.x, bounds.y],
         "canvas_scale": [scale.x, scale.y], "font_oversampling": root.oversampling_override,
         "focus": String(focused.name) if focused else null, "hover": String(hovered.name) if hovered else null,
-        "game_disabled_3d": root.disable_3d, "work_focus": game.work_focus.active, "controls": {}}
+        "game_disabled_3d": root.disable_3d, "work_focus": game != null and game.work_focus.active, "controls": {}}
     var modal := _modal_input_layer(focused)
     if modal: report.modal_input_layer = modal.layer
     for target: Variant in ANCHORS + _acted + measure:

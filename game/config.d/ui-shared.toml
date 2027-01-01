@@ -370,6 +370,33 @@ backdrop = "#091f24"
 # Backdrop of the island frame-rate readout.
 fps_background = "#183c3be0"
 
+[ui.palette.shared.sandbox]
+# The status bar, app titles and shortcut captions share this palette.
+ink = "$sandbox_ink"
+readout = "$sandbox_ivory"
+keycap = "$sandbox_key"
+key_ink = "$sandbox_ink"
+bar_hover = "$sandbox_status_hover"
+bar_dim = "$sandbox_status_secondary"
+windows = "$sandbox_gold"
+# Button states share the enamel colors of the shortcut illustrations.
+hover = "$sandbox_light_gold"
+pressed = "$sandbox_copper"
+selected = "$sandbox_gold"
+focus = "$sandbox_focus"
+disabled = "$sandbox_disabled"
+disabled_keycap = "$sandbox_dim"
+# Solid backgrounds keep panel contrast independent of the animated field.
+panel = "$sandbox_charcoal"
+surface = "$sandbox_graphite"
+field = "$sandbox_well"
+rim = "$sandbox_steel"
+# The unfilled track contrasts with both the amber level and its dark panel.
+track = "$sandbox_track"
+muted = "$sandbox_silver"
+edge = "$sandbox_edge"
+shine = "$sandbox_highlight"
+
 [ui.palette.shared.island_view]
 # Surface fill for island view build.
 build_panel = "#143d3bed"

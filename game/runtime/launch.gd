@@ -48,6 +48,14 @@ func _ready() -> void:
 
 func _launch() -> void:
     var tree := get_tree()
+    # Keep the experiment independent of island saves, onboarding and asset loading.
+    if "--white-sandbox" in OS.get_cmdline_user_args():
+        var sandbox: Node = load("res://sandbox/sandbox.tscn").instantiate()
+        sandbox.qa_path = qa_path
+        tree.root.add_child(sandbox)
+        tree.current_scene = sandbox
+        queue_free()
+        return
     var config := Config.active()
     if not config:
         config = Config.new()

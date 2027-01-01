@@ -15292,3 +15292,144 @@ msgstr "Declare até quatro modelos dinâmicos com um serviço auxiliar gerencia
 
 msgid "Live models require min_game_version %s or later."
 msgstr "Os modelos dinâmicos exigem min_game_version %s ou posterior."
+
+msgctxt "sandbox"
+msgid "Apps"
+msgstr "Apps"
+
+msgctxt "sandbox"
+msgid "Next"
+msgstr "Próxima"
+
+msgid "Tile"
+msgstr "Em grade"
+
+msgid "Hide"
+msgstr "Ocultar"
+
+msgid "Left"
+msgstr "Esquerda"
+
+msgid "Right"
+msgstr "Direita"
+
+msgid "Center"
+msgstr "Centrar"
+
+msgid "Open the app launcher"
+msgstr "Abrir o iniciador de aplicativos"
+
+msgid "Show windows and workspaces"
+msgstr "Mostrar janelas e áreas de trabalho"
+
+msgid "Cycle through windows"
+msgstr "Alternar entre janelas"
+
+msgid "Float windows"
+msgstr "Deixar as janelas flutuantes"
+
+msgid "Tile windows"
+msgstr "Organizar janelas em grade"
+
+msgid "Minimize the active window"
+msgstr "Minimizar a janela ativa"
+
+msgid "Orbit left"
+msgstr "Girar a câmera para a esquerda"
+
+msgid "Orbit right"
+msgstr "Girar a câmera para a direita"
+
+msgid "Center on the player and reset the view"
+msgstr "Centralizar a câmera no personagem e restaurar a vista inicial"
+
+msgid "Workspace %d"
+msgstr "Área de trabalho %d"
+
+msgid "Help"
+msgstr "Ajuda"
+
+msgid "Show controls"
+msgstr "Mostrar controles"
+
+msgid "Navigation"
+msgstr "Navegação"
+
+msgid "Walk to start"
+msgstr "Voltar a pé ao ponto de partida"
+
+msgid "Zoom %d%%"
+msgstr "Zoom de %d%%"
+
+msgid "Walk"
+msgstr "Andar"
+
+msgid "Hold while walking to run"
+msgstr "Mantenha a tecla pressionada ao andar para correr"
+
+msgctxt "sandbox"
+msgid "Click"
+msgstr "Clique"
+
+msgid "Move to a point. Hold and drag to steer."
+msgstr "Clique para ir até um ponto. Segure e arraste para mudar de direção."
+
+msgid "Zoom with the keys or mouse wheel"
+msgstr "Ajuste o zoom com as teclas ou a roda do mouse"
+
+msgid "Orbit left or right"
+msgstr "Girar a câmera para a esquerda ou a direita"
+
+msgid "Reset the camera"
+msgstr "Redefinir a câmera"
+
+msgid "Use the numbered actions"
+msgstr "Usar os atalhos numerados"
+
+msgid "Switch workspace"
+msgstr "Trocar de área de trabalho"
+
+msgid "Move the active window"
+msgstr "Mover a janela ativa para outra área de trabalho"
+
+msgid "Release focus, close a menu or stop walking"
+msgstr "Tirar o foco da janela, fechar um menu ou parar de andar"
+
+msgid "System controls"
+msgstr "Controles do sistema"
+
+msgid "Choose a window"
+msgstr "Escolher uma janela"
+
+msgid "No windows here"
+msgstr "Nenhuma janela nesta área de trabalho"
+
+msgid "Open apps"
+msgstr "Abrir aplicativos"
+
+msgid "Nooken · White sandbox"
+msgstr "Nooken · Sandbox branco"
+
+msgid "Walking speed in metres per second, 0.5 to 6."
+msgstr "Velocidade ao caminhar, de 0,5 a 6 m/s."
+
+msgid "Shift and pointer travel speed in metres per second, 0.5 to 10, at least walk_speed."
+msgstr "Velocidade ao se mover com Shift ou com o ponteiro, de 0,5 a 10 m/s. Não pode ser menor que walk_speed."
+
+msgid "Height in metres visible at 100% zoom, 5.8 to 9."
+msgstr "Altura visível com zoom de 100%, de 5,8 a 9 metros."
+
+msgid "Sandbox status bar and shortcuts over the white field in both appearances. Repaint on save."
+msgstr "Cores da barra de status e dos atalhos do sandbox sobre o campo branco nos temas claro e escuro. Atualizadas ao salvar."
+
+msgid "The status bar, app titles and shortcut captions share this palette."
+msgstr "A barra de status, os títulos dos aplicativos e os rótulos dos atalhos usam esta paleta."
+
+msgid "Button states share the enamel colors of the shortcut illustrations."
+msgstr "Os estados dos botões usam as mesmas cores esmaltadas dos ícones de atalho."
+
+msgid "Solid backgrounds keep panel contrast independent of the animated field."
+msgstr "Fundos opacos preservam o contraste dos painéis mesmo quando a vegetação se move."
+
+msgid "The unfilled track contrasts with both the amber level and its dark panel."
+msgstr "O trecho vazio da barra contrasta com o nível em âmbar e o fundo escuro do painel."

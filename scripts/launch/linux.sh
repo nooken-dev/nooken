@@ -540,6 +540,10 @@ if [[ ${1:-} == --test-wayland || ${1:-} == --test-fullscreen || ${1:-} == --wal
   esac
 fi
 user_args=(--desktop-lab)
+if [[ ${1:-} == --white-sandbox ]]; then
+  user_args+=("$1")
+  shift
+fi
 if [[ ${suite:-} == --test-profiles && ${1:-} == --computer-only ]]; then
   user_args+=("$1")
   shift

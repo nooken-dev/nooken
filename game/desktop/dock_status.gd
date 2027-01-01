@@ -220,11 +220,15 @@ func _page(page: String, args: Dictionary) -> void:
 
 func _host_page(key: String) -> void:
     if _app.service.qa or not HOST_PAGES.has(key): return
+    if not open_windows_settings(key):
+        _app.toast(L10n.text("Open Windows Settings on the host computer."),"help")
+
+
+static func open_windows_settings(key: String) -> bool:
+    if not windows_host() or not HOST_PAGES.has(key): return false
     # Launch only a built-in settings URI on a deliberate click. No shell or
     # command text supplied by the profile, plugin or hosted application.
     var uri: String = "ms-settings:" + HOST_PAGES[key]
     if OS.get_name() == "Windows":
-        if OS.shell_open(uri) == OK: return
-    elif FileAccess.file_exists(EXPLORER) and OS.create_process(EXPLORER,[uri]) > 0:
-        return
-    _app.toast(L10n.text("Open Windows Settings on the host computer."),"help")
+        return OS.shell_open(uri) == OK
+    return FileAccess.file_exists(EXPLORER) and OS.create_process(EXPLORER,[uri]) > 0

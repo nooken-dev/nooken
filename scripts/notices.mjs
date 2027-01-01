@@ -11,6 +11,7 @@ const licenses = join(root,'licenses')
 mkdirSync(dir,{recursive:true})
 copyFileSync(join(root,'target/godot/Godot.txt'),join(dir,'Godot.txt'))
 copyFileSync(join(root,'game/assets/art/fonts/Nunito-OFL.txt'),join(dir,'Nunito-OFL.txt'))
+copyFileSync(join(root,'game/sandbox/type/Barlow-OFL.txt'),join(dir,'Barlow-OFL.txt'))
 
 const packages=new Map()
 for(const crate of ['platform/bridge','platform/windows/backup']){
@@ -51,4 +52,4 @@ for(const pkg of meta.packages){
 }
 const text=['Rust package sources and licenses','This list includes build and test dependencies. Source releases are linked under the corresponding package.', ...inventory,...[...sources].map(([license,index])=>'==== '+index+' ====\n\n'+license)]
 writeFileSync(join(dir,'Rust.txt'),text.join('\n\n')+'\n')
-console.log('Notices collected for Godot, Nunito and '+inventory.length+' Rust packages.')
+console.log('Notices collected for Godot, Nunito, Barlow and '+inventory.length+' Rust packages.')

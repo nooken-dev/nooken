@@ -15292,3 +15292,144 @@ msgstr "Declare up to four live models with a managed companion."
 
 msgid "Live models require min_game_version %s or later."
 msgstr "Live models require min_game_version %s or later."
+
+msgctxt "sandbox"
+msgid "Apps"
+msgstr "Apps"
+
+msgctxt "sandbox"
+msgid "Next"
+msgstr "Next"
+
+msgid "Tile"
+msgstr "Tile"
+
+msgid "Hide"
+msgstr "Hide"
+
+msgid "Left"
+msgstr "Left"
+
+msgid "Right"
+msgstr "Right"
+
+msgid "Center"
+msgstr "Center"
+
+msgid "Open the app launcher"
+msgstr "Open the app launcher"
+
+msgid "Show windows and workspaces"
+msgstr "Show windows and workspaces"
+
+msgid "Cycle through windows"
+msgstr "Cycle through windows"
+
+msgid "Float windows"
+msgstr "Float windows"
+
+msgid "Tile windows"
+msgstr "Tile windows"
+
+msgid "Minimize the active window"
+msgstr "Minimize the active window"
+
+msgid "Orbit left"
+msgstr "Orbit left"
+
+msgid "Orbit right"
+msgstr "Orbit right"
+
+msgid "Center on the player and reset the view"
+msgstr "Center on the player and reset the view"
+
+msgid "Workspace %d"
+msgstr "Workspace %d"
+
+msgid "Help"
+msgstr "Help"
+
+msgid "Show controls"
+msgstr "Show controls"
+
+msgid "Navigation"
+msgstr "Navigation"
+
+msgid "Walk to start"
+msgstr "Walk to start"
+
+msgid "Zoom %d%%"
+msgstr "Zoom %d%%"
+
+msgid "Walk"
+msgstr "Walk"
+
+msgid "Hold while walking to run"
+msgstr "Hold while walking to run"
+
+msgctxt "sandbox"
+msgid "Click"
+msgstr "Click"
+
+msgid "Move to a point. Hold and drag to steer."
+msgstr "Move to a point. Hold and drag to steer."
+
+msgid "Zoom with the keys or mouse wheel"
+msgstr "Zoom with the keys or mouse wheel"
+
+msgid "Orbit left or right"
+msgstr "Orbit left or right"
+
+msgid "Reset the camera"
+msgstr "Reset the camera"
+
+msgid "Use the numbered actions"
+msgstr "Use the numbered actions"
+
+msgid "Switch workspace"
+msgstr "Switch workspace"
+
+msgid "Move the active window"
+msgstr "Move the active window"
+
+msgid "Release focus, close a menu or stop walking"
+msgstr "Release focus, close a menu or stop walking"
+
+msgid "System controls"
+msgstr "System controls"
+
+msgid "Choose a window"
+msgstr "Choose a window"
+
+msgid "No windows here"
+msgstr "No windows here"
+
+msgid "Open apps"
+msgstr "Open apps"
+
+msgid "Nooken · White sandbox"
+msgstr "Nooken · White sandbox"
+
+msgid "Walking speed in metres per second, 0.5 to 6."
+msgstr "Walking speed in metres per second, 0.5 to 6."
+
+msgid "Shift and pointer travel speed in metres per second, 0.5 to 10, at least walk_speed."
+msgstr "Shift and pointer travel speed in metres per second, 0.5 to 10, at least walk_speed."
+
+msgid "Height in metres visible at 100% zoom, 5.8 to 9."
+msgstr "Height in metres visible at 100% zoom, 5.8 to 9."
+
+msgid "Sandbox status bar and shortcuts over the white field in both appearances. Repaint on save."
+msgstr "Sandbox status bar and shortcuts over the white field in both appearances. Repaint on save."
+
+msgid "The status bar, app titles and shortcut captions share this palette."
+msgstr "The status bar, app titles and shortcut captions share this palette."
+
+msgid "Button states share the enamel colors of the shortcut illustrations."
+msgstr "Button states share the enamel colors of the shortcut illustrations."
+
+msgid "Solid backgrounds keep panel contrast independent of the animated field."
+msgstr "Solid backgrounds keep panel contrast independent of the animated field."
+
+msgid "The unfilled track contrasts with both the amber level and its dark panel."
+msgstr "The unfilled track contrasts with both the amber level and its dark panel."

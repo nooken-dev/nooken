@@ -15283,3 +15283,144 @@ msgstr "使用托管配套服务时，最多可声明四个动态模型。"
 
 msgid "Live models require min_game_version %s or later."
 msgstr "动态模型要求 min_game_version 为 %s 或更高版本。"
+
+msgctxt "sandbox"
+msgid "Apps"
+msgstr "应用"
+
+msgctxt "sandbox"
+msgid "Next"
+msgstr "下一个"
+
+msgid "Tile"
+msgstr "平铺"
+
+msgid "Hide"
+msgstr "隐藏"
+
+msgid "Left"
+msgstr "向左"
+
+msgid "Right"
+msgstr "向右"
+
+msgid "Center"
+msgstr "居中"
+
+msgid "Open the app launcher"
+msgstr "打开应用启动器"
+
+msgid "Show windows and workspaces"
+msgstr "显示窗口和工作区"
+
+msgid "Cycle through windows"
+msgstr "循环切换窗口"
+
+msgid "Float windows"
+msgstr "让窗口浮动"
+
+msgid "Tile windows"
+msgstr "平铺窗口"
+
+msgid "Minimize the active window"
+msgstr "最小化当前窗口"
+
+msgid "Orbit left"
+msgstr "向左旋转视角"
+
+msgid "Orbit right"
+msgstr "向右旋转视角"
+
+msgid "Center on the player and reset the view"
+msgstr "将角色置于画面中央并重置视角"
+
+msgid "Workspace %d"
+msgstr "工作区 %d"
+
+msgid "Help"
+msgstr "帮助"
+
+msgid "Show controls"
+msgstr "查看操作说明"
+
+msgid "Navigation"
+msgstr "导航"
+
+msgid "Walk to start"
+msgstr "走回起点"
+
+msgid "Zoom %d%%"
+msgstr "缩放 %d%%"
+
+msgid "Walk"
+msgstr "行走"
+
+msgid "Hold while walking to run"
+msgstr "行走时按住可奔跑"
+
+msgctxt "sandbox"
+msgid "Click"
+msgstr "单击"
+
+msgid "Move to a point. Hold and drag to steer."
+msgstr "单击前往目标位置。按住并拖动可控制方向。"
+
+msgid "Zoom with the keys or mouse wheel"
+msgstr "用按键或鼠标滚轮缩放"
+
+msgid "Orbit left or right"
+msgstr "向左或向右旋转视角"
+
+msgid "Reset the camera"
+msgstr "重置视角"
+
+msgid "Use the numbered actions"
+msgstr "使用对应编号的快捷操作"
+
+msgid "Switch workspace"
+msgstr "切换工作区"
+
+msgid "Move the active window"
+msgstr "将当前窗口移到其他工作区"
+
+msgid "Release focus, close a menu or stop walking"
+msgstr "取消窗口焦点、关闭菜单或停止行走"
+
+msgid "System controls"
+msgstr "系统控制"
+
+msgid "Choose a window"
+msgstr "选择窗口"
+
+msgid "No windows here"
+msgstr "此工作区没有窗口"
+
+msgid "Open apps"
+msgstr "打开应用列表"
+
+msgid "Nooken · White sandbox"
+msgstr "Nooken · 白色沙盒"
+
+msgid "Walking speed in metres per second, 0.5 to 6."
+msgstr "行走速度，范围为 0.5 至 6 米/秒。"
+
+msgid "Shift and pointer travel speed in metres per second, 0.5 to 10, at least walk_speed."
+msgstr "按住 Shift 或用指针移动时的速度，范围为 0.5 至 10 米/秒，不能低于 walk_speed。"
+
+msgid "Height in metres visible at 100% zoom, 5.8 to 9."
+msgstr "缩放比例为 100% 时的可见高度，范围为 5.8 至 9 米。"
+
+msgid "Sandbox status bar and shortcuts over the white field in both appearances. Repaint on save."
+msgstr "浅色和深色模式下，白色沙盒场地上方的状态栏和快捷操作配色。保存时更新。"
+
+msgid "The status bar, app titles and shortcut captions share this palette."
+msgstr "状态栏、应用标题和快捷操作标签共用此调色板。"
+
+msgid "Button states share the enamel colors of the shortcut illustrations."
+msgstr "按钮的不同状态沿用快捷操作图标的珐琅色。"
+
+msgid "Solid backgrounds keep panel contrast independent of the animated field."
+msgstr "不透明的背景使面板对比度不受草地动画的影响。"
+
+msgid "The unfilled track contrasts with both the amber level and its dark panel."
+msgstr "滑轨未填充的部分与琥珀色进度条和深色面板形成对比。"

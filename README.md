@@ -35,6 +35,16 @@ curl -fsS https://sh.nooken.dev | bash
 
 [Player and creator guides](https://nooken.dev/guides/) · [Development and tests](tests/README.md)
 
+## White sandbox experiment
+
+From a development checkout, run [Sandbox.cmd](scripts/launch/windows/Sandbox.cmd) on Windows or `bash scripts/launch/linux.sh --white-sandbox` on Linux. You can also play [sandbox.tscn](game/sandbox/sandbox.tscn) in Godot 4.8. The experiment opens directly in a white meadow with its own profile. The regular launcher still opens the island.
+
+- Walk with **WASD** or the arrow keys. Hold **Shift** to run, click to set a destination or drag to steer. Use **Q** and **R** to orbit, the wheel to zoom and **Home** to reset the view.
+- Press **1** for Apps, **2** for Windows or **F1** for Controls. Try Navigation and Controls together, then press **4** to tile. Press **5** to hide a window and select its title in the top bar to restore it.
+- Use **Ctrl + 1–4** to switch workspaces and **Ctrl + Shift + 1–4** to move the active window. **Esc** hands input back to the field. Click the clock for a calendar or the system icons for display and motion controls.
+
+The two built-in tools work without an app host. Linux can launch clients through Nooken's compositor. On Windows, **Choose a window** shares an open application with the sandbox. Detaching it keeps the original application running.
+
 <br>
 
 <p align="center">

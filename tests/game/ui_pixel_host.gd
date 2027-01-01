@@ -43,12 +43,28 @@ func sample_displays(app: Node, count: int, background := "") -> void:
 
 
 func prepare_apps(app: Node) -> void:
-    if not app.qa_path or not app.feeds.nested: return
+    if app.qa_path: _prepare_catalog(app.feeds)
+
+
+func prepare_sandbox(scene: Node) -> void:
+    if not scene.qa_path: return
+    _prepare_catalog(scene.desktop.host.feeds)
+    var sample := SystemSample.new()
+    scene.hud.clock_source = func() -> Dictionary: return sample.local_datetime()
+    scene.hud.refresh_clock()
+    if OS.get_environment("NOOKEN_UI_PIXELS_SYSTEM_SAMPLE") == "1":
+        scene.tray.connect_controls(func(job: String, args: Dictionary, reply: Callable) -> void:
+            var network: bool = job == "wifi" and args.get("action") == "connectivity"
+            reply.call_deferred({"connectivity": "full"} if network else sample.respond(job, args)))
+
+
+func _prepare_catalog(feeds: Node) -> void:
+    if not feeds or not feeds.nested: return
     match OS.get_environment("NOOKEN_UI_PIXELS_APP_CATALOG"):
         "1":
-            app.feeds.desktop_command_override = _sample_command
+            feeds.desktop_command_override = _sample_command
         "catalog":
-            app.feeds.desktop_command_override = func(action: String, slot: int, argument: String) -> Variant:
+            feeds.desktop_command_override = func(action: String, slot: int, argument: String) -> Variant:
                 if action in ["catalog", "catalog_poll"]: return AppCatalogSample.respond(action, slot, argument)
                 return null  # Keep real client windows available to native-only cases.
 

@@ -32,6 +32,16 @@ tutorial_enabled = true
 # Set false to close the inbox and refuse agent requests. Applies within about a second while the game is running.
 agent_tools_enabled = true
 
+# The separate --white-sandbox experiment has no island layout or inventory.
+# These values apply to the running sandbox as soon as the file is saved.
+[sandbox.navigation]
+# Walking speed in metres per second, 0.5 to 6.
+walk_speed = 2.8
+# Shift and pointer travel speed in metres per second, 0.5 to 10, at least walk_speed.
+run_speed = 4.8
+# Height in metres visible at 100% zoom, 5.8 to 9.
+view_height = 6.3
+
 [plugins]
   # Recognize catalog commands and links on returning to Nooken or copying in a hosted app.
   # True opens a review only. False disables clipboard detection on the next copy or focus change.
