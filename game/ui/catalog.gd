@@ -46,6 +46,7 @@ var wants_focus:=false
 var list_row:HBoxContainer
 var visible_choices:=[]
 var pinned:Array=[]
+var _tray_inputs := []
 var _catalog_grid:GridContainer
 var _catalog_tabs:Dictionary={}
 var _catalog_search:LineEdit
@@ -198,13 +199,13 @@ func _filter_catalog(words:String):
     U.clear(_catalog_grid)
     visible_choices.clear()
     buttons.clear()
-    _populate(_catalog_grid,app.args.section)
+    _populate(_catalog_grid,app.args.section,_section_kinds(app.args.section))
     _catalog_empty.visible=visible_choices.is_empty()
 
 func _reuse(entry:Dictionary)->Callable:
     return app.open.bind("build",{"layout":entry}) if app.mode=="build_catalog" else b.reuse.bind(entry)
 
-func _populate(choices:Control,group:String):
+func _populate(choices:Control,group:String,kinds:Array):
     if group in ["Sets","Homes","Studio"] and db.outdoors(db.area):
         _tile(choices,"project_home",L10n.text("Project home"),"shop" if b.home_plan==1 else "house")
     for section in db.build_collections:
@@ -228,9 +229,38 @@ func _populate(choices:Control,group:String):
         _tile(choices,"station",L10n.text("Workstation"),"computer")
         _tile(choices,"atelier",L10n.text("Print shop"),"plotter")
     if group=="Media":_tile(choices,"screening",L10n.text("Movie night"),"tv")
+    for kind in kinds:
+        _tile(choices,kind,db.catalog_name(kind),kind)
+
+func _section_kinds(group: String) -> Array:
+    var kinds := []
     for kind in _kinds():
         if kind in Streams.KINDS or not db.build_kind_enabled(kind) or db.catalog[kind].section!=group:continue
-        _tile(choices,kind,db.catalog_name(kind),kind)
+        kinds.append(kind)
+    return kinds
+
+# Move and plain selection both show passive tiles. Keep only built-in rows
+# with stable actions and artwork. Search, layouts and custom art stay live.
+func _tray_state(groups: Array, kinds: Array) -> Array:
+    if b.only_place or minimized or category not in CATEGORIES or category == "Sets" or db.build_collections.has(category):
+        return []
+    if b.mode != "move" and (b.mode != "select" or b.kind or b.plan): return []
+    for kind in kinds:
+        if db.sized_kind(kind): return []
+    return [category, groups, groups.map(_label), kinds, kinds.map(db.catalog_name),
+        db.area, db.outdoors(db.area), db.kind_available("house"), b.home_plan, b.tint,
+        pinned.duplicate(), db.active_plugins.keys(), TranslationServer.get_locale(), root.size]
+
+func _invalidate_tray() -> void:
+    _tray_inputs.clear()
+
+func _retained_tray(inputs: Array, focused: Control) -> PanelContainer:
+    if inputs.is_empty() or inputs != _tray_inputs: return null
+    var tray := root.get_node_or_null("BuilderTray") as PanelContainer
+    if not tray or not tray.is_visible_in_tree() or tray.is_queued_for_deletion(): return null
+    for control in [focused, app.get_viewport().gui_get_hovered_control()]:
+        if control and (control == tray or tray.is_ancestor_of(control)): return null
+    return tray
 
 func queue():
     if not pending:
@@ -253,7 +283,21 @@ func render():
     root=app.ui.action
     var focused: Control = app.get_viewport().gui_get_focus_owner()
     var finish_focus := focused.name if focused and focused.name.begins_with("BuilderFinish") else &""
-    U.clear(root)
+    var kinds := _section_kinds(category) if not b.only_place and not minimized and category not in ["Find","Pins"] else []
+    var inputs := _tray_state(groups, kinds)
+    var tray := _retained_tray(inputs, focused)
+    var tray_buttons := {}
+    if tray:
+        for id in buttons:
+            if tray.is_ancestor_of(buttons[id]): tray_buttons[id] = buttons[id]
+        for child in root.get_children():
+            if child == tray: continue
+            root.remove_child(child)
+            child.queue_free()
+    else:
+        U.clear(root)
+        dock = null
+        _tray_inputs = inputs
     buttons.clear()
     var head=U.sheet(root,U.PAPER,U.R_GROUP,U.MD,U.GAP)
     U.anchor(head,Control.PRESET_TOP_LEFT,Vector2(0,U.px(U.ROW_SM)),Vector2.ONE*U.px(U.XXL))
@@ -295,11 +339,18 @@ func render():
         U.style_shortcut(tool,active,U.R_FRAME)
         tool.disabled=t[2]=="move" and not b.selected
     if b.mode in ["place","move","brush","scrub","paint","room"]:_placement()
-    var tray:PanelContainer
-    dock=null
-    if not b.only_place:
+    var retained := tray != null
+    if retained:
+        # Restore both draw/focus order and the public button order.
+        root.move_child(tray,-1)
+        buttons.merge(tray_buttons)
+    elif not b.only_place:
         tray=U.sheet(root,U.PAPER,U.R_FRAME,U.LG,U.MD)
         tray.name="BuilderTray"
+        if _tray_inputs:
+            # Rebuild after pointer interaction or a change to one-time measurements.
+            tray.mouse_entered.connect(_invalidate_tray)
+            U.watch_palette(tray,_invalidate_tray)
         var main:=U.col(tray,U.SM)
         var tabs:=U.row(main,U.SM)
         if category=="Find":
@@ -315,6 +366,7 @@ func render():
             U.txt(tabs,L10n.text("Enter to place   ·   Shift + F10 to pin"),U.SMALL,U.SOFT)
         else:
             var category_scroll:=U.scroll(tabs,0.,true)
+            if _tray_inputs: category_scroll.get_h_scroll_bar().value_changed.connect(_invalidate_tray.unbind(1))
             U.min_height(category_scroll,U.HERO)
             var category_row:=U.row(category_scroll,U.SM)
             category_row.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -335,14 +387,15 @@ func render():
             list_row=U.row(dock,U.SM)
             visible_choices=[]
             if category in ["Find","Pins"]:_results()
-            else:_populate(list_row,category)
-            dock.set_deferred("scroll_horizontal",scroll_position)
-            if db.addon_objects.has(b.kind) and buttons.has(b.kind):
-                dock.ensure_control_visible.call_deferred(buttons[b.kind])
+            else:_populate(list_row,category,kinds)
+    if dock:
+        dock.set_deferred("scroll_horizontal",scroll_position)
+        if db.addon_objects.has(b.kind) and buttons.has(b.kind):
+            dock.ensure_control_visible.call_deferred(buttons[b.kind])
     hint_shell=U.sheet(root,&"catalog.render_panel",U.R_CARD,U.LG,U.SM)
     hint_shell.mouse_filter=Control.MOUSE_FILTER_IGNORE
     hint=U.txt(hint_shell,"",U.SMALL,U.KEYCAP)
-    _fit_tray(tray,hint_shell)
+    _fit_tray(tray,hint_shell,retained)
     _feedback("",true)
     if b.selected and b.mode=="select":
         _selection(done,hint_shell)
@@ -350,7 +403,7 @@ func render():
         if finish_button: finish_button.grab_focus.call_deferred()
     b.fingerprint=""
 
-func _fit_tray(tray:PanelContainer,instruction:PanelContainer):
+func _fit_tray(tray:PanelContainer,instruction:PanelContainer,retained:bool):
     var fit:=func():
         if not instruction.is_inside_tree():return
         var bottom:=U.px(U.XXL)
@@ -361,10 +414,15 @@ func _fit_tray(tray:PanelContainer,instruction:PanelContainer):
             bottom+=tray.size.y+U.px(U.MD)
         U.anchor(instruction,Control.PRESET_CENTER_BOTTOM,Vector2.ZERO,Vector2(0,-bottom))
     root.resized.connect(fit)
-    instruction.tree_exiting.connect(func():root.resized.disconnect(fit),CONNECT_ONE_SHOT)
+    instruction.tree_exiting.connect(func():
+        root.resized.disconnect(fit)
+        if is_instance_valid(tray): tray.minimum_size_changed.disconnect(fit),CONNECT_ONE_SHOT)
     if tray:tray.minimum_size_changed.connect(fit)
     U.watch_palette(instruction,fit)
     fit.call()
+    # A fresh tray signals its minimum size after _feedback fills the hint.
+    # A retained tray needs the same final fit with the translated text.
+    if retained: fit.call_deferred()
 
 func _feedback(words:String,valid:bool):
     if not is_instance_valid(hint):return
@@ -457,6 +515,7 @@ func _submit(_value:String):
 
 func _pin_event(event:InputEvent,id:String):
     if not AppKeys.context_event(event):return
+    _invalidate_tray()
     var tile:Button=buttons[id]
     tile.accept_event()
     if id in pinned:pinned.erase(id)
