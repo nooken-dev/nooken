@@ -43,8 +43,7 @@ func setup(manager, key: String, app_kind: String, caption: String, body: Contro
     rename_window(caption)
     _action("Minimize", L10n.text("Minimize"), "minus", desk.minimize)
     _maximize = _action("Maximize", L10n.text("Maximize"), "window_maximize", desk.maximize)
-    var detach: bool = slot >= 0 and not desk.host.feeds.nested
-    _action("Close", L10n.text("Detach") if detach else L10n.text("Close"), "close", desk.close_window)
+    _action("Close", L10n.text("Close"), "close", desk.close_window)
     client = U.panel(self, &"sandbox.panel", 0)
     client.name = "Client"
     client.clip_contents = true

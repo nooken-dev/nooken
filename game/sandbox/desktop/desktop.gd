@@ -104,7 +104,7 @@ func windows() -> Array:
     var result := []
     for view: Frame in _open.values():
         result.append({"id":view.id, "kind":view.kind, "title":view.title, "workspace":view.workspace,
-            "slot":view.slot, "detach":view.slot >= 0 and not host.feeds.nested,
+            "slot":view.slot,
             "minimized":view.minimized, "maximized":view.maximized})
     return result
 

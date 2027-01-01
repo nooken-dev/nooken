@@ -15374,14 +15374,8 @@ msgstr "Click"
 msgid "Move to a point. Hold and drag to steer."
 msgstr "Move to a point. Hold and drag to steer."
 
-msgid "Zoom with the keys or mouse wheel"
-msgstr "Zoom with the keys or mouse wheel"
-
 msgid "Orbit left or right"
 msgstr "Orbit left or right"
-
-msgid "Reset the camera"
-msgstr "Reset the camera"
 
 msgid "Use the numbered actions"
 msgstr "Use the numbered actions"
@@ -15397,9 +15391,6 @@ msgstr "Release focus, close a menu or stop walking"
 
 msgid "System controls"
 msgstr "System controls"
-
-msgid "Choose a window"
-msgstr "Choose a window"
 
 msgid "No windows here"
 msgstr "No windows here"
@@ -15433,3 +15424,18 @@ msgstr "Solid backgrounds keep panel contrast independent of the animated field.
 
 msgid "The unfilled track contrasts with both the amber level and its dark panel."
 msgstr "The unfilled track contrasts with both the amber level and its dark panel."
+
+msgid "Orbit and tilt the camera"
+msgstr "Orbit and tilt the camera"
+
+msgid "Middle drag"
+msgstr "Middle drag"
+
+msgid "Pan the camera. Shift + right drag also works."
+msgstr "Pan the camera. Shift + right drag also works."
+
+msgid "Zoom with the keys, wheel or pinch"
+msgstr "Zoom with the keys, wheel or pinch"
+
+msgid "Reset the camera and follow the player"
+msgstr "Reset the camera and follow the player"

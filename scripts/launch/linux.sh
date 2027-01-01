@@ -21,6 +21,11 @@ if [[ ${1:-} == --mcp ]]; then
   shift
   echo "Agent tools follow game.session.agent_tools_enabled in game/game.toml. The --mcp flag is no longer needed."
 fi
+sandbox=0
+if [[ ${1:-} == --white-sandbox ]]; then
+  sandbox=1
+  shift
+fi
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 export NOOKEN_PROJECT="${NOOKEN_SOURCE_PROJECT:-$repo}"
 export NOOKEN_CODEX_EVENTS="${NOOKEN_CODEX_EVENTS:-1}"
@@ -39,11 +44,29 @@ if (( host )); then
   # Never replace the .so, game assets or rendering settings of a WSLg run.
   cache="${XDG_CACHE_HOME:-$HOME/.cache}/nooken-fast/nooken"
 fi
+renderer_cache="$cache"
+if (( sandbox )); then
+  # Keep the running island's prepared project and session lock independent.
+  cache="$cache/white-sandbox"
+fi
 game="${managed:-$cache}/island"
 compositor=${NOOKEN_COMPOSITOR_BUILD:-${managed:-$cache}/compositor}
 source scripts/launch/wayland-engine.sh
-cached_engine="$cache/wayland-engine/godot-4.8"
+cached_engine="$renderer_cache/wayland-engine/godot-4.8"
 engine_role=editor
+packaged_engine="${managed:+$managed/engine/godot}"
+if (( sandbox )); then
+  # A Windows shortcut may start a source checkout with no Godot on PATH.
+  # Use the existing Linux player's engine and toolchain in that case.
+  player_home="${NOOKEN_PLAYER_HOME:-$HOME/.local/opt/nooken/player}"
+  if [[ -z $packaged_engine ]]; then
+    packaged_engine="$player_home/current/build/engine/godot"
+    if [[ ! -x $packaged_engine ]]; then packaged_engine="$player_home/engine/godot"; fi
+  fi
+  if [[ -z ${RUSTUP_TOOLCHAIN:-} && -s "$player_home/rust-toolchain" ]]; then
+    export RUSTUP_TOOLCHAIN="$(<"$player_home/rust-toolchain")"
+  fi
+fi
 if (( host )); then
   cached_engine=""
 elif [[ -n $managed && $prepared == 1 ]]; then
@@ -62,7 +85,7 @@ elif [[ -n $managed && $prepared == 1 ]]; then
     esac
   done
 fi
-godot=$(nooken_choose_engine "$cached_engine" "${managed:+$managed/engine/godot}" "$engine_role")
+godot=$(nooken_choose_engine "$cached_engine" "$packaged_engine" "$engine_role")
 profile="${NOOKEN_PROFILE:-release}"
 case "$profile" in
   debug) build_flags=() ;;
@@ -117,7 +140,9 @@ if [[ $prepared != 1 ]]; then
   if [[ ${1:-} == --test-typing || ${1:-} == --test-desktop-load ||
         ( ${1:-} == --prepare && ${2:-} == --with-typing ) ]]; then typing_qa=1; fi
   if [[ ${1:-} == --test-* || ${1:-} == --walk || $typing_qa == 1 ]]; then stage_qa=1; fi
-  bash scripts/stage-extras.sh "$game" "${NOOKEN_EXTERNAL_PLUGINS:-all}" "$stage_qa"
+  plugins=all
+  if (( sandbox )); then plugins=none; fi
+  bash scripts/stage-extras.sh "$game" "${NOOKEN_EXTERNAL_PLUGINS:-$plugins}" "$stage_qa"
   mkdir -p "$game/bin"
   cargo build --locked --manifest-path platform/linux/lock/Cargo.toml "${build_flags[@]}"
   install -m 755 "$CARGO_TARGET_DIR/$profile/nooken-lock" "$game/bin/nooken-lock"
@@ -140,7 +165,7 @@ export NOOKEN_COMPOSITOR_LIBRARY="$compositor/libnooken_wayland.so"
 }
 export NOOKEN_MCP_BINARY="$(realpath -- "$game/bin/nooken-mcp")"
 export NOOKEN_LOCK_PROGRAM="$game/bin/nooken-lock"
-if (( !private_build )) && [[ -z ${WSL_DISTRO_NAME:-} && -x $NOOKEN_LOCK_PROGRAM && ${1:-} != --prepare &&
+if (( !private_build && !sandbox )) && [[ -z ${WSL_DISTRO_NAME:-} && -x $NOOKEN_LOCK_PROGRAM && ${1:-} != --prepare &&
   ${1:-} != --test-* && ${1:-} != --walk ]]; then
   bash platform/linux/lock/install-command.sh "$NOOKEN_LOCK_PROGRAM"
 fi
@@ -162,9 +187,9 @@ if (( host )); then
 elif [[ -e /dev/dxg && -d /mnt/wslg ]]; then
   wslg=1
   export NOOKEN_WSLG=1
-  icd="$cache/dzn/local/share/vulkan/icd.d/dzn_icd.x86_64.json"
-  if [[ $renderer != gl && $renderer != system && -s "$icd" && -s "$cache/dzn/local/lib/libvulkan_dzn.so" &&
-        -s "$cache/dzn/local/.nooken-revision" ]]; then
+  icd="$renderer_cache/dzn/local/share/vulkan/icd.d/dzn_icd.x86_64.json"
+  if [[ $renderer != gl && $renderer != system && -s "$icd" && -s "$renderer_cache/dzn/local/lib/libvulkan_dzn.so" &&
+        -s "$renderer_cache/dzn/local/.nooken-revision" ]]; then
     export VK_DRIVER_FILES="$icd" NOOKEN_DOZEN=1
     # Only WSLg + the private Dozen build uses these shared-memory shortcuts.
     export NOOKEN_DIRECT_WAYLAND="${NOOKEN_DIRECT_WAYLAND:-1}"
@@ -540,10 +565,7 @@ if [[ ${1:-} == --test-wayland || ${1:-} == --test-fullscreen || ${1:-} == --wal
   esac
 fi
 user_args=(--desktop-lab)
-if [[ ${1:-} == --white-sandbox ]]; then
-  user_args+=("$1")
-  shift
-fi
+if (( sandbox )); then user_args+=(--white-sandbox); fi
 if [[ ${suite:-} == --test-profiles && ${1:-} == --computer-only ]]; then
   user_args+=("$1")
   shift
@@ -592,7 +614,7 @@ fi
 # Only opt-in WSL players publish the Windows webcam. The helper watches
 # this launcher's pidfd and must never inherit the player/build lock.
 camera_config="${XDG_CONFIG_HOME:-$HOME/.config}/nooken/wsl-camera"
-if [[ -n ${WSL_DISTRO_NAME:-} && -z ${suite:-} && -z ${mode:-} && -s "$camera_config" ]]; then
+if (( !sandbox )) && [[ -n ${WSL_DISTRO_NAME:-} && -z ${suite:-} && -z ${mode:-} && -s "$camera_config" ]]; then
   python3 -I platform/linux/wsl/camera.py --parent "$$" --camera "$(<"$camera_config")" 9>&- </dev/null &
 fi
 
@@ -628,13 +650,13 @@ elif [[ ${NOOKEN_DOZEN:-} == 1 ]]; then
   exit $?
 else
   (
-    if [[ -n ${SWAYSOCK:-} && -n ${XDG_RUNTIME_DIR:-} && ${NOOKEN_DEDICATED_DESKTOP:-} == 1 ]]; then
+    if (( !sandbox )) && [[ -n ${SWAYSOCK:-} && -n ${XDG_RUNTIME_DIR:-} && ${NOOKEN_DEDICATED_DESKTOP:-} == 1 ]]; then
       socket=${SWAYSOCK##*/}
       export NOOKEN_OUTPUTS_STATE="$XDG_RUNTIME_DIR/nooken-${socket%.sock}"
       "$game/bin/nooken-outputs" watch "$game/assets/art/samples/Pier.bin" 9>&- &
       background=$!
       trap 'kill "$background" 2>/dev/null || :; wait "$background" || :' EXIT
-    elif [[ -n ${SWAYSOCK:-} && ${XDG_CURRENT_DESKTOP:-} == NookenPortable &&
+    elif (( !sandbox )) && [[ -n ${SWAYSOCK:-} && ${XDG_CURRENT_DESKTOP:-} == NookenPortable &&
            -n ${NOOKEN_PLAYER_READY:-} ]] &&
        command -v swaybg >/dev/null; then
       # Wait until the fullscreen island covers the game output before adding wallpaper.

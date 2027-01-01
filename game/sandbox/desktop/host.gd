@@ -15,9 +15,6 @@ var ready_catalog := true
 var _revision := ""
 var _catalog_at := 0
 var _pending := ""
-var _display_token := ""
-var _display_deadline := 0
-var _captures := {}
 var _surfaces: Dictionary[int, Surface] = {}
 var _selected := -1
 var _input
@@ -32,8 +29,6 @@ var workspace:
     get: return self
 var showing: bool:
     get: return not _surfaces.is_empty()
-var tiled: bool:
-    get: return desk.tiled
 var native_windows
 var _next_check := 0
 
@@ -42,14 +37,16 @@ func setup(manager, profile: String) -> void:
     desk = manager
     mouse_filter = MOUSE_FILTER_IGNORE
     set_process(false)
-    if DisplayServer.get_name() == "headless" or Platform.trial(): return
+    # Sandbox apps always belong to Nooken's Linux compositor. A Windows
+    # renderer can present the WSL session, but never enumerate host windows.
+    if DisplayServer.get_name() == "headless" or Platform.trial() or not Platform.wayland(): return
     if Platform.hosted(): db.native = load("res://desktop/presenter.gd").new()
     elif ClassDB.class_exists(&"IslandBridge"): db.native = ClassDB.instantiate(&"IslandBridge")
     else: return
     if not db.native.has_method("desktop_command"): return
     if not profile: profile = Platform.profile().path_join("Sandbox")
-    var reply: Dictionary = JSON.parse_string(db.native.configure(profile))
-    if _failed(reply): return
+    var reply: Variant = JSON.parse_string(db.native.configure(profile))
+    if not reply is Dictionary or _failed(reply): return
     _input = ClassDB.instantiate(&"NookenAppInput")
     native_windows = ClassDB.instantiate(&"NookenNativeWindows")
     work_focus.setup(self)
@@ -58,9 +55,7 @@ func setup(manager, profile: String) -> void:
     add_child(feeds)
     feeds.setup(self)
     feeds.direct._available = false
-    if feeds.nested: refresh_apps()
-    elif OS.get_name() == "Windows":
-        choices.append({"kind":"calculator", "title":L10n.text("Calculator")})
+    refresh_apps()
 
 
 func _failed(reply: Dictionary) -> bool:
@@ -70,21 +65,7 @@ func _failed(reply: Dictionary) -> bool:
 
 
 func refresh_apps() -> void:
-    if not feeds: return
-    if feeds.nested:
-        if ready_catalog: _catalog(feeds._call("catalog", -1, _revision))
-        return
-    # On desktop capture hosts, ask for titles only when Apps is opened.
-    choices.clear()
-    _captures.clear()
-    if OS.get_name() == "Windows":
-        choices.append({"kind":"calculator", "title":L10n.text("Calculator")})
-    for item: Dictionary in feeds.windows():
-        var key := "capture-" + str(item.token)
-        _captures[key] = item
-        choices.append({"kind":key, "title":item.title})
-    if feeds.last_problem: desk.notice.emit(feeds.last_problem)
-    desk.changed.emit()
+    if feeds and ready_catalog: _catalog(feeds._call("catalog", -1, _revision))
 
 
 func _catalog(reply: Dictionary) -> void:
@@ -102,50 +83,21 @@ func _catalog(reply: Dictionary) -> void:
 
 func launch(kind: String) -> bool:
     if not feeds or _pending or not choices.any(func(item): return item.kind == kind): return false
-    # The Mac picker includes both open windows and installed applications.
-    # Only a window token can be bound, never a desktop app catalog key.
-    var item: Dictionary = _captures.get(kind, {})
-    if item and not item.get("launch", false): return _attach(item.token, kind)
-    var reply := feeds.launch(item.get("token", kind), "sandbox")
+    var reply := feeds.launch(kind, "sandbox")
     if _failed(reply): return false
     if reply.get("pending", false):
         _pending = kind
         set_process(true)
         return true
-    return _attach(reply.get("token", ""), kind)
+    return _bind(reply.get("token", ""), kind, desk.workspace, true)
 
 
-func _attach(token: String, kind: String) -> bool:
-    if not token: return false
-    if OS.get_name() != "macOS": return _bind(token, kind, desk.workspace, true)
-    var access := feeds._call("permissions")
-    if not access.get("screen", false) or not access.get("control", false):
-        desk.notice.emit(L10n.text("Allow viewing and control before connecting a window."))
-        return false
-    _pending = kind
-    _display_token = token
-    _display_deadline = Time.get_ticks_msec() + 5000
-    set_process(true)
-    return true
-
-
-func _poll_launch(now: int) -> void:
-    if _display_token:
-        var state := feeds._call("prepare_display")
-        if not _failed(state):
-            if now >= _display_deadline:
-                desk.notice.emit(L10n.text("The app display did not become ready. Try Mac desktop."))
-            elif state.get("pending", false): return
-            else: _bind(_display_token, _pending, desk.workspace, true)
-        feeds._call("cancel_display")
-        _display_token = ""
-        _pending = ""
-        return
+func _poll_launch() -> void:
     var result := feeds.launch_status()
     if result.get("pending", false): return
     var kind := _pending
     _pending = ""
-    if not _failed(result): _attach(result.get("token", ""), kind)
+    if not _failed(result): _bind(result.get("token", ""), kind, desk.workspace, true)
 
 
 func _bind(token: String, kind: String, page: int, activate: bool) -> bool:
@@ -181,12 +133,11 @@ func focus_target(view: Frame) -> Frame:
 
 
 func suspend(slot: int, value: bool) -> bool:
-    return not feeds.nested or not _failed(feeds.suspend(slot, value))
+    return not _failed(feeds.suspend(slot, value))
 
 
 func request_close(slot: int) -> void:
-    if feeds.nested: _failed(feeds.close_app(slot))
-    else: _release(slot)
+    _failed(feeds.close_app(slot))
 
 
 func _release(slot: int) -> void:
@@ -217,7 +168,7 @@ func _process(_delta: float) -> void:
     var now := Time.get_ticks_msec()
     if not ready_catalog and now >= _catalog_at:
         _catalog(feeds._call("catalog_poll", -1, _revision))
-    if _pending: _poll_launch(now)
+    if _pending: _poll_launch()
     _arrivals()
     var poll := now >= _next_check
     if poll: _next_check = now + 125
@@ -229,7 +180,7 @@ func _process(_delta: float) -> void:
                 _failed(info)
                 _release(slot)
                 continue
-            if feeds.nested and info.get("minimized", false) and not view.minimized: desk.minimize(view.id)
+            if info.get("minimized", false) and not view.minimized: desk.minimize(view.id)
             var title := _title(info, view.kind)
             if view.title != title:
                 view.rename_window(title)
@@ -240,8 +191,7 @@ func _process(_delta: float) -> void:
         if _input.pending() and info.get("state") == "live":
             select(slot)
         elif _input.keyboard() and feeds.active != slot:
-            # A desktop capture can lose its native seat during a resize.
-            # Drop stale held keys and let the next press reacquire focus.
+            # Drop held keys when the compositor changes focus.
             _input.blur()
     if _surfaces.is_empty() and ready_catalog and not _pending: set_process(false)
 
@@ -276,7 +226,7 @@ func pointer(slot: int, event: InputEventMouse, at: Vector2i, point: Vector2) ->
     var index := button.button_index if button else MOUSE_BUTTON_NONE
     var down := button != null and button.pressed
     # Never deliver a stale mouse-up to a client selected mid-gesture.
-    var route: String = _input.pointer(slot, slot, at, index, down, feeds.info(slot).get("state") == "live", feeds.nested)
+    var route: String = _input.pointer(slot, slot, at, index, down, feeds.info(slot).get("state") == "live", true)
     if route == "Activate": select(slot)
     elif route != "Client": return
     var sent := feeds.pointer(slot, event, at)
@@ -287,7 +237,6 @@ func captured(event: InputEventMouse) -> bool:
     if _selected < 0 or not _input.held(): return false
     var surface := _surfaces[_selected]
     var at := surface.pixel(event.position - surface.global_position)
-    if not feeds.nested: at = at.clamp(surface.source.position, surface.source.end - Vector2i.ONE)
     pointer(_selected, event, at, event.position)
     return true
 

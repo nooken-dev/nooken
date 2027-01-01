@@ -4,6 +4,8 @@ extends "res://qa/ui_test.gd"
 const Sandbox := preload("res://sandbox/sandbox.gd")
 const SCENE := "res://sandbox/sandbox.tscn"
 const U := preload("res://ui/paint.gd")
+const Platform := preload("res://desktop/platform.gd")
+const Surface := preload("res://sandbox/desktop/surface.gd")
 const ACTIONS := ["Apps", "Windows", "Next", "Tile", "Hide", "Left", "Right", "Center"]
 const STATUS := ["StatusWorkspace1", "StatusWorkspace2", "StatusWorkspace3", "StatusWorkspace4",
     "System", "Clock", "Help"]
@@ -20,6 +22,37 @@ class WindowModes extends "res://runtime/window_layout.gd":
     func fullscreen(value: bool) -> void:
         active = value
         fullscreen_settled.emit()
+
+
+# Exercise the live Surface and input routing without starting a process.
+class ClientHost extends "res://sandbox/desktop/host.gd":
+    var buttons: Array[MouseButton] = []
+    var releases: Array[MouseButton] = []
+    var motion := 0
+
+    func _init() -> void:
+        feeds = Feeds.new()
+        add_child(feeds)
+        feeds.add_child(feeds.stats)
+        feeds.add_child(feeds.cursor)
+        feeds.nested = true
+        feeds.clients[0] = {"width":480, "height":270, "state":"live"}
+        feeds.set_process(false)
+
+    func focus_target(view: Frame) -> Frame:
+        return view
+
+    func select(slot: int) -> void:
+        feeds.active = slot
+
+    func blur() -> void:
+        feeds.active = -1
+
+    func pointer(_slot: int, event: InputEventMouse, _at: Vector2i, _point: Vector2) -> void:
+        if event is InputEventMouseButton:
+            (buttons if event.pressed else releases).append(event.button_index)
+        elif event is InputEventMouseMotion:
+            motion += 1
 
 
 func exercise() -> void:
@@ -47,6 +80,7 @@ func exercise() -> void:
         await _keyboard_focus()
         await _status_bar()
         await _camera()
+        await _client_pointer()
         await _movement()
         await _windows()
         game.queue_free()
@@ -118,6 +152,10 @@ func _keyboard_focus() -> void:
     check(remaining.is_empty() and apps.has_focus(), "Tab cycles through all enabled HUD buttons and skips disabled actions")
     if not apps.has_focus(): return
     await keyboard(KEY_ENTER)
+    if OS.get_name() == "Windows" and not Platform.hosted():
+        check(not game.desktop.host.feeds and game.desktop.apps().map(func(app): return app.kind) == ["navigation", "controls"]
+            and L10n.text("Apps need the Linux edition") in _labels(game),
+            "Without WSL, Apps shows built-in tools and a Linux hint instead of enumerating Windows windows")
     var search := game.find_child("SearchApps", true, false) as LineEdit
     check(search and search.has_focus(), "Enter opens Apps with search focused")
     if not search: return
@@ -326,9 +364,9 @@ func _camera() -> void:
     check(is_zero_approx(angle_difference(nav.yaw, yaw)), "7 turns right like R")
     await hit(root.get_visible_rect().get_center(), MOUSE_BUTTON_WHEEL_UP)
     check(nav.zoom > 1., "Scroll up zooms in over the field")
-    for i in 7: await keyboard(KEY_PLUS)
-    check(is_equal_approx(nav.zoom, 1.6), "Keyboard zoom stops at 160 percent")
-    for i in 12: await keyboard(KEY_MINUS)
+    for i in 12: await keyboard(KEY_PLUS)
+    check(is_equal_approx(nav.zoom, 2.), "Keyboard zoom stops at 200 percent")
+    for i in 17: await keyboard(KEY_MINUS)
     check(is_equal_approx(nav.zoom, .5), "Keyboard zoom stops at 50 percent")
     await keyboard(KEY_Q)
     await keyboard(KEY_HOME)
@@ -338,6 +376,105 @@ func _camera() -> void:
     await keyboard(KEY_8)
     check(is_zero_approx(angle_difference(nav.yaw, yaw)) and game.pilot.global_position.is_equal_approx(at),
         "Center restores the view and camera actions never move the pilot")
+    await _camera_gestures()
+
+
+func _camera_gestures() -> void:
+    var nav = game.navigation
+    var viewport := root.get_visible_rect()
+    var start := viewport.size * Vector2(.15, .43)
+    var height := viewport.size.y
+    var pitch: float = nav.pitch
+    var pilot: Vector3 = game.pilot.global_position
+    await _drag(start, start + Vector2(.12, .1) * height, 0., MOUSE_BUTTON_RIGHT)
+    var heading: float = absf(nav.yaw)
+    check(heading > .2 and not is_equal_approx(heading, PI / 4.) and nav.pitch < pitch
+        and not nav.moving and game.pilot.global_position.is_equal_approx(pilot),
+        "Right drag freely rotates and tilts the camera without steering the pilot")
+    await keyboard(KEY_HOME)
+    await _motion(start)
+    await _mouse(start, MOUSE_BUTTON_RIGHT, true)
+    var turn := 0.
+    var point := start
+    for i in range(1, 7):
+        var next := start + Vector2.RIGHT * height * (float(i) / 6.)
+        var before: float = nav.yaw
+        await _motion(next, next - point, MOUSE_BUTTON_MASK_RIGHT)
+        turn += angle_difference(before, nav.yaw)
+        point = next
+    await _mouse(point, MOUSE_BUTTON_RIGHT, false)
+    check(absf(turn) > TAU * .95 and is_zero_approx(nav.yaw),
+        "A single right drag goes all the way around with no stop at the heading boundary")
+    var first: Vector3 = nav.view_center
+    var grab := Plane(Vector3.UP, 0.).intersects_ray(game.camera.project_ray_origin(start),
+        game.camera.project_ray_normal(start)) as Vector3
+    var end := start + Vector2(.18, .08) * height
+    await _drag(start, end, 0., MOUSE_BUTTON_MIDDLE)
+    check(not nav.following and nav.view_center.distance_to(first) > .2
+        and game.camera.unproject_position(grab).distance_to(end) < 2.,
+        "Middle drag pans independently and keeps the grabbed ground under the pointer")
+    await hit(end, MOUSE_BUTTON_WHEEL_UP)
+    check(nav.zoom > 1. and game.camera.unproject_position(grab).distance_to(end) < 2.,
+        "Zooming a detached camera keeps the ground at the pointer fixed")
+    var zoom: float = nav.zoom
+    var pinch := InputEventMagnifyGesture.new()
+    pinch.position = end
+    pinch.factor = 1.1
+    root.push_input(pinch, true)
+    await process_frame
+    check(nav.zoom > zoom, "A trackpad pinch zooms over the field")
+    var detached: Vector3 = nav.view_center
+    var drift := await _walk(KEY_D)
+    check(drift.length() > .5 and nav.view_center.is_equal_approx(detached),
+        "The pilot can walk while a panned camera stays in place")
+    await keyboard(KEY_HOME)
+    check(nav.following and is_zero_approx(nav.yaw) and is_equal_approx(nav.pitch, pitch)
+        and is_equal_approx(nav.zoom, 1.), "Home restores tracking, heading, tilt and zoom together")
+    await _drag(start, end, 0., MOUSE_BUTTON_RIGHT, true)
+    check(not nav.following and is_zero_approx(nav.yaw), "Shift with a right drag pans without orbiting")
+    await keyboard(KEY_8)
+    check(nav.following, "The numbered Center action restores tracking after a pan")
+    await keyboard(KEY_1)
+    check(game.panel == "apps", "Open Apps before testing modal input ownership")
+    await _drag(start, end, 0., MOUSE_BUTTON_RIGHT)
+    await hit(end, MOUSE_BUTTON_WHEEL_UP)
+    check(is_zero_approx(nav.yaw) and is_equal_approx(nav.zoom, 1.) and nav.following,
+        "An open menu shields the camera from drags and scrolling")
+    await keyboard(KEY_ESCAPE)
+
+
+func _client_pointer() -> void:
+    var desk = game.desktop
+    var original = desk.host
+    var host := ClientHost.new()
+    desk.host = host
+    var surface := Surface.new()
+    surface.setup(host, 0)
+    desk.attach(0, "sample", "Mousepad", surface, desk.workspace, true)
+    var texture := GradientTexture2D.new()
+    texture.gradient = Gradient.new()
+    texture.width = 480
+    texture.height = 270
+    surface.update_client(host.feeds.info(0), texture)
+    await process_frame
+    var point := surface.global_position + surface.display.get_center()
+    var nav = game.navigation
+    await _drag(point, point + Vector2(55., 12.), 0., MOUSE_BUTTON_RIGHT)
+    await _drag(point, point + Vector2(55., -12.), 0., MOUSE_BUTTON_MIDDLE)
+    await hit(point, MOUSE_BUTTON_WHEEL_UP)
+    check(host.buttons == [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_WHEEL_UP] and host.motion > 0
+        and nav.following and is_zero_approx(nav.yaw) and is_equal_approx(nav.zoom, 1.),
+        "The hosted Wayland surface receives camera buttons and scroll instead of moving the sandbox camera")
+    var before := host.releases.size()
+    var start := Vector2(desk.room().position.x + 6., point.y)
+    await _drag(start, point, 0., MOUSE_BUTTON_RIGHT)
+    check(host.buttons.size() == 3 and host.releases.size() == before and not is_zero_approx(nav.yaw),
+        "A camera drag that ends over an app does not send the app a stray release")
+    desk.detach("app0")
+    desk.host = original
+    host.free()
+    await keyboard(KEY_HOME)
+    await process_frame
 
 
 func _key(key: Key, down: bool, shift := false, echo := false) -> void:
@@ -362,30 +499,49 @@ func _walk(key: Key, run := false) -> Vector3:
     return game.pilot.global_position - start
 
 
-func _drag(from: Vector2, to: Vector2, hold := .0) -> void:
-    for down in [true, false]:
-        var point := from if down else to
-        var motion := InputEventMouseMotion.new()
-        motion.position = point
-        motion.global_position = point
-        if not down:
-            motion.relative = to - from
-            motion.button_mask = MOUSE_BUTTON_MASK_LEFT
-        root.push_input(motion, true)
-        await process_frame
-        var button := InputEventMouseButton.new()
-        button.position = point
-        button.global_position = point
-        button.button_index = MOUSE_BUTTON_LEFT
-        button.pressed = down
-        button.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
-        root.push_input(button, true)
-        await process_frame
-        if down and hold: await create_timer(hold).timeout
+func _button_mask(button: MouseButton) -> MouseButtonMask:
+    match button:
+        MOUSE_BUTTON_RIGHT: return MOUSE_BUTTON_MASK_RIGHT
+        MOUSE_BUTTON_MIDDLE: return MOUSE_BUTTON_MASK_MIDDLE
+        _: return MOUSE_BUTTON_MASK_LEFT
+
+
+func _motion(at: Vector2, relative := Vector2.ZERO, buttons: MouseButtonMask = 0, shift := false) -> void:
+    var event := InputEventMouseMotion.new()
+    event.position = at
+    event.global_position = at
+    event.relative = relative
+    event.screen_relative = relative
+    event.button_mask = buttons
+    event.shift_pressed = shift
+    root.push_input(event, true)
+    await process_frame
+
+
+func _mouse(at: Vector2, button: MouseButton, down: bool, shift := false) -> void:
+    var event := InputEventMouseButton.new()
+    event.position = at
+    event.global_position = at
+    event.button_index = button
+    event.pressed = down
+    event.button_mask = _button_mask(button) if down else 0
+    event.shift_pressed = shift
+    root.push_input(event, true)
+    await process_frame
+
+
+func _drag(from: Vector2, to: Vector2, hold := .0, button := MOUSE_BUTTON_LEFT, shift := false) -> void:
+    await _motion(from)
+    await _mouse(from, button, true, shift)
+    if hold: await create_timer(hold).timeout
+    await _motion(to, to - from, _button_mask(button), shift)
+    await _mouse(to, button, false, shift)
 
 
 func _movement() -> void:
-    await keyboard(KEY_Q)
+    var size := root.get_visible_rect().size
+    var start_drag := size * Vector2(.32, .42)
+    await _drag(start_drag, start_drag + Vector2.RIGHT * size.y * .18, 0., MOUSE_BUTTON_RIGHT)
     await create_timer(.38).timeout
     var walk := await _walk(KEY_D)
     var run := await _walk(KEY_LEFT, true)

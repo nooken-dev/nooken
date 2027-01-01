@@ -1,6 +1,6 @@
 extends Control
 ## A keyboard-searchable launcher and workspace switcher above the action bar.
-## A desktop host only enumerates its private window titles on explicit request.
+## The app list comes from Nooken's Linux compositor.
 const U := preload("res://ui/paint.gd")
 const Platform := preload("res://desktop/platform.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
@@ -12,7 +12,6 @@ var _rows: VBoxContainer
 var _workspaces: HBoxContainer
 var _first: Button
 var _tray := false
-var _show_captures := false
 var _refresh_queued := false
 var _opener: Button
 
@@ -52,7 +51,7 @@ func open(id: String) -> void:
         _search.text_changed.connect(func(_query: String): refresh())
         _search.text_submitted.connect(func(_query: String):
             if is_instance_valid(_first): _first.pressed.emit())
-        if Platform.wayland(): _scene.desktop.refresh_apps()
+        _scene.desktop.refresh_apps()
     elif not _tray:
         _workspaces = U.row(body, U.SM)
     var frame := U.pad(Enamel.scroll(body), U.XS, U.XS)
@@ -82,7 +81,6 @@ func dismiss(restore := true) -> void:
     _search = null
     _rows = null
     _workspaces = null
-    _show_captures = false
     U.clear(self)
     _scene.update_status()
     if restore and is_instance_valid(_opener) and _opener.is_visible_in_tree():
@@ -167,20 +165,11 @@ func _apps() -> void:
     var icons := {"navigation":"location", "controls":"keyboard", "browser":"browser",
         "terminal":"terminal", "calculator":"grid", "editor":"edit", "files":"folder"}
     for entry: Dictionary in _scene.desktop.apps():
-        if entry.kind.begins_with("capture-") and not _show_captures: continue
         if query and not entry.title.containsn(query): continue
         var button := _row(_rows, entry.title, icons.get(entry.kind, "desktop"), _launch.bind(entry.kind))
         if entry.kind in ["navigation", "controls"]: button.name = entry.kind.capitalize()
-    if not _show_captures and not query and not Platform.wayland() and _scene.desktop.host.feeds:
-        _row(_rows, L10n.text("Choose a window"), "window_restore", _captures)
+    if not query and not Platform.wayland(): _message(Platform.trial_notice())
     if not _first: _message(L10n.text("No matching apps"))
-
-
-func _captures() -> void:
-    _show_captures = true
-    _scene.desktop.refresh_apps()
-    refresh()
-    _search.grab_focus()
 
 
 func _launch(kind: String) -> void:
@@ -208,8 +197,7 @@ func _windows() -> void:
         var select := _row(line, item.title, icon, _focus.bind(item.id))
         if item.kind in ["navigation", "controls"]: select.name = item.kind.capitalize()
         if not item.minimized: _symbol(line, "minus", L10n.text("Minimize"), desk.minimize.bind(item.id))
-        var detach: bool = item.detach
-        _symbol(line, "close", L10n.text("Detach") if detach else L10n.text("Close"), desk.close_window.bind(item.id))
+        _symbol(line, "close", L10n.text("Close"), desk.close_window.bind(item.id))
     if not _first:
         _message(L10n.text("No windows here"))
         _first = Enamel.button(U.primary(_rows, L10n.text("Open apps"), open.bind("apps"), "grid"), true)

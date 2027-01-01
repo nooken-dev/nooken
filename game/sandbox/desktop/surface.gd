@@ -29,19 +29,13 @@ func update_client(info: Dictionary, texture: Texture2D) -> void:
         _image = texture
         _fit()
     if not _image:
-        var paused: bool = info.get("state") in ["paused", "minimized"]
-        _status.present(L10n.text("Restore the app on your desktop to resume.") if paused else L10n.text("Connecting…"))
+        _status.present(L10n.text("Connecting…"))
         return
     _status.hide()
     if not info.get("resizable", false): return
     var scale_factor := Vector2(get_window().size) / get_viewport_rect().size
     var pixels := Vector2i((size * scale_factor).round())
     if pixels == _requested or pixels.x <= 0 or pixels.y <= 0: return
-    # Attaching an existing desktop window is a request to view it. Keep
-    # its original placement until a resize, tile or maximize action.
-    if not host.feeds.nested and not _requested and not host.tiled:
-        _requested = pixels
-        return
     var now := Time.get_ticks_msec()
     if now < _resize_after: return
     _resize_after = now + 80
@@ -72,8 +66,6 @@ func pixel(point: Vector2) -> Vector2i:
 
 func _leave() -> void:
     if host.feeds.cursor.slot == slot: host.feeds.cursor.leave()
-    if OS.get_name() == "macOS" and host.feeds.active == slot:
-        host.feeds._call("leave_pointer", slot)
 
 
 func _gui_input(event: InputEvent) -> void:

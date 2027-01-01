@@ -15374,14 +15374,8 @@ msgstr "Clique"
 msgid "Move to a point. Hold and drag to steer."
 msgstr "Clique para ir até um ponto. Segure e arraste para mudar de direção."
 
-msgid "Zoom with the keys or mouse wheel"
-msgstr "Ajuste o zoom com as teclas ou a roda do mouse"
-
 msgid "Orbit left or right"
 msgstr "Girar a câmera para a esquerda ou a direita"
-
-msgid "Reset the camera"
-msgstr "Redefinir a câmera"
 
 msgid "Use the numbered actions"
 msgstr "Usar os atalhos numerados"
@@ -15397,9 +15391,6 @@ msgstr "Tirar o foco da janela, fechar um menu ou parar de andar"
 
 msgid "System controls"
 msgstr "Controles do sistema"
-
-msgid "Choose a window"
-msgstr "Escolher uma janela"
 
 msgid "No windows here"
 msgstr "Nenhuma janela nesta área de trabalho"
@@ -15433,3 +15424,18 @@ msgstr "Fundos opacos preservam o contraste dos painéis mesmo quando a vegetaç
 
 msgid "The unfilled track contrasts with both the amber level and its dark panel."
 msgstr "O trecho vazio da barra contrasta com o nível em âmbar e o fundo escuro do painel."
+
+msgid "Orbit and tilt the camera"
+msgstr "Orbitar e inclinar a câmera"
+
+msgid "Middle drag"
+msgstr "Arrastar com o botão do meio"
+
+msgid "Pan the camera. Shift + right drag also works."
+msgstr "Mover a câmera. Shift e arrastar com o botão direito também funciona."
+
+msgid "Zoom with the keys, wheel or pinch"
+msgstr "Ajustar o zoom com as teclas, a roda do mouse ou um gesto de pinça"
+
+msgid "Reset the camera and follow the player"
+msgstr "Redefinir a câmera e seguir a personagem"

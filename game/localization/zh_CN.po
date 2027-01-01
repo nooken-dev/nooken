@@ -15365,14 +15365,8 @@ msgstr "单击"
 msgid "Move to a point. Hold and drag to steer."
 msgstr "单击前往目标位置。按住并拖动可控制方向。"
 
-msgid "Zoom with the keys or mouse wheel"
-msgstr "用按键或鼠标滚轮缩放"
-
 msgid "Orbit left or right"
 msgstr "向左或向右旋转视角"
-
-msgid "Reset the camera"
-msgstr "重置视角"
 
 msgid "Use the numbered actions"
 msgstr "使用对应编号的快捷操作"
@@ -15388,9 +15382,6 @@ msgstr "取消窗口焦点、关闭菜单或停止行走"
 
 msgid "System controls"
 msgstr "系统控制"
-
-msgid "Choose a window"
-msgstr "选择窗口"
 
 msgid "No windows here"
 msgstr "此工作区没有窗口"
@@ -15424,3 +15415,18 @@ msgstr "不透明的背景使面板对比度不受草地动画的影响。"
 
 msgid "The unfilled track contrasts with both the amber level and its dark panel."
 msgstr "滑轨未填充的部分与琥珀色进度条和深色面板形成对比。"
+
+msgid "Orbit and tilt the camera"
+msgstr "环绕和倾斜镜头"
+
+msgid "Middle drag"
+msgstr "按住中键拖动"
+
+msgid "Pan the camera. Shift + right drag also works."
+msgstr "平移镜头。也可以按住 Shift 和右键拖动。"
+
+msgid "Zoom with the keys, wheel or pinch"
+msgstr "使用按键、滚轮或双指捏合缩放"
+
+msgid "Reset the camera and follow the player"
+msgstr "重置镜头并跟随角色"

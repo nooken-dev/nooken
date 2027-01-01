@@ -28,6 +28,9 @@ var _instruments := preload("res://sandbox/instruments.gd").new()
 var _menus := preload("res://sandbox/menus.gd").new()
 var _toast: PanelContainer
 var _notice_timeout: Timer
+var _camera_button := MOUSE_BUTTON_NONE
+var _camera_pan := false
+var _previous_mouse_mode := Input.MOUSE_MODE_VISIBLE
 
 
 func _ready() -> void:
@@ -44,7 +47,7 @@ func _ready() -> void:
     window.min_size = Windows.configured_minimum()
     window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
     window.theme = Enamel.theme()
-    window.focus_exited.connect(navigation.cancel)
+    window.focus_exited.connect(_stop_input)
     _configure()
     Config.watch(self, ["preferences.display", "sandbox.navigation"], _configure)
     U.watch_appearance(self)
@@ -128,7 +131,7 @@ func _layout() -> void:
 
 
 func _desktop_changed() -> void:
-    if desktop.focused(): navigation.cancel()
+    if desktop.focused(): _stop_input()
     update_status()
     _menus.request_refresh()
 
@@ -156,7 +159,7 @@ func reopen_clock() -> void:
 
 func action(id: String) -> void:
     if id in ["apps", "windows", "system", "clock"]:
-        navigation.cancel()
+        _stop_input()
         desktop.release_focus()
         if panel == id: _menus.dismiss()
         else: _menus.open(id)
@@ -183,7 +186,10 @@ func action(id: String) -> void:
 
 func _input(event: InputEvent) -> void:
     if not is_node_ready(): return
-    var handled := false
+    var handled := _camera_drag_input(event)
+    if handled:
+        get_viewport().set_input_as_handled()
+        return
     if event is InputEventKey:
         handled = _keyboard(event)
     elif event is InputEventScreenDrag:
@@ -198,6 +204,48 @@ func _input(event: InputEvent) -> void:
     elif not panel:
         handled = desktop.handle(event)
     if handled: get_viewport().set_input_as_handled()
+
+
+func _start_camera_drag(event: InputEventMouseButton) -> void:
+    desktop.release_focus()
+    navigation.stop_steering()
+    _camera_button = event.button_index
+    _camera_pan = _camera_button == MOUSE_BUTTON_MIDDLE or event.shift_pressed
+    _previous_mouse_mode = Input.mouse_mode
+    if DisplayServer.get_name() != "headless":
+        # Relative motion keeps either drag usable at the edge of the window.
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _end_camera_drag() -> void:
+    if _camera_button == MOUSE_BUTTON_NONE: return
+    _camera_button = MOUSE_BUTTON_NONE
+    if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+        Input.mouse_mode = _previous_mouse_mode
+
+
+func _stop_input() -> void:
+    _end_camera_drag()
+    navigation.cancel()
+
+
+func _exit_tree() -> void:
+    _end_camera_drag()
+
+
+func _camera_drag_input(event: InputEvent) -> bool:
+    if _camera_button == MOUSE_BUTTON_NONE: return false
+    # A drag that starts in the field owns its motion and release even when
+    # the pointer crosses an application or a HUD button.
+    if event is InputEventMouseMotion:
+        if _camera_pan: navigation.pan(event.relative)
+        else: navigation.drag_view(event.relative)
+    elif event is InputEventMouseButton:
+        if not event.pressed and event.button_index == _camera_button:
+            _end_camera_drag()
+    else:
+        return event is InputEventGesture or event is InputEventScreenTouch or event is InputEventScreenDrag
+    return true
 
 
 func _keyboard(event: InputEventKey) -> bool:
@@ -237,7 +285,7 @@ func _keyboard(event: InputEventKey) -> bool:
             tray.toggle_fullscreen()
             return true
         if key == KEY_ESCAPE:
-            navigation.cancel()
+            _stop_input()
             var owner := get_viewport().gui_get_focus_owner()
             if owner: owner.release_focus()
             return true
@@ -255,22 +303,32 @@ func _keyboard(event: InputEventKey) -> bool:
 func _unhandled_input(event: InputEvent) -> void:
     if panel: return
     if event is InputEventScreenTouch and event.pressed:
-        if desktop.has_point_at(event.position): return
+        if not _field_at(event.position): return
         desktop.release_focus()
         navigation.press(event.index, event.position)
     elif event is InputEventMouseButton and event.pressed:
-        if desktop.has_point_at(event.position) or get_viewport().gui_get_hovered_control(): return
+        if not _field_at(event.position): return
         match event.button_index:
             MOUSE_BUTTON_LEFT:
                 desktop.release_focus()
                 navigation.press(Navigation.MOUSE, event.position)
+            MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE: _start_camera_drag(event)
             MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
                 var steps := 1. if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.
-                navigation.magnify(steps * (event.factor if event.factor > 0. else 1.))
-                update_status()
+                navigation.scroll(steps * (event.factor if event.factor > 0. else 1.), event.position)
             _: return
+    elif event is InputEventPanGesture and _field_at(event.position):
+        navigation.scroll(-event.delta.y / 48., event.position)
+    elif event is InputEventMagnifyGesture and _field_at(event.position):
+        navigation.pinch(event.factor, event.position)
     else: return
     get_viewport().set_input_as_handled()
+
+
+func _field_at(point: Vector2) -> bool:
+    if point.y < hud.top_inset() or desktop.has_point_at(point): return false
+    var hovered := get_viewport().gui_get_hovered_control()
+    return not hovered or not hovered.get_global_rect().has_point(point)
 
 
 func _notice(message: String) -> void:

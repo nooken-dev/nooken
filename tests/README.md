@@ -23,9 +23,9 @@ To verify the [Linux dictation shortcuts](linux/shortcuts_portal.py), use a disp
 
 ### White sandbox
 
-Run `node tests/run-windows.mjs sandbox sandbox_contrast` from the game repository after the Windows development setup. Append `--compact` to check the smaller layout. The launch test uses an isolated profile, simulates display changes and exercises keyboard, pointer, workspaces and both built-in tools. The contrast suite checks text, icons, focus and button states across the bundled themes and accents.
+Run `node tests/run-windows.mjs sandbox sandbox_contrast` from the game repository after the Windows development setup. Append `--compact` to check the smaller layout. The launch test uses an isolated profile and exercises continuous orbit, tilt, pan, zoom, reset and keyboard and pointer ownership across the field and windows. The contrast suite checks text, icons, focus and button states across the bundled themes and accents.
 
-In a prepared Linux project, run `res://qa/sandbox_test.gd` with `-- --white-sandbox` to test the regular launcher, or omit the flag to exercise the standalone scene. Run `res://qa/sandbox_contrast_test.gd` headless. Use a private compositor and disposable application windows for real keyboard and window-management tests.
+In a prepared Linux project, run `res://qa/sandbox_test.gd` with `-- --white-sandbox` to test the regular launcher, or omit the flag to exercise the standalone scene. Run `res://qa/sandbox_contrast_test.gd` headless. In WSL, exercise [Sandbox.cmd](../scripts/launch/windows/Sandbox.cmd) on a disposable game profile, then open a Linux editor and terminal from Apps and check that they accept input, tile and switch workspaces.
 
 ### Preparing a disposable profile
 
