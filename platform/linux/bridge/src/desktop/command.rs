@@ -203,6 +203,8 @@ enum ScreenCommand<'argument> {
     Focus,
     /// Consume the focused app's interactive move request.
     TakeMove,
+    /// Read the sandbox browser site classification for this window.
+    BrowserSite,
     /// Copy text to the desktop clipboard through the focused app's seat.
     #[cfg(feature = "godot")]
     ClipboardText(&'argument str),
@@ -232,6 +234,7 @@ impl<'argument> ScreenCommand<'argument> {
             "resume" => Self::Resume,
             "focus" => Self::Focus,
             "take_move" => Self::TakeMove,
+            "browser_site" if argument.is_empty() => Self::BrowserSite,
             #[cfg(feature = "godot")]
             "clipboard_text" => Self::ClipboardText(argument),
             #[cfg(feature = "godot")]
@@ -460,6 +463,7 @@ impl Desktop {
             ScreenCommand::ReplyToPortal(argument) => return self.portal_reply(slot, argument),
             ScreenCommand::StopSharing(argument) => return self.share_stop(slot, argument),
             ScreenCommand::Bind(token) => return self.bind_screen(screen, token),
+            ScreenCommand::BrowserSite => return Ok(self.browser_site(slot)),
 
             ScreenCommand::TakeMove => {
 

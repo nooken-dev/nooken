@@ -6,6 +6,8 @@ mod agent;
 #[cfg(feature = "godot")]
 #[path = "desktop/audio.rs"]
 mod audio;
+#[path = "desktop/browser_site.rs"]
+mod browser_site;
 #[path = "desktop/catalog.rs"]
 mod catalog;
 #[path = "desktop/clipboard.rs"]
@@ -69,6 +71,7 @@ use serde_json::{Value, json};
 use session::Launch;
 
 use std::{
+    cell::RefCell,
     collections::{BTreeMap, BTreeSet},
     ffi::{CStr, OsStr, c_char, c_void},
     os::unix::ffi::OsStrExt,
@@ -279,6 +282,7 @@ struct Client {
     suspended: bool,
     covered: bool,
     application: Option<Rc<windows::Application>>,
+    browser_site: RefCell<browser_site::Probe>,
     window_id: u64,
     float_on_launch: bool,
     opener: Option<String>,
@@ -370,6 +374,7 @@ fn display_environment(command: &mut Command, socket: &[u8], x11: Option<(&[u8],
         .env_remove("DISPLAY")
         .env_remove("XAUTHORITY")
         .env_remove("AT_SPI_BUS_ADDRESS")
+        .env_remove("NOOKEN_BROWSER_SITE")
         .env_remove("SESSION_MANAGER")
         .env_remove("DESKTOP_STARTUP_ID")
         .env_remove("XDG_ACTIVATION_TOKEN")
@@ -475,6 +480,7 @@ impl Client {
             suspended: false,
             covered: false,
             application: Some(app),
+            browser_site: RefCell::default(),
             window_id,
             float_on_launch: false,
             opener: None,
@@ -783,6 +789,7 @@ impl Client {
         if supervise_browser {
             command
                 .env("NOOKEN_BROWSER_CONTROL", kind)
+                .env("NOOKEN_BROWSER_SITE", if client.launch.probes_browser_site() { "1" } else { "0" })
                 .env("NOOKEN_APP_PORTAL", if portal { "1" } else { "0" });
         }
 

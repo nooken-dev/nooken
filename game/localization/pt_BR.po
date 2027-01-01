@@ -15439,3 +15439,27 @@ msgstr "Ajustar o zoom com as teclas, a roda do mouse ou um gesto de pinça"
 
 msgid "Reset the camera and follow the player"
 msgstr "Redefinir a câmera e seguir a personagem"
+
+msgid "Choose a spot or use arrows. Enter places it. Esc cancels."
+msgstr "Escolha um local ou use as setas. Enter posiciona. Esc cancela."
+
+msgid "Drag device"
+msgstr "Arrastar aparelho"
+
+msgid "Drag the frame to move it. Shift + drag turns it."
+msgstr "Arraste a moldura para mover. Segure Shift ao arrastar para girar."
+
+msgid "Move device"
+msgstr "Mover aparelho"
+
+msgid "Open YouTube in Firefox to place its live screen."
+msgstr "Abra o YouTube no Firefox para colocar a tela ao vivo."
+
+msgid "Place device"
+msgstr "Posicionar aparelho"
+
+msgid "Rotate device"
+msgstr "Girar aparelho"
+
+msgid "Show on device"
+msgstr "Mostrar no aparelho"

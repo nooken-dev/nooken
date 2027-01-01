@@ -15439,3 +15439,27 @@ msgstr "Zoom with the keys, wheel or pinch"
 
 msgid "Reset the camera and follow the player"
 msgstr "Reset the camera and follow the player"
+
+msgid "Choose a spot or use arrows. Enter places it. Esc cancels."
+msgstr "Choose a spot or use arrows. Enter places it. Esc cancels."
+
+msgid "Drag device"
+msgstr "Drag device"
+
+msgid "Drag the frame to move it. Shift + drag turns it."
+msgstr "Drag the frame to move it. Shift + drag turns it."
+
+msgid "Move device"
+msgstr "Move device"
+
+msgid "Open YouTube in Firefox to place its live screen."
+msgstr "Open YouTube in Firefox to place its live screen."
+
+msgid "Place device"
+msgstr "Place device"
+
+msgid "Rotate device"
+msgstr "Rotate device"
+
+msgid "Show on device"
+msgstr "Show on device"

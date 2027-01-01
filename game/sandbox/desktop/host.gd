@@ -8,6 +8,9 @@ const Apps := preload("res://desktop/linux_apps.gd")
 const Surface := preload("res://sandbox/desktop/surface.gd")
 const Frame := preload("res://sandbox/desktop/window_frame.gd")
 
+signal browser_window(slot: int, info: Dictionary)
+signal window_released(slot: int)
+
 var desk
 var feeds: Feeds
 var choices := []
@@ -145,12 +148,15 @@ func _release(slot: int) -> void:
     native_windows.forget(slot)
     feeds.release(slot)
     _surfaces.erase(slot)
+    window_released.emit(slot)
     desk.detach(_view(slot).id)
 
 
 func covered_slots() -> Array[int]:
     var hidden: Array[int] = []
     for slot: int in _surfaces:
+        var view := _view(slot)
+        if view.has_device and not view.minimized and view.workspace == desk.workspace: continue
         if not _surfaces[slot].is_visible_in_tree(): hidden.append(slot)
     return hidden
 
@@ -185,8 +191,9 @@ func _process(_delta: float) -> void:
             if view.title != title:
                 view.rename_window(title)
                 desk.changed.emit()
-        if not view.visible: continue
-        _surfaces[slot].update_client(info, feeds.texture(slot))
+            if not view.transient and Apps.browser(view.kind):
+                browser_window.emit(slot, info)
+        if view.visible: _surfaces[slot].update_client(info, feeds.texture(slot))
         if slot != _selected: continue
         if _input.pending() and info.get("state") == "live":
             select(slot)
@@ -233,8 +240,12 @@ func pointer(slot: int, event: InputEventMouse, at: Vector2i, point: Vector2) ->
     _input.delivered(slot, index, down, sent, point, at)
 
 
+func has_capture(slot: int) -> bool:
+    return _selected == slot and _input.held() != 0
+
+
 func captured(event: InputEventMouse) -> bool:
-    if _selected < 0 or not _input.held(): return false
+    if _selected < 0 or not has_capture(_selected) or _view(_selected).in_world: return false
     var surface := _surfaces[_selected]
     var at := surface.pixel(event.position - surface.global_position)
     pointer(_selected, event, at, event.position)

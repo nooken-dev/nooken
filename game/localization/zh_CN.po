@@ -15430,3 +15430,27 @@ msgstr "使用按键、滚轮或双指捏合缩放"
 
 msgid "Reset the camera and follow the player"
 msgstr "重置镜头并跟随角色"
+
+msgid "Choose a spot or use arrows. Enter places it. Esc cancels."
+msgstr "选择位置或使用方向键。按 Enter 放置，按 Esc 取消。"
+
+msgid "Drag device"
+msgstr "拖动设备"
+
+msgid "Drag the frame to move it. Shift + drag turns it."
+msgstr "拖动边框即可移动。按住 Shift 拖动即可旋转。"
+
+msgid "Move device"
+msgstr "移动设备"
+
+msgid "Open YouTube in Firefox to place its live screen."
+msgstr "在 Firefox 中打开 YouTube，即可放置实时屏幕。"
+
+msgid "Place device"
+msgstr "放置设备"
+
+msgid "Rotate device"
+msgstr "旋转设备"
+
+msgid "Show on device"
+msgstr "在设备上显示"

@@ -310,6 +310,10 @@ impl Launch {
         matches!(self.kind.as_str(), "firefox" | "chrome")
     }
 
+    pub(super) fn probes_browser_site(&self) -> bool {
+        self.kind == "firefox" && self.computer == "sandbox" && !self.shared && !self.desktop_browser
+    }
+
     pub(super) fn scoped(&self) -> bool {
         !self.shared && !self.computer.is_empty()
     }

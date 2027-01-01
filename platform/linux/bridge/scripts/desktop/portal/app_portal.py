@@ -11,6 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 from collections import deque
 
 CHOOSER = "org.freedesktop.portal.FileChooser"
@@ -230,7 +231,6 @@ class Playback:
             # explicit jump, ask this Chrome's tab strip for the playing tab.
             if not self.players[owner].get("CanRaise"):
                 if self.tab_job is None or not self.tab_job.is_alive():
-                    import threading
                     self.tab_job = threading.Thread(target=focus_chrome_tab, daemon=True,
                                                     args=(self.portal.bus, self.portal.app_pid))
                     self.tab_job.start()
@@ -346,7 +346,7 @@ class Browser(Opener):
 
 
 class Portal:
-    def __init__(self, address, loop, enabled, opener, terminal):
+    def __init__(self, address, loop, enabled, opener, terminal, browser_site):
         self.loop = loop
         self.request = None
         self.sequence = 0
@@ -357,6 +357,9 @@ class Portal:
         self.opener = opener
         self.browser = opener if isinstance(opener, Browser) else None
         self.terminal = terminal
+        self.browser_site = browser_site
+        self.site_running = False
+        self.site_requests = deque()
         self.appearance = self.playback = self.cast = None
         flags = Gio.DBusConnectionFlags
         self.bus = Gio.DBusConnection.new_for_address_sync(
@@ -518,9 +521,46 @@ class Portal:
         else:
             self.respond(request["sender"], request["path"], code, uris, current_filter)
 
+    def request_browser_site(self, request):
+        if not isinstance(request, dict) or set(request) != {"id", "title"}:
+            return
+        identifier, title = request["id"], request["title"]
+        if (not isinstance(identifier, str) or not re.fullmatch("[a-f0-9]{32}", identifier)
+                or not isinstance(title, str) or not 0 < len(title) <= 4096):
+            return
+        if len(self.site_requests) >= 8:
+            self.send((json.dumps({"browser_site": identifier}) + "\n").encode())
+            return
+        self.site_requests.append((identifier, title))
+        self.poll_browser_site()
+
+    def poll_browser_site(self):
+        if self.site_running or not self.site_requests:
+            return
+        identifier, title = self.site_requests.popleft()
+        self.site_running = True
+
+        def inspect():
+            youtube = firefox_window_youtube(self.bus, self.app_pid, title)
+            GLib.idle_add(self.finish_browser_site, identifier, youtube)
+
+        threading.Thread(target=inspect, daemon=True).start()
+
+    def finish_browser_site(self, identifier, youtube):
+        self.site_running = False
+        response = {"browser_site": identifier}
+        if type(youtube) is bool:
+            response["youtube"] = youtube
+        self.send((json.dumps(response) + "\n").encode())
+        self.poll_browser_site()
+        return False
+
     def reply(self, raw):
         try:
             result = json.loads(raw.decode("utf-8"))
+            if self.browser_site and isinstance(result, dict) and set(result) == {"browser_site"}:
+                self.request_browser_site(result["browser_site"])
+                return
             if self.browser and isinstance(result, dict) and set(result) == {"browse", "new_window"}:
                 self.browser.open(self.app_pid, result["browse"], result["new_window"] is True)
                 return
@@ -647,6 +687,8 @@ def launch(argv):
         os.environ["DBUS_SESSION_BUS_ADDRESS"] = "disabled:"
     portal = loop = None
     control = os.environ.pop("NOOKEN_BROWSER_CONTROL", "")
+    browser_site = (os.environ.pop("NOOKEN_BROWSER_SITE", "") == "1"
+                    and not installed and control == "firefox")
     opener = Browser(control, argv) if control in ("chrome", "firefox") else Opener(argv, installed)
     enabled = os.environ.pop("NOOKEN_APP_PORTAL", "1") == "1"
     global Gio, GLib
@@ -654,7 +696,7 @@ def launch(argv):
         from gi.repository import Gio, GLib
         loop = GLib.MainLoop()
         if address.startswith("unix:"):
-            portal = Portal(address, loop, enabled, opener, terminal)
+            portal = Portal(address, loop, enabled, opener, terminal, browser_site)
     except Exception:
         pass  # An unavailable portal must not prevent the app opening.
     if portal is None:
@@ -695,6 +737,9 @@ def launch(argv):
     if use_portal and not installed and argv[0] == "/usr/bin/google-chrome-stable":
         portal.playback.chrome = True
         os.environ["ACCESSIBILITY_ENABLED"] = "1"
+        os.environ["AT_SPI_BUS_ADDRESS"] = address
+    if portal and browser_site:
+        os.environ["GNOME_ACCESSIBILITY"] = "1"
         os.environ["AT_SPI_BUS_ADDRESS"] = address
     child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL, start_new_session=True)

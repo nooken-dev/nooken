@@ -1,6 +1,6 @@
 extends Node
-## A single canvas for tools and native clients, independent of scene props,
-## world saves and the island's menus. Selection survives a return to walking.
+## A single canvas for tools and native clients, independent of
+## island saves and the island's menus. Selection survives a return to walking.
 const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
 const Layout := preload("res://desktop/window_layout.gd")
@@ -157,7 +157,29 @@ func release_focus() -> void:
     _update()
 
 
-func focus(id: String) -> bool:
+func set_device(slot: int, value: bool) -> void:
+    var view := frame("app%d" % slot)
+    if not view or view.has_device == value: return
+    view.set_device(value)
+    if value and not view.minimized: show_in_world(view.id)
+    else: _update()
+
+
+func show_in_world(id: String) -> void:
+    var view := frame(id)
+    if not view or not view.has_device or view.minimized: return
+    view.in_world = true
+    if active == id and _focused: release_focus()
+    else: _update()
+
+
+func focus_device(slot: int) -> bool:
+    var view := frame("app%d" % slot)
+    if not view or not view.has_device or view.minimized: return false
+    return focus(view.id, true) and active == view.id
+
+
+func focus(id: String, in_world := false) -> bool:
     var view := frame(id)
     if not view: return false
     if view.slot >= 0:
@@ -173,6 +195,7 @@ func focus(id: String) -> bool:
     active = view.id
     _focused = true
     view.minimized = false
+    view.in_world = in_world and view.has_device
     view.move_to_front()
     if view.slot >= 0: host.select(view.slot)
     _update()
@@ -204,7 +227,8 @@ func _select_front() -> void:
     host.blur()
     for index in range(_stack.get_child_count() - 1, -1, -1):
         var other := _stack.get_child(index) as Frame
-        if not _open.has(other.id) or other.workspace != workspace or other.minimized or not _available(other): continue
+        if not _open.has(other.id) or other.workspace != workspace or other.minimized or other.in_world: continue
+        if not _available(other): continue
         if previous:
             focus(other.id)
             return
@@ -285,7 +309,7 @@ func _reflow() -> void:
     var visible: Array[Frame] = []
     var count := 0
     for view: Frame in _open.values():
-        if view.workspace != workspace or view.minimized: view.hide()
+        if view.workspace != workspace or view.minimized or view.in_world: view.hide()
         else:
             visible.append(view)
             if not view.transient: count += 1
@@ -424,6 +448,8 @@ func handle(event: InputEvent) -> bool:
         if view:
             if active != view.id or not _focused: focus(view.id)
             if active != view.id: return true # Native modal redirected the press.
-        elif event.button_index == MOUSE_BUTTON_LEFT: release_focus()
+        elif event.button_index == MOUSE_BUTTON_LEFT:
+            var selected := frame(active)
+            if not selected or not selected.in_world: release_focus()
     # Let Godot dispatch to the topmost client, toolbar or HUD control.
     return false

@@ -130,6 +130,8 @@ pub(super) fn app_command(binary: &Path) -> Result<Command, String> {
             "\n",
             include_str!("../../scripts/desktop/portal/chrome_tabs.py"),
             "\n",
+            include_str!("../../scripts/desktop/portal/firefox_site.py"),
+            "\n",
             include_str!("../../scripts/desktop/portal/secret_service.py"),
             "\n",
             include_str!("../../scripts/desktop/portal/app_portal.py")
@@ -699,6 +701,17 @@ impl Desktop {
             if let Some(address) = value["tray_bus"].as_str() {
 
                 crate::system::status_tray::app_bus(token, address);
+                continue;
+
+            }
+
+            if let Some(id) = value["browser_site"].as_str() {
+
+                self.clients.values().any(|view| {
+                    view.application.as_ref().is_some_and(|owner| Rc::ptr_eq(owner, app))
+                        && view.browser_site.borrow_mut().resolve(id, value["youtube"].as_bool())
+                });
+
                 continue;
 
             }

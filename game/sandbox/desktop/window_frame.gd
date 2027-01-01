@@ -15,10 +15,13 @@ var transient := false
 var minimized := false
 var maximized := false
 var floating := Rect2()
+var has_device := false
+var in_world := false
 var client: Control
 var _caption: Label
 var _bar: Control
 var _maximize: Button
+var _place: Button
 var _focused := false
 var _normal := Enamel.Box.new(Enamel.Face.WINDOW)
 var _selected := Enamel.Box.new(Enamel.Face.ACTIVE)
@@ -41,6 +44,9 @@ func setup(manager, key: String, app_kind: String, caption: String, body: Contro
     Enamel.stripes(_bar)
     _caption = Enamel.label(U.trim(U.txt(_bar, "", U.LEAD, &"sandbox.readout", U.HEAVY)), slot < 0)
     rename_window(caption)
+    if slot >= 0:
+        _place = _action("ShowOnDevice", L10n.text("Show on device"), "location", desk.show_in_world)
+        _place.hide()
     _action("Minimize", L10n.text("Minimize"), "minus", desk.minimize)
     _maximize = _action("Maximize", L10n.text("Maximize"), "window_maximize", desk.maximize)
     _action("Close", L10n.text("Close"), "close", desk.close_window)
@@ -61,6 +67,12 @@ func _action(key: String, label: String, icon: String, action: Callable) -> Butt
     button.tooltip_text = label
     button.accessibility_name = label
     return button
+
+
+func set_device(value: bool) -> void:
+    has_device = value
+    if not has_device: in_world = false
+    if _place: _place.visible = has_device
 
 
 func rename_window(caption: String) -> void:

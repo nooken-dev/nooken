@@ -1,6 +1,6 @@
 extends Node3D
 ## A self-contained desktop and camera experiment. Unlike the island scene
-## this has no world database, placement tools, travel or onboarding.
+## this has no island database, construction, travel or onboarding.
 const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
 const Platform := preload("res://desktop/platform.gd")
@@ -15,6 +15,7 @@ var qa_path := ""
 var camera := Camera3D.new()
 var pilot := preload("res://sandbox/character/pilot.gd").new()
 var navigation := Navigation.new()
+var devices := preload("res://sandbox/devices/youtube_devices.gd").new()
 var desktop := preload("res://sandbox/desktop/desktop.gd").new()
 var tray := preload("res://sandbox/tray.gd").new()
 var hud := Hud.new()
@@ -47,7 +48,7 @@ func _ready() -> void:
     window.min_size = Windows.configured_minimum()
     window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
     window.theme = Enamel.theme()
-    window.focus_exited.connect(_stop_input)
+    window.focus_exited.connect(_window_unfocused)
     _configure()
     Config.watch(self, ["preferences.display", "sandbox.navigation"], _configure)
     U.watch_appearance(self)
@@ -67,6 +68,8 @@ func _ready() -> void:
     add_child(_notice_timeout)
     desktop.notice.connect(_notice)
     desktop.setup(directory)
+    add_child(devices)
+    devices.setup(self)
     add_child(tray)
     tray.setup(self)
     _layout()
@@ -126,6 +129,10 @@ func _update_field(delta: float) -> void:
         view * (camera.size / maxf(1., view.y)), reduced_motion)
 
 
+func set_device_footprints(footprints: PackedVector4Array) -> void:
+    _field.set_device_footprints(footprints)
+
+
 func _layout() -> void:
     desktop.set_insets(hud.top_inset(), hud.bottom_inset())
 
@@ -159,6 +166,8 @@ func reopen_clock() -> void:
 
 func action(id: String) -> void:
     if id in ["apps", "windows", "system", "clock"]:
+        devices.cancel_edit()
+        devices.clear_hover()
         _stop_input()
         desktop.release_focus()
         if panel == id: _menus.dismiss()
@@ -186,7 +195,7 @@ func action(id: String) -> void:
 
 func _input(event: InputEvent) -> void:
     if not is_node_ready(): return
-    var handled := _camera_drag_input(event)
+    var handled := _camera_drag_input(event) or devices.captured(event)
     if handled:
         get_viewport().set_input_as_handled()
         return
@@ -203,11 +212,14 @@ func _input(event: InputEvent) -> void:
         handled = true
     elif not panel:
         handled = desktop.handle(event)
+    if event is InputEventMouseMotion and not _field_at(event.position):
+        devices.clear_hover()
     if handled: get_viewport().set_input_as_handled()
 
 
 func _start_camera_drag(event: InputEventMouseButton) -> void:
     desktop.release_focus()
+    devices.clear_hover()
     navigation.stop_steering()
     _camera_button = event.button_index
     _camera_pan = _camera_button == MOUSE_BUTTON_MIDDLE or event.shift_pressed
@@ -227,6 +239,12 @@ func _end_camera_drag() -> void:
 func _stop_input() -> void:
     _end_camera_drag()
     navigation.cancel()
+
+
+func _window_unfocused() -> void:
+    devices.cancel_edit()
+    devices.clear_hover()
+    _stop_input()
 
 
 func _exit_tree() -> void:
@@ -302,6 +320,10 @@ func _keyboard(event: InputEventKey) -> bool:
 
 func _unhandled_input(event: InputEvent) -> void:
     if panel: return
+    if (event is InputEventMouse or event is InputEventPanGesture) and _field_at(event.position):
+        if devices.pointer(event):
+            get_viewport().set_input_as_handled()
+            return
     if event is InputEventScreenTouch and event.pressed:
         if not _field_at(event.position): return
         desktop.release_focus()

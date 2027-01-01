@@ -46,6 +46,9 @@ Keep the checkout on the Linux filesystem when developing in WSL. Run `bash scri
 
 Apps lists the tools and Linux applications available through Nooken's Wayland compositor. On Windows, these apps run inside WSL. On native Linux, they run in your Linux session. Navigation and Controls also work when playing [sandbox.tscn](game/sandbox/sandbox.tscn) directly in Godot 4.8.
 
+
+Open **Firefox** from the sandbox Apps menu and navigate to YouTube. The live browser screen appears in the meadow. Click the screen to use it, drag the frame to move it, or hold **Shift** while dragging to turn it. The device controls let you place it using the mouse or arrow keys, turn it by 30°, or reopen the browser window. Choose **Show on device** in that window’s title bar to return to the field. Switching away from YouTube restores the floating browser. Returning to the YouTube tab reuses the device’s pose for that window.
+
 <br>
 
 <p align="center">

@@ -49,6 +49,13 @@ func _ready() -> void:
 	add_child(_soil)
 
 
+func set_device_footprints(footprints: PackedVector4Array) -> void:
+	var shapes := footprints.duplicate()
+	shapes.resize(8)
+	_paint.set_shader_parameter("device_footprints", shapes)
+	_paint.set_shader_parameter("device_count", footprints.size())
+
+
 func update_field(delta: float, player: Vector3, view_center: Vector3,
 		view_size: Vector2, reduced_motion: bool) -> void:
 	var camera := get_viewport().get_camera_3d()

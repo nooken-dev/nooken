@@ -81,6 +81,7 @@ func exercise() -> void:
         await _status_bar()
         await _camera()
         await _client_pointer()
+        await _youtube_device()
         await _movement()
         await _windows()
         game.queue_free()
@@ -474,6 +475,71 @@ func _client_pointer() -> void:
     desk.host = original
     host.free()
     await keyboard(KEY_HOME)
+    await process_frame
+
+
+func _youtube_device() -> void:
+    var desk = game.desktop
+    var original = desk.host
+    var host := ClientHost.new()
+    desk.host = host
+    var surface := Surface.new()
+    surface.setup(host, 0)
+    desk.attach(0, "firefox", "Sample browser", surface, desk.workspace, true)
+    var texture := GradientTexture2D.new()
+    texture.gradient = Gradient.new()
+    texture.width = 480
+    texture.height = 270
+    host.feeds.images[0] = texture
+    var controller = game.devices
+    controller.present_site(0, true)
+    await process_frame
+    var prop = controller.get_node_or_null("YouTubeDevice0")
+    var window = desk.frame("app0")
+    check(prop and window.in_world and not window.visible and not desk.focused(),
+        "YouTube stows the browser frame and places its receiver without suspending the client")
+    if prop:
+        var screen = prop.screen.get_node("LiveBrowser")
+        var center: Vector2 = game.camera.unproject_position(screen.global_position)
+        await hit(center)
+        check(desk.focused() and host.buttons == [MOUSE_BUTTON_LEFT],
+            "Clicking the world screen sends the press to the same Wayland client")
+        var start: Vector3 = prop.position
+        var handle: Vector2 = game.camera.unproject_position(prop.to_global(Vector3(0., 2.89, .16)))
+        await _drag(handle, handle + Vector2(-65., 32.))
+        check(prop.position.distance_to(start) > .45 and not game.navigation.moving,
+            "Dragging the top of the device repositions it without walking")
+        var turn: float = prop.rotation.y
+        var placed: Vector3 = prop.position
+        handle = game.camera.unproject_position(prop.to_global(Vector3(0., 2.89, .16)))
+        await _drag(handle, handle + Vector2(80., 0.), 0., MOUSE_BUTTON_LEFT, true)
+        check(prop.position.is_equal_approx(placed) and absf(angle_difference(turn, prop.rotation.y)) > .3,
+            "Shift-drag rotates the device in place")
+        var toolbar := game.hud.get_node("YouTubeDeviceControls") as Control
+        var move := toolbar.find_child("MoveDevice", true, false) as Button
+        var rotate := toolbar.find_child("RotateDevice", true, false) as Button
+        var browser := toolbar.find_child("OpenBrowser", true, false) as Button
+        check(toolbar.visible and [move, rotate, browser].all(_target), "Device actions are visible and reachable")
+        await click(move)
+        await keyboard(KEY_RIGHT)
+        check(prop.position.distance_to(placed) > .25, "Arrow keys move the device during keyboard placement")
+        await keyboard(KEY_ESCAPE)
+        check(prop.position.is_equal_approx(placed), "Escape restores the original pose")
+        await click(browser)
+        check(window.visible and not window.in_world, "Browser opens the original live client in its floating frame")
+        await click(window.get_node("TitleBar/ShowOnDevice"))
+        check(not window.visible and window.in_world, "Show on device returns the client to the meadow")
+        controller.present_site(0, false)
+        await process_frame
+        check(window.visible and not controller.has_node("YouTubeDevice0"), "Leaving YouTube restores the browser")
+        controller.present_site(0, true)
+        await process_frame
+        var restored = controller.get_node_or_null("YouTubeDevice0")
+        check(restored and restored.position.is_equal_approx(placed), "Returning to YouTube reuses its position")
+        controller.present_site(0, false)
+    desk.detach("app0")
+    desk.host = original
+    host.free()
     await process_frame
 
 

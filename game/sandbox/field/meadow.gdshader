@@ -6,6 +6,8 @@ uniform float wind_time;
 uniform float thinning;
 uniform vec2 wake[5];
 uniform float trail_length;
+uniform vec4 device_footprints[8];
+uniform int device_count;
 
 varying vec3 pigment;
 varying vec2 to_feet;
@@ -31,6 +33,22 @@ vec3 part_grass(vec2 foot) {
 		}
 	}
 	return vec3(offset / max(length(offset), .12), pressure);
+}
+
+float grass_clearance(vec2 foot) {
+	float coverage = 1.;
+	for (int i = 0; i < device_count; i++) {
+		vec4 pose = device_footprints[i];
+		vec2 offset = foot - pose.xy;
+		if (dot(offset, offset) > 10.) continue;
+		vec2 along_x = pose.zw;
+		vec2 local = vec2(dot(offset, along_x), dot(offset, vec2(-along_x.y, along_x.x)));
+		// Match the rounded edge of the prop's stitched ground mat.
+		vec2 q = abs(local - vec2(.335, .325)) - vec2(2.455, 1.33) + .46;
+		float edge = length(max(q, vec2(0.))) + min(max(q.x, q.y), 0.) - .46;
+		coverage = min(coverage, smoothstep(.02, .2, edge));
+	}
+	return coverage;
 }
 
 void vertex() {
@@ -76,9 +94,11 @@ void vertex() {
 			light += UV2.x * (.032 + (COLOR.g - .5) * .05);
 			pigment = vec3(light, light + .017, light + .045);
 		}
+		float clearance = grass_clearance(foot);
+		height *= clearance;
 		float bent = .37 + t * .63;
 		VERTEX.xz += height * bent * mix(lean, lean * .36 + part.xy * .83, part.z);
-		VERTEX.y = height * (1. - .17 * dot(lean, lean) * t) * (1. - .86 * part.z);
+		VERTEX.y = height * (1. - .17 * dot(lean, lean) * t) * (1. - .86 * part.z) - .008 * (1. - clearance);
 	}
 	to_feet = VERTEX.xz - wake[0];
 }

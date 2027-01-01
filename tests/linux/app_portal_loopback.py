@@ -20,7 +20,7 @@ LINUX = Path(__file__).resolve().parents[2] / "platform/linux"
 SCRIPT = LINUX / "bridge/scripts/desktop/portal/app_portal.py"
 SOURCE = "\n".join(SCRIPT.with_name(name).read_text()
                    for name in ("appearance.py", "screencast.py", "chrome_tabs.py",
-                                "secret_service.py", "app_portal.py"))
+                                "firefox_site.py", "secret_service.py", "app_portal.py"))
 SHARE_HELPER = Path(os.environ.get("NOOKEN_SHARE_HELPER",
                                    LINUX / "compositor/build/nooken-share")).resolve()
 NAME = "org.freedesktop.portal.Desktop"
@@ -610,6 +610,21 @@ class AppPortal(unittest.TestCase):
         while Path("/proc", pid).exists():
             self.assertLess(time.monotonic(), deadline)
             time.sleep(.01)
+
+    def test_youtube_classification_checks_the_committed_host(self):
+        from runpy import run_path
+
+        classify = run_path(str(SCRIPT.with_name("firefox_site.py")))["firefox_youtube_url"]
+        self.assertIsNone(classify(""))
+        for url in ("https://www.youtube.com/watch?v=x7f", "https://YOUTUBE.com:443/",
+                    "https://m.youtube.com/"):
+            self.assertIs(classify(url), True, url)
+        for url in ("http://www.youtube.com", "https://www.youtube.com.example.net/",
+                    "https://example.net/www.youtube.com", "https://www.youtube.com@example.net",
+                    "https://example.net@www.youtube.com", "https://www.youtube.com:8443/",
+                    "https://www.youtube.com:bad/", "https://www.you\\\\tube.com/", "blob:https://youtube.com/",
+                    " https://youtube.com/", "https://www.you\\ntube.com/"):
+            self.assertIs(classify(url), False, url)
 
     def test_busy_name(self):
         self.start("fallback", collision=True)
