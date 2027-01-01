@@ -44,20 +44,7 @@ The benchmark measures the preset, the open panel, each available effect at 65% 
 
 Use `-- --benchmark-lab --shore` for a shorter run facing the sea on Low (250 frames per sample). Add `--high` for High (400 frames). This run isolates reflections, waves, ground and fog, then compares bloom off and on at the cottage after dark. The mirror line counts camera updates and the extra draws and primitives per reflected view. A capped mirror can update less often than the game.
 
-For repeatable before/after measurements, stage [graphics_performance.gd](game/graphics_performance.gd) in both QA projects with the same engine, native bridge, plugins and settings. Point `NOOKEN_QA_PROFILES` at a disposable absolute directory. Alternate the two builds in both orders. Keep the window size, preset, warm-up and number of frames fixed.
-
-```sh
-godot --path "$qa/build/island" --windowed --resolution 1920x1080 --audio-driver Dummy \
-  --rendering-method forward_plus --disable-vsync --fixed-fps 60 \
-  --script res://qa/graphics_performance.gd -- --quality=2 --warm=180 --frames=480 \
-  --cases=plain-stock,plain-mirror,inland-mirror,crossing-mirror,shore-water,dock-water,plain-all
-```
-
-The fixed simulation step makes the camera repeat its path. Each `PERF` line reports wall-clock FPS and frame times in milliseconds, including median, p95 and p99. Compare the camera sums, object counts and `BUILD` fields as well as timings. Use `--busy` to add the furnished island and 32 residents. Supply a JSON object of effect percentages with `--profile=/absolute/path/levels.json` for routes such as `house-user` and `shore-user`. Run `--counters` separately for visible and shadow draw totals. Those renderer queries can affect timings.
-
-To isolate the cost of a single effect, use the same route with `off_<id>` and `on_<id>`. This sets just that effect to 0 or 65 percent. For instance, run `--cases=plain-off_planar_reflections,plain-on_planar_reflections,house-off_emissive_bloom,house-on_emissive_bloom`. Reverse the order on alternate pairs. The house route runs at night. For live editing use `--cases=house-bloom,plain-fog,plain-shadows,plain-compare`. Each slider changes every frame and Compare switches every sixth frame.
-
-Test live editing separately with `--cases=house-bloom,plain-fog,plain-shadows,plain-compare`. The first three continuously drag the corresponding slider. The last presses Compare or Resume every six frames with every available control customized. The `input` distribution measures synchronous UI work. Frame times also capture the renderer's response. These are interaction stress tests and should be reported separately from regular gameplay.
+For paired measurements of live editing, ordinary play and individual effects, see [Comparing visual effects builds](#comparing-visual-effects-builds).
 
 Run `res://qa/plugin_catalog_test.gd` in the same isolated environment to check discovery, review, clipboard and link handling, and review of an external community listing. Add `-- --live-catalog` to query the public service and install Hermes Agent from the published ZIP. For a rendered desktop integration run, also pass `--desktop-requests`. At the three waiting messages, copy `nooken plugin install harbor-lens` and refocus the game, run the command in the matching managed environment, then open `nooken://install/harbor-lens`. Use a private desktop and a separate player home and data directory for this test.
 
@@ -107,6 +94,82 @@ python3 -m unittest tests.linux.test_player_update
 ## Game localization
 
 Run `python3 -m scripts.localization` to check shipping game and plugin messages against all three gettext catalogs. Run `node tests/run-windows.mjs localization plugins` or the staged Godot suites to check locale selection, reload, rendered buttons and placeholders, and translations supplied by installed ZIP plugins. Run the staged `res://qa/localization_test.gd` suite on Linux or Nooken WSL to exercise Window layout and the nested desktop controls. It also runs headless with a disposable profile. [Game localization guide](../game/localization/README.md)
+
+## Comparing visual effects builds
+
+Use the same [driver](game/graphics_performance.gd), Godot 4.8 build, GPU, plugins and settings for both revisions. Alternate A/B then B/A, launching a fresh process for each build. Keep the native bridge identical when isolating graphics changes. Record any rebuilds or unrelated changes in integrated releases.
+
+**Linux source check.** After staging, copy the driver into `island/qa/` on revisions that lack it. Run in a rendered session with the disposable `NOOKEN_QA_PROFILES` directory and compositor library set above.
+
+```sh
+godot --path "$qa/build/island" --windowed --resolution 1920x1080 --audio-driver Dummy \
+  --rendering-method forward_plus --rendering-driver vulkan --disable-vsync --fixed-fps 60 \
+  --script res://qa/graphics_performance.gd -- --quality=2 --warm=96 --frames=120 \
+  --cases=house-bloom,plain-fog,plain-shadows,plain-compare
+```
+
+**Windows release comparison.** Prepare each checkout with Godot’s export templates and the release bridge.
+
+```powershell
+.\scripts\launch\windows\Setup.cmd --dev
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/bootstrap.ps1 -WithTemplates
+cargo build --locked --release --manifest-path platform/bridge/Cargo.toml --target-dir target
+```
+
+From the updated checkout, point `$project` at each staged `game` folder in turn. The [export helper](graphics-export.ps1) replaces the entry scene in a QA copy and uses this checkout’s driver by default. An alternate `-Driver` must sit alongside `ui_test.gd` and `performance_stress.gd`. Give each export an empty directory outside the checkout.
+
+```powershell
+$project = (Resolve-Path ./game).Path
+$out = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))).FullName
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/graphics-export.ps1 -Project $project -Output $out -Bridge "$project/../target/release/gameos_bridge.dll"
+```
+
+For an automatic comparison, run the [paired runner](graphics_pairs.py) with Python 3.11 or newer on Windows. Give `$before` and `$after` the two export directories. Use a new output directory for each command. The runner shares a single player path and shader cache, creates fresh profiles, alternates the launch order and checks the scripts, render settings, camera positions, edit counts and scene sizes. It keeps the logs, input hashes, individual rates and a summary. Keep other graphics workloads closed during the measurement.
+
+```powershell
+$base = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+python tests/graphics_pairs.py $before $after "$base/edits" --test edits --pairs 6
+python tests/graphics_pairs.py $before $after "$base/play" --test play --pairs 6
+python tests/graphics_pairs.py $before $after "$base/busy" --test busy --pairs 8
+```
+
+**Manual run.** Set `$out` to the export under test. Each run writes a new results file. The [profile](game/graphics_profile.json) supplies all 27 saved percentages for `-user` cases.
+
+```powershell
+$env:APPDATA = "$out/benchmark-data"
+$env:NOOKEN_QA_PROFILES = "$out/profiles"
+New-Item -ItemType Directory -Path $env:APPDATA,$env:NOOKEN_QA_PROFILES -Force | Out-Null
+$env:NOOKEN_FX_RESULTS = "$out/$([guid]::NewGuid()).perf"
+$env:NOOKEN_GAME_CONFIG_SOURCE = "res://game.toml"
+$env:NOOKEN_GAME_CONFIG = "$out/bench.toml"
+"[game.session]", "agent_tools_enabled = false", "tutorial_enabled = false" |
+  Set-Content -LiteralPath $env:NOOKEN_GAME_CONFIG -Encoding ascii
+$profileFile = (Resolve-Path tests/game/graphics_profile.json).Path
+& "$out/Nooken.exe" --windowed --resolution 1920x1080 --audio-driver Dummy `
+  --rendering-method forward_plus --rendering-driver vulkan --disable-vsync --fixed-fps 60 `
+  -- --quality=2 --warm=180 --frames=480 "--profile=$profileFile" `
+  --cases=plain-stock,plain-all,inland-user,house-user,shore-user,crossing-mirror | Out-Null
+Get-Content -LiteralPath $env:NOOKEN_FX_RESULTS
+```
+
+Use the following arguments after `--` with `--quality=2` (High). Keep `--profile` for custom routes. Frame counts apply per case and build.
+
+| Pass | Pairs | Arguments |
+|---|---:|---|
+| Live edits | 6 | `--warm=96 --frames=120 --cases=house-bloom,plain-fog,plain-shadows,plain-compare` |
+| Playing | 6 | `--warm=180 --frames=480 --cases=plain-stock,plain-all,inland-user,house-user,shore-user,crossing-mirror` |
+| Busy island | 8 | `--busy --warm=210 --frames=480 --cases=plain-stock,plain-user,town-user,inland-user,plain-all` |
+| Isolated edits | 6 | `--warm=96 --frames=180` with the Live edits cases |
+| Ordinary play | 6 | `--warm=180 --frames=600 --cases=plain-stock,plain-mirror,plain-all,inland-user,town-user,shore-user,dock-water,house-user,crossing-mirror` |
+| Dense village | 4 | `--busy --warm=180 --frames=420 --cases=plain-stock,plain-user,house-user,town-user,inland-user,shore-user,plain-all` |
+| Longer village repeat | 8 | `--busy --warm=300 --frames=840 --cases=plain-stock,plain-user,town-user` |
+| Reflection draws | 2 | `--busy --counters --warm=180 --frames=480 --cases=plain-mirror,inland-user,town-user,shore-user,dock-water,house-user,plain-all,crossing-mirror` |
+
+For individual effects, run six pairs with `--warm=120 --frames=240`. Build one `--cases` list in [effect ID order](../game/world/graphics_effects.gd), pairing off and on for each effect as in `plain-off_planar_reflections,plain-on_planar_reflections`. Use `house` at night for bloom, `shore` for waves, shoreline and caustics, and `plain` otherwise. Reverse the full list on alternate pairs for this pass, Playing, Busy island and the longer village repeat. Compute each effect’s cost as the median of within-run differences in `mean` milliseconds at 65% minus 0%.
+
+Check for zero QA issues and matching `BUILD` settings, `PERF` camera sums, object counts and measured frames in each pair. Expect 155 objects or 388 with 32 visitors under `--busy`. The fixed step controls simulation. FPS measures wall time between completed draws. Report median FPS and medians of the per-run p95 and p99 frame times in milliseconds.
+
+Keep live editing separate from ordinary play. Sliders change every frame and Compare switches every sixth frame. The `input` distribution covers synchronous UI work. Exclude counter runs from FPS and report `(draws.mirror_visible + draws.mirror_shadow) / drawn` per main frame.
 
 ## Outdoor rendering benchmark
 

@@ -23,9 +23,27 @@ var _all := {}
 var _custom := {}
 var _compare: Button
 var _slider: HSlider
+var _log: FileAccess
+
+
+func _record(line: String) -> void:
+    if _log:
+        _log.store_line(line)
+        _log.flush()
+    else:
+        print(line)
 
 
 func exercise() -> void:
+    # Release templates can suppress stdout. Keep I/O outside the frame timer.
+    var path := OS.get_environment("NOOKEN_FX_RESULTS")
+    if not path.is_empty():
+        if path.is_absolute_path() and not FileAccess.file_exists(path):
+            _log = FileAccess.open(path,FileAccess.WRITE)
+        if not _log:
+            printerr("NOOKEN_FX_RESULTS must name a new file at an absolute path.")
+            quit(2)
+            return
     var folder := OS.get_environment("NOOKEN_QA_PROFILES")
     if DisplayServer.get_name() == "headless" or not folder.is_absolute_path():
         printerr("Use a rendered window and a disposable absolute NOOKEN_QA_PROFILES directory.")
@@ -67,13 +85,14 @@ func exercise() -> void:
         if not Effects.unavailable(stage,row.id).is_empty(): continue
         _all[row.id] = 65
         for item: Dictionary in Effects.tuning(row.id): _all[item.id] = 60
-    print("BUILD ",JSON.stringify({"device": RenderingServer.get_video_adapter_name(), "version": Engine.get_version_info().string,
+    _record("BUILD " + JSON.stringify({"device": RenderingServer.get_video_adapter_name(), "version": Engine.get_version_info().string,
         "debug": OS.is_debug_build(), "quality": db.graphics_quality(), "scale": root.scaling_3d_scale,
         "msaa": root.msaa_3d, "aa": root.screen_space_aa, "size": str(root.size), "count": _count, "warm": _warm,
         "busy": extra_objects, "visitors": crowd.size(), "controls": _all.size(), "counters": _instrument}))
     for id in cases.split(",",false):
         if failures: break
         await _route(id)
+    if _log: _record("QA checks %d issues %d" % [checks,failures])
     await done()
 
 
@@ -173,7 +192,7 @@ func _route(id: String) -> void:
         "mirror": updates_count, "created": targets, "objects": db.objects.size()}
     if _instrument:
         result.draws = {"visible": calls[0], "shadow": calls[1], "mirror_visible": calls[2], "mirror_shadow": calls[3]}
-    print("PERF ",JSON.stringify(result))
+    _record("PERF " + JSON.stringify(result))
 
 
 func _draw_counts(view: Viewport, counts: Array, offset: int) -> void:
