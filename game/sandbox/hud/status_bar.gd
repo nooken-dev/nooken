@@ -3,8 +3,6 @@ extends RefCounted
 ## move directly between workspaces, applications and the action shortcuts.
 const U := preload("res://ui/paint.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
-const ICONS := {"navigation":"location", "controls":"keyboard", "browser":"browser",
-    "terminal":"terminal", "calculator":"grid", "editor":"edit", "files":"folder"}
 
 var height := 0.
 var _hud: Control
@@ -37,8 +35,9 @@ func setup(hud: Control, request: Callable, refresh_clock: Callable) -> void:
     _system = _button("System", "system", true)
     _system.draw.connect(_draw_system)
     _clock = _button("Clock", "clock", true)
+    _clock.draw.connect(_draw_divider.bind(_clock))
     _help = _button("Help", "help")
-    U.glyph_icon(_help, "help", &"sandbox.readout")
+    U.glyph_icon(_help, "help", &"sandbox.chrome_text")
     var timer := Timer.new()
     _surface.add_child(timer)
     timer.ignore_time_scale = true
@@ -55,25 +54,23 @@ func set_time(value: String) -> void:
 func _button(name: String, action: String, toggle := false) -> Button:
     var workspace := action.begins_with("workspace:")
     var inset: Variant = U.MD if action.is_empty() else 0
-    var button := U.button(_hud, "", Callable(), &"sandbox.ink", &"sandbox.readout",
+    var button := U.button(_hud, "", Callable(), U.CLEAR, &"sandbox.chrome_text",
         "", U.MINI, inset, 0, U.BODY)
-    Enamel.typeface(button, workspace or action == "clock")
-    if workspace or action == "clock": U.type_size(button, U.LEAD)
+    Enamel.typeface(button)
+    U.type_size(button, U.CAPTION)
     button.name = name
     button.toggle_mode = toggle
     button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     button.add_theme_stylebox_override("focus", Enamel.Box.new(Enamel.Face.FOCUS))
     var hover := U.plate(&"sandbox.bar_hover", 0, inset)
-    var pressed: StyleBox = Enamel.Box.new(Enamel.Face.TAB) if workspace else hover
+    var pressed := Enamel.Box.new(Enamel.Face.TAB, inset)
     button.add_theme_stylebox_override("hover", hover)
     button.add_theme_stylebox_override("pressed", pressed)
     button.add_theme_stylebox_override("hover_pressed", pressed)
-    if workspace:
-        U.font_color(button, &"sandbox.bar_dim")
-        U.font_color(button, &"sandbox.readout", &"font_hover_color")
-        U.font_color(button, &"sandbox.ink", &"font_pressed_color")
-        U.font_color(button, &"sandbox.ink", &"font_hover_pressed_color")
-    U.icon_width(button, U.ICON_MD)
+    if workspace: U.font_color(button, &"sandbox.bar_dim")
+    U.font_color(button, &"sandbox.selected", &"font_pressed_color")
+    U.font_color(button, &"sandbox.selected", &"font_hover_pressed_color")
+    U.icon_width(button, U.ICON_SM)
     button.set_meta(&"action", action)
     button.pressed.connect(_activate.bind(button))
     return button
@@ -91,9 +88,9 @@ func _place(button: Button, x: float, width: float) -> void:
     # the clock and tab titles on large screens. Round adjacent edges once.
     if _unit != button.get_meta(&"bar_scale", 1.) or _unit > 1.:
         button.set_meta(&"bar_scale", _unit)
-        var token := U.LEAD if button == _clock or button in _spaces else U.BODY
+        var token := U.CAPTION
         U.type_size(button, token if _unit == 1. else U.metric(token) * _unit)
-        U.icon_width(button, U.ICON_MD if _unit == 1. else U.metric(U.ICON_MD) * _unit)
+        U.icon_width(button, U.ICON_SM if _unit == 1. else U.metric(U.ICON_SM) * _unit)
         U.separation(button, U.SM if _unit == 1. else U.metric(U.SM) * _unit, &"h_separation")
         if button.has_meta(&"window_id"):
             for state in ["normal", "hover", "pressed", "hover_pressed"]:
@@ -108,8 +105,8 @@ func _place(button: Button, x: float, width: float) -> void:
 
 func update(state: Dictionary) -> void:
     var viewport := _hud.size
-    _side = U.px(U.DENSE if viewport.x < 1200 or viewport.y < 700 else U.COMPACT)
-    _side = maxf(_side, Enamel.font(true).get_height(U.px(U.LEAD)) + U.px(U.XS))
+    _side = U.px(U.SANDBOX_STATUS_COMPACT if Enamel.compact(viewport) else U.SANDBOX_STATUS)
+    _side = maxf(_side, Enamel.font().get_height(U.px(U.CAPTION)) + U.px(U.XS))
     height = roundf(_side * maxf(1., minf(viewport.x / 1920., viewport.y / 1080.)))
     _unit = height / _side
     _surface.size = Vector2(viewport.x, height)
@@ -118,7 +115,7 @@ func update(state: Dictionary) -> void:
     for entry: Dictionary in state.entries:
         occupied[entry.workspace] = true
         if entry.workspace == state.workspace: open.append(entry)
-    var x := 0.
+    var x := float(U.px(U.XS))
     for i in _spaces.size():
         var space := _spaces[i]
         var active: bool = state.workspace == i + 1
@@ -128,7 +125,7 @@ func update(state: Dictionary) -> void:
         space.tooltip_text = "%s  ·  Ctrl+%d" % [space.accessibility_name, i + 1] # l10n: verbatim
         _place(space, x, _side)
         x += _side
-    var edge := _right(state.system, viewport.x / _unit, x)
+    var edge := _right(state.system, viewport.x / _unit - U.px(U.XS), x)
     _system.set_pressed_no_signal(state.panel == "system")
     _clock.set_pressed_no_signal(state.panel == "clock")
     var pad := U.px(U.SM)
@@ -154,11 +151,11 @@ func _right(system: Dictionary, width: float, occupied: float) -> float:
     _symbols.append("sliders")
     var x := width - _side
     _place(_help, x, _side)
-    var digits := Enamel.font(true).get_string_size("00:00", HORIZONTAL_ALIGNMENT_LEFT, -1, U.px(U.LEAD))
-    var time_width := maxf(U.px(U.GUTTER), digits.x + U.px(U.MD))
+    var digits := Enamel.font().get_string_size("00:00", HORIZONTAL_ALIGNMENT_LEFT, -1, U.px(U.CAPTION))
+    var time_width := maxf(_side, digits.x + U.px(U.LG))
     x -= time_width
     _place(_clock, x, time_width)
-    var step := U.px(U.ICON_MD) + U.px(U.SM)
+    var step := U.px(U.ICON_SM) + U.px(U.SM)
     while _symbols.size() > 1 and x - occupied < _side * 3. + step * (_symbols.size() - 1):
         _symbols.pop_front()
     var tools := _side + step * (_symbols.size() - 1)
@@ -179,7 +176,7 @@ func _applications(open: Array, active: String, x: float, available: float) -> v
         var tab := _button("StatusApp%d" % _tabs.size(), "", true)
         tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
         tab.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-        tab.draw.connect(_draw_active.bind(tab))
+        if _tabs.is_empty(): tab.draw.connect(_draw_divider.bind(tab))
         _hud.move_child(tab, _overflow.get_index())
         _tabs.append(tab)
     for i in _tabs.size():
@@ -194,12 +191,12 @@ func _applications(open: Array, active: String, x: float, available: float) -> v
         tab.text = entry.title
         tab.tooltip_text = entry.title
         tab.accessibility_name = entry.title
-        var ink := &"sandbox.bar_dim" if entry.minimized else &"sandbox.readout"
+        var ink := &"sandbox.bar_dim" if entry.minimized else &"sandbox.chrome_text"
         U.font_color(tab, ink)
-        U.glyph_icon(tab, ICONS.get(entry.kind, "desktop"), &"sandbox.windows" if selected else ink)
-        var px := roundi(U.px(U.BODY) * _unit)
+        U.bind_icon(tab, Enamel.app_icon.bind(entry.kind, &"sandbox.selected" if selected else ink))
+        var px := roundi(U.px(U.CAPTION) * _unit)
         var span := Enamel.font().get_string_size(tab.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-        span += 2. * roundf(U.px(U.MD) * _unit) + roundf(U.px(U.ICON_MD) * _unit) + roundf(U.px(U.SM) * _unit)
+        span += 2. * roundf(U.px(U.MD) * _unit) + roundf(U.px(U.ICON_SM) * _unit) + roundf(U.px(U.SM) * _unit)
         var width := minf(limit, ceilf(span / _unit))
         _place(tab, x, width)
         x += width
@@ -211,24 +208,23 @@ func _applications(open: Array, active: String, x: float, available: float) -> v
         _place(_overflow, x, _side)
 
 
+func _draw_divider(button: Button) -> void:
+    var inset := roundf(height * .3)
+    button.draw_rect(Rect2(0., inset, U.px(U.RULE), height - inset * 2.), U.color(&"sandbox.bar_rule"))
+
+
 func _draw_marker(space: Button) -> void:
     if space.get_meta(&"occupied", false):
-        var ink := &"sandbox.ink" if space.button_pressed else &"sandbox.windows"
         var corner := U.px(U.SNUG) * _unit
-        space.draw_circle(Vector2(height - corner, corner), U.px(U.RULE) * 2. * _unit,
-            U.color(ink), true, -1., true)
-
-
-func _draw_active(tab: Button) -> void:
-    if tab.button_pressed:
-        var rule := roundf(U.px(U.FOCUS) * _unit)
-        tab.draw_rect(Rect2(0., height - rule, tab.size.x, rule), U.color(&"sandbox.windows"))
+        space.draw_circle(Vector2(height - corner, corner), U.px(U.RULE) * 1.5 * _unit,
+            U.color(&"sandbox.selected"), true, -1., true)
 
 
 func _draw_system() -> void:
-    var extent := roundf(U.px(U.ICON_MD) * _unit)
+    var extent := roundf(U.px(U.ICON_SM) * _unit)
     var x := (height - extent) * .5
+    var color := &"sandbox.selected" if _system.button_pressed else &"sandbox.chrome_text"
     for symbol in _symbols:
         var rect := Rect2(x, (height - extent) * .5, extent, extent)
-        _system.draw_texture_rect(U.glyph_texture(symbol, &"sandbox.readout"), rect, false)
+        _system.draw_texture_rect(U.glyph_texture(symbol, color), rect, false)
         x += extent + roundf(U.px(U.SM) * _unit)

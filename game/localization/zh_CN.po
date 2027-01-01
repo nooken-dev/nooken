@@ -763,6 +763,9 @@ msgstr "瞄准地面"
 msgid "Aim at the table."
 msgstr "瞄准桌边"
 
+msgid "All matching apps are pinned"
+msgstr "所有匹配的应用均已固定"
+
 msgid "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions, desktop layout changes, column scrolling and VR window transitions. Applies to the next transition or window opening."
 msgstr "控制 HUD、快捷方式网格、应用程序坞和游戏内窗口的动画。可选 \"slide\"、\"center\"、\"edges\"、\"fade\" 或 \"instant\"。\"center\" 和 \"edges\" 使 HUD 图标依次出现。前三种模式会让窗口以轻微缩放动画进入。\"instant\" 还会跳过设置页面切换、宽度变化、桌面布局调整、列间滚动和 VR 窗口过渡动画。从下次过渡或打开窗口时生效。"
 
@@ -778,8 +781,23 @@ msgstr "杏色"
 msgid "Auto puts the numbered pockets opposite the dock."
 msgstr "自动模式会将带编号的口袋放在程序坞的对侧。"
 
+msgid "Band cues"
+msgstr "乐队演奏提示"
+
+msgid "Bass"
+msgstr "贝斯"
+
+msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. In the sandbox, Camera effects adds tilt-shift at the same quality levels as directional shadows. Both passes pause during continuous resize. Applies immediately."
+msgstr "在高和极高画质下模糊远景，包括办公室的天际线。Linux 上的 Forward+ 集成显卡需要极高画质才支持远景模糊。在 NVK Wayland 上，需要全屏显示才能避免桌面模式下的颜色发白。在沙盒中，相机效果会在支持方向光阴影的画质下启用移轴效果。连续调整窗口大小时会暂停这两种效果。立即生效。"
+
+msgid "Camera effects"
+msgstr "相机效果"
+
 msgid "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2, and both app and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy."
 msgstr "按钮高度和内边距预设。“standard”（默认）使用下方的尺寸。“compact” 在界面缩放前将按钮高度限制为 28 个画布像素，上下内边距为 4，间距为 2，应用和工具图标为 20。工作区显示为编号，悬停可查看名称。保存后重新加载，并遵循配置文件策略。"
+
+msgid "Choose a MIDI file"
+msgstr "选择 MIDI 文件"
 
 msgid "Choose the size, width and controls on the dock."
 msgstr "选择程序坞的大小、宽度和控件。"
@@ -793,17 +811,47 @@ msgstr "紧凑"
 msgid "Connected"
 msgstr "已连接"
 
+msgid "Content below the dark title bar, including fields, tool buttons and menu sheets."
+msgstr "深色标题栏下方的内容，包括输入框、工具按钮和菜单面板。"
+
+msgid "Could not read saved band cues."
+msgstr "无法读取已保存的乐队提示。"
+
+msgid "Could not read that MIDI file."
+msgstr "无法读取此 MIDI 文件。"
+
+msgid "Could not save band cues."
+msgstr "无法保存乐队提示。"
+
+msgid "Could not save camera effects."
+msgstr "无法保存相机效果。"
+
+msgid "Could not save the ground setting."
+msgstr "无法保存地面设置。"
+
+msgid "Could not save the window layout."
+msgstr "无法保存窗口布局。"
+
 msgid "Display"
 msgstr "显示"
 
 msgid "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"applications\" shows every app window in the active workspace, including minimized windows. Older lists use the first \"windows\" or \"app:<kind>\" entry for this block. \"hide:<kind>\" entries are ignored. \"divider\" shows a single line between visible controls in the same group. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control wins. Unknown controls are ignored. \"audio\" controls playing media. \"volume\" controls device sound. \"wifi\" and \"bluetooth\" open connection settings. \"brightness\" opens the backlight control. \"battery\" shows the charge on supported laptops. \"clock\" shows local time. \"system\" opens the system tray. Windows and WSL open Windows Settings for host controls. Other unavailable devices are omitted. Controls that do not fit move to More. The watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy."
 msgstr "从左到右排列的程序坞项目。省略某个控件即可隐藏它。空列表会隐藏程序坞并释放预留空间。 “applications” 显示当前工作区中的所有应用窗口，包括已最小化的窗口。旧列表使用第一项 “windows” 或 “app:<kind>” 的位置来放置此区块，并忽略 “hide:<kind>” 项。“divider” 在同一组内的可见控件之间显示一条分隔线。 “splitter” 开始一个新的带边框分组。重复使用即可创建更多分组。 “workspace” 显示有应用打开的工作区，包括应用已最小化的工作区。 “new” 打开启动器，仅在当前电脑未打开任何应用时显示。旧列表仍可使用 “find” 来表示同一控件。其他控件仅使用第一次出现的项，未知控件会被忽略。“audio” 控制媒体播放，“volume” 调节设备音量。“wifi” 和 “bluetooth” 打开连接设置。“brightness” 打开背光调节，“battery” 在支持的笔记本电脑上显示电量，“clock” 显示本地时间，“system” 打开系统托盘。在 Windows 和 WSL 上，主机控件会打开 Windows 设置。其他不可用的设备不会显示。放不下的控件会移至“更多”。手表和退出专注模式仅在适用时显示。保存后重新加载，并遵循配置文件策略。"
 
+msgid "Dock settings"
+msgstr "程序坞设置"
+
 msgid "Dock size"
 msgstr "程序坞大小"
 
 msgid "Dock width"
 msgstr "程序坞宽度"
+
+msgid "Drums"
+msgstr "鼓组"
+
+msgid "Dusk workshop"
+msgstr "暮色工坊"
 
 msgid "Fit contents"
 msgstr "适应内容"
@@ -817,26 +865,119 @@ msgstr "占满宽度"
 msgid "Got it"
 msgstr "知道了"
 
+msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels. Sandbox directional shadows use Auto or High on discrete Forward+ GPUs, or Ultra on any Forward+ GPU."
+msgstr "图形质量。设为 -1 可在启动时检测帧耗时，自动选择低至高画质。0 为低，1 为均衡，2 为高，3 为极高。固定预设立即生效。在 Linux 上使用 Forward+ 时，高画质在集成显卡上使用较少的像素、屏幕空间抗锯齿和两级柔和阴影。在独立显卡上，高画质会为至少 1920 × 1080 像素的窗口启用屏幕空间抗锯齿。在沙盒中，Forward+ 独立显卡在自动或高画质下启用方向光阴影，所有 Forward+ 显卡均可在极高画质下启用。"
+
+msgid "Graphite counterparts for Dark appearance."
+msgstr "深色外观下相应的石墨色调。"
+
+msgid "Ground"
+msgstr "地面"
+
+msgid "Ground surface. Choose \"panels\" for inset tiles, \"grid\" for the studio grid, \"grass\" for the white meadow, \"plaza\" for porcelain paving in daylight or \"dusk\" for metalwork in sunset light. Takes effect immediately and is saved per sandbox when changed in System."
+msgstr "地面材质。选择 \"panels\" 显示嵌缝地砖，\"grid\" 显示工作室网格，\"grass\" 显示白色草地，\"plaza\" 显示日光下的瓷砖，\"dusk\" 显示夕阳下的金属地板。在系统中更改后立即生效，并按沙盒保存。"
+
+msgid "Guitar"
+msgstr "吉他"
+
+msgid "Hyprland"
+msgstr "Hyprland"
+
+msgid "Import MIDI"
+msgstr "导入 MIDI"
+
+msgid "Installed Linux apps"
+msgstr "已安装的 Linux 应用"
+
+msgid "Keep window, status and shortcut colors independent of the field."
+msgstr "窗口、状态栏和快捷键的颜色独立于场地。"
+
 msgid "Limited connection"
 msgstr "连接受限"
+
+msgid "MIDI files"
+msgstr "MIDI 文件"
 
 msgid "More dock items"
 msgstr "更多程序坞项目"
 
+msgid "Move %s left"
+msgstr "将 %s 左移"
+
+msgid "Move %s right"
+msgstr "将 %s 右移"
+
 msgid "Needs your input"
 msgstr "需要你处理"
+
+msgid "No Linux apps available"
+msgstr "没有可用的 Linux 应用"
+
+msgid "No MIDI file selected."
+msgstr "尚未选择 MIDI 文件。"
+
+msgid "No apps pinned"
+msgstr "尚未固定应用"
 
 msgid "No brightness control"
 msgstr "无法调节亮度"
 
+msgid "Open YouTube in Firefox to place the projector."
+msgstr "在 Firefox 中打开 YouTube 即可放置投影仪。"
+
+msgid "Open the band video in Firefox to set cues."
+msgstr "在 Firefox 中打开乐队视频以设置演奏提示。"
+
+msgid "Panel tiles"
+msgstr "石板地砖"
+
+msgid "Pin %s to the dock"
+msgstr "将 %s 固定到程序坞"
+
+msgid "Pinned apps"
+msgstr "已固定的应用"
+
+msgid "Playback %s"
+msgstr "播放位置 %s"
+
+msgid "Porcelain plaza"
+msgstr "瓷砖广场"
+
 msgid "Power settings"
 msgstr "电源设置"
+
+msgid "Release focus or close a menu"
+msgstr "释放焦点或关闭菜单"
+
+msgid "Reset the camera view"
+msgstr "重置相机视角"
+
+msgid "Return focus to the scene."
+msgstr "将焦点移回场景。"
+
+msgid "Sandbox desktop status strip (28 to 44)."
+msgstr "沙盒桌面状态栏（28 到 44）。"
+
+msgid "Sandbox dock slot on short or narrow displays (40 to 64)."
+msgstr "较矮或较窄屏幕上的沙盒程序坞图标位（40 到 64）。"
+
+msgid "Sandbox status strip on short or narrow displays (26 to 40)."
+msgstr "较矮或较窄屏幕上的沙盒状态栏（26 到 40）。"
+
+msgid "Sandbox title bar and list action targets (24 to 36)."
+msgstr "沙盒标题栏及列表操作目标（24 到 36）。"
 
 msgid "Shows charge and power settings on a laptop."
 msgstr "在笔记本电脑上显示电量和电源设置。"
 
 msgid "Shows local time. Select to open date and time settings."
 msgstr "显示本地时间。选择后可打开日期和时间设置。"
+
+msgid "Singer"
+msgstr "主唱"
+
+msgid "Slider fills and handle centers always touch dark strokes. Light appearance supplies darker text and borders for these roles on paper."
+msgstr "滑块轨道填充区和手柄中心均采用深色描边。浅色外观在纸张底色上使用较深的文字和边框。"
 
 msgid "Sound settings"
 msgstr "声音设置"
@@ -847,17 +988,54 @@ msgstr "标准"
 msgid "Stretch the dock across the screen."
 msgstr "将程序坞横向铺满屏幕。"
 
+msgid "Studio grid"
+msgstr "工作室网格"
+
 msgid "Switch computer"
 msgstr "切换电脑"
+
+msgid "That MIDI file has no band parts."
+msgstr "此 MIDI 文件没有乐队声部。"
 
 msgid "The dimensions below use canvas pixels and update the dock on save. HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. The default (-1) aligns a fitted dock with the shortcut row and insets a full bar by 8. Updates on save."
 msgstr "以下尺寸以画布像素为单位，保存时更新程序坞。HUD 间距 · 在岛上，程序坞与所选屏幕边缘之间的距离，范围为 -1 到 96 个画布像素。默认值（-1）使适应内容的程序坞与快捷方式行对齐，全宽程序坞与边缘相距 8 个画布像素。保存时更新。"
 
+msgid "The dock, active workspace and selected actions share a single amber accent."
+msgstr "程序坞、当前工作区和已选操作使用相同的琥珀色强调色。"
+
+msgid "Thin strokes separate controls while active edges use the darker amber ink."
+msgstr "细线分隔控件，活动边缘使用深琥珀色。"
+
 msgid "This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooken on a Linux computer or in a Linux virtual machine.*"
 msgstr "此演示版无法打开或管理 Windows 或 Mac 应用。要使用窗口管理器，请在 Linux 电脑或 Linux 虚拟机中安装 Nooken。*"
 
+msgid "Toggle a part at its entrance or rest."
+msgstr "在声部开始或休止时切换其状态。"
+
+msgid "Unavailable"
+msgstr "不可用"
+
+msgid "Undo cue"
+msgstr "撤销提示"
+
+msgid "Unpin %s from the dock"
+msgstr "从程序坞取消固定 %s"
+
 msgid "Use smaller icons and numbered workspaces. Hover to see names."
 msgstr "使用较小的图标和带编号的工作区。悬停可查看名称。"
+
+msgid "White Sandbox only. Uses the control scale and updates with other metrics on save. Sandbox dock slot, including the clearance around each round action (48 to 80)."
+msgstr "仅适用于白色沙盒。使用控件缩放比例，保存时与其他布局指标一起更新。沙盒程序坞图标位，包括各圆形按钮周围的空隙（48 到 80）。"
+
+msgid "White Sandbox. The bar and window chrome float above the live 3D scene."
+msgstr "白色沙盒。状态栏和窗口边框悬浮在实时三维场景上方。"
+
+msgid "White meadow"
+msgstr "白色草地"
+
+msgctxt "sandbox window layout"
+msgid "Windows"
+msgstr "Windows"
 
 msgid "backward"
 msgstr "后"
@@ -2029,9 +2207,6 @@ msgstr "蓝牙"
 
 msgid "Bluetooth."
 msgstr "Bluetooth号"
-
-msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. Applies immediately."
-msgstr "在高画质和超高画质下模糊远景，包括办公室外的天际线。在 Linux Forward+ 集成显卡上，远景模糊仅在超高画质下可用。在使用 NVK 的 Wayland 会话中，远景模糊需要全屏模式，以避免桌面模式下画面颜色过亮。立即生效。"
 
 msgid "Board saved as Markdown in "
 msgstr "棋盘已保存为标记在 "
@@ -5573,9 +5748,6 @@ msgstr "Google Chrome"
 
 msgid "Graphics quality"
 msgstr "画质"
-
-msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels."
-msgstr "图形质量。设为 -1 可在启动时检查帧耗时，在低画质和高画质之间选择。0 为低，1 为均衡，2 为高，3 为超高。固定预设立即生效。 在 Linux Forward+ 集成显卡上，高画质使用较少的渲染像素、屏幕空间抗锯齿和两级柔和阴影。 在 Linux Forward+ 独立显卡上，窗口尺寸达到 1920 × 1080 像素时，高画质使用屏幕空间抗锯齿。"
 
 msgid "Green"
 msgstr "绿色"
@@ -15331,9 +15503,6 @@ msgstr "向左旋转视角"
 msgid "Orbit right"
 msgstr "向右旋转视角"
 
-msgid "Center on the player and reset the view"
-msgstr "将角色置于画面中央并重置视角"
-
 msgid "Workspace %d"
 msgstr "工作区 %d"
 
@@ -15346,24 +15515,12 @@ msgstr "查看操作说明"
 msgid "Navigation"
 msgstr "导航"
 
-msgid "Walk to start"
-msgstr "走回起点"
-
 msgid "Zoom %d%%"
 msgstr "缩放 %d%%"
-
-msgid "Walk"
-msgstr "行走"
-
-msgid "Hold while walking to run"
-msgstr "行走时按住可奔跑"
 
 msgctxt "sandbox"
 msgid "Click"
 msgstr "单击"
-
-msgid "Move to a point. Hold and drag to steer."
-msgstr "单击前往目标位置。按住并拖动可控制方向。"
 
 msgid "Orbit left or right"
 msgstr "向左或向右旋转视角"
@@ -15377,9 +15534,6 @@ msgstr "切换工作区"
 msgid "Move the active window"
 msgstr "将当前窗口移到其他工作区"
 
-msgid "Release focus, close a menu or stop walking"
-msgstr "取消窗口焦点、关闭菜单或停止行走"
-
 msgid "System controls"
 msgstr "系统控制"
 
@@ -15391,28 +15545,6 @@ msgstr "打开应用列表"
 
 msgid "Nooken · White sandbox"
 msgstr "Nooken · 白色沙盒"
-
-msgid "Walking speed in metres per second, 0.5 to 6."
-msgstr "行走速度，范围为 0.5 至 6 米/秒。"
-
-msgid "Shift and pointer travel speed in metres per second, 0.5 to 10, at least walk_speed."
-msgstr "按住 Shift 或用指针移动时的速度，范围为 0.5 至 10 米/秒，不能低于 walk_speed。"
-
-
-msgid "Sandbox status bar and shortcuts over the white field in both appearances. Repaint on save."
-msgstr "浅色和深色模式下，白色沙盒场地上方的状态栏和快捷操作配色。保存时更新。"
-
-msgid "The status bar, app titles and shortcut captions share this palette."
-msgstr "状态栏、应用标题和快捷操作标签共用此调色板。"
-
-msgid "Button states share the enamel colors of the shortcut illustrations."
-msgstr "按钮的不同状态沿用快捷操作图标的珐琅色。"
-
-msgid "Solid backgrounds keep panel contrast independent of the animated field."
-msgstr "不透明的背景使面板对比度不受草地动画的影响。"
-
-msgid "The unfilled track contrasts with both the amber level and its dark panel."
-msgstr "滑轨未填充的部分与琥珀色进度条和深色面板形成对比。"
 
 msgid "Orbit and tilt the camera"
 msgstr "环绕和倾斜镜头"
@@ -15426,9 +15558,6 @@ msgstr "平移镜头。也可以按住 Shift 和右键拖动。"
 msgid "Zoom with the keys, wheel or pinch"
 msgstr "使用按键、滚轮或双指捏合缩放"
 
-msgid "Reset the camera and follow the player"
-msgstr "重置镜头并跟随角色"
-
 msgid "Choose a spot or use arrows. Enter places it. Esc cancels."
 msgstr "选择位置或使用方向键。按 Enter 放置，按 Esc 取消。"
 
@@ -15440,9 +15569,6 @@ msgstr "拖动边框即可移动。按住 Shift 拖动即可旋转。"
 
 msgid "Move device"
 msgstr "移动设备"
-
-msgid "Open YouTube in Firefox to place its live screen."
-msgstr "在 Firefox 中打开 YouTube，即可放置实时屏幕。"
 
 msgid "Place device"
 msgstr "放置设备"

@@ -1,99 +1,88 @@
 extends StyleBox
-## Scalable enamel faces for this desktop. Draw each control at its final
-## resolution and leave padding, input, focus and accessibility to Paint.
+## Paint the desktop as a set of translucent surfaces over the running scene.
+## The title and client occupy separate rectangles, so their tints never stack.
 const U := preload("res://ui/paint.gd")
 
-enum Face { SHEET, WINDOW, ACTIVE, WELL, BUTTON, HOVER, DOWN, GOLD, DIM, FOCUS, KEY, BAR, TAB }
+enum Face { SHEET, WINDOW, ACTIVE, WELL, BUTTON, HOVER, DOWN, GOLD, DIM, FOCUS, KEY, BAR, TAB, FLAT }
 
-# Top, bottom and edge roles. Resolve the swatches at draw time so a color
-# edit affects existing windows, including ones that are currently minimized.
+# Fill, edge, corner and stroke. Only a framed surface gets a shadow.
 const FINISHES := {
-    Face.SHEET: [&"sandbox.panel", &"sandbox.ink", &"sandbox.rim"],
-    Face.WINDOW: [&"sandbox.surface", &"sandbox.ink", &"sandbox.rim"],
-    Face.ACTIVE: [&"sandbox.surface", &"sandbox.ink", &"sandbox.windows"],
-    Face.WELL: [&"sandbox.field", &"sandbox.ink", &"sandbox.rim"],
-    Face.BUTTON: [&"sandbox.surface", &"sandbox.panel", &"sandbox.rim"],
-    Face.HOVER: [&"sandbox.bar_hover", &"sandbox.surface", &"sandbox.hover"],
-    Face.DOWN: [&"sandbox.field", &"sandbox.panel", &"sandbox.windows"],
-    Face.GOLD: [&"sandbox.hover", &"sandbox.pressed", &"sandbox.shine"],
-    Face.DIM: [&"sandbox.ink", &"sandbox.panel", &"sandbox.rim"],
-    Face.KEY: [&"sandbox.field", &"sandbox.ink", &"sandbox.rim"],
-    Face.BAR: [&"sandbox.panel", &"sandbox.ink", &"sandbox.edge"],
-    Face.TAB: [&"sandbox.selected", &"sandbox.pressed", &"sandbox.ink"],
+    Face.SHEET: [&"sandbox.panel", &"sandbox.frame_edge", U.R_SMALL, U.FOCUS],
+    Face.WINDOW: [&"sandbox.chrome", &"sandbox.frame_edge", U.R_SMALL, U.FOCUS],
+    Face.ACTIVE: [&"sandbox.chrome", &"sandbox.frame_edge", U.R_SMALL, U.FOCUS],
+    Face.WELL: [&"sandbox.field", &"sandbox.line", U.R_CHIP, U.RULE],
+    Face.BUTTON: [&"sandbox.surface", &"sandbox.line", U.R_CHIP, U.RULE],
+    Face.HOVER: [&"sandbox.control_hover", &"sandbox.line", U.R_CHIP, U.RULE],
+    Face.DOWN: [&"sandbox.control_down", &"sandbox.line", U.R_CHIP, U.RULE],
+    Face.GOLD: [&"sandbox.selected", &"sandbox.windows", U.R_CHIP, 0],
+    Face.DIM: [&"sandbox.field", &"sandbox.line", U.R_CHIP, U.RULE],
+    Face.KEY: [&"sandbox.surface", &"sandbox.line", U.R_TRACK, U.RULE],
+    Face.BAR: [&"sandbox.bar", &"sandbox.bar_rule", 0, 0],
+    Face.TAB: [&"sandbox.bar_active", &"sandbox.selected", 0, 0],
+    Face.FLAT: [U.CLEAR, U.CLEAR, U.R_CHIP, 0],
 }
 
 var _face: Face
+var _plate: StyleBoxFlat
+var _highlight: StyleBoxFlat
+var _paper: StyleBoxFlat
+var _frame: StyleBoxFlat
 
 
-func _init(face := Face.BUTTON, x: Variant = 0, y: Variant = 0) -> void:
+func _init(face := Face.BUTTON, x: Variant = 0, y: Variant = 0, flat := false) -> void:
     _face = face
     if x:
-        U.bind_appearance(self, ^"content_margin_left", U.control_size.bind(x))
-        U.bind_appearance(self, ^"content_margin_right", U.control_size.bind(x))
+        U.bind_appearance(self, ^"content_margin_left", U.px.bind(x))
+        U.bind_appearance(self, ^"content_margin_right", U.px.bind(x))
     if y:
-        U.bind_appearance(self, ^"content_margin_top", U.control_size.bind(y))
-        U.bind_appearance(self, ^"content_margin_bottom", U.control_size.bind(y))
+        U.bind_appearance(self, ^"content_margin_top", U.px.bind(y))
+        U.bind_appearance(self, ^"content_margin_bottom", U.px.bind(y))
+    if face == Face.FOCUS:
+        # Keep the two lines visible against gold, dark and translucent fills.
+        _plate = U.focus_ring(U.R_CHIP, &"sandbox.focus", U.RULE, true)
+        _highlight = U.focus_ring(U.R_CHIP, &"sandbox.hover", U.RULE, true)
+        return
+    var finish: Array = FINISHES[face]
+    if face in [Face.SHEET, Face.WINDOW, Face.ACTIVE]:
+        var rim := &"sandbox.frame_rim" if face == Face.WINDOW else &"sandbox.frame_active"
+        _highlight = U.focus_ring(U.R_SMALL, rim, U.RULE, true)
+        U.bind_color(_highlight, ^"shadow_color", &"sandbox.shadow")
+        # A moved hollow shadow leaves a clear strip under a translucent pane.
+        U.bind_appearance(_highlight, ^"shadow_size", U.px.bind(U.LG))
+    if face in [Face.WINDOW, Face.ACTIVE]:
+        _frame = U.focus_ring(finish[2], finish[1], finish[3], true)
+        _plate = StyleBoxFlat.new()
+        _plate.corner_detail = _frame.corner_detail
+        U.bind_color(_plate, ^"bg_color", finish[0])
+        U.bind_appearance(_plate, ^"corner_radius_top_left", U.px.bind(U.R_SMALL))
+        U.bind_appearance(_plate, ^"corner_radius_top_right", U.px.bind(U.R_SMALL))
+        var paper := U.plate(&"sandbox.panel", U.R_SMALL) as U.Surface
+        paper.square_end = SIDE_TOP
+        paper.measure()
+        _paper = paper
+    else:
+        _plate = U.plate(finish[0], finish[2], 0, 0, 0, finish[1], 0 if flat else finish[3])
 
 
-func _shape(rect: Rect2, cut: float) -> PackedVector2Array:
-    var p := rect.position
-    var q := rect.end
-    cut = clampf(cut, 0., .4 * minf(rect.size.x, rect.size.y))
-    return PackedVector2Array([p + Vector2(cut, 0.), Vector2(q.x, p.y), q - Vector2(0., cut),
-        q - Vector2(cut, 0.), Vector2(p.x, q.y), p + Vector2(0., cut)])
-
-
-func _outline(canvas: RID, rect: Rect2, cut: float, ink: Color, width: float) -> void:
-    var points := _shape(rect, cut)
-    points.append(points[0])
-    RenderingServer.canvas_item_add_polyline(canvas, points, PackedColorArray([ink]), width, true)
+static func title_height() -> float:
+    return U.px(U.DENSE) + U.px(U.FOCUS)
 
 
 func _draw(canvas: RID, rect: Rect2) -> void:
     if not rect.has_area(): return
-    var rule := float(U.px(U.RULE))
-    var edge := float(U.px(U.FOCUS))
-    var cut := float(U.px(U.SNUG))
     if _face == Face.FOCUS:
-        # A dark inner stroke keeps the white ring distinct on selected gold.
-        _outline(canvas, rect.grow(-edge), cut, U.color(&"sandbox.focus"), edge + 2. * rule)
-        _outline(canvas, rect.grow(-edge), cut, U.color(&"sandbox.readout"), edge)
+        _plate.draw(canvas, rect)
+        _highlight.draw(canvas, rect.grow(-U.px(U.RULE)))
         return
-    var palette: Array = FINISHES[_face]
-    var top := U.color(palette[0])
-    var base := U.color(palette[1])
-    var line := U.color(palette[2])
-    var frame := _face in [Face.SHEET, Face.WINDOW, Face.ACTIVE]
-    if frame: cut = U.px(U.LG if _face == Face.SHEET else U.SM)
-    var area := rect
-    if _face == Face.BAR:
-        RenderingServer.canvas_item_add_rect(canvas, rect, base)
-        RenderingServer.canvas_item_add_line(canvas, rect.position, Vector2(rect.end.x, rect.position.y), top, edge)
-        RenderingServer.canvas_item_add_line(canvas, Vector2(rect.position.x, rect.end.y), rect.end, line, edge)
+    if _highlight: _highlight.draw(canvas, rect.grow(U.px(U.RULE)))
+    if _frame:
+        var height := minf(rect.size.y, title_height())
+        _plate.draw(canvas, Rect2(rect.position, Vector2(rect.size.x, height)))
+        if rect.size.y > height: _paper.draw(canvas, rect.grow_side(SIDE_TOP, -height))
+        _frame.draw(canvas, rect)
         return
-    if _face == Face.TAB:
-        area = rect.grow(-rule)
-        cut = U.px(U.SM)
-    if frame:
-        var shadow := Rect2(rect.position + Vector2.DOWN * edge, rect.size)
-        RenderingServer.canvas_item_add_polygon(canvas, _shape(shadow.grow(rule), cut),
-            PackedColorArray([Color(U.color(&"sandbox.edge"), .32)]))
-    var colors := PackedColorArray([top, top, base, base, base, top])
-    RenderingServer.canvas_item_add_polygon(canvas, _shape(area, cut), colors)
-    if frame:
-        _outline(canvas, area.grow(-rule), cut, U.color(&"sandbox.edge"), edge)
-        area = area.grow(-edge)
-    var width := edge if _face in [Face.ACTIVE, Face.HOVER, Face.DOWN] else rule
-    _outline(canvas, area.grow(-width * .5), cut, line, width)
-    if _face in [Face.SHEET, Face.ACTIVE]:
-        var origin := area.position + Vector2(cut + rule, width)
-        var length := minf(area.size.x * .28, U.px(U.WIDE))
-        RenderingServer.canvas_item_add_line(canvas, origin, origin + Vector2.RIGHT * length,
-            U.color(&"sandbox.windows"), U.px(U.SELECT))
-    if _face in [Face.HOVER, Face.DOWN]:
-        var p := area.position + Vector2(edge, cut)
-        RenderingServer.canvas_item_add_line(canvas, p, Vector2(p.x, area.end.y - edge),
-            U.color(&"sandbox.windows"), U.px(U.SELECT))
-    if _face == Face.TAB:
-        var mark := Vector2(area.position.x + cut, area.end.y - edge)
-        RenderingServer.canvas_item_add_line(canvas, mark, Vector2(area.end.x - cut, mark.y), line, edge)
+    _plate.draw(canvas, rect)
+    if _face in [Face.BAR, Face.TAB]:
+        var line := U.px(U.FOCUS if _face == Face.TAB else U.RULE)
+        var strip := Rect2(rect.position.x, rect.end.y - line, rect.size.x, line)
+        RenderingServer.canvas_item_add_rect(canvas, strip, U.color(FINISHES[_face][1]))

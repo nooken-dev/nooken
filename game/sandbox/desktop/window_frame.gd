@@ -38,15 +38,17 @@ func setup(manager, key: String, app_kind: String, caption: String, body: Contro
     slot = native_slot
     name = "Window" + id.capitalize().replace(" ", "")
     mouse_filter = MOUSE_FILTER_STOP
-    clip_contents = true
     add_theme_stylebox_override("panel", _normal)
     _bar = U.row(self, U.XS)
     _bar.name = "TitleBar"
+    # Clip the title and the client independently so the frame can cast a shadow.
+    _bar.clip_contents = true
     _bar.mouse_filter = MOUSE_FILTER_STOP
     _bar.mouse_default_cursor_shape = CURSOR_MOVE
     _bar.gui_input.connect(_title_input)
-    Enamel.stripes(_bar)
-    _caption = Enamel.label(U.trim(U.txt(_bar, "", U.LEAD, &"sandbox.readout", U.HEAVY)), slot < 0)
+    var icon := U.texture(_bar, null, U.ICON_SM)
+    U.bind_icon(icon, Enamel.app_icon.bind(kind, &"sandbox.selected"))
+    _caption = Enamel.label(U.trim(U.txt(_bar, "", U.LEAD, &"sandbox.chrome_text", U.HEAVY)), true)
     rename_window(caption)
     if slot >= 0:
         _place = _action("ShowOnDevice", L10n.text("Show on device"), "location", desk.show_in_world)
@@ -54,7 +56,8 @@ func setup(manager, key: String, app_kind: String, caption: String, body: Contro
     _action("Minimize", L10n.text("Minimize"), "minus", desk.minimize)
     _maximize = _action("Maximize", L10n.text("Maximize"), "window_maximize", desk.maximize)
     _action("Close", L10n.text("Close"), "close", desk.close_window)
-    client = U.panel(self, &"sandbox.panel", 0)
+    # The frame paints the translucent paper once behind the tool or hosted app.
+    client = U.panel(self, U.CLEAR, 0)
     client.name = "Client"
     client.clip_contents = true
     client.add_child(body)
@@ -66,7 +69,8 @@ func setup(manager, key: String, app_kind: String, caption: String, body: Contro
 
 
 func _action(key: String, label: String, icon: String, action: Callable) -> Button:
-    var button := Enamel.button(U.button(_bar, "", action.bind(id), U.CLEAR, &"sandbox.keycap", icon, U.COMPACT, 0, 0))
+    var button := U.button(_bar, "", action.bind(id), U.CLEAR, &"sandbox.chrome_text", icon, U.COMPACT, 0, 0)
+    Enamel.window_button(button)
     button.name = key
     button.tooltip_text = label
     button.accessibility_name = label
@@ -96,8 +100,8 @@ func present(area: Rect2, focused: bool) -> void:
     if _maximize.accessibility_name != label:
         _maximize.tooltip_text = label
         _maximize.accessibility_name = label
-        U.glyph_icon(_maximize, "window_restore" if maximized else "window_maximize", &"sandbox.keycap")
-        Enamel.button(_maximize)
+        U.glyph_icon(_maximize, "window_restore" if maximized else "window_maximize", &"sandbox.chrome_text")
+        Enamel.window_button(_maximize)
     show()
 
 
@@ -137,8 +141,9 @@ func _place_frame(progress: float) -> void:
 func _layout() -> void:
     var inset := float(U.px(U.SNUG))
     _bar.position = Vector2(U.px(U.MD), inset)
-    _bar.size = Vector2(maxf(0., size.x - _bar.position.x - inset), U.px(U.COMPACT))
-    client.position = Vector2(inset, _bar.position.y + _bar.size.y + U.px(U.XS))
+    var title := Enamel.Box.title_height()
+    _bar.size = Vector2(maxf(0., size.x - _bar.position.x - inset), title - inset)
+    client.position = Vector2(inset, title)
     client.size = (size - client.position - Vector2.ONE * inset).max(Vector2.ZERO)
 
 
@@ -149,7 +154,7 @@ func _title_input(event: InputEvent) -> void:
 
 
 func _edges(at: Vector2) -> Vector2:
-    if maximized or (desk.tiled and not transient): return Vector2.ZERO
+    if maximized or desk.is_tiled(self): return Vector2.ZERO
     var grip := U.px(U.SNUG)
     return Vector2(-1 if at.x < grip else int(at.x >= size.x - grip),
         -1 if at.y < grip else int(at.y >= size.y - grip))

@@ -42,6 +42,27 @@ func _init() -> void:
         _circle.append(Vector2.from_angle(TAU * i / 16.))
 
 
+func set_hologram(enabled: bool) -> void:
+    _parameter(&"hologram", enabled)
+
+
+func set_projection(progress: float) -> void:
+    _parameter(&"projection", progress)
+
+
+func set_projection_plane(pose: Transform3D) -> void:
+    # Measure from the soles in band-local metres, even when a parent scales
+    # the entire device. Both draws use this plane for every articulated part.
+    var up := pose.basis.y / maxf(pose.basis.y.length_squared(), .000001)
+    _parameter(&"height_axis", Vector4(up.x, up.y, up.z, -up.dot(pose.origin)))
+
+
+func _parameter(key: StringName, value: Variant) -> void:
+    _material.set_shader_parameter(key, value)
+    var contour := _material.next_pass as ShaderMaterial
+    contour.set_shader_parameter(key, value)
+
+
 func ball(at: Vector3, size: Vector3, pigment: Color, angle := 0., ink := true) -> void:
     _primitive(_ball, Transform3D(Basis(Vector3.BACK, angle).scaled_local(size), at),
         pigment, ink)
@@ -133,7 +154,7 @@ func _facet(a: Vector3, b: Vector3, c: Vector3, inside: Vector3, pigment: Color,
         _triangle(a, b, c, pigment, ink)
 
 
-func attach(parent: Node3D, label: String) -> void:
+func attach(parent: Node3D, label: String) -> MeshInstance3D:
     var arrays := []
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = _points
@@ -154,6 +175,7 @@ func attach(parent: Node3D, label: String) -> void:
     _colors = PackedColorArray()
     _ink = PackedVector2Array()
     _indices = PackedInt32Array()
+    return painted
 
 
 func _ring_point(ring: Vector4, point: Vector2) -> Vector3:

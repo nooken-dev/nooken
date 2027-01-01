@@ -10,26 +10,34 @@ const Enamel := preload("res://sandbox/hud/skin.gd")
 const Navigation := preload("res://sandbox/navigation.gd")
 const DOCK_SECTION := "sandbox.dock"
 const DOCK_SETTING := "auto_hide"
+const GROUND_SECTION := "sandbox.ground"
+const GROUND_SETTING := "style"
+const Field := preload("res://sandbox/field/meadow.gd")
+const GROUND_STYLES := Field.STYLES
 
 signal started
 
 var qa_path := ""
 var camera := Camera3D.new()
-var pilot := preload("res://sandbox/character/pilot.gd").new()
 var navigation := Navigation.new()
 var devices := preload("res://sandbox/devices/browser_devices.gd").new()
 var band_stage := preload("res://sandbox/band/stage.gd").new()
+var band_cues := preload("res://sandbox/band/cue_controls.gd").new()
 var desktop := preload("res://sandbox/desktop/desktop.gd").new()
 var tray := preload("res://sandbox/tray.gd").new()
 var hud := Hud.new()
+var dock_pins := preload("res://sandbox/hud/dock_pins.gd").new()
 var panel := ""
 var auto_hide_dock := true
+var ground_style := "panels"
 var reduced_motion := false:
     set(value):
         reduced_motion = value
         U.reduced_motion = value
         if hud.is_node_ready(): _sync_dock()
-var _field := preload("res://sandbox/field/meadow.gd").new()
+var _field := Field.new()
+var _ambience := preload("res://sandbox/ambience.gd").new(camera, navigation, _field)
+var camera_effects := true
 var _instruments := preload("res://sandbox/instruments.gd").new()
 var _menus := preload("res://sandbox/menus.gd").new()
 var _toast: PanelContainer
@@ -41,8 +49,6 @@ var _launcher_key: Key = KEY_NONE
 var _right_alt := false
 var _interface := ConfigFile.new()
 var _interface_path := ""
-var _device_footprints := PackedVector4Array()
-var _band_footprint: Variant
 var _previous_mouse_mode := Input.MOUSE_MODE_VISIBLE
 
 
@@ -51,6 +57,8 @@ func _ready() -> void:
     var directory := Platform.session_folder(qa_path).path_join("Sandbox")
     _interface_path = directory.path_join("interface.cfg")
     _interface.load(_interface_path)
+    var effects: Variant = _interface.get_value("camera", "effects", true)
+    if effects is bool: camera_effects = effects
     var config := Config.active()
     if not config:
         config = Config.new()
@@ -64,7 +72,7 @@ func _ready() -> void:
     window.theme = Enamel.theme()
     window.focus_exited.connect(_window_unfocused)
     _configure()
-    Config.watch(self, ["preferences.display", "sandbox.navigation", DOCK_SECTION], _configure)
+    Config.watch(self, ["preferences.display", "sandbox.navigation", DOCK_SECTION, GROUND_SECTION], _configure)
     U.watch_appearance(self)
     _world()
     var canvas := CanvasLayer.new()
@@ -83,6 +91,11 @@ func _ready() -> void:
     add_child(_notice_timeout)
     desktop.notice.connect(_notice)
     desktop.setup(directory)
+    var layouts: Variant = _interface.get_value("windows", "layouts", {})
+    if layouts is Dictionary: desktop.restore_layout_modes(layouts)
+    desktop.layout_changed.connect(_save_workspace_layout)
+    dock_pins.setup(desktop, directory.path_join("dock-pins.cfg"))
+    hud.set_pins(dock_pins)
     add_child(devices)
     devices.setup(self)
     add_child(band_stage)
@@ -91,6 +104,8 @@ func _ready() -> void:
     tray.setup(self)
     _layout()
     _instruments.register(self)
+    add_child(band_cues)
+    band_cues.setup(self, directory.path_join("band-cues.cfg"))
     desktop.changed.connect(_desktop_changed)
     update_status()
     _started.call_deferred()
@@ -109,6 +124,7 @@ func _configure() -> void:
     U.apply_theme(U.theme_mode({}), U.accent_mode({}))
     navigation.configure()
     _load_dock_preference()
+    _load_ground_preference()
 
 
 func dock_preference_managed() -> bool:
@@ -118,10 +134,58 @@ func dock_preference_managed() -> bool:
 func toggle_dock() -> void:
     if dock_preference_managed(): return
     _interface.set_value("dock", DOCK_SETTING, not auto_hide_dock)
-    if DirAccess.make_dir_recursive_absolute(_interface_path.get_base_dir()) != OK \
-            or _interface.save(_interface_path) != OK:
+    if not _save_interface():
         desktop.notice.emit(L10n.text("Could not save the dock setting."))
     _load_dock_preference()
+
+
+func ground_preference_managed() -> bool:
+    return Config.prefers_file(GROUND_SECTION, GROUND_SETTING)
+
+
+func select_ground(style: String) -> void:
+    if ground_preference_managed() or style == ground_style or style not in GROUND_STYLES: return
+    _interface.set_value("ground", GROUND_SETTING, style)
+    if not _save_interface():
+        desktop.notice.emit(L10n.text("Could not save the ground setting."))
+    _load_ground_preference()
+
+
+func toggle_effects() -> void:
+    camera_effects = not camera_effects
+    _ambience.set_effects(camera_effects)
+    _interface.set_value("camera", "effects", camera_effects)
+    if not _save_interface():
+        desktop.notice.emit(L10n.text("Could not save camera effects."))
+
+
+func _save_workspace_layout(page: int, mode: String) -> void:
+    var saved: Variant = _interface.get_value("windows", "layouts", {})
+    var layouts: Dictionary = saved if saved is Dictionary else {}
+    layouts[page] = mode
+    _interface.set_value("windows", "layouts", layouts)
+    if not _save_interface():
+        desktop.notice.emit(L10n.text("Could not save the window layout."))
+
+
+func _save_interface() -> bool:
+    if DirAccess.make_dir_recursive_absolute(_interface_path.get_base_dir()) != OK: return false
+    var temporary := "%s.%d.tmp" % [_interface_path, OS.get_process_id()]
+    var result := _interface.save(temporary)
+    if result == OK:
+        result = DirAccess.rename_absolute(temporary, _interface_path)
+    if result != OK and FileAccess.file_exists(temporary): DirAccess.remove_absolute(temporary)
+    return result == OK
+
+
+func _load_ground_preference() -> void:
+    var saved := {}
+    var value: Variant = _interface.get_value("ground", GROUND_SETTING, "")
+    if value in GROUND_STYLES: saved[GROUND_SETTING] = value
+    var style: String = Config.preferred(saved, GROUND_SECTION, GROUND_SETTING, "panels", GROUND_STYLES)
+    if style == ground_style: return
+    ground_style = style
+    _field.set_ground_style(style)
 
 
 func _load_dock_preference() -> void:
@@ -138,58 +202,27 @@ func _sync_dock() -> void:
 
 
 func _world() -> void:
-    var sky := Environment.new()
-    sky.background_mode = Environment.BG_COLOR
-    sky.background_color = Color.WHITE
-    sky.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    sky.ambient_light_color = Color.WHITE
-    sky.ambient_light_energy = .68
-    camera.environment = sky
     add_child(camera)
-    var sun := DirectionalLight3D.new()
-    add_child(sun)
-    sun.look_at_from_position(Vector3(-4., 7., 4.), Vector3.ZERO)
-    sun.light_energy = 1.05
     add_child(_field)
-    pilot.name = "Pilot"
-    pilot.rotation.y = deg_to_rad(-24.)
-    add_child(pilot)
-    navigation.setup(pilot, camera)
+    navigation.setup(camera)
+    _ambience.set_effects(camera_effects)
+    add_child(_ambience)
     _update_field(0.)
 
 
 func _process(delta: float) -> void:
-    # A slow frame during native app startup must not teleport the pilot.
     delta = minf(delta, .08)
     navigation.advance(delta, reduced_motion)
-    pilot.animate(delta, navigation.speed, reduced_motion)
     _update_field(delta)
-    _instruments.update(pilot.position, navigation.yaw, navigation.zoom)
+    _instruments.update(navigation.focus_point, navigation.yaw, navigation.zoom)
 
 
 func _update_field(delta: float) -> void:
-    _field.update_field(delta, pilot.position, camera, navigation.view_height, navigation.focus_point, reduced_motion)
+    _field.update_field(delta, camera, navigation.view_height, navigation.focus_point, reduced_motion)
 
 
 func set_device_footprints(footprints: PackedVector4Array) -> void:
-    _device_footprints = footprints
-    _update_footprints()
-
-
-func set_band_footprint(footprint: Variant) -> void:
-    if _band_footprint == footprint: return
-    _band_footprint = footprint
-    _update_footprints()
-
-
-func _update_footprints() -> void:
-    if _band_footprint == null:
-        _field.set_device_footprints(_device_footprints)
-    else:
-        var combined := _device_footprints.duplicate()
-        if combined.size() == 8: combined.resize(7)
-        combined.append(_band_footprint)
-        _field.set_device_footprints(combined)
+    _field.set_device_footprints(footprints)
 
 
 func _layout() -> void:
@@ -225,7 +258,7 @@ func reopen_clock() -> void:
 
 
 func action(id: String) -> void:
-    if id in ["apps", "windows", "system", "clock"]:
+    if id in ["apps", "windows", "system", "clock", "dock_settings"]:
         devices.cancel_edit()
         _stop_input()
         desktop.release_focus()
@@ -235,6 +268,7 @@ func action(id: String) -> void:
         close_panel()
         if id.begins_with("workspace:"): desktop.go(int(id.get_slice(":", 1)))
         elif id.begins_with("focus:"): desktop.focus(id.trim_prefix("focus:"))
+        elif id.begins_with("launch:"): desktop.launch(id.trim_prefix("launch:"))
         match id:
             "help": desktop.launch("controls")
             "next": desktop.cycle(1)
@@ -245,9 +279,6 @@ func action(id: String) -> void:
             "center": navigation.center()
             "in": navigation.magnify(1.)
             "out": navigation.magnify(-1.)
-            "return":
-                desktop.release_focus()
-                navigation.walk_to(Vector3.ZERO)
     hud.trigger(id)
     update_status()
 
@@ -260,15 +291,6 @@ func _input(event: InputEvent) -> void:
         return
     if event is InputEventKey:
         handled = _keyboard(event)
-    elif event is InputEventScreenDrag:
-        handled = navigation.drag(event.index, event.position)
-    elif event is InputEventScreenTouch and not event.pressed:
-        handled = navigation.release(event.index, event.position)
-    elif event is InputEventMouseMotion and navigation.drag(Navigation.MOUSE, event.position):
-        handled = true
-    elif event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
-            and navigation.release(Navigation.MOUSE, event.position):
-        handled = true
     elif not panel:
         handled = desktop.handle(event)
     if handled: get_viewport().set_input_as_handled()
@@ -276,7 +298,6 @@ func _input(event: InputEvent) -> void:
 
 func _start_camera_drag(event: InputEventMouseButton) -> void:
     desktop.release_focus()
-    navigation.stop_steering()
     _camera_button = event.button_index
     _camera_pan = _camera_button == MOUSE_BUTTON_MIDDLE or event.shift_pressed
     _pan_anchor = event.position
@@ -295,7 +316,6 @@ func _end_camera_drag() -> void:
 
 func _stop_input() -> void:
     _end_camera_drag()
-    navigation.cancel()
 
 
 func _window_unfocused() -> void:
@@ -327,9 +347,7 @@ func _camera_drag_input(event: InputEvent) -> bool:
 func _keyboard(event: InputEventKey) -> bool:
     var key := event.keycode if event.keycode else event.physical_keycode
     if _apps_shortcut(event, key): return true
-    if not event.pressed:
-        navigation.key(event)
-        return not panel and desktop.handle(event)
+    if not event.pressed: return not panel and desktop.handle(event)
     if panel:
         if key == KEY_ESCAPE:
             _menus.dismiss()
@@ -338,7 +356,7 @@ func _keyboard(event: InputEventKey) -> bool:
             _menus.cycle_focus(event.shift_pressed)
             return true
         # Let the search field own its letters, digits and editing shortcuts.
-        if panel == "apps": return false
+        if panel in ["apps", "dock_settings"]: return false
     if event.ctrl_pressed and key >= KEY_1 and key <= KEY_4:
         if not event.echo: desktop.go(key - KEY_1 + 1, event.shift_pressed)
         return true
@@ -375,7 +393,7 @@ func _keyboard(event: InputEventKey) -> bool:
             if not event.echo: navigation.toggle_mode()
         KEY_Q, KEY_R:
             if not event.echo: action("left" if key == KEY_Q else "right")
-        _: return navigation.key(event)
+        _: return false
     return true
 
 
@@ -405,13 +423,10 @@ func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventScreenTouch and event.pressed:
         if not _field_at(event.position): return
         desktop.release_focus()
-        navigation.press(event.index, event.position)
     elif event is InputEventMouseButton and event.pressed:
         if not _field_at(event.position): return
         match event.button_index:
-            MOUSE_BUTTON_LEFT:
-                desktop.release_focus()
-                navigation.press(Navigation.MOUSE, event.position)
+            MOUSE_BUTTON_LEFT: desktop.release_focus()
             MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE: _start_camera_drag(event)
             MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
                 var steps := 1. if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.

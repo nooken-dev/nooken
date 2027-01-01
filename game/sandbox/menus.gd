@@ -26,48 +26,65 @@ func setup(scene) -> void:
 
 func open(id: String) -> void:
     dismiss(false)
-    _opener = _scene.hud.target(id)
+    var dock := id == "dock_settings"
+    _opener = _scene.hud.target("system" if dock else id)
     _scene.panel = id
-    _tray = id in ["clock", "system"]
-    _sheet = Enamel.sheet(self)
+    _tray = dock or id in ["clock", "system"]
+    _sheet = Enamel.sheet(self, U.FOCUS, U.FOCUS, Enamel.Face.ACTIVE)
     _sheet.name = id.capitalize()
     _sheet.mouse_filter = MOUSE_FILTER_STOP
-    var body := U.col(_sheet, U.MD)
-    var header := U.row(body, U.SM)
+    var stack := U.col(_sheet, 0)
+    var header := U.row(U.pad(stack, U.SNUG, 0), U.SNUG)
+    U.min_height(header, U.DENSE)
     var apps := id == "apps"
     var symbol := {"apps":"grid", "windows":"desktop", "clock":"clock", "system":"sliders"}
-    U.glyph(header, symbol[id], U.ICON_LG, &"sandbox.windows")
+    if dock:
+        var back := _title_action(header, "back", L10n.text("Back"), _dock_back)
+        back.name = "DockSettingsBack"
+    else:
+        U.glyph(header, symbol[id], U.ICON_SM, &"sandbox.selected")
     var title := L10n.text("Apps", &"sandbox") if apps else L10n.text("Windows")
     if id == "system": title = L10n.text("System controls")
     if id == "clock": title = L10n.text("Date & time")
-    Enamel.label(U.trim(U.txt(header, title, U.TITLE, &"sandbox.readout")), true)
-    Enamel.stripes(header)
-    var close := _symbol(header, "close", L10n.text("Close"), dismiss)
-    if apps:
-        _search = U.input(body, L10n.text("Search apps"), "", U.ACTION)
+    if dock:
+        title = L10n.text("Dock settings")
+        _sheet.name = "DockSettings"
+    Enamel.label(U.trim(U.txt(header, title, U.SMALL, &"sandbox.chrome_text")), true)
+    var close := _title_action(header, "close", L10n.text("Close"), dismiss)
+    var inset := U.stretch(U.pad(stack, U.SM, U.SM), true)
+    var body := U.col(inset, U.XS)
+    if apps or dock:
+        _search = U.input(body, L10n.text("Search apps"), "", U.MINI)
         Enamel.search(_search)
-        _search.name = "SearchApps"
+        _search.name = "SearchApps" if apps else "SearchDockApps"
         _search.accessibility_name = _search.placeholder_text
-        _search.text_changed.connect(func(_query: String): refresh())
-        _search.text_submitted.connect(func(_query: String):
-            if is_instance_valid(_first): _first.pressed.emit())
-        _scene.desktop.refresh_apps()
+        if apps:
+            _search.text_changed.connect(func(_query: String): refresh())
+            _search.text_submitted.connect(func(_query: String):
+                if is_instance_valid(_first): _first.pressed.emit())
+            _scene.desktop.refresh_apps()
     elif not _tray:
-        _workspaces = U.row(body, U.SM)
-    var frame := U.pad(Enamel.scroll(body), U.XS, U.XS)
+        _workspaces = U.row(body, U.XS)
+    var frame := U.pad(Enamel.scroll(body), U.XS if _tray else U.XXS, U.XXS)
     U.stretch(frame)
-    _rows = U.col(frame, U.SM)
+    _rows = U.col(frame, U.XS if _tray else U.HAIR)
     show()
     _rows.minimum_size_changed.connect(_place, CONNECT_DEFERRED)
     if _tray:
-        _scene.tray.draw(_rows, id)
+        _scene.tray.draw(_rows, id, _search)
         _place()
         close.grab_focus()
     else: refresh()
-    if apps: _search.grab_focus()
+    if _search: _search.grab_focus()
     elif _first: _first.grab_focus()
     U.pop(_sheet, Vector2.UP * U.px(U.SM) if _tray else null)
     _scene.update_status()
+
+
+func _dock_back() -> void:
+    open("system")
+    var entry := _rows.find_child("DockSettings", false, false) as Button
+    if entry: entry.grab_focus()
 
 
 func dismiss(restore := true) -> void:
@@ -109,19 +126,19 @@ func _gui_input(event: InputEvent) -> void:
 
 func _place() -> void:
     if not _sheet or not _rows or not visible: return
-    var padding := U.px(U.LG)
-    var bottom: float = size.y - _scene.hud.bottom_inset() - padding
-    var top: float = _scene.hud.top_inset() + U.px(U.MD)
-    var height := _sheet.get_combined_minimum_size().y + _rows.get_combined_minimum_size().y + U.px(U.XS) * 2
-    var width: float = U.px(U.LIMIT) + U.px(U.GUTTER) if _tray else 2. * U.px(U.PICKER)
+    var padding := U.px(U.GAP)
+    var bottom: float = size.y - _scene.hud.bottom_inset()
+    var top: float = _scene.hud.top_inset() + padding
+    var height := _sheet.get_combined_minimum_size().y + _rows.get_combined_minimum_size().y + 2 * U.px(U.XXS)
+    var width := U.px(U.LIMIT) if _tray else U.px(U.LIMIT) - padding
     _sheet.size = Vector2(minf(size.x - 2. * padding, width),
-        minf(height, minf(bottom - top, U.px(U.PICKER) * 2. + U.px(U.GUTTER))))
+        minf(height, minf(bottom - top, U.px(U.PICKER) * 2. + U.px(U.SNUG))))
+    var limit := size.x - padding - _sheet.size.x
     if _tray:
-        _sheet.position = Vector2(size.x - U.px(U.MD) - _sheet.size.x, top).round()
+        _sheet.position = Vector2(limit, top).round()
     else:
         var aligned := _opener.get_global_rect().get_center().x - _sheet.size.x * .5
-        var limit := size.x * .5 - U.px(U.LARGE) - U.px(U.XS) - _sheet.size.x
-        _sheet.position = Vector2(maxf(padding, minf(aligned, limit)), bottom - _sheet.size.y).round()
+        _sheet.position = Vector2(clampf(aligned, padding, limit), bottom - _sheet.size.y).round()
 
 
 func request_refresh() -> void:
@@ -140,11 +157,10 @@ func refresh() -> void:
     _place()
 
 
-func _row(parent: Control, title: String, symbol: String, activate: Callable) -> Button:
+func _row(parent: Control, title: String, symbol: String, activate: Callable, kind: String) -> Button:
     # A window title occupies the remaining width so all close actions align.
-    var button := Enamel.button(U.secondary(null, title, activate, symbol))
+    var button := Enamel.menu_row(U.secondary(null, title, activate, symbol), kind)
     parent.add_child(button)
-    button.alignment = HORIZONTAL_ALIGNMENT_LEFT
     button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     button.accessibility_name = title
     button.tooltip_text = title
@@ -153,8 +169,15 @@ func _row(parent: Control, title: String, symbol: String, activate: Callable) ->
     return button
 
 
+func _title_action(parent: Control, icon: String, title: String, callback: Callable) -> Button:
+    var button := Enamel.window_button(U.button(parent, "", callback, U.CLEAR, &"sandbox.chrome_text", icon, U.MINI))
+    button.tooltip_text = title
+    button.accessibility_name = title
+    return button
+
+
 func _symbol(parent: Control, icon: String, title: String, callback: Callable) -> Button:
-    var button := Enamel.button(U.button(parent, "", callback, &"sandbox.panel", &"sandbox.windows", icon, U.COMPACT))
+    var button := Enamel.symbol(U.button(parent, "", callback, U.CLEAR, &"sandbox.windows", icon, U.MINI))
     button.tooltip_text = title
     button.accessibility_name = title
     return button
@@ -162,11 +185,10 @@ func _symbol(parent: Control, icon: String, title: String, callback: Callable) -
 
 func _apps() -> void:
     var query := _search.text.strip_edges()
-    var icons := {"navigation":"location", "controls":"keyboard", "browser":"browser",
-        "terminal":"terminal", "calculator":"grid", "editor":"edit", "files":"folder"}
     for entry: Dictionary in _scene.desktop.apps():
         if query and not entry.title.containsn(query): continue
-        var button := _row(_rows, entry.title, icons.get(entry.kind, "desktop"), _launch.bind(entry.kind))
+        var icon := Enamel.fallback(entry.kind)
+        var button := _row(_rows, entry.title, icon, _launch.bind(entry.kind), entry.kind)
         if entry.kind in ["navigation", "controls"]: button.name = entry.kind.capitalize()
     if not query and not Platform.wayland(): _message(Platform.trial_notice())
     if not _first: _message(L10n.text("No matching apps"))
@@ -184,17 +206,15 @@ func _windows() -> void:
         var active: bool = desk.workspace == i
         var tab := Enamel.button(U.button(_workspaces, str(i), desk.go.bind(i),
             &"sandbox.panel", &"sandbox.readout", "", U.COMPACT), active)
-        Enamel.typeface(tab, true)
-        U.type_size(tab, U.LEAD)
         tab.name = "Workspace%d" % i
         tab.tooltip_text = L10n.text("Workspace %d") % i
         tab.accessibility_name = tab.tooltip_text
         U.stretch(tab)
     for item: Dictionary in desk.windows():
         if item.workspace != desk.workspace: continue
-        var line := U.row(_rows, U.SM)
+        var line := U.row(_rows, U.XXS)
         var icon := "window_restore" if item.minimized else "desktop"
-        var select := _row(line, item.title, icon, _focus.bind(item.id))
+        var select := _row(line, item.title, icon, _focus.bind(item.id), item.kind)
         if item.kind in ["navigation", "controls"]: select.name = item.kind.capitalize()
         if not item.minimized: _symbol(line, "minus", L10n.text("Minimize"), desk.minimize.bind(item.id))
         _symbol(line, "close", L10n.text("Close"), desk.close_window.bind(item.id))

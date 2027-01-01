@@ -232,28 +232,33 @@ class Playback:
             self.current = current
             self.portal.send((json.dumps({"player": current}) + "\n").encode())
 
-    def sample_band(self, completed):
+    def sample_band(self, video_selected, completed):
         owners = [owner for owner, state in self.players.items() if state["sandbox_firefox"]]
         if len(owners) != 1:
             completed(None)
             return
         owner = owners[0]
-        # Sample position, status and metadata together after AT-SPI confirms
-        # the selected document.
+        # One private Firefox player carries playback across tabs and windows.
         self.portal.bus.call(
             owner, self.PATH, self.PROPS, "GetAll", GLib.Variant("(s)", (self.PLAYER,)),
             GLib.VariantType.new("(a{sv})"), Gio.DBusCallFlags.NO_AUTO_START, 250, None,
-            self.band_sampled, (owner, completed))
+            self.band_sampled, (owner, video_selected, completed))
 
     def band_sampled(self, bus, result, request):
-        owner, completed = request
+        owner, video_selected, completed = request
         try:
             props = bus.call_finish(result).get_child_value(0)
         except GLib.Error:
             completed(None)
             return
-        valid = owner in self.players and props.get_size() <= OUT_LIMIT
-        completed(firefox_band_playback(props.unpack()) if valid else None)
+        player = self.players.get(owner)
+        if not player or not player["sandbox_firefox"] or props.get_size() > OUT_LIMIT:
+            completed(None)
+            return
+        confirmed = video_selected or player.get("band_confirmed", False)
+        sample = firefox_band_playback(props.unpack(), confirmed)
+        player["band_confirmed"] = bool(sample and sample["state"] != "stopped")
+        completed(sample)
 
     def control(self, owner, action):
         current = self.current
@@ -581,12 +586,9 @@ class Portal:
         threading.Thread(target=inspect, daemon=True).start()
 
     def browser_document(self, identifier, document):
-        if document is None:
-            self.finish_browser_site(identifier, None)
-            return False
-        site, video = document
-        if video and self.playback:
-            self.playback.sample_band(lambda sample: self.finish_browser_site(
+        site, video = document or (None, False)
+        if self.playback:
+            self.playback.sample_band(video, lambda sample: self.finish_browser_site(
                 identifier, site, sample or {"state": "stopped"}))
         else:
             self.finish_browser_site(identifier, site)

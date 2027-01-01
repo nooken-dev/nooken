@@ -15,70 +15,131 @@ var _drummer: Rig
 var _guitarist: Rig
 var _bassist: Rig
 var _backline: Backline
-var _phase := .0
-var _activity := .0
-var _waiting := .0
+var _hologram := false
+var _art: Art
+var _projection := 1.
+# Values are ordered as vocals, guitar, bass, and drums.
+var _last_beat := Vector4.ZERO
+var _activity := Vector4.ZERO
+var _idle_time := .0
 
 
 func _ready() -> void:
-    var art := Art.new()
-    _backline = Backline.new(art)
+    _art = Art.new()
+    _backline = Backline.new(_art)
     _backline.shadows(self)
     _backline.backline(self)
-    _singer = Rig.new(self, art, Role.SINGER)
-    _singer.root.position = Vector3(-1.62, 0, .28)
+    _singer = Rig.new(self, _art, Role.SINGER)
     _backline.microphone(_singer.root)
-    _drummer = Rig.new(self, art, Role.DRUMMER)
-    _drummer.root.position = Vector3(-.13, 0, -.74)
+    _drummer = Rig.new(self, _art, Role.DRUMMER)
     _backline.kit(_drummer.root)
-    _guitarist = Rig.new(self, art, Role.GUITAR)
-    _guitarist.root.position = Vector3(-.51, 0, .94)
+    _guitarist = Rig.new(self, _art, Role.GUITAR)
     _guitarist.root.rotation.y = .10
-    _bassist = Rig.new(self, art, Role.BASS)
-    _bassist.root.position = Vector3(1.24, 0, .12)
+    _bassist = Rig.new(self, _art, Role.BASS)
     _bassist.root.rotation.y = -.21
     _guitarist.guitar = Rig.pivot(_guitarist.chest, "Instrument", Vector3(-.106, .13, .217))
     _bassist.guitar = Rig.pivot(_bassist.chest, "Instrument", Vector3(-.156, .136, .229))
     _backline.guitar(_guitarist.guitar, false)
     _backline.guitar(_bassist.guitar, true)
+    _update_projection()
     wait_on_stage(0., true)
 
 
-func perform(position_seconds: float, delta: float, motion_reduced: bool) -> void:
+func set_hologram(enabled: bool) -> void:
+    if _hologram == enabled:
+        return
+    _hologram = enabled
+    if _backline:
+        _update_projection()
+
+
+func _update_projection() -> void:
+    # Stagger the kit and lead guitar on the circle. The regular band's
+    # wider arrangement still lines up with its riser, cables and shadows.
+    _singer.root.position = Vector3(-1.74, 0, .08) if _hologram else Vector3(-1.62, 0, .28)
+    _drummer.root.position = Vector3(-.41, 0, -.85) if _hologram else Vector3(-.13, 0, -.74)
+    _guitarist.root.position = Vector3(.28, 0, 1.11) if _hologram else Vector3(-.51, 0, .94)
+    _bassist.root.position = Vector3(1.56, 0, -.18) if _hologram else Vector3(1.24, 0, .12)
+    _backline.set_hologram(_hologram)
+    set_notify_transform(_hologram)
+    if _hologram:
+        _art.set_projection(_projection)
+        _art.set_projection_plane(global_transform)
+
+
+func set_projection(progress: float) -> void:
+    var next := clampf(progress, 0., 1.)
+    if is_equal_approx(_projection, next): return
+    _projection = next
+    if _art and _hologram:
+        _art.set_projection(_projection)
+
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_TRANSFORM_CHANGED and _art and _hologram:
+        _art.set_projection_plane(global_transform)
+
+
+func perform(position_seconds: float, delta: float, motion_reduced: bool,
+        activity: Dictionary = {}) -> void:
     if not _singer:
         return
-    _phase = fposmod(position_seconds * BEATS_PER_SECOND, 32.)
-    _waiting = .0
-    _activity = move_toward(_activity, 1., delta * 7.)
+    var target := Vector4(
+        _cue_strength(activity, "vocals", .0),
+        _cue_strength(activity, "guitar", 1.),
+        _cue_strength(activity, "bass", 1.),
+        _cue_strength(activity, "drums", 1.)
+    )
+    if is_finite(position_seconds):
+        var beat := fposmod(position_seconds * BEATS_PER_SECOND, 32.)
+        for performer in 4:
+            # Hold the last gesture as the performer eases into a rest.
+            if target[performer] > .0:
+                _last_beat[performer] = beat
+    _advance_activity(target, delta, 7.)
     if motion_reduced:
-        _pose(.39, .74, .0)
+        _pose(Vector4.ONE * .39, target * .74, .0)
     else:
-        _pose(_phase, _activity, .0)
+        _pose(_last_beat, _activity, _idle_time)
 
 
 func wait_on_stage(delta: float, reduced: bool) -> void:
     if not _singer:
         return
-    _waiting = fposmod(_waiting + delta, 12.)
-    _activity = move_toward(_activity, .0, delta * 5.)
+    _advance_activity(Vector4.ZERO, delta, 5.)
     if reduced:
-        _pose(0., .0, .0)
+        _pose(Vector4.ZERO, Vector4.ZERO, .0)
     else:
-        _pose(_phase, _activity, _waiting)
+        _pose(_last_beat, _activity, _idle_time)
 
 
-func _pose(beat: float, activity: float, waiting: float) -> void:
-    _sing(beat, activity, waiting)
-    _play_strings(_guitarist, beat, activity, waiting, false)
-    _play_strings(_bassist, beat, activity, waiting, true)
-    _play_drums(beat, activity, waiting)
+func _cue_strength(activity: Dictionary, performer: String, fallback: float) -> float:
+    var value: Variant = activity.get(performer, fallback)
+    if value is bool or value is float or value is int:
+        var strength := float(value)
+        if is_finite(strength):
+            return clampf(strength, .0, 1.)
+    return .0
+
+
+func _advance_activity(target: Vector4, delta: float, rate: float) -> void:
+    _idle_time = fposmod(_idle_time + delta, 12.)
+    for performer in 4:
+        _activity[performer] = move_toward(_activity[performer], target[performer], delta * rate)
+
+
+func _pose(beat: Vector4, activity: Vector4, waiting: float) -> void:
+    _sing(beat.x, activity.x, waiting)
+    _play_strings(_guitarist, beat.y, activity.y, waiting, false)
+    _play_strings(_bassist, beat.z, activity.z, waiting, true)
+    _play_drums(beat.w, activity.w, waiting)
 
 
 func _sing(beat: float, activity: float, waiting: float) -> void:
     var sway := sin(beat * HALF_BAR)
     var step := cos(beat * TAU)
     var glance := sin(waiting * TAU / 4.)
-    var breath := sin(waiting * TAU / 3.)
+    var breath := sin(waiting * TAU / 3.) * (1. - activity)
     _singer.stand(.968 - activity * (.020 + .026 * step),
         Vector3(.10 + .065 * activity * step, -.18 + .08 * sway * activity,
             .13 + .091 * sway * activity),
@@ -87,8 +148,7 @@ func _sing(beat: float, activity: float, waiting: float) -> void:
     _singer.head.rotation = Vector3(-.09 - .15 * activity * step,
         -.09 + .36 * glance * (1. - activity), -.11 + .14 * sway * activity)
     var vowel := .17 + .79 * pow(.5 + .5 * sin(beat * TAU + .58), .70)
-    var breath_gap := smoothstep(.13, .32, fposmod(beat, 8.))
-    _singer.mouth.scale.y = lerpf(.16, vowel * breath_gap + .12, activity)
+    _singer.mouth.scale.y = lerpf(.10, vowel + .12, activity)
     var free_hand := Vector3(.370, 1.07 + .46 * activity, .103 + .15 * activity)
     free_hand.x += .065 * activity * sway
     free_hand.y += .17 * activity * cos(beat * TAU / 8.)
@@ -129,7 +189,7 @@ func _play_strings(player: Rig, beat: float, activity: float, waiting: float, ba
 
 func _play_drums(beat: float, activity: float, waiting: float) -> void:
     var step := cos(TAU * beat)
-    var preparing := sin(waiting * TAU / 3.)
+    var preparing := sin(waiting * TAU / 3.) * (1. - activity)
     _drummer.stand(.615 - .018 * activity * step,
         Vector3(.14 + .107 * activity * step, .11 * activity * sin(beat * HALF_BAR),
             .076 * activity * step),

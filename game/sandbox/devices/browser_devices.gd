@@ -3,7 +3,10 @@ extends Node3D
 ## keeps its tabs, process, profile and compositor seat throughout placement.
 signal playback_sampled(slot: int, playback: Dictionary)
 
-const YouTube := preload("res://sandbox/devices/youtube_prop.gd")
+const YouTube := preload("res://sandbox/devices/projector.gd")
+const Hologram := preload("res://sandbox/devices/hologram_stage.gd")
+# Hosted slots are nonnegative. The shared performance has its own placement.
+const STAGE := -2
 const Gmail := preload("res://sandbox/devices/gmail_prop.gd")
 const Feed := preload("res://sandbox/devices/screen_feed.gd")
 const U := preload("res://ui/paint.gd")
@@ -12,16 +15,10 @@ const QUERY_MS := 350
 const SITE_GRACE_MS := 2500
 const FOOTPRINT_LIMIT := 8
 const DRAG_THRESHOLD := 6.
-# Separate the frame, headset, legs and tray so gaps stay walkable.
-const YOUTUBE_GRIPS := [
-    AABB(Vector3(-1.53, 1.08, -.26), Vector3(3.06, 2.08, .71)),
-    AABB(Vector3(1.32, 1.37, -.32), Vector3(.95, 1.1, .88)),
-    AABB(Vector3(-1.43, .13, -.95), Vector3(2.86, 1.02, 1.64)),
-    AABB(Vector3(1.27, .14, .11), Vector3(1.52, 1.04, 1.43)),
-]
 const MAT_GRIP := AABB(Vector3(-2.12, .015, -1.01), Vector3(4.91, .10, 2.66))
 const MODELS := {
-    "youtube": {"prop": YouTube, "name": "YouTubeDevice", "aperture": YouTube.SCREEN_SIZE, "grips": YOUTUBE_GRIPS},
+    "youtube": {"prop": YouTube, "name": "YouTubeDevice", "aperture": YouTube.PROJECTION_SIZE,
+        "grips": YouTube.GRIPS, "scale": .76},
     "gmail": {"prop": Gmail, "name": "GmailDevice", "aperture": Gmail.SCREEN_SIZE, "grips": Gmail.GRIPS},
 }
 
@@ -95,7 +92,6 @@ func _sync_labels() -> void:
 
 func _browser_window(slot: int, info: Dictionary) -> void:
     if info.get("state") != "live": return
-    if info.get("suspended", false) and not band_anchor(slot): return
     var now := Time.get_ticks_msec()
     if now < _query_at.get(slot, 0): return
     _query_at[slot] = now + QUERY_MS
@@ -104,14 +100,34 @@ func _browser_window(slot: int, info: Dictionary) -> void:
         var site: String = result.site
         if MODELS.has(site): _seen_at[slot] = now
         present_site(slot, site)
-        playback_sampled.emit(slot, result.get("playback", {}))
     elif now - _seen_at.get(slot, now) > SITE_GRACE_MS:
         present_site(slot, "")
+    if result.has("playback") or result.has("site"):
+        playback_sampled.emit(slot, result.get("playback", {}))
 
 
-func band_anchor(slot: int) -> Node3D:
-    var device: Device = _devices.get(slot)
-    return device.prop if device and device.site == "youtube" else null
+func begin_performance() -> Hologram:
+    if _devices.has(STAGE): return _devices[STAGE].prop as Hologram
+    var device := Device.new()
+    device.site = "hologram"
+    var drum := Hologram.new()
+    drum.name = "Hologram"
+    drum.set_projection(0.)
+    device.prop = drum
+    device.grips = Hologram.GRIPS
+    add_child(drum)
+    var poses: Dictionary = _poses.get_or_add(STAGE, {})
+    if poses.has(device.site):
+        drum.transform = poses[device.site]
+    else:
+        drum.transform = _spawn_pose(device.grips, .90, true)
+    _devices[STAGE] = device
+    set_process(true)
+    return drum
+
+
+func end_performance() -> void:
+    if _devices.has(STAGE): _remove(STAGE, false)
 
 
 func present_site(slot: int, site: String) -> void:
@@ -130,11 +146,11 @@ func present_site(slot: int, site: String) -> void:
     device.prop.name = "%s%d" % [model.name, slot]
     device.aperture = model.aperture
     device.grips = model.grips.duplicate()
-    device.grips.append(MAT_GRIP)
+    if site == "gmail": device.grips.append(MAT_GRIP)
     add_child(device.prop)
     var poses: Dictionary = _poses.get_or_add(slot, {})
     if poses.has(site): device.prop.transform = poses[site]
-    else: device.prop.transform = _spawn_pose(device.grips)
+    else: device.prop.transform = _spawn_pose(device.grips, model.get("scale", 1.))
     device.screen = device.prop.get_node("Screen") as Marker3D
     device.feed = Feed.new()
     device.feed.setup(device.aperture)
@@ -149,26 +165,32 @@ func present_site(slot: int, site: String) -> void:
     set_process(true)
 
 
-func _spawn_pose(grips: Array) -> Transform3D:
+func _spawn_pose(grips: Array, scale: float, stage := false) -> Transform3D:
     var camera: Camera3D = _scene.camera
     var area: Rect2 = _scene.desktop.room()
-    var point := area.position + area.size * Vector2(.68, .65)
+    var fraction := Vector2(.68, .65)
+    if stage: fraction = Vector2(.27 if not _devices.is_empty() else .5, .57)
+    var point := area.position + area.size * fraction
     var ground: Variant = _scene.navigation.ground_at(point)
     var right := camera.global_basis.x.slide(Vector3.UP).normalized()
     if not right.is_finite() or right.is_zero_approx(): right = Vector3.RIGHT
-    var pilot: Vector3 = _scene.pilot.global_position
-    var position: Vector3 = ground if ground is Vector3 else Vector3(pilot.x, 0., pilot.z) + right * 3.2
+    var focus: Vector3 = _scene.navigation.focus_point
+    var position: Vector3 = ground if ground is Vector3 else focus + right * 3.2
     var face := camera.global_basis.z.slide(Vector3.UP)
     if not face.is_finite() or face.is_zero_approx(): face = right.cross(Vector3.UP)
     var bearing := atan2(face.x, face.z) - .16
-    # Keep a second browser screen beside the first in the current view.
+    # Separate each newly placed object in the current view. A browser and
+    # the band remain independently movable even when one is minimized.
     for device: Device in _devices.values():
-        if device.prop.position.distance_to(position) < 4.35:
-            position += right * 4.7
-    var pose := Transform3D(Basis(Vector3.UP, bearing), position)
-    if _devices.is_empty() and ground is Vector3:
+        var distance := 3.9 if stage or device.site == "hologram" else 4.7
+        if device.prop.position.distance_to(position) < distance:
+            var side := -1. if (device.prop.position - focus).dot(right) > 0. else 1.
+            position = device.prop.position + right * distance * side
+    var pose := Transform3D(Basis(Vector3.UP, bearing).scaled(Vector3.ONE * scale), position)
+    if (_devices.is_empty() or stage) and ground is Vector3:
         # Leave room around the prop and for its contextual controls. Fit
         # the actual projection so compact windows do not crop the badge.
+        point = camera.unproject_position(position)
         var bounds := Rect2(point, Vector2.ZERO)
         for grip: AABB in grips:
             for corner in 8:
@@ -181,7 +203,7 @@ func _spawn_pose(grips: Array) -> Transform3D:
         var fitted := Vector2(clampf(bounds.position.x, area.position.x, maxf(area.position.x, edge.x)),
             clampf(bounds.position.y, area.position.y, maxf(area.position.y, edge.y)))
         var adjusted: Variant = _scene.navigation.ground_at(point + fitted - bounds.position)
-        if adjusted is Vector3: pose.origin += adjusted - ground
+        if adjusted is Vector3: pose.origin = adjusted
     return pose
 
 
@@ -215,21 +237,24 @@ func _process(_delta: float) -> void:
     for slot: int in _devices:
         var device := _devices[slot]
         var prop := device.prop
-        var window = desk.frame("app%d" % slot)
-        prop.visible = window != null and not window.minimized and window.workspace == desk.workspace
+        if slot == STAGE:
+            prop.visible = _scene.band_stage.visible
+        else:
+            var window = desk.frame("app%d" % slot)
+            prop.visible = window != null and not window.minimized and window.workspace == desk.workspace
+            if prop.visible:
+                if window.is_expanding(): device.feed.hide()
+                else: device.feed.present(desk.host.feeds.info(slot), desk.host.feeds.texture(slot))
         if not prop.visible:
             if _selected == slot:
                 cancel_edit()
                 _select(-1)
             continue
-        var info: Dictionary = desk.host.feeds.info(slot)
-        if window.is_expanding(): device.feed.hide()
-        else: device.feed.present(info, desk.host.feeds.texture(slot))
         if footprints.size() < FOOTPRINT_LIMIT:
             var right := prop.basis.x
             footprints.append(Vector4(prop.position.x, prop.position.z, right.x, right.z))
     _update_footprints(footprints)
-    _tools.visible = _selected >= 0 and not _scene.panel
+    _tools.visible = _devices.has(_selected) and not _scene.panel
     if _tools.visible:
         var room: Rect2 = desk.room()
         var extent := _tools.get_combined_minimum_size()
@@ -247,6 +272,7 @@ func _select(slot: int) -> void:
     if _selected == slot: return
     if _devices.has(_selected): _devices[_selected].prop.call("set_selected", false)
     _selected = slot
+    _browser.visible = slot != STAGE
     if _devices.has(slot): _devices[slot].prop.call("set_selected", true)
     else: _tools.hide()
 
@@ -284,7 +310,6 @@ func _place() -> void:
         return
     if not _devices.has(_selected): return
     _scene.desktop.release_focus()
-    _scene.navigation.cancel()
     _drag = _selected
     _initial = _devices[_drag].prop.transform
     _placing = true
@@ -292,7 +317,7 @@ func _place() -> void:
 
 
 func cancel_edit() -> void:
-    if _drag >= 0 and _devices.has(_drag): _devices[_drag].prop.transform = _initial
+    if _devices.has(_drag): _devices[_drag].prop.transform = _initial
     _finish_drag()
 
 
@@ -307,7 +332,6 @@ func _finish_drag() -> void:
 
 func _start_drag(slot: int, event: InputEventMouseButton) -> void:
     _scene.desktop.release_focus()
-    _scene.navigation.cancel()
     _drag = slot
     var prop := _devices[slot].prop
     _initial = prop.transform
@@ -320,7 +344,7 @@ func _start_drag(slot: int, event: InputEventMouseButton) -> void:
 func _drag_motion(point: Vector2) -> void:
     var prop := _devices[_drag].prop
     if _rotate_drag:
-        var bearing := _initial.basis.get_euler().y
+        var bearing := _initial.basis.orthonormalized().get_euler().y
         var camera: Camera3D = _scene.camera
         var travel := (point.x - _drag_press.x) / camera.get_viewport().get_visible_rect().size.y
         prop.rotation.y = wrapf(bearing + travel * TAU, -PI, PI)
@@ -349,7 +373,7 @@ func _placement_key(event: InputEventKey) -> bool:
 
 
 func captured(event: InputEvent) -> bool:
-    if _drag < 0: return false
+    if _drag == -1: return false
     if event is InputEventKey: return _placement_key(event)
     if _placing: return false
     var released: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed
@@ -372,7 +396,7 @@ func press(event: InputEventMouseButton) -> bool:
         return true
     var slot := _hit(event.position)
     _select(slot)
-    if slot < 0: return false
+    if slot == -1: return false
     _start_drag(slot, event)
     return true
 
@@ -401,5 +425,5 @@ func _grip_distance(device: Device, origin: Vector3, ray: Vector3) -> float:
     var distance := INF
     for grip: AABB in device.grips:
         var hit: Variant = grip.intersects_ray(at, direction)
-        if hit != null: distance = minf(distance, at.distance_to(hit))
+        if hit != null: distance = minf(distance, origin.distance_to(device.prop.to_global(hit)))
     return distance

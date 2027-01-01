@@ -35,10 +35,6 @@ agent_tools_enabled = true
 # The separate --white-sandbox experiment has no island layout or inventory.
 # These values apply to the running sandbox as soon as the file is saved.
 [sandbox.navigation]
-# Walking speed in metres per second, 0.5 to 6.
-walk_speed = 2.8
-# Shift and pointer travel speed in metres per second, 0.5 to 10, at least walk_speed.
-run_speed = 4.8
 # Height in metres at the camera's focus at 100% zoom, 5.8 to 9.
 # Applies on reload in both projections. Camera zoom spans 2% to 3200%.
 view_height = 6.3
@@ -47,6 +43,12 @@ view_height = 6.3
 # Slide the dock out of the way when a Linux app has focus. True or false.
 # Takes effect immediately and is saved per sandbox when changed in System.
 auto_hide = true
+
+[sandbox.ground]
+# Ground surface. Choose "panels" for inset tiles, "grid" for the studio grid, "grass" for the white meadow,
+# "plaza" for porcelain paving in daylight or "dusk" for metalwork in sunset light.
+# Takes effect immediately and is saved per sandbox when changed in System.
+style = "panels"
 
 [plugins]
   # Recognize catalog commands and links on returning to Nooken or copying in a hosted app.
@@ -83,6 +85,7 @@ pocket_slots = 6
 # Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately.
 # High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades.
 # High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels.
+# Sandbox directional shadows use Auto or High on discrete Forward+ GPUs, or Ultra on any Forward+ GPU.
 quality = -1
 # Maximum FPS for the visible island (0 for automatic, 1 to 240 FPS otherwise).
 # Applies immediately. Stricter launch and battery limits still win. Hosted desktops keep their own rate.
@@ -93,7 +96,8 @@ render_percent = 100
 # Blur distant scenery at High and Ultra, including the Office skyline.
 # On Linux Forward+ integrated GPUs, distance blur is available at Ultra.
 # On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode.
-# Applies immediately.
+# In the sandbox, Camera effects adds tilt-shift at the same quality levels as directional shadows.
+# Both passes pause during continuous resize. Applies immediately.
 focus = true
 # Add softer lighting and bokeh at Ultra in Forward+. Applies immediately.
 cinematic = true

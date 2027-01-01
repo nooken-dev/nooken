@@ -43,7 +43,7 @@ def sandbox_video_url(url):
         return False
 
 
-def firefox_band_playback(properties):
+def firefox_band_playback(properties, confirmed=False):
     """Reduce a trusted Firefox MPRIS owner's sample to an animation cue."""
     status = properties.get("PlaybackStatus")
     if status not in ("Playing", "Paused"):
@@ -56,8 +56,10 @@ def firefox_band_playback(properties):
         if not sandbox_video_url(source):
             return None
     else:
-        # The selected document is checked separately. Older Firefox versions
-        # may omit the source URI. Reject partial or ambiguous metadata.
+        # Older Firefox builds can omit the source URI. Title-only matches
+        # need a confirmed document or an uninterrupted match on this owner.
+        if not confirmed:
+            return None
         title = metadata.get("xesam:title")
         if not isinstance(title, str) or len(title) > 128:
             return None

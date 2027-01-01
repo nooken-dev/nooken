@@ -1,6 +1,6 @@
 extends RefCounted
-## One static batch for the kit, stands, riser, amp and floor hardware.
-## The cymbals pivot independently at the top of their stands.
+## The kit and microphone stand stay visible during projection.
+## The physical stage hardware and grounding shadows are separate batches.
 
 const Art := preload("res://sandbox/band/mesh.gd")
 const INK := Color("#272333")
@@ -17,10 +17,17 @@ const TOM := Vector3(-.24, .795, .61)
 var cymbal_left: Node3D
 var cymbal_right: Node3D
 var _art: Art
+var _floor_hardware: Array[MeshInstance3D]
 
 
 func _init(art: Art) -> void:
     _art = art
+
+
+func set_hologram(enabled: bool) -> void:
+    _art.set_hologram(enabled)
+    for prop in _floor_hardware:
+        prop.visible = not enabled
 
 
 func kit(parent: Node3D) -> void:
@@ -30,6 +37,7 @@ func kit(parent: Node3D) -> void:
     _art.box(Vector3(0, .054, .720), Vector3(1.78, .022, .013), Color("#b8815d"))
     for x in [-.61, .0, .61]:
         _art.box(Vector3(x, .103, .095), Vector3(.011, .004, 1.13), Color("#41364a"))
+    _floor_hardware.append(_art.attach(parent, "Riser"))
     _art.tube(Vector3(0, .11, -.173), Vector3(0, .53, -.173), .031, INK)
     _art.ball(Vector3(0, .556, -.173), Vector3(.43, .09, .31), INK)
     _drum(Vector3(.01, .377, .78), Vector3.BACK, .33, .42, Color("#5b6560"))
@@ -52,7 +60,7 @@ func kit(parent: Node3D) -> void:
     _stand(Vector3(.48, .112, .48), SNARE, .17)
     _stand(Vector3(CYMBAL_LEFT.x, .114, CYMBAL_LEFT.z), CYMBAL_LEFT, .23)
     _stand(Vector3(CYMBAL_RIGHT.x, .114, CYMBAL_RIGHT.z), CYMBAL_RIGHT, .16)
-    _art.attach(parent, "KitAndRiser")
+    _art.attach(parent, "Kit")
     cymbal_left = _cymbal(parent, "Crash", CYMBAL_LEFT, .315)
     cymbal_right = _cymbal(parent, "HiHat", CYMBAL_RIGHT, .240)
 
@@ -87,7 +95,7 @@ func backline(parent: Node3D) -> void:
         Vector3(1.57, .016, .477), Vector3(1.95, .016, .409), Vector3(2.23, .016, .102),
         Vector3(2.21, .017, -.396), Vector3(2.185, .23, -.417), amp + Vector3(.18, .259, .224),
     ]))
-    _art.attach(parent, "AmplifierAndPedal")
+    _floor_hardware.append(_art.attach(parent, "AmplifierAndPedal"))
 
 
 func microphone(parent: Node3D) -> void:
@@ -103,13 +111,14 @@ func microphone(parent: Node3D) -> void:
         var offset := Vector3(0, -.022 + .020 * i, 0)
         _art.tube(capsule + offset, capsule + offset + Vector3(.0, .002, .032), .032,
             Color("#56495a"))
+    _art.attach(parent, "Microphone")
     _cable(PackedVector3Array([
         boom, Vector3(-.282, 1.44, .422), Vector3(-.22, 1.24, .48),
         Vector3(-.255, .49, .56), Vector3(-.37, .024, .705),
         Vector3(-.17, .017, .674), Vector3(.04, .017, .64), Vector3(.18, .018, .41),
         Vector3(.41, .018, .334), Vector3(.58, .018, .401),
     ]))
-    _art.attach(parent, "Microphone")
+    _floor_hardware.append(_art.attach(parent, "MicrophoneCable"))
 
 
 func guitar(parent: Node3D, bass: bool) -> void:
@@ -178,6 +187,7 @@ func shadows(parent: Node3D) -> void:
     shadow.position = Vector3(0, .008, .19)
     shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     parent.add_child(shadow)
+    _floor_hardware.append(shadow)
 
 
 func _stand(base: Vector3, top: Vector3, spread: float) -> void:

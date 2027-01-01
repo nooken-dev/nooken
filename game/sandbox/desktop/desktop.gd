@@ -1,24 +1,38 @@
 extends Node
 ## A single canvas for tools and native clients, independent of
-## island saves and the island's menus. Selection survives a return to walking.
+## island saves and menus. Each sandbox workspace keeps its window arrangement.
 const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
 const Layout := preload("res://desktop/window_layout.gd")
 const Frame := preload("res://sandbox/desktop/window_frame.gd")
+const Arrangement := preload("res://sandbox/desktop/arrangement.gd")
 const Host := preload("res://sandbox/desktop/host.gd")
 const WORKSPACE_COUNT := 4
+const LAYOUT_MODES := Arrangement.MODES
 
 signal changed
 signal notice(message: String)
+signal layout_changed(page: int, mode: String)
 
 var host := Host.new()
 var active := ""
 var workspace := 1
+var layout_mode: String:
+    get: return _arrangement.desk(workspace).mode
 var tiled: bool:
-    get: return _layouts.get(workspace, false)
-var _layouts: Dictionary[int, bool] = {}
+    get: return layout_mode != "floating"
+var _arrangement := Arrangement.new()
 var _focused := false
+var _canvas: Control
+var _clip: Control
 var _stack: Control
+var _guide: Panel
+var _dividers: Array[Control] = []
+var _divider := -1
+var _strip_frames := {}
+var _scroll_workspace := 0
+var _scroll_offset := 0.
+var _scroll: Tween
 var _insets := Vector2.ZERO
 var _tools: Dictionary[String, Frame] = {}
 var _anchored: Dictionary[String, Vector2] = {}
@@ -29,14 +43,27 @@ var _drag: Frame
 var _press := Vector2.ZERO
 var _origin := Rect2()
 var _edges := Vector2.ZERO
+var _drag_moved := false
+var _drag_tiled := false
+var _right_alt := false
 
 
 func setup(profile := "") -> void:
-    _stack = U.layer(self)
+    _canvas = U.layer(self)
+    _clip = Control.new()
+    _clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _canvas.add_child(_clip)
+    _stack = Control.new()
     _stack.name = "WindowStack"
+    _stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _stack.theme = U.theme()
-    _stack.resized.connect(_reflow)
-    get_window().focus_exited.connect(release_focus)
+    _clip.add_child(_stack)
+    _guide = U.panel(_canvas, &"desktop.snap_preview", U.R_CHIP)
+    _guide.add_theme_stylebox_override("panel", U.plate(&"desktop.snap_preview", U.R_CHIP, 0, 0, 0,
+        &"desktop.snap_preview_edge", U.SELECT))
+    _guide.hide()
+    _canvas.resized.connect(_reflow)
+    get_window().focus_exited.connect(_window_unfocused)
     Config.watch(self, ["desktop.layout", "ui.sizing"], _reflow)
     add_child(host)
     host.setup(self, profile)
@@ -152,7 +179,7 @@ func app_focused() -> bool:
 
 
 func release_focus() -> void:
-    _drag = null
+    _cancel_interaction()
     _held_keys.clear()
     if not _focused: return
     _focused = false
@@ -183,6 +210,10 @@ func open_from_device(slot: int, origin: Rect2) -> void:
     if not view: return
     var expand := view.in_world
     if focus(view.id) and active == view.id and expand:
+        # Reveal the target column before opening from the projected screen.
+        if _scroll:
+            _stop_scroll()
+            _draw_strip(_arrangement.desk(workspace).strip.offset)
         view.expand_from(origin)
 
 
@@ -193,7 +224,7 @@ func focus(id: String) -> bool:
         view = host.focus_target(view)
         if view.minimized and not host.suspend(view.slot, false): return false
     if active != view.id or not _focused:
-        _drag = null
+        _cancel_interaction()
         _held_keys.clear()
         host.blur()
         var owner := get_viewport().gui_get_focus_owner()
@@ -229,7 +260,7 @@ func _select_front() -> void:
     var previous := _focused
     _focused = false
     active = ""
-    _drag = null
+    _cancel_interaction()
     _held_keys.clear()
     host.blur()
     for index in range(_stack.get_child_count() - 1, -1, -1):
@@ -274,6 +305,8 @@ func detach(id: String) -> void:
     var view := frame(id)
     if not view: return
     _open.erase(id)
+    if _drag == view: _cancel_interaction()
+    _arrangement.desk(view.workspace).forget(view.get_instance_id())
     view.hide()
     view.minimized = false
     view.maximized = false
@@ -286,12 +319,17 @@ func detach(id: String) -> void:
 
 func go(index: int, move := false) -> void:
     if index < 1 or index > WORKSPACE_COUNT or index == workspace: return
+    _cancel_interaction()
     if move:
         var view := frame(active)
         if not view: return
+        var previous := _arrangement.desk(workspace)
         if view.transient:
             for other: Frame in _open.values():
-                if other.slot >= 0 and host.focus_target(other) == view: other.workspace = index
+                if other.slot >= 0 and host.focus_target(other) == view:
+                    previous.forget(other.get_instance_id())
+                    other.workspace = index
+        previous.forget(view.get_instance_id())
         view.workspace = index
         workspace = index
         _update()
@@ -300,11 +338,33 @@ func go(index: int, move := false) -> void:
         _select_front()
 
 
-func set_tiled(value: bool) -> void:
-    _layouts[workspace] = value
+func set_layout_mode(mode: String) -> void:
+    if mode not in LAYOUT_MODES or mode == layout_mode: return
+    _cancel_interaction()
+    _arrangement.desk(workspace).select(mode)
     for view: Frame in _open.values():
         if view.workspace == workspace: view.maximized = false
     _update()
+    layout_changed.emit(workspace, mode)
+
+
+func restore_layout_modes(saved: Dictionary) -> void:
+    for page in range(1, WORKSPACE_COUNT + 1):
+        var mode: Variant = saved.get(page)
+        if mode in LAYOUT_MODES: _arrangement.desk(page).select(mode)
+    if _stack: _reflow()
+
+
+func set_tiled(value: bool) -> void:
+    set_layout_mode(_arrangement.desk(workspace).last_tiled if value else "floating")
+
+
+func is_tiled(view: Frame) -> bool:
+    return tiled and not view.transient and not _arrangement.desk(workspace).floating.has(view.get_instance_id())
+
+
+func resizing(view: Frame) -> bool:
+    return (_drag == view and _edges != Vector2.ZERO) or (_divider >= 0 and view.visible and is_tiled(view))
 
 
 func _update() -> void:
@@ -313,56 +373,134 @@ func _update() -> void:
 
 
 func _reflow() -> void:
+    var current := _arrangement.desk(workspace)
+    var area := room()
+    var density := _density()
     var visible: Array[Frame] = []
-    var count := 0
+    var live: Array[int] = []
+    var shown: Array[int] = []
     for view: Frame in _open.values():
+        var id := view.get_instance_id()
+        if view.workspace == workspace and not view.transient: live.append(id)
         if view.workspace != workspace or view.minimized or view.in_world:
             view.finish_expansion()
             view.hide()
         else:
             visible.append(view)
-            if not view.transient: count += 1
-    if not visible: return
-    var area := room()
-    var grid := _tiles(area, count) if tiled and count > 0 else {}
-    var index := 0
+            if is_tiled(view): shown.append(id)
+    var selected := _open.get(active) as Frame
+    var slots := current.project(Rect2(area.position * density, area.size * density), live, shown,
+        selected.get_instance_id() if selected else -1, density)
+    var scroll: bool = current.mode == "niri" and current.strip != null
+    _clip.clip_contents = scroll
+    _clip.position = area.position if scroll else Vector2.ZERO
+    _clip.size = area.size if scroll else _canvas.size
+    _stack.position = -_clip.position
+    _strip_frames.clear()
     for view: Frame in visible:
-        # Keep the pilot clear when the viewport changes until the player
-        # explicitly moves or resizes a tool.
         if _anchored.has(view.id): view.floating = _tool_rect(view.id, _anchored[view.id])
-        var bounds := _fit(view.floating)
-        if not view.transient:
-            bounds = grid.get(index, bounds)
-            index += 1
-        if view.maximized: bounds = area
+        var id := view.get_instance_id()
+        if scroll and slots.has(id) and not view.maximized:
+            _strip_frames[id] = slots[id]
+            continue
+        var bounds := area
+        if not view.maximized:
+            if slots.has(id):
+                bounds = slots[id]
+            else:
+                var snap := Arrangement.snap_area(area, current.snaps[id], density) if current.snaps.has(id) else Rect2()
+                bounds = snap if snap.has_area() else _fit(view.floating, area)
         view.present(bounds, _focused and active == view.id)
+    # An explicit floating window or modal always stays above the strip/tree.
+    if tiled:
+        for view: Frame in _stack.get_children():
+            if view in visible and (not is_tiled(view) or view.maximized): view.move_to_front()
+    _stop_scroll()
+    if scroll:
+        if _scroll_workspace != workspace: _scroll_offset = current.strip.offset
+        _scroll_workspace = workspace
+        _scroll_offset = current.strip.clamp_offset(_scroll_offset)
+        _draw_strip(_scroll_offset)
+        if not is_equal_approx(_scroll_offset, current.strip.offset):
+            _scroll = U.motion(_stack, _draw_strip, _scroll_offset, current.strip.offset, .2)
+            if _scroll: _scroll.finished.connect(_stop_scroll)
+    else:
+        _scroll_workspace = 0
+        _scroll_offset = 0.
+    _draw_dividers(current, density, selected and selected.maximized)
 
 
-func _tiles(area: Rect2, count: int) -> Dictionary:
-    var gap := Config.number("desktop.layout", "tile_gap_px", 12., 0., 48.)
-    if ClassDB.class_exists(&"NookenGrid"):
-        var indices: Array[int] = []
-        indices.assign(range(count))
-        var split := Config.number("desktop.layout", "initial_split_fraction", .5, .2, .8)
-        var density := _density()
-        var grid := Layout.tiles(Rect2(area.position * density, area.size * density), indices, gap, split)
-        for index: int in grid:
-            var tile: Rect2 = grid[index]
-            grid[index] = Rect2(tile.position / density, tile.size / density)
-        return grid
-    # The standalone project can be opened without a compiled extension.
-    var result := {}
-    var columns := ceili(sqrt(count))
-    var rows := ceili(float(count) / columns)
-    var stride := (area.size + Vector2.ONE * gap) / Vector2(columns, rows)
-    for i in count:
-        var at := Vector2(i % columns, floori(float(i) / columns)) * stride
-        result[i] = Rect2(area.position + at.ceil(), (stride - Vector2.ONE * gap).floor())
-    return result
+func _stop_scroll() -> void:
+    if not _scroll: return
+    _scroll.kill()
+    _scroll = null
 
 
-func _fit(rect: Rect2) -> Rect2:
-    var area := room()
+func _draw_strip(offset: float) -> void:
+    _scroll_offset = offset
+    var area := _clip.get_global_rect()
+    var shift := Vector2(roundf(offset) / _density().x, 0.)
+    for id: int in _strip_frames:
+        var view := instance_from_id(id) as Frame
+        if not view: continue
+        var bounds: Rect2 = _strip_frames[id]
+        bounds.position -= shift
+        if bounds.intersects(area):
+            view.present(bounds, _focused and active == view.id)
+        else:
+            view.finish_expansion()
+            view.hide()
+
+
+func _draw_dividers(current: Arrangement.DeskLayout, density: Vector2, maximized: bool) -> void:
+    var bars: Array = current.splits.dividers if current.mode == "dwindle" and current.splits \
+        and not maximized else []
+    for i in bars.size():
+        if i == _dividers.size():
+            var control := Control.new()
+            control.name = "TileDivider%d" % i
+            control.tooltip_text = L10n.text("Drag to resize the split. Double-click to make it even.")
+            control.gui_input.connect(_divider_input.bind(control))
+            _canvas.add_child(control)
+            _canvas.move_child(control, _clip.get_index())
+            U.panel(control, U.PAPER, U.R_TRACK)
+            _dividers.append(control)
+        var node := _dividers[i]
+        var bar: Dictionary = bars[i]
+        var rect: Rect2 = bar.rect
+        node.position = rect.position / density
+        node.size = rect.size / density
+        node.set_meta(&"divider", bar.id)
+        node.mouse_default_cursor_shape = Control.CURSOR_HSIZE if bar.axis == 0 else Control.CURSOR_VSIZE
+        var grip := node.get_child(0) as Control
+        var thickness := U.px(U.XXS)
+        var length := U.px(U.ACTION)
+        grip.size = (Vector2(thickness, length) if bar.axis == 0 else Vector2(length, thickness)).min(node.size)
+        grip.position = (node.size - grip.size) * .5
+        node.show()
+    for i in range(bars.size(), _dividers.size()): _dividers[i].hide()
+
+
+func _divider_input(event: InputEvent, node: Control) -> void:
+    if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT or not event.pressed:
+        return
+    var current := _arrangement.desk(workspace)
+    if not current.splits: return
+    var id: int = node.get_meta(&"divider")
+    if event.double_click:
+        if current.splits.reset(id): _reflow()
+    else:
+        _divider = id
+    node.accept_event()
+
+
+func _drag_divider(point: Vector2) -> void:
+    var current := _arrangement.desk(workspace)
+    if current.splits and current.splits.drag(_divider, point * _density()): _reflow()
+
+
+func _fit(rect: Rect2, area := Rect2()) -> Rect2:
+    if not area.has_area(): area = room()
     var extent := rect.size.max(Layout.tile_size()).min(area.size)
     return Rect2(rect.position.clamp(area.position, area.end - extent), extent)
 
@@ -372,6 +510,7 @@ func has_point_at(point: Vector2) -> bool:
 
 
 func _view_at(point: Vector2) -> Frame:
+    if _clip.clip_contents and not room().has_point(point): return null
     for i in range(_stack.get_child_count() - 1, -1, -1):
         var view := _stack.get_child(i) as Frame
         if view.visible and view.get_global_rect().has_point(point): return view
@@ -385,18 +524,31 @@ func begin_drag(view: Frame, point: Vector2, edges := Vector2.ZERO) -> void:
     _press = point
     _edges = edges
     _origin = view.get_rect()
+    _drag_moved = false
+    _drag_tiled = is_tiled(view) and not view.maximized
 
 
 func _motion(point: Vector2) -> void:
     var delta := (point - _press).round()
-    if not delta: return
+    if not delta and not _drag_moved: return
+    var current := _arrangement.desk(workspace)
+    if _drag_tiled:
+        _drag_moved = true
+        var target := _drop_target(point)
+        _preview(target.get_rect().intersection(room()) if target else Rect2())
+        return
+    var id := _drag.get_instance_id()
     _anchored.erase(_drag.id)
-    if _drag.maximized or (tiled and not _drag.transient):
-        var anchor := (_press - _origin.position) / _origin.size
+    if _drag.maximized or (not _edges and current.snaps.has(id)):
+        var anchor := (_press - _origin.position) / _origin.size.max(Vector2.ONE)
         _origin = _drag.floating
         _origin.position = (_press - anchor * _origin.size).round()
+        if _drag.maximized and is_tiled(_drag): current.floating[id] = true
         _drag.maximized = false
-        if tiled and not _drag.transient: set_tiled(false)
+        current.snaps.erase(id)
+    elif _edges:
+        current.snaps.erase(id)
+    _drag_moved = true
     var bounds := _origin
     if not _edges: bounds.position += delta
     else:
@@ -411,6 +563,139 @@ func _motion(point: Vector2) -> void:
                 bounds.size[axis] = clampf(_origin.size[axis] + delta[axis], minimum[axis], area.end[axis] - _origin.position[axis])
     _drag.floating = _fit(bounds)
     _drag.present(_drag.floating, true)
+    if not _edges: _preview(Arrangement.snap_preview(room(), point, _density()))
+
+
+func _drop_target(point: Vector2) -> Frame:
+    var target := _view_at(point)
+    return target if target and target != _drag and is_tiled(target) else null
+
+
+func _preview(bounds: Rect2) -> void:
+    _guide.visible = bounds.has_area()
+    if not _guide.visible: return
+    _guide.position = bounds.position
+    _guide.size = bounds.size
+
+
+func _end_drag(point: Vector2) -> void:
+    _motion(point)
+    var view := _drag
+    var target := _drop_target(point) if _drag_tiled else null
+    var bounds := _guide.get_rect() if _guide.visible else Rect2()
+    var moved := _drag_moved
+    _drag = null
+    _guide.hide()
+    if not moved: return
+    var current := _arrangement.desk(workspace)
+    if target:
+        current.swap(view.get_instance_id(), target.get_instance_id())
+    elif bounds.has_area() and not _drag_tiled:
+        var area := room()
+        var edge := Vector2.ZERO
+        for axis in 2:
+            if bounds.size[axis] < area.size[axis] - 1.:
+                edge[axis] = -1. if bounds.get_center()[axis] < area.get_center()[axis] else 1.
+        if edge.is_zero_approx(): view.maximized = true
+        else: current.snaps[view.get_instance_id()] = edge
+    if target or bounds.has_area(): _reflow()
+
+
+func _cancel_interaction() -> void:
+    _drag = null
+    _divider = -1
+    if _guide: _guide.hide()
+    var current := _arrangement.desk(workspace)
+    if current.strip and current.strip.panning():
+        var view := _open.get(active) as Frame
+        if current.strip.cancel_pan(view.get_instance_id() if view else -1):
+            _draw_strip(current.strip.offset)
+
+
+func _window_unfocused() -> void:
+    _right_alt = false
+    release_focus()
+
+
+func _window_modifier(event: InputEventWithModifiers) -> bool:
+    return not _right_alt and (event.meta_pressed or (event.ctrl_pressed and event.alt_pressed))
+
+
+func _direction(direction: Vector2, swap: bool) -> void:
+    var current := _arrangement.desk(workspace)
+    var view := _open.get(active) as Frame
+    var id := view.get_instance_id() if view else -1
+    var frames := {}
+    for other: Frame in _open.values():
+        if other.visible: frames[other.get_instance_id()] = other.get_rect()
+    var neighbor := current.neighbor(id, direction, frames)
+    if neighbor < 0: return
+    var target := instance_from_id(neighbor) as Frame
+    if not target or not _available(target): return
+    if swap:
+        if view and is_tiled(view) and is_tiled(target):
+            current.swap(id, neighbor)
+            _reflow()
+    else:
+        focus(target.id)
+
+
+func _layout_key(event: InputEventKey, key: Key) -> bool:
+    if key == KEY_ALT and event.location == KEY_LOCATION_RIGHT: _right_alt = event.pressed
+    if not _window_modifier(event): return false
+    if key not in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_T, KEY_J, KEY_L]: return false
+    if not event.pressed or event.echo: return true
+    var current := _arrangement.desk(workspace)
+    var view := _open.get(active) as Frame
+    if key == KEY_L:
+        set_layout_mode(LAYOUT_MODES[(LAYOUT_MODES.find(layout_mode) + 1) % LAYOUT_MODES.size()])
+    elif key == KEY_T and view and not view.transient and tiled:
+        var id := view.get_instance_id()
+        if current.floating.has(id): current.floating.erase(id)
+        else: current.floating[id] = true
+        _reflow()
+    elif key == KEY_J and view and is_tiled(view):
+        if current.mode == "dwindle" and current.splits:
+            current.splits.toggle_split(view.get_instance_id())
+        elif current.mode == "niri" and current.strip:
+            current.strip.toggle_stack(view.get_instance_id())
+        _reflow()
+    else:
+        var directions := {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vector2.UP, KEY_DOWN: Vector2.DOWN}
+        if directions.has(key): _direction(directions[key], event.shift_pressed)
+    return true
+
+
+func _scroll_input(event: InputEventMouse) -> bool:
+    var current := _arrangement.desk(workspace)
+    if current.mode != "niri" or not current.strip: return false
+    var strip := current.strip
+    if event is InputEventMouseMotion:
+        if not strip.panning(): return false
+        _draw_strip(strip.pan_to(event.position.x, _density().x))
+        return true
+    if not event is InputEventMouseButton: return false
+    var hovered := get_viewport().gui_get_hovered_control()
+    if not strip.panning() and hovered and not _stack.is_ancestor_of(hovered): return false
+    var view := _open.get(active) as Frame
+    if view and view.maximized: return false
+    var action := strip.button(event, _window_modifier(event), _density(), _scroll_offset,
+        view.get_instance_id() if view else -1)
+    if not action or (action.get("background_only", false) and _view_at(event.position)): return false
+    if action.has("capture"): _stop_scroll()
+    elif action.has("focus"):
+        var target := instance_from_id(action.focus) as Frame
+        if target: focus(target.id)
+    elif action.has("reflow"): _reflow()
+    elif action.has("direction"):
+        if view and is_tiled(view):
+            _direction(action.direction, false)
+        else:
+            var nearest: int = strip.nearest_visible(-1)
+            var next: int = strip.neighbor(nearest, action.direction)
+            var target := instance_from_id(next if next >= 0 else nearest) as Frame
+            if target: focus(target.id)
+    return true
 
 
 func _scroll_controls(event: InputEventKey) -> bool:
@@ -433,9 +718,9 @@ func _scroll_controls(event: InputEventKey) -> bool:
 
 func handle(event: InputEvent) -> bool:
     if event is InputEventKey:
-        # A held walking key must not type into a newly focused client.
-        # Conversely, leaving a client mid-key must not start a walk.
         var code: int = event.physical_keycode if event.physical_keycode else event.keycode
+        if _layout_key(event, event.keycode if event.keycode else code): return true
+        # Key repeats from a previous focus must never type into another client.
         if event.echo and not _held_keys.has(code): return true
         if event.pressed: _held_keys[code] = true
         else: _held_keys.erase(code)
@@ -448,9 +733,15 @@ func handle(event: InputEvent) -> bool:
     if not event is InputEventMouse: return false
     if _drag:
         if event is InputEventMouseMotion: _motion(event.position)
-        elif event.button_index == MOUSE_BUTTON_LEFT and not event.pressed: _drag = null
+        elif event.button_index == MOUSE_BUTTON_LEFT and not event.pressed: _end_drag(event.position)
         return true
-    if host.captured(event): return true
+    if _divider >= 0:
+        if event is InputEventMouseMotion: _drag_divider(event.position)
+        elif event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+            _drag_divider(event.position)
+            _divider = -1
+        return true
+    if _scroll_input(event) or host.captured(event): return true
     if event is InputEventMouseButton and event.pressed:
         var hovered := get_viewport().gui_get_hovered_control()
         if hovered and not _stack.is_ancestor_of(hovered): return false

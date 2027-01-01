@@ -178,7 +178,7 @@ def screencast(scenario, conn, call, choose, wait, replies):
             assert wait("barrier") == (1, {})
 
 
-def playback(conn, foreign):
+def playback(conn, foreign, sandbox=False):
     from gi.repository import Gio, GLib
     root = "org.mpris.MediaPlayer2"
     player = root + ".Player"
@@ -190,6 +190,7 @@ def playback(conn, foreign):
         </interface>
         <interface name="{player}">
           <property name="PlaybackStatus" type="s" access="read"/>
+          <property name="Position" type="x" access="read"/>
           <property name="CanPlay" type="b" access="read"/>
           <property name="CanPause" type="b" access="read"/>
           <property name="CanControl" type="b" access="read"/>
@@ -199,14 +200,21 @@ def playback(conn, foreign):
     </node>""")
     status = "Playing"
     actions = []
+    source = "https://private.invalid"
+    if sandbox:
+        from runpy import run_path
+        video_id = run_path(str(SCRIPT.with_name("firefox_site.py")))["SANDBOX_VIDEO_ID"]
+        source = "https://www.youtube.com/watch?v=" + video_id
 
     def prop(_bus, _sender, _path, _iface, name):
         if name == "PlaybackStatus":
             return GLib.Variant("s", status)
+        if name == "Position":
+            return GLib.Variant("x", 6_500_000)
         if name == "Metadata":
             title = "Wrong session" if foreign else "Cove\n  radio" if status == "Playing" else "/private/clip"
             return GLib.Variant("a{sv}", {"xesam:title": GLib.Variant("s", title),
-                                           "xesam:url": GLib.Variant("s", "https://private.invalid")})
+                                           "xesam:url": GLib.Variant("s", source)})
         return GLib.Variant("b", True)
 
     def called(_bus, _sender, _path, _iface, method, _args, invocation):
@@ -222,8 +230,9 @@ def playback(conn, foreign):
 
     for interface in (root, player):
         conn.register_object(path, xml.lookup_interface(interface), called, prop)
+    service = root + (".firefox.test" if sandbox else ".Test")
     conn.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-                   "RequestName", GLib.Variant("(su)", (root + ".Test", 4)), None, Gio.DBusCallFlags.NONE, 2000)
+                   "RequestName", GLib.Variant("(su)", (service, 4)), None, Gio.DBusCallFlags.NONE, 2000)
     GLib.timeout_add(250 if foreign else 5000, loop.quit)
     loop.run()
     assert actions == ([] if foreign else ["Pause", "Play", "Raise"])
@@ -250,6 +259,8 @@ def browser(scenario):
     conn = connect()
     if scenario == "foreign_player":
         return playback(conn, True)
+    if scenario == "sandbox_player":
+        return playback(conn, False, sandbox=True)
     if scenario == "playback":
         assert subprocess.call([*sys.orig_argv[:3], __file__, "--browser", "foreign_player", *sys.argv[3:]],
                                start_new_session=True) == 0
@@ -659,9 +670,35 @@ class AppPortal(unittest.TestCase):
                          "xesam:url": "https://example.invalid/media"})
         self.assertIsNone(sample(properties))
         del metadata["xesam:url"]
-        self.assertEqual(sample(properties), {"state": "playing", "position": 15.0})
-        metadata["xesam:artist"] = ["Harbor ensemble"]
         self.assertIsNone(sample(properties))
+        self.assertEqual(sample(properties, confirmed=True), {"state": "playing", "position": 15.0})
+        metadata["xesam:artist"] = ["Harbor ensemble"]
+        self.assertIsNone(sample(properties, confirmed=True))
+
+    def test_sandbox_band_follows_private_player_without_a_selected_document(self):
+        # This mock owns the private Firefox MPRIS name but serves no AT-SPI
+        # documents. Only the playback clock should reach either window.
+        self.env.update(NOOKEN_BROWSER_CONTROL="firefox", NOOKEN_BROWSER_SITE="1")
+        self.start("sandbox_player")
+        owner = self.read()["player"]["owner"]
+
+        def probe(title, identifier, state):
+            request = {"browser_site": {"id": identifier, "title": title}}
+            self.proc.stdin.write((json.dumps(request) + "\n").encode())
+            self.assertEqual(self.read(), {"browser_site": identifier,
+                                          "playback": {"state": state, "position": 6.5}})
+
+        def control(action):
+            self.proc.stdin.write((json.dumps({"player": owner, "action": action}) + "\n").encode())
+            return self.read()["player"]
+
+        probe("Calendar", "a" * 32, "playing")
+        self.assertFalse(control("pause")["playing"])
+        probe("Mail", "b" * 32, "paused")
+        self.assertTrue(control("play")["playing"])
+        probe("Calendar", "c" * 32, "playing")
+        self.assertIsNone(control("raise"))
+        self.finished()
 
     def test_busy_name(self):
         self.start("fallback", collision=True)

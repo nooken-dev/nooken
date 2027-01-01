@@ -7,6 +7,7 @@ const U := preload("res://ui/paint.gd")
 const Platform := preload("res://desktop/platform.gd")
 const Surface := preload("res://sandbox/desktop/surface.gd")
 const Navigation := preload("res://sandbox/navigation.gd")
+const Projector := preload("res://sandbox/devices/projector.gd")
 const ACTIONS := ["Apps", "Windows", "Next", "Tile", "Hide", "Left", "Right", "Center"]
 const STATUS := ["StatusWorkspace1", "StatusWorkspace2", "StatusWorkspace3", "StatusWorkspace4",
     "System", "Clock", "Help"]
@@ -45,6 +46,10 @@ class ClientHost extends "res://sandbox/desktop/host.gd":
 
     func focus_target(view: Frame) -> Frame:
         return view
+
+    func suspend(slot: int, value: bool) -> bool:
+        feeds.clients[slot].suspended = value
+        return true
 
     func select(slot: int) -> void:
         feeds.active = slot
@@ -86,8 +91,9 @@ func exercise() -> void:
         await _camera()
         await _client_pointer()
         await _dock_and_launcher()
+        await _dock_pins()
         await _youtube_device()
-        await _movement()
+        await _pointer_only_field()
         await _windows()
         game.queue_free()
         await process_frame
@@ -159,7 +165,7 @@ func _keyboard_focus() -> void:
     if not apps.has_focus(): return
     await keyboard(KEY_ENTER)
     if OS.get_name() == "Windows" and not Platform.hosted():
-        check(not game.desktop.host.feeds and game.desktop.apps().map(func(app): return app.kind) == ["navigation", "controls"]
+        check(not game.desktop.host.feeds and game.desktop.apps().map(func(app): return app.kind) == ["navigation", "controls", "band_cues"]
             and L10n.text("Apps need the Linux edition") in _labels(game),
             "Without WSL, Apps shows built-in tools and a Linux hint instead of enumerating Windows windows")
     var search := game.find_child("SearchApps", true, false) as LineEdit
@@ -183,12 +189,12 @@ func _keyboard_focus() -> void:
 
 func _status_bar() -> void:
     var desk = game.desktop
-    var at: Vector3 = game.pilot.global_position
+    var at: Vector3 = game.navigation.focus_point
     var bar: Rect2 = game.hud.get_node("StatusBar").get_global_rect()
     await hit(bar.get_center())
     await hit(bar.get_center(), MOUSE_BUTTON_WHEEL_UP)
     check(bar.position == Vector2.ZERO and bar.size.x == root.get_visible_rect().size.x
-        and not game.navigation.moving and is_equal_approx(game.navigation.zoom, 1.),
+        and game.navigation.focus_point.is_equal_approx(at) and is_equal_approx(game.navigation.zoom, 1.),
         "The status bar spans the screen and shields the field from clicks and scrolling")
     await click(game.hud.get_node("StatusWorkspace3"))
     check(desk.workspace == 3 and game.hud.get_node("StatusWorkspace3").button_pressed
@@ -198,8 +204,8 @@ func _status_bar() -> void:
     await _calendar()
     await click(game.hud.get_node("Help"))
     var controls = desk.frame("controls")
-    check(controls and controls.visible and desk.workspace == 1 and game.pilot.global_position.is_equal_approx(at),
-        "Help opens Controls and clicks on the bar never send the pilot walking")
+    check(controls and controls.visible and desk.workspace == 1 and game.navigation.focus_point.is_equal_approx(at),
+        "Help opens Controls without shifting the camera focus")
     if controls: await _tool_layout(controls)
 
 
@@ -232,9 +238,73 @@ func _system() -> void:
         check(modes.active and full.text == L10n.text("On"), "F11 updates the Full screen switch")
         await click(full)
         check(not modes.active and full.text == L10n.text("Off"), "The switch exits the requested fullscreen mode")
+    await _ground_options()
+    await _window_layout_options()
     await keyboard(KEY_ESCAPE)
     game.tray._windows = layout
     check(not game.panel, "Escape dismisses System")
+
+
+func _ground_options() -> void:
+    var picker := game.find_child("GroundStyle", true, false) as OptionButton
+    check(picker and picker.accessibility_name == L10n.text("Ground") and picker.item_count == 5,
+        "System offers an accessible picker with all five ground styles")
+    if not picker: return
+    check(game.ground_style == "panels" and game._field.ground_style == "panels" and picker.selected == 0,
+        "Panel tiles are the starting floor")
+    await click(picker)
+    await keyboard(KEY_DOWN)
+    await keyboard(KEY_ENTER)
+    check(game.ground_style == "grid" and game._field.ground_style == "grid",
+        "The studio grid applies immediately from the Ground picker")
+    var preferences := ConfigFile.new()
+    check(preferences.load(game._interface_path) == OK and preferences.get_value("ground", "style", "") == "grid",
+        "The chosen ground style is written to the sandbox profile")
+    await click(picker)
+    await keyboard(KEY_DOWN)
+    await keyboard(KEY_ENTER)
+    check(game.ground_style == "grass" and game._field.ground_style == "grass",
+        "The original white meadow remains selectable")
+    for floor_id in ["plaza", "dusk"]:
+        await click(picker)
+        await keyboard(KEY_DOWN)
+        await keyboard(KEY_ENTER)
+        check(game.ground_style == floor_id and game._field.ground_style == floor_id,
+            "The picker activates " + floor_id + " on the live floor")
+    var effects := game.find_child("CameraEffects", true, false) as Button
+    check(effects and game.camera_effects, "The camera effects switch starts on")
+    if effects:
+        await click(effects)
+        check(not game.camera_effects and not game.camera.environment.fog_enabled
+            and preferences.load(game._interface_path) == OK and not preferences.get_value("camera", "effects", true),
+            "The effects switch updates the camera and saves the preference")
+        await click(effects)
+    await click(picker)
+    await keyboard(KEY_HOME)
+    await keyboard(KEY_ENTER)
+    check(game.ground_style == "panels" and game._field.ground_style == "panels",
+        "Switching back restores the floor panels")
+
+
+func _window_layout_options() -> void:
+    var picker := game.find_child("WindowLayout", true, false) as OptionButton
+    var desk = game.desktop
+    check(picker and picker.item_count == 4 and picker.accessibility_name == L10n.text("Window layout"),
+        "System offers all four window layouts")
+    if not picker: return
+    await click(picker)
+    await keyboard(KEY_DOWN)
+    await keyboard(KEY_ENTER)
+    var preferences := ConfigFile.new()
+    var code := preferences.load(game._interface_path)
+    var layouts: Dictionary = preferences.get_value("windows", "layouts", {})
+    check(desk.layout_mode == "dwindle" and code == OK and layouts.get(1) == "dwindle",
+        "Selecting Hyprland applies and saves the layout for this workspace")
+    desk.go(2)
+    check(desk.layout_mode == "floating" and picker.selected == 0, "Another workspace keeps its own window layout")
+    desk.go(1)
+    check(desk.layout_mode == "dwindle" and picker.selected == 1, "Returning restores the workspace's selected layout")
+    desk.set_layout_mode("floating")
 
 
 func _labels(parent: Node) -> Array:
@@ -305,12 +375,10 @@ func _check_placement(navigation: Control, controls: Control) -> void:
     var room: Rect2 = game.desktop.room()
     var left := navigation.get_global_rect()
     var right := controls.get_global_rect()
-    var pilot: Vector3 = game.pilot.global_position
-    var torso: Vector2 = game.camera.unproject_position(pilot + Vector3.UP * 1.05)
-    var face: Vector2 = game.camera.unproject_position(pilot + Vector3.UP * 1.72)
-    check(room.encloses(left) and room.encloses(right) and room.has_point(torso) and room.has_point(face)
-        and left.end.x < minf(torso.x, face.x) and right.position.x > maxf(torso.x, face.x),
-        "Navigation and Controls keep the pilot's face and torso clear at " + str(root.size))
+    var focus: Vector2 = game.camera.unproject_position(game.navigation.focus_point)
+    check(room.encloses(left) and room.encloses(right) and room.has_point(focus)
+        and left.end.x < focus.x and right.position.x > focus.x,
+        "Navigation and Controls keep the center of the field clear at " + str(root.size))
 
 
 func _row_action(tool: String, title: String) -> Button:
@@ -358,23 +426,27 @@ func _tab(id: String) -> Button:
 func _camera() -> void:
     var nav = game.navigation
     var yaw: float = nav.yaw
-    var at: Vector3 = game.pilot.global_position
     await keyboard(KEY_Q)
     var left: float = nav.yaw
     check(is_equal_approx(absf(angle_difference(yaw, left)), PI / 4.), "Q rotates the view by 45 degrees")
     await keyboard(KEY_R)
     check(is_zero_approx(angle_difference(nav.yaw, yaw)), "R reverses the turn")
-    await hit(root.get_visible_rect().get_center(), MOUSE_BUTTON_WHEEL_UP)
-    check(nav.zoom > 1., "Scroll up zooms in over the field")
+    await keyboard(KEY_HOME)
+    var pointer := root.get_visible_rect().size * Vector2(.15, .43)
+    var ground: Variant = nav.ground_at(pointer)
+    await hit(pointer, MOUSE_BUTTON_WHEEL_UP)
+    check(nav.zoom > 1. and ground is Vector3 and game.camera.unproject_position(ground).distance_to(pointer) < 2.,
+        "Scrolling immediately anchors the ground under the pointer")
+    var focus: Vector3 = nav.focus_point
     for i in 12: await keyboard(KEY_PLUS)
     check(nav.zoom > 2., "Keyboard zoom can move closer than 200 percent")
     for i in 27: await keyboard(KEY_MINUS)
     check(nav.zoom < .5, "Keyboard zoom can move farther away than 50 percent")
+    check(nav.focus_point.is_equal_approx(focus), "The zoom keys preserve the centered ground point")
     await keyboard(KEY_Q)
     await keyboard(KEY_HOME)
-    check(is_equal_approx(nav.zoom, 1.) and is_zero_approx(angle_difference(nav.yaw, yaw)),
-        "Home restores the default view")
-    check(game.pilot.global_position.is_equal_approx(at), "Camera actions never move the pilot")
+    check(nav.focus_point.is_zero_approx() and is_equal_approx(nav.zoom, 1.)
+        and is_zero_approx(angle_difference(nav.yaw, yaw)), "Home centers the camera on the origin")
     await _camera_gestures()
     await _camera_modes()
 
@@ -385,12 +457,11 @@ func _camera_gestures() -> void:
     var start := viewport.size * Vector2(.15, .43)
     var height := viewport.size.y
     var pitch: float = nav.pitch
-    var pilot: Vector3 = game.pilot.global_position
+    var focus: Vector3 = nav.focus_point
     await _drag(start, start + Vector2(.12, .1) * height, 0., MOUSE_BUTTON_RIGHT)
-    var heading: float = absf(nav.yaw)
+    var heading := absf(angle_difference(Navigation.TURN, nav.yaw))
     check(heading > .2 and not is_equal_approx(heading, PI / 4.) and nav.pitch < pitch
-        and not nav.moving and game.pilot.global_position.is_equal_approx(pilot),
-        "Right drag freely rotates and tilts the camera without steering the pilot")
+        and nav.focus_point.is_equal_approx(focus), "Right drag orbits the current camera focus")
     await keyboard(KEY_HOME)
     await _motion(start)
     await _mouse(start, MOUSE_BUTTON_RIGHT, true)
@@ -403,42 +474,41 @@ func _camera_gestures() -> void:
         turn += angle_difference(before, nav.yaw)
         point = next
     await _mouse(point, MOUSE_BUTTON_RIGHT, false)
-    check(absf(turn) > TAU * .95 and is_zero_approx(nav.yaw),
+    check(absf(turn) > TAU * .95 and is_equal_approx(nav.yaw, Navigation.TURN),
         "A single right drag goes all the way around with no stop at the heading boundary")
-    var first: Vector3 = nav.view_center
-    var grab := Plane(Vector3.UP, 0.).intersects_ray(game.camera.project_ray_origin(start),
-        game.camera.project_ray_normal(start)) as Vector3
+    var first: Vector3 = nav.focus_point
+    var grab: Variant = nav.ground_at(start)
     var end := start + Vector2(.18, .08) * height
     await _drag(start, end, 0., MOUSE_BUTTON_MIDDLE)
-    check(not nav.following and nav.view_center.distance_to(first) > .2
+    check(nav.focus_point.distance_to(first) > .2 and grab is Vector3
         and game.camera.unproject_position(grab).distance_to(end) < 2.,
         "Middle drag pans independently and keeps the grabbed ground under the pointer")
     await hit(end, MOUSE_BUTTON_WHEEL_UP)
-    check(nav.zoom > 1. and game.camera.unproject_position(grab).distance_to(end) < 2.,
-        "Zooming a detached camera keeps the ground at the pointer fixed")
+    check(nav.zoom > 1. and grab is Vector3 and game.camera.unproject_position(grab).distance_to(end) < 2.,
+        "The wheel keeps the ground under the pointer fixed")
     var zoom: float = nav.zoom
     var pinch := InputEventMagnifyGesture.new()
     pinch.position = end
     pinch.factor = 1.1
     root.push_input(pinch, true)
     await process_frame
-    check(nav.zoom > zoom, "A trackpad pinch zooms over the field")
-    var detached: Vector3 = nav.view_center
-    var drift := await _walk(KEY_D)
-    check(drift.length() > .5 and nav.view_center.is_equal_approx(detached),
-        "The pilot can walk while a panned camera stays in place")
+    check(nav.zoom > zoom and grab is Vector3 and game.camera.unproject_position(grab).distance_to(end) < 2.,
+        "A trackpad pinch keeps the ground anchor at the pointer")
+    var panned: Vector3 = nav.focus_point
+    await keyboard(KEY_Q)
+    check(nav.focus_point.is_equal_approx(panned), "The orbit shortcut uses the panned focus")
     await keyboard(KEY_HOME)
-    check(nav.following and is_zero_approx(nav.yaw) and is_equal_approx(nav.pitch, pitch)
-        and is_equal_approx(nav.zoom, 1.), "Home restores tracking, heading, tilt and zoom together")
+    check(nav.focus_point.is_zero_approx() and is_equal_approx(nav.yaw, Navigation.TURN) and is_equal_approx(nav.pitch, pitch)
+        and is_equal_approx(nav.zoom, 1.), "Home resets the origin, heading, tilt and zoom")
     await _drag(start, end, 0., MOUSE_BUTTON_RIGHT, true)
-    check(not nav.following and is_zero_approx(nav.yaw), "Shift with a right drag pans without orbiting")
+    check(nav.focus_point.length() > .2 and is_equal_approx(nav.yaw, Navigation.TURN), "Shift plus right drag pans the view")
     await keyboard(KEY_HOME)
-    check(nav.following, "Home restores tracking after a pan")
+    check(nav.focus_point.is_zero_approx(), "Home returns a panned view to the origin")
     await keyboard(KEY_1)
     check(game.panel == "apps", "Open Apps before testing modal input ownership")
     await _drag(start, end, 0., MOUSE_BUTTON_RIGHT)
     await hit(end, MOUSE_BUTTON_WHEEL_UP)
-    check(is_zero_approx(nav.yaw) and is_equal_approx(nav.zoom, 1.) and nav.following,
+    check(is_equal_approx(nav.yaw, Navigation.TURN) and is_equal_approx(nav.zoom, 1.) and nav.focus_point.is_zero_approx(),
         "An open menu shields the camera from drags and scrolling")
     await keyboard(KEY_ESCAPE)
 
@@ -454,13 +524,17 @@ func _camera_modes() -> void:
     check(nav.mode == Navigation.Mode.PERSPECTIVE and camera.projection == Camera3D.PROJECTION_PERSPECTIVE,
         "P switches the sandbox camera to Perspective")
     var anchor: Variant = nav.ground_at(start)
+    await hit(start, MOUSE_BUTTON_WHEEL_UP)
+    check(anchor is Vector3 and camera.unproject_position(anchor).distance_to(start) < 2.,
+        "Perspective zoom anchors the pointer before the first pan")
     await _drag(start, end, 0., MOUSE_BUTTON_MIDDLE)
     await hit(end, MOUSE_BUTTON_WHEEL_UP)
-    check(anchor is Vector3 and not nav.following and camera.unproject_position(anchor).distance_to(end) < 2.,
+    check(anchor is Vector3 and camera.unproject_position(anchor).distance_to(end) < 2.,
         "Perspective pan and pointer zoom retain the grabbed ground")
     await keyboard(KEY_HOME)
-    check(nav.mode == Navigation.Mode.PERSPECTIVE and nav.following and is_equal_approx(nav.zoom, 1.),
-        "Home resets the framing and follows without switching projections")
+    check(nav.mode == Navigation.Mode.PERSPECTIVE and nav.focus_point.is_zero_approx()
+        and is_equal_approx(nav.zoom, 1.) and camera.unproject_position(Vector3.ZERO).distance_to(center) < 2.,
+        "Home centers the origin and retains Perspective")
 
     await _motion(start)
     await _mouse(start, MOUSE_BUTTON_RIGHT, true)
@@ -473,14 +547,15 @@ func _camera_modes() -> void:
         turn += angle_difference(before, nav.pitch)
         point = next
     await _mouse(point, MOUSE_BUTTON_RIGHT, false)
-    check(absf(turn) > TAU * .95 and is_equal_approx(nav.pitch, Navigation.DEFAULT_PITCH),
+    check(absf(turn) > TAU * .95 and is_equal_approx(nav.pitch, Navigation.ISOMETRIC_PITCH),
         "A continuous vertical orbit crosses the overhead and underside views")
 
     nav.drag_view(Vector2.DOWN * (nav.pitch * viewport.y / PI))
     await hit(center)
-    check(nav.ground_at(center) == null and not nav.moving, "A horizontal ray cannot start a walk")
+    check(nav.ground_at(center) == null and nav.focus_point.is_zero_approx(),
+        "A click on the horizon leaves the camera focus at the origin")
     await _drag(start, end, 0., MOUSE_BUTTON_MIDDLE)
-    check(camera.global_transform.is_finite() and not nav.following,
+    check(camera.global_transform.is_finite() and nav.focus_point.length() > .2,
         "Panning across the horizon stays finite")
     nav.drag_view(Vector2.UP * viewport.y * .25)
     check(camera.global_position.y < 0. and nav.ground_at(center) is Vector3,
@@ -488,8 +563,8 @@ func _camera_modes() -> void:
     nav.pinch(.001, center)
     await process_frame
     var grass: MultiMesh = game._field._grass
-    check(nav.zoom == Navigation.MIN_ZOOM and grass.visible_instance_count <= 256
-        and camera.global_transform.is_finite(), "Wide zoom keeps the camera and meadow workload bounded")
+    check(nav.zoom == Navigation.MIN_ZOOM and (not grass or grass.visible_instance_count <= 256)
+        and camera.global_transform.is_finite(), "Wide zoom keeps the camera finite and grass workload bounded")
     nav.pinch(10000., center)
     check(nav.zoom == Navigation.MAX_ZOOM and camera.near > 0. and camera.far > camera.near,
         "Close zoom keeps valid clipping distances")
@@ -550,12 +625,12 @@ func _client_pointer() -> void:
     await _drag(point, point + Vector2(55., -12.), 0., MOUSE_BUTTON_MIDDLE)
     await hit(point, MOUSE_BUTTON_WHEEL_UP)
     check(host.buttons == [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_WHEEL_UP] and host.motion > 0
-        and nav.following and is_zero_approx(nav.yaw) and is_equal_approx(nav.zoom, 1.),
+        and nav.focus_point.is_zero_approx() and is_equal_approx(nav.yaw, Navigation.TURN) and is_equal_approx(nav.zoom, 1.),
         "The hosted Wayland surface receives camera buttons and scroll instead of moving the sandbox camera")
     var before := host.releases.size()
     var start := Vector2(desk.room().position.x + 6., point.y)
     await _drag(start, point, 0., MOUSE_BUTTON_RIGHT)
-    check(host.buttons.size() == 3 and host.releases.size() == before and not is_zero_approx(nav.yaw),
+    check(host.buttons.size() == 3 and host.releases.size() == before and not is_equal_approx(nav.yaw, Navigation.TURN),
         "A camera drag that ends over an app does not send the app a stray release")
     desk.detach("app0")
     desk.host = original
@@ -621,6 +696,43 @@ func _dock_and_launcher() -> void:
     await process_frame
 
 
+func _dock_pins() -> void:
+    var desk = game.desktop
+    var original = desk.host
+    var host := ClientHost.new()
+    host.choices = [{"kind":"firefox", "title":"Firefox"}]
+    desk.host = host
+    desk.changed.emit()
+    await click(game.hud.get_node("System"))
+    if await _tap(game, "DockSettings"):
+        check(game.panel == "dock_settings", "System opens the dedicated Dock settings menu")
+        if await _tap(game, "Pin-firefox"):
+            var pins := ConfigFile.new()
+            var loaded := pins.load(game._interface_path.get_base_dir().path_join("dock-pins.cfg"))
+            check(loaded == OK and pins.get_value("dock", "apps", PackedStringArray()) == PackedStringArray(["firefox"]),
+                "Pinning an available Linux app saves its catalog ID separately from System preferences")
+        game.action("system")
+        game.close_panel()
+        var pin := game.find_child("DockApp_firefox", true, false) as Button
+        check(pin and _target(pin) and pin.accessibility_name == "Firefox", "A newly pinned app is reachable from the dock")
+        if pin:
+            var surface := Surface.new()
+            surface.setup(host, 0)
+            desk.attach(0, "firefox", "Firefox", surface, desk.workspace, false)
+            desk.minimize("app0")
+            await click(pin)
+            var window = desk.frame("app0")
+            check(window and window.visible and desk.active == "app0",
+                "The pinned icon brings the existing Linux app back into focus")
+            desk.detach("app0")
+        game.dock_pins.set_pinned("firefox", false)
+    game.close_panel()
+    desk.host = original
+    desk.changed.emit()
+    host.free()
+    await process_frame
+
+
 func _youtube_device() -> void:
     var desk = game.desktop
     var original = desk.host
@@ -642,7 +754,7 @@ func _youtube_device() -> void:
     var prop = controller.get_node_or_null("YouTubeDevice0")
     var window = desk.frame("app0")
     check(prop and window and window.in_world and not window.visible and not desk.focused(),
-        "YouTube stows the browser frame and places its receiver without suspending the client")
+        "YouTube stows the browser frame and places its projector without suspending the client")
     if prop and window:
         var screen := prop.get_node("Screen/LiveBrowser") as MeshInstance3D
         var return_button := window.get_node("TitleBar/ShowOnDevice") as Button
@@ -654,7 +766,7 @@ func _youtube_device() -> void:
         check(not window.visible and window.in_world, "Show on device returns the client to the meadow")
 
         game.reduced_motion = true
-        var handle: Vector2 = game.camera.unproject_position(prop.to_global(Vector3(0., 2.89, .16)))
+        var handle: Vector2 = game.camera.unproject_position(prop.to_global(Projector.EMITTER_CENTER))
         await _motion(handle)
         await _mouse(handle, MOUSE_BUTTON_LEFT, true)
         _send_mouse(handle, MOUSE_BUTTON_LEFT, false)
@@ -671,12 +783,12 @@ func _youtube_device() -> void:
         await _mouse(center, MOUSE_BUTTON_LEFT, false)
         check(window.in_world and not window.visible and prop.position.is_equal_approx(start),
             "Dragging seven pixels and returning to the press point keeps the browser on the device")
-        await _drag(center, center + Vector2(-65., 32.))
-        check(prop.position.distance_to(start) > .45 and window.in_world and not game.navigation.moving,
-            "Dragging the screen repositions the device without opening the browser or walking")
+        await _drag(center, center + Vector2(-65., -32.))
+        check(prop.position.distance_to(start) > .45 and window.in_world,
+            "Dragging the projection repositions the device without opening the browser")
         var turn: float = prop.rotation.y
         var placed: Vector3 = prop.position
-        handle = game.camera.unproject_position(prop.to_global(Vector3(0., 2.89, .16)))
+        handle = game.camera.unproject_position(prop.to_global(Projector.EMITTER_CENTER))
         await _drag(handle, handle + Vector2(80., 0.), 0., MOUSE_BUTTON_LEFT, true)
         check(prop.position.is_equal_approx(placed) and absf(angle_difference(turn, prop.rotation.y)) > .3
             and window.in_world and host.buttons.is_empty() and host.releases.is_empty(),
@@ -705,19 +817,54 @@ func _youtube_device() -> void:
         band.observe(0, {"state":"playing", "position":9.})
         await process_frame
         var band_position: Vector3 = band.global_position
-        check(band.visible, "Matching playback places a band beside the receiver")
+        var drum := controller.get_node("Hologram") as Node3D
+        var mount := drum.get_node("BandMount") as Marker3D
+        check(band.visible and mount and band_position.is_equal_approx(mount.global_position)
+            and drum != restored and not drum.has_node("Screen") and not restored.has_node("BandMount"),
+            "Playback projects the band on an independent circular stage")
         band.observe(0, {"state":"paused", "position":9.})
+        check(game.band_cues.set_cue("vocals", 8., true) == OK
+            and game.band_cues.set_cue("vocals", 10., false) == OK
+            and game.band_cues.activity_at(band.cue_position()).get("vocals", false),
+            "A singer cue follows the Firefox playhead")
         await process_frame
         check(band.visible and band.global_position.is_equal_approx(band_position), "Pausing leaves the band waiting in place")
+        var pad_point: Vector2 = game.camera.unproject_position(mount.global_position)
+        await _drag(pad_point, pad_point + Vector2(40., -14.))
+        await process_frame
+        check(band.global_position.distance_to(band_position) > .1 and restored.position.is_equal_approx(placed)
+            and band.global_position.is_equal_approx(mount.global_position),
+            "Dragging a paused stage moves the band and leaves the live screen in place")
+        var stage_bearing := drum.rotation.y
+        pad_point = game.camera.unproject_position(mount.global_position)
+        await _drag(pad_point, pad_point + Vector2(80., 0.), 0., MOUSE_BUTTON_LEFT, true)
+        await process_frame
+        check(absf(angle_difference(stage_bearing, drum.rotation.y)) > .3
+            and band.global_basis.orthonormalized().is_equal_approx(mount.global_basis.orthonormalized()),
+            "The four projected rigs rotate with the stage")
+        desk.minimize("app0")
+        await process_frame
+        check(band.visible and drum.visible and not restored.visible,
+            "The stage remains visible when the browser is minimized")
+        desk.focus("app0")
+        desk.show_in_world("app0")
+        band.observe(0, {"state":"playing", "position":12.})
+        await process_frame
+        check(not game.band_cues.activity_at(band.cue_position()).get("vocals", true),
+            "Seeking to a vocal rest makes the singer cue inactive")
+        band.observe(0, {"state":"playing", "position":10.4})
+        band.observe(0, {"state":"playing", "position":9.7})
+        check(game.band_cues.activity_at(band.cue_position()).get("vocals", false),
+            "A short seek across a cue boundary updates the live animation immediately")
         band.observe(0, {"state":"stopped"})
         await process_frame
-        check(not band.visible, "When playback ends the stage clears in Reduce motion")
+        check(not band.visible and not controller.has_node("Hologram"), "When playback ends the stage clears in Reduce motion")
 
         controller.present_site(0, "gmail")
         await process_frame
         var mail = controller.get_node_or_null("GmailDevice0")
         check(mail and window.in_world and not window.visible and not controller.has_node("YouTubeDevice0"),
-            "Gmail swaps the receiver for its mailbox and keeps the same Firefox window")
+            "Gmail swaps the projector for its mailbox and keeps the same Firefox window")
         if mail: mail.position += Vector3(1.6, 0., .4)
         var mailbox_position: Vector3 = mail.position if mail else Vector3.INF
         controller.present_site(0, "youtube")
@@ -796,17 +943,6 @@ func _key(key: Key, down: bool, shift := false, echo := false) -> void:
     root.push_input(event, true)
 
 
-func _walk(key: Key, run := false) -> Vector3:
-    var start: Vector3 = game.pilot.global_position
-    if run: _key(KEY_SHIFT, true, true)
-    _key(key, true, run)
-    await create_timer(.4).timeout
-    _key(key, false, run)
-    if run: _key(KEY_SHIFT, false, false)
-    await create_timer(.2).timeout
-    return game.pilot.global_position - start
-
-
 func _button_mask(button: MouseButton) -> MouseButtonMask:
     match button:
         MOUSE_BUTTON_RIGHT: return MOUSE_BUTTON_MASK_RIGHT
@@ -850,36 +986,18 @@ func _drag(from: Vector2, to: Vector2, hold := .0, button := MOUSE_BUTTON_LEFT, 
     await _mouse(to, button, false, shift)
 
 
-func _movement() -> void:
-    var size := root.get_visible_rect().size
-    var start_drag := size * Vector2(.32, .42)
-    await _drag(start_drag, start_drag + Vector2.RIGHT * size.y * .18, 0., MOUSE_BUTTON_RIGHT)
-    await create_timer(.38).timeout
-    var walk := await _walk(KEY_D)
-    var run := await _walk(KEY_LEFT, true)
-    var right: Vector3 = game.camera.global_basis.x
-    check(walk.normalized().dot(right) > .98 and walk.length() > .5 and run.dot(right) < -walk.length() * 1.2,
-        "After rotating, D walks screen-right and Shift with the left arrow runs farther in the opposite direction")
-    var start: Vector3 = game.pilot.global_position
-    var target := start + right * 1.7
-    await hit(game.camera.unproject_position(target))
-    check(game.navigation.moving and game.navigation.destination.distance_to(target) < .15,
-        "Clicking the field picks the ground under the pointer")
-    await _settle()
-    check(not game.navigation.moving and game.pilot.global_position.distance_to(target) < .2,
-        "The pilot reaches the selected spot and stops")
-    var center: Vector2 = game.camera.unproject_position(game.pilot.global_position)
-    await _drag(center + Vector2(180, 0), center - Vector2(180, 0), .28)
-    check(game.navigation.moving and (game.navigation.destination - game.pilot.global_position).dot(right) < -.2,
-        "Holding and steering replaces the original destination")
-    await keyboard(KEY_ESCAPE)
-    check(not game.navigation.moving, "Escape cancels the walk")
-    await create_timer(.2).timeout
-
-
-func _settle() -> void:
-    var deadline := Time.get_ticks_msec() + 3000
-    while game.navigation.moving and Time.get_ticks_msec() < deadline: await process_frame
+func _pointer_only_field() -> void:
+    var nav = game.navigation
+    var at: Vector3 = nav.focus_point
+    var zoom: float = nav.zoom
+    var point := root.get_visible_rect().size * Vector2(.45, .44)
+    await hit(point)
+    await _drag(point, point + Vector2(82., 25.))
+    await keyboard(KEY_W)
+    await keyboard(KEY_LEFT)
+    check(nav.focus_point.is_equal_approx(at) and is_equal_approx(nav.zoom, zoom)
+        and not game.find_child("Pilot", true, false),
+        "An empty field click or drag leaves the camera alone and the scene has no pilot")
 
 
 func _tap(parent: Node, action: String) -> bool:
@@ -902,39 +1020,32 @@ func _tap(parent: Node, action: String) -> bool:
 
 func _windows() -> void:
     var desk = game.desktop
-    _key(KEY_W, true)
-    await create_timer(.18).timeout
-    var walking: bool = game.navigation.speed > 0.
+    var at: Vector3 = game.navigation.focus_point
     await click(game.hud.get_node("Apps"))
-    _key(KEY_W, false)
-    var at: Vector3 = game.pilot.global_position
-    check(game.panel == "apps" and walking and is_zero_approx(game.navigation.speed),
-        "Opening Apps stops a walk in progress")
-    var movement := await _walk(KEY_D)
+    _key(KEY_D, true)
+    _key(KEY_D, false)
     _key(KEY_2, true)
     _key(KEY_2, false)
+    await process_frame
     var search := game.find_child("SearchApps", true, false) as LineEdit
-    check(search and search.text.to_lower() == "d2" and game.panel == "apps" and movement.is_zero_approx(),
-        "The search field receives letters and digits without moving or switching panels")
+    check(search and search.text.to_lower() == "d2" and game.panel == "apps",
+        "The search field receives letters and digits without switching panels")
     await keyboard(KEY_ESCAPE)
-    await create_timer(.2).timeout
-    check(not game.panel and game.pilot.global_position.is_equal_approx(at),
-        "Escape dismisses the launcher and released movement keys stay released")
+    check(not game.panel and game.navigation.focus_point.is_equal_approx(at),
+        "Escape dismisses the launcher without moving the camera")
     await keyboard(KEY_1)
     if not await _tap(game, "Navigation"): return
     var window = desk.frame("navigation")
     check(window and window.visible and not game.panel and desk.active == "navigation",
         "1 opens Apps and Navigation launches in a focused window")
     if not window: return
-    _key(KEY_D, true)
-    await create_timer(.18).timeout
-    check(desk.focused() and game.pilot.global_position.is_equal_approx(at), "A focused tool owns walking keys")
+    var point := root.get_visible_rect().size * Vector2(.55, .63)
+    await hit(point)
+    check(not desk.focused() and window.visible and game.navigation.focus_point.is_equal_approx(at),
+        "Clicking empty ground returns focus to the scene without moving the camera")
+    desk.focus("navigation")
     await keyboard(KEY_ESCAPE)
-    _key(KEY_D, true, false, true)
-    await create_timer(.18).timeout
-    _key(KEY_D, false)
-    check(not desk.focused() and window.visible and game.pilot.global_position.is_equal_approx(at),
-        "Escape releases window focus without turning a held key repeat into a walk")
+    check(not desk.focused() and window.visible, "Escape releases focus while keeping the tool visible")
     await _floating(window, at)
     await _window_actions(window)
 
@@ -959,14 +1070,14 @@ func _floating(window, at: Vector3) -> void:
         "Maximize fills the workspace while preserving access to the HUD")
     await _tap(window, "Maximize")
     check(not window.maximized and window.get_global_rect() == placed and is_equal_approx(game.navigation.zoom, zoom)
-        and game.pilot.global_position.is_equal_approx(at) and not game.navigation.moving,
+        and game.navigation.focus_point.is_equal_approx(at),
         "Restoring, scrolling and dragging windows never steer or zoom the world")
     await _tap(window, L10n.text("Zoom in"))
     check(game.navigation.zoom > zoom, "A Navigation button controls the world camera")
-    await _tap(window, L10n.text("Walk to start"))
-    await _settle()
-    check(game.pilot.global_position.length() < .1 and not game.navigation.moving,
-        "Walk to start brings the pilot back to the origin")
+    game.navigation.pan(Vector2(62., 32.))
+    await _tap(window, L10n.text("Center"))
+    check(game.navigation.focus_point.is_zero_approx() and is_equal_approx(game.navigation.zoom, 1.),
+        "Center resets the camera focus and zoom")
 
 
 func _window_actions(window) -> void:
@@ -992,8 +1103,8 @@ func _window_actions(window) -> void:
         and not active.get_global_rect().intersects(tab.get_global_rect()),
         "The bar shows both apps and selects Controls")
     var keys := _labels(controls)
-    check("Shift" in keys and "Q / R" in keys and "F1" in keys,
-        "Controls documents movement, camera and help shortcuts")
+    check(L10n.text("Right drag") in keys and "Q / R" in keys and "F1" in keys,
+        "Controls documents pointer, camera and help shortcuts")
     await _controls_scroll(controls)
     await keyboard(KEY_3)
     check(desk.active == "navigation", "Next cycles to another visible window")
@@ -1032,7 +1143,7 @@ func _controls_scroll(controls: Control) -> void:
     var bar := page.get_v_scroll_bar()
     var zoom: float = game.navigation.zoom
     var yaw: float = game.navigation.yaw
-    var at: Vector3 = game.pilot.global_position
+    var at: Vector3 = game.navigation.focus_point
     await keyboard(KEY_END)
     var end := page.scroll_vertical
     check(end > 0 and absf(end - (bar.max_value - bar.page)) < 1., "End reaches the last Controls shortcut")
@@ -1041,6 +1152,6 @@ func _controls_scroll(controls: Control) -> void:
     await keyboard(KEY_DOWN)
     check(previous < end and page.scroll_vertical > previous, "Page Up and the Down arrow scroll the focused Controls list")
     await keyboard(KEY_HOME)
-    check(page.scroll_vertical == 0 and game.pilot.global_position.is_equal_approx(at)
+    check(page.scroll_vertical == 0 and game.navigation.focus_point.is_equal_approx(at)
         and game.navigation.zoom == zoom and game.navigation.yaw == yaw,
-        "Home returns to the top of Controls without moving the camera or pilot")
+        "Home returns to the top of Controls without moving the camera")

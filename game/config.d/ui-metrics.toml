@@ -210,3 +210,15 @@ book_wide_width = 990
 # Defaults to 240 canvas pixels. Updates visible menus on save.
 # Width of the labeled Settings sidebar and integrated menu navigation (128 to 256).
 menu_navigation_width = 240
+
+# White Sandbox only. Uses the control scale and updates with other metrics on save.
+# Sandbox dock slot, including the clearance around each round action (48 to 80).
+sandbox_dock = 60
+# Sandbox dock slot on short or narrow displays (40 to 64).
+sandbox_dock_compact = 51
+# Sandbox desktop status strip (28 to 44).
+sandbox_status = 34
+# Sandbox status strip on short or narrow displays (26 to 40).
+sandbox_status_compact = 30
+# Sandbox title bar and list action targets (24 to 36).
+sandbox_symbol = 26

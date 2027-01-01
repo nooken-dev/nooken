@@ -1,8 +1,9 @@
 extends Control
-## The action illustrations use a 96-unit square. Only the artwork moves
-## during a press so that the button targets and their labels stay still.
+## The dock keeps an invariant slot per action. The round art responds to
+## hover and press without displacing adjacent controls or their shortcuts.
 const U := preload("res://ui/paint.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
+const DockPins := preload("res://sandbox/hud/dock_pins.gd")
 const BEZEL := preload("res://sandbox/hud/bezel.svg")
 const SYMBOLS := preload("res://sandbox/hud/symbols.svg")
 const LAUNCHER_HINT := "Ctrl + Alt + A"
@@ -13,7 +14,14 @@ signal clock_changed(now: Dictionary)
 signal dock_inset_changed
 
 var _buttons: Dictionary[String, Button] = {}
-var _caps: Dictionary[StringName, StyleBoxFlat] = {}
+var _empty := StyleBoxEmpty.new()
+var _hint: PanelContainer
+var _hint_text: Label
+var _pins: DockPins
+var _pin_scroll: ScrollContainer
+var _pin_row: HBoxContainer
+var _pin_buttons: Dictionary[String, Button] = {}
+var _pin_entries: Array = []
 var clock_source: Callable
 var _bar := preload("res://sandbox/hud/status_bar.gd").new()
 var _state := {"entries":[], "active":"", "system":{}, "windows":0, "visible":0,
@@ -36,25 +44,85 @@ func _ready() -> void:
     U.fill(self)
     _bar.setup(self, action_requested.emit, refresh_clock)
     refresh_clock()
-    for role: StringName in [&"sandbox.keycap", &"sandbox.selected", &"sandbox.disabled_keycap"]:
-        _caps[role] = U.plate(role, U.R_TRACK, 0, 0, 0, &"sandbox.ink", U.RULE)
-    # Use Paint's button input, focus and click handling. The round artwork
-    # replaces the face, including the focused and pressed states.
-    var empty := StyleBoxEmpty.new()
+    _hint = U.sheet(self, U.CLEAR, 0, 0, 0)
+    _hint.add_theme_stylebox_override("panel", Enamel.tooltip())
+    _hint.mouse_filter = MOUSE_FILTER_IGNORE
+    _hint_text = Enamel.label(U.txt(_hint, "", U.CAPTION, &"sandbox.chrome_text"))
+    _hint.hide()
     for i in ACTIONS.size():
         var id: String = ACTIONS[i]
-        var button := U.round_btn(self, "", "", action_requested.emit.bind(id), U.MINI, U.CLEAR)
-        button.name = id.capitalize()
-        for state in ["normal", "disabled", "hover", "hover_pressed", "pressed", "focus"]:
-            button.add_theme_stylebox_override(state, empty)
+        var button := _button(self, id.capitalize(), id)
         button.toggle_mode = id == "tile"
         button.draw.connect(_draw_button.bind(button, i))
-        U.watch_draw(button)
         _buttons[id] = button
+    _pin_scroll = Enamel.scroll(self, true)
+    _pin_scroll.name = "DockAppPins"
+    _pin_row = U.row(_pin_scroll, 0)
     resized.connect(_layout)
     U.watch_palette(self, _layout)
     _layout()
     _refresh()
+
+
+func _button(parent: Control, key: String, action: String) -> Button:
+    # Paint supplies input and focus while the dock paints its own circular face.
+    var button := U.round_btn(parent, "", "", action_requested.emit.bind(action), U.MINI, U.CLEAR)
+    button.name = key
+    for state: String in ["normal", "disabled", "hover", "hover_pressed", "pressed", "focus"]:
+        button.add_theme_stylebox_override(state, _empty)
+    button.focus_entered.connect(_show_hint.bind(button), CONNECT_DEFERRED)
+    button.focus_exited.connect(_hint.hide)
+    U.watch_draw(button)
+    return button
+
+
+func _show_hint(button: Button) -> void:
+    # Hover uses Godot's tooltip. Keyboard focus gets the same shortcut immediately.
+    if not is_instance_valid(button) or not button.has_focus(true) or not _dock_shown: return
+    _hint_text.text = button.tooltip_text
+    _hint.reset_size()
+    var x := button.get_global_rect().get_center().x - _hint.size.x * .5
+    _hint.position = Vector2(clampf(x, 0., maxf(0., size.x - _hint.size.x)),
+        _dock_top - _hint.size.y - U.px(U.XS)).round()
+    _hint.show()
+
+
+func set_pins(pins: DockPins) -> void:
+    _pins = pins
+    pins.changed.connect(_sync_pins)
+    _sync_pins()
+
+
+func _sync_pins() -> void:
+    var entries: Array = []
+    var choices := _pins.apps()
+    for kind in _pins.ids:
+        for app: Dictionary in choices:
+            if app.kind == kind:
+                entries.append([kind, app.title, _pins.app_icon(kind)])
+                break
+    if entries == _pin_entries: return
+
+    var restore := ""
+    for kind in _pin_buttons:
+        if _pin_buttons[kind].has_focus():
+            restore = kind
+            break
+    _pin_entries = entries
+    _pin_buttons.clear()
+    U.clear(_pin_row)
+    for entry: Array in entries:
+        var kind: String = entry[0]
+        var button := _button(_pin_row, "DockApp_" + kind, "launch:" + kind)
+        button.accessibility_name = entry[1]
+        button.tooltip_text = entry[1]
+        button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+        button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+        button.draw.connect(_draw_pin.bind(button, entry[2]))
+        _dock_input(button)
+        _pin_buttons[kind] = button
+    _layout()
+    if _dock_shown and _pin_buttons.has(restore): _pin_buttons[restore].grab_focus()
 
 
 func _notification(what: int) -> void:
@@ -76,7 +144,7 @@ func _refresh() -> void:
     var hints := [L10n.text("Open the app launcher"), L10n.text("Show windows and workspaces"),
         L10n.text("Cycle through windows"), L10n.text("Float windows") if _state.tiled else L10n.text("Tile windows"),
         L10n.text("Minimize the active window"), L10n.text("Orbit left"), L10n.text("Orbit right"),
-        L10n.text("Center on the player and reset the view")]
+        L10n.text("Reset the camera view")]
     _buttons.next.disabled = _state.windows == 0
     _buttons.hide.disabled = _state.visible == 0
     _buttons.tile.set_pressed_no_signal(_state.tiled)
@@ -114,23 +182,45 @@ func _flash(value: float) -> void:
 
 
 func _layout() -> void:
-    # Follow the short edge on wide screens. Keep a legible minimum at the
-    # compact game size, then shrink only when the row would run off-screen.
-    var desired := maxf(.78, minf(size.x / 1100., size.y / 810.))
-    var width := U.px(U.TILE_SM)
-    _scale = minf(desired, minf(size.y / 510., size.x / (ACTIONS.size() * width + U.px(U.LG))))
-    var cell := roundf(width * _scale)
-    var height := cell + roundf(U.px(U.LEAD) * maxf(.9, _scale))
-    var x := roundf((size.x - ACTIONS.size() * cell) * .5)
-    _dock_top = size.y - height - roundf(U.px(U.SECTION) * _scale)
-    _dock_depth = ceilf(size.y - _dock_top + U.px(U.XS) * _scale)
+    # Keep the action controls available while additional app pins scroll.
+    var compact := Enamel.compact(size)
+    var desired := U.px(U.SANDBOX_DOCK_COMPACT if compact else U.SANDBOX_DOCK)
+    var count := _pin_buttons.size()
+    var gap := U.px(U.SM) if count else 0
+    var available := maxf(1., size.x - U.px(U.SM) * 2 - gap)
+    var slots := ACTIONS.size() + int(count > 0)
+    var cell := maxf(1., floorf(minf(desired, available / slots)))
+    _scale = cell / U.metric(U.SANDBOX_DOCK)
+    var actions_width := ACTIONS.size() * cell
+    var shown := mini(count, maxi(0, floori((available - actions_width) / cell)))
+    var pin_width := shown * cell
+    var height := cell
+    if count > shown:
+        height = maxf(height, cell + _pin_scroll.get_h_scroll_bar().get_combined_minimum_size().y)
+    var x := roundf((size.x - actions_width - gap - pin_width) * .5)
+    var offset := U.px(U.GAP) + U.px(U.RULE) if compact else U.px(U.LG)
+    _dock_top = size.y - height - offset
+    var depth := ceilf(size.y - _dock_top + U.px(U.SNUG))
+    var changed := _dock_depth != depth
+    _dock_depth = depth
+
     for id: String in ACTIONS:
         var button := _buttons[id]
-        button.size = Vector2(cell, height)
-        button.position = Vector2(x, roundf(_dock_top + _dock_depth * _dock_offset))
+        button.size = Vector2.ONE * cell
+        button.position.x = x
         button.queue_redraw()
         x += cell
+    for button: Button in _pin_buttons.values():
+        button.custom_minimum_size = Vector2.ONE * cell
+        button.queue_redraw()
+    _pin_scroll.position.x = x + gap
+    _pin_scroll.size = Vector2(pin_width, height)
+    _slide_dock(_dock_offset)
+    if _hint.visible:
+        var focused := get_viewport().gui_get_focus_owner()
+        if focused is Button: _show_hint.call_deferred(focused)
     _bar.update(_state)
+    if changed: dock_inset_changed.emit()
 
 
 func top_inset() -> float:
@@ -149,10 +239,14 @@ func bottom_inset() -> float:
 func show_dock(value: bool) -> void:
     if value == _dock_shown and not (U.reduced_motion and _dock_slide): return
     _dock_shown = value
+    if not value: _hint.hide()
     if _dock_slide: _dock_slide.kill()
     _dock_slide = null
     for button: Button in _buttons.values():
         _dock_input(button)
+    for button: Button in _pin_buttons.values():
+        _dock_input(button)
+    _pin_scroll.mouse_filter = MOUSE_FILTER_STOP if value else MOUSE_FILTER_IGNORE
     # Resize the work area once, independently of the dock's slide.
     dock_inset_changed.emit()
     var target := 0. if value else 1.
@@ -168,9 +262,13 @@ func _dock_input(button: Button) -> void:
 
 func _slide_dock(offset: float) -> void:
     _dock_offset = offset
+    var top := roundf(_dock_top + offset * _dock_depth)
+    var showing := offset < 1. or _dock_shown
     for button: Button in _buttons.values():
-        button.position.y = roundf(_dock_top + offset * _dock_depth)
-        button.visible = offset < 1. or _dock_shown
+        button.position.y = top
+        button.visible = showing
+    _pin_scroll.position.y = top
+    _pin_scroll.visible = showing and not _pin_buttons.is_empty()
 
 
 func datetime() -> Dictionary:
@@ -184,9 +282,34 @@ func refresh_clock() -> void:
 
 
 func _draw_button(button: Button, index: int) -> void:
+    var active: bool = _state.panel == ACTIONS[index] or (button.toggle_mode and button.button_pressed)
+    var box := _draw_bezel(button, active)
+    var shade := Color(U.color(&"sandbox.disabled_keycap"), .56) if button.disabled else Color.WHITE
+    var unit := SYMBOLS.get_height()
+    button.draw_texture_rect_region(SYMBOLS, box, Rect2(index * unit, 0, unit, unit), shade)
+
+
+func _draw_pin(button: Button, icon: Texture2D) -> void:
+    var box := _draw_bezel(button, false).grow(-button.size.x * .22)
+    if icon:
+        button.draw_texture_rect(icon, box, false)
+        return
+    # Some desktop entries omit their icon. Keep their name available on the tile.
+    var face := Enamel.font()
+    var px := U.px(U.CAPTION)
+    var text := button.accessibility_name
+    if face.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > box.size.x:
+        while text.length() > 1 and face.get_string_size(text + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > box.size.x:
+            text = text.left(-1)
+        text += "…"
+    var baseline := box.get_center().y + .5 * (face.get_ascent(px) - face.get_descent(px))
+    button.draw_string(face, Vector2(box.position.x, baseline).round(), text, HORIZONTAL_ALIGNMENT_CENTER,
+        box.size.x, px, U.foreground(&"sandbox.keycap"))
+
+
+func _draw_bezel(button: Button, active: bool) -> Rect2:
     var edge := button.size.x
     var center := Vector2.ONE * edge * .5
-    var active: bool = _state.panel == ACTIONS[index] or (button.toggle_mode and button.button_pressed)
     var down := not button.toggle_mode and button.button_pressed
     var hover := button.is_hovered() and not button.disabled
     var flash := _pulse if _flashing == button else 0.
@@ -194,55 +317,11 @@ func _draw_button(button: Button, index: int) -> void:
     var box := Rect2(Vector2.ZERO, Vector2.ONE * edge)
     button.draw_texture_rect(BEZEL, box, false)
     if active or hover or down or flash > .02:
-        button.draw_circle(center, edge * .401, U.color(rim), false, U.px(U.SELECT) * _scale, true)
+        button.draw_circle(center, edge * .401, U.color(rim), false, U.px(U.FOCUS) * _scale, true)
     if button.has_focus(true):
         var focus := float(U.px(U.FOCUS)) * maxf(1., _scale)
         button.draw_circle(center, edge * .47, U.color(&"sandbox.focus"), false, focus * 2., true)
         button.draw_circle(center, edge * .45, U.color(&"sandbox.hover"), false, focus, true)
-    var shade := Color(U.color(&"sandbox.disabled_keycap"), .56) if button.disabled else Color.WHITE
-    if not U.reduced_motion:
-        var bump := -.06 if down else .065 if hover else 0.
-        box = box.grow((bump + flash * .09) * edge * .5)
-    var unit := SYMBOLS.get_height()
-    button.draw_texture_rect_region(SYMBOLS, box, Rect2(index * unit, 0, unit, unit), shade)
-    _caption(button, index, active or hover)
-
-
-func _caption(button: Button, index: int, highlighted: bool) -> void:
-    var edge := button.size.x
-    var size_px := roundi(U.px(U.BODY) * maxf(.9, _scale))
-    var caption := button.accessibility_name.to_upper()
-    var gap := U.px(U.XS) * _scale
-    var cap := roundf(U.px(U.LEAD) * maxf(.9, _scale))
-    var span := Enamel.font(true).get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
-    # Condense the miniature legends to fit their keys. Retain
-    # the key and tooltip alone if a longer translation still cannot fit.
-    var aspect := minf(1., (edge - cap - gap * 2.) / maxf(1., span))
-    span *= aspect
-    if aspect < .66:
-        caption = ""
-        span = 0.
-        gap = 0.
-    var at := Vector2(roundf((edge - span - gap - cap) * .5), edge)
-    var role := &"sandbox.disabled_keycap" if button.disabled else &"sandbox.selected" if highlighted else &"sandbox.keycap"
-    button.draw_style_box(_caps[role], Rect2(at, Vector2.ONE * cap))
-    _text(button, str(index + 1), at + Vector2.ONE * cap * .5, size_px, &"sandbox.key_ink")
-    if not caption: return
-    button.draw_set_transform(at + Vector2(cap + roundf(gap), 0.), 0., Vector2(aspect, 1.))
-    _text(button, caption, Vector2(0., cap * .5), size_px,
-        &"sandbox.disabled" if button.disabled else &"sandbox.ink", HORIZONTAL_ALIGNMENT_LEFT)
-    button.draw_set_transform(Vector2.ZERO)
-
-
-func _text(item: Control, words: String, at: Vector2, px: int, role: StringName,
-        align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
-    if not words: return
-    var face := Enamel.font(true)
-    var width := face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-    if align == HORIZONTAL_ALIGNMENT_CENTER: at.x -= width * .5
-    at.y += (face.get_ascent(px) - face.get_descent(px)) * .5
-    # The pale outline protects strokes as the field moves behind the legend.
-    if align == HORIZONTAL_ALIGNMENT_LEFT:
-        item.draw_string_outline(face, at.round(), words, HORIZONTAL_ALIGNMENT_LEFT, -1, px,
-            U.px(U.SELECT), U.color(&"sandbox.readout"))
-    item.draw_string(face, at.round(), words, HORIZONTAL_ALIGNMENT_LEFT, -1, px, U.foreground(role))
+    if U.reduced_motion: return box
+    var bump := -.06 if down else .065 if hover else 0.
+    return box.grow((bump + flash * .09) * edge * .5)

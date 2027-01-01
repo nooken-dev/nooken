@@ -371,31 +371,34 @@ backdrop = "#091f24"
 fps_background = "#183c3be0"
 
 [ui.palette.shared.sandbox]
-# The status bar, app titles and shortcut captions share this palette.
+# Keep window, status and shortcut colors independent of the field.
 ink = "$sandbox_ink"
-readout = "$sandbox_ivory"
-keycap = "$sandbox_key"
+chrome = "$sandbox_chrome"
+chrome_text = "$sandbox_ivory"
+keycap = "$sandbox_ivory"
 key_ink = "$sandbox_ink"
 bar_hover = "$sandbox_status_hover"
+bar_active = "$sandbox_status_active"
 bar_dim = "$sandbox_status_secondary"
+bar = "$sandbox_status"
+bar_rule = "$sandbox_separator"
+frame_edge = "$sandbox_frame"
+frame_rim = "$sandbox_frame_rim"
+frame_active = "$sandbox_frame_active"
+close_hover = "$sandbox_title_close"
+# Slider fills and handle centers always touch dark strokes.
+# Light appearance supplies darker text and borders for these roles on paper.
 windows = "$sandbox_gold"
-# Button states share the enamel colors of the shortcut illustrations.
+muted = "$sandbox_status_secondary"
+# The dock, active workspace and selected actions share a single amber accent.
 hover = "$sandbox_light_gold"
 pressed = "$sandbox_copper"
 selected = "$sandbox_gold"
 focus = "$sandbox_focus"
-disabled = "$sandbox_disabled"
 disabled_keycap = "$sandbox_dim"
-# Solid backgrounds keep panel contrast independent of the animated field.
-panel = "$sandbox_charcoal"
-surface = "$sandbox_graphite"
-field = "$sandbox_well"
-rim = "$sandbox_steel"
-# The unfilled track contrasts with both the amber level and its dark panel.
-track = "$sandbox_track"
-muted = "$sandbox_silver"
 edge = "$sandbox_edge"
 shine = "$sandbox_highlight"
+shadow = "$sandbox_shadow"
 
 [ui.palette.shared.island_view]
 # Surface fill for island view build.

@@ -50,17 +50,16 @@ impl Probe {
 
         }
 
+        let mut response = json!({});
         if let Some(site) = self.site {
-            let mut response = json!({"site": site});
-            if let Some(playback) = &self.playback {
-                response["playback"] = playback.clone();
-            }
-            response
+            response["site"] = json!(site);
         } else if self.pending.is_some() {
-            json!({"pending": true})
-        } else {
-            json!({})
+            response["pending"] = json!(true);
         }
+        if let Some(playback) = &self.playback {
+            response["playback"] = playback.clone();
+        }
+        response
     }
 
     pub(super) fn resolve(&mut self, id: &str, response: &Value) -> bool {
@@ -77,11 +76,9 @@ impl Probe {
             _ => None,
         };
 
-        self.playback = if self.site == Some("youtube") {
-            playback(&response["playback"])
-        } else {
-            None
-        };
+        // Firefox's media session belongs to the whole browser, whereas
+        // the selected document controls only this window's surface.
+        self.playback = playback(&response["playback"]);
 
         true
     }
@@ -165,11 +162,21 @@ mod tests {
             Some(json!({"state": "playing", "position": 12.5}))
         );
 
-        probe.pending = Some("other".into());
-        assert!(probe.resolve(
-            "other",
-            &json!({"site": "gmail", "playback": response["playback"]})
-        ));
+        for site in [json!("gmail"), json!(""), Value::Null] {
+            probe.pending = Some("other".into());
+            assert!(probe.resolve(
+                "other",
+                &json!({"site": site, "playback": response["playback"]})
+            ));
+            assert_eq!(probe.site, site.as_str());
+            assert_eq!(
+                probe.playback,
+                Some(json!({"state": "playing", "position": 12.5}))
+            );
+        }
+
+        probe.pending = Some("done".into());
+        assert!(probe.resolve("done", &json!({"site": "gmail"})));
         assert!(probe.playback.is_none());
     }
 }

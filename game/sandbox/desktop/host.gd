@@ -207,7 +207,9 @@ func _process(_delta: float) -> void:
                 desk.changed.emit()
             if not view.transient and Apps.browser(view.kind):
                 browser_window.emit(slot, info)
-        if view.visible: _surfaces[slot].update_client(info, feeds.texture(slot), not view.is_expanding())
+        if view.visible:
+            var allow_resize: bool = not view.is_expanding() and not desk.resizing(view)
+            _surfaces[slot].update_client(info, feeds.texture(slot), allow_resize)
         if slot != _selected: continue
         if _input.pending() and info.get("state") == "live":
             select(slot)

@@ -1,7 +1,10 @@
 extends Node3D
-## A single opaque batch of bent ribbons and five-petal flowers.
-## The soil continues past the detailed grass around the camera's focus.
+## A finite ground plane that follows the camera's focus. Grass adds a
+## single opaque batch of bent blades and flowers around that focus.
 
+signal ground_changed
+
+const STYLES := ["panels", "grid", "grass", "plaza", "dusk"]
 const PLOT := 2.5
 const ROWS := 18
 const BLADES_PER_TUFT := 5
@@ -9,26 +12,84 @@ const DISTANT_BLADES := 2
 const DETAIL_RADIUS := 16.
 const GRASS_HEIGHT := .55
 const FOOTPRINT_PADDING := 1.1
+const DEVICE_LIMIT := 8
 const SHAPE := [
 	Vector2(-1., 0.), Vector2(1., 0.),
 	Vector2(-.68, .55), Vector2(.68, .55),
 	Vector2(0., 1.),
 ]
 
-var _grass := MultiMesh.new()
-var _paint := ShaderMaterial.new()
+var ground_style := "panels"
+var ground_material: ShaderMaterial:
+	get: return _soil.material_override as ShaderMaterial
+var _studio := ShaderMaterial.new()
+var _paving: ShaderMaterial
 var _soil := MeshInstance3D.new()
+var _device_footprints := PackedVector4Array()
+var _grass: MultiMesh
+var _blades: MultiMeshInstance3D
+var _paint: ShaderMaterial
 var _near: ArrayMesh
 var _far: ArrayMesh
 var _center := Vector2.INF
 var _right := Vector2.ZERO
 var _half_extents := Vector2.ZERO
 var _wind := 0.
-var _wake := PackedVector2Array()
 
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_studio.shader = preload("res://sandbox/field/studio_floor.gdshader")
+	_soil.mesh = PlaneMesh.new()
+	_soil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_soil)
+	_apply_ground_style()
+
+
+func set_ground_style(style: String) -> void:
+	var next := style if style in STYLES else "panels"
+	if next == ground_style: return
+	ground_style = next
+	if is_node_ready(): _apply_ground_style()
+
+
+func _apply_ground_style() -> void:
+	var material := _studio
+	if ground_style == "grass":
+		if not _blades: _start_grass()
+		_blades.show()
+		material = _paint
+	else:
+		if ground_style in ["plaza", "dusk"]:
+			if not _paving: _start_paving()
+			material = _paving
+		else:
+			_studio.set_shader_parameter("grid_mode", ground_style == "grid")
+		if _blades and _blades.visible:
+			_blades.hide()
+			_grass.visible_instance_count = 0
+			_center = Vector2.INF
+	_soil.material_override = material
+	_apply_device_footprints(material)
+	ground_changed.emit()
+
+
+func _start_paving() -> void:
+	_paving = ShaderMaterial.new()
+	_paving.shader = preload("res://sandbox/field/paving.gdshader")
+	# Generated once and mipmapped so the finish stays still during zoom.
+	var noise := FastNoiseLite.new()
+	noise.seed = 931
+	noise.frequency = .435
+	noise.fractal_octaves = 2
+	var grain := noise.get_seamless_image(128, 128)
+	grain.generate_mipmaps()
+	_paving.set_shader_parameter("grain", ImageTexture.create_from_image(grain))
+
+
+func _start_grass() -> void:
+	_grass = MultiMesh.new()
+	_paint = ShaderMaterial.new()
 	var noise := FastNoiseLite.new()
 	noise.seed = 5286
 	noise.frequency = .035
@@ -41,32 +102,33 @@ func _ready() -> void:
 	_near = _plot(BLADES_PER_TUFT)
 	_far = _plot(DISTANT_BLADES)
 	_grass.mesh = _near
-	var blades := MultiMeshInstance3D.new()
-	blades.multimesh = _grass
-	blades.material_override = _paint
-	blades.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(blades)
-
-	_soil.mesh = PlaneMesh.new()
-	_soil.material_override = _paint
-	_soil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_soil)
+	_blades = MultiMeshInstance3D.new()
+	_blades.multimesh = _grass
+	_blades.material_override = _paint
+	_blades.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_blades)
 
 
 func set_device_footprints(footprints: PackedVector4Array) -> void:
-	var shapes := footprints.duplicate()
-	shapes.resize(8)
-	_paint.set_shader_parameter("device_footprints", shapes)
-	_paint.set_shader_parameter("device_count", footprints.size())
+	_device_footprints = footprints.slice(0, DEVICE_LIMIT)
+	if is_node_ready(): _apply_device_footprints(ground_material)
 
 
-func update_field(delta: float, player: Vector3, camera: Camera3D,
+func _apply_device_footprints(material: ShaderMaterial) -> void:
+	var shapes := _device_footprints.duplicate()
+	shapes.resize(DEVICE_LIMIT)
+	material.set_shader_parameter("device_footprints", shapes)
+	material.set_shader_parameter("device_count", _device_footprints.size())
+
+
+func update_field(delta: float, camera: Camera3D,
 		view_height: float, focus: Vector3, reduced_motion: bool) -> void:
 	var viewport := camera.get_viewport().get_visible_rect().size
 	var aspect := viewport.x / maxf(1., viewport.y)
 	var soil_radius := camera.far * 2. + view_height * maxf(1., aspect)
 	_soil.position = Vector3(focus.x, -.004, focus.z)
 	_soil.scale = Vector3(soil_radius, 1., soil_radius)
+	if ground_style != "grass": return
 
 	# The finer ribbons shrink away before the mesh stops submitting them.
 	# The remaining grass blends into the soil at landscape scale and
@@ -92,22 +154,6 @@ func update_field(delta: float, player: Vector3, camera: Camera3D,
 	if not reduced_motion:
 		_wind += delta
 	_paint.set_shader_parameter("wind_time", _wind)
-
-	# Four following points approximate the path, including turns. Each
-	# closes on the point ahead, so a stationary footprint leaves no streak.
-	var feet := Vector2(player.x, player.z)
-	var trail := 0.
-	if _wake.is_empty() or reduced_motion or _wake[0].distance_to(feet) > 1.:
-		_wake.resize(5)
-		_wake.fill(feet)
-	else:
-		var recovery := 1. - exp(-5. * delta)
-		_wake[0] = feet
-		for i in range(1, _wake.size()):
-			_wake[i] = _wake[i].lerp(_wake[i - 1], recovery)
-			trail = maxf(trail, feet.distance_to(_wake[i]))
-	_paint.set_shader_parameter("wake", _wake)
-	_paint.set_shader_parameter("trail_length", trail)
 
 
 func _footprint(camera: Camera3D, focus: Vector3, right: Vector2) -> Rect2:

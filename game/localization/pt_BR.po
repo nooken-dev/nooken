@@ -768,6 +768,9 @@ msgstr "Apontar para o chão"
 msgid "Aim at the table."
 msgstr "Aponte para a mesa."
 
+msgid "All matching apps are pinned"
+msgstr "Todos os aplicativos encontrados já estão fixados"
+
 msgid "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions, desktop layout changes, column scrolling and VR window transitions. Applies to the next transition or window opening."
 msgstr "Animação do HUD, da grade de atalhos, do dock de aplicativos e das janelas do jogo. Use \"slide\", \"center\", \"edges\", \"fade\" ou \"instant\". Em \"center\" e \"edges\", os ícones do HUD aparecem em sequência. Nos três primeiros modos, as janelas entram com uma leve mudança de escala. \"instant\" também pula as transições entre páginas e as mudanças de largura das Configurações, as animações de layout da área de trabalho, a rolagem entre colunas e as transições das janelas de RV. Vale a partir da próxima transição ou abertura de janela."
 
@@ -783,8 +786,23 @@ msgstr "Damasco"
 msgid "Auto puts the numbered pockets opposite the dock."
 msgstr "Automático posiciona os bolsos numerados no lado oposto ao dock."
 
+msgid "Band cues"
+msgstr "Marcações da banda"
+
+msgid "Bass"
+msgstr "Baixo"
+
+msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. In the sandbox, Camera effects adds tilt-shift at the same quality levels as directional shadows. Both passes pause during continuous resize. Applies immediately."
+msgstr "Desfoque cenários distantes nas qualidades Alta e Ultra, inclusive o horizonte do escritório. Em GPUs integradas com Forward+ no Linux, o desfoque à distância está disponível na qualidade Ultra. No NVK com Wayland, o desfoque à distância exige tela cheia para evitar cores desbotadas em janelas. No sandbox, os Efeitos da câmera adicionam o efeito miniatura nas mesmas qualidades das sombras direcionais. Ambos pausam durante o redimensionamento contínuo. Aplicação imediata."
+
+msgid "Camera effects"
+msgstr "Efeitos da câmera"
+
 msgid "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2, and both app and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy."
 msgstr "Altura dos botões e espaçamento. \"standard\" (padrão) usa as dimensões abaixo. Antes de aplicar a escala da interface, \"compact\" limita a altura a 28 pixels de tela, as margens verticais a 4, os intervalos a 2 e os ícones de aplicativos e ferramentas a 20. As áreas de trabalho aparecem numeradas. Passe o ponteiro para ver os nomes. A configuração é recarregada ao salvar e segue a política do perfil."
+
+msgid "Choose a MIDI file"
+msgstr "Escolher um arquivo MIDI"
 
 msgid "Choose the size, width and controls on the dock."
 msgstr "Escolha o tamanho, a largura e os controles do dock."
@@ -798,17 +816,47 @@ msgstr "Compacto"
 msgid "Connected"
 msgstr "Conectado"
 
+msgid "Content below the dark title bar, including fields, tool buttons and menu sheets."
+msgstr "Conteúdo abaixo da barra de título escura, incluindo campos, botões de ferramentas e menus."
+
+msgid "Could not read saved band cues."
+msgstr "Não foi possível ler as marcações da banda salvas."
+
+msgid "Could not read that MIDI file."
+msgstr "Não foi possível ler esse arquivo MIDI."
+
+msgid "Could not save band cues."
+msgstr "Não foi possível salvar as marcações da banda."
+
+msgid "Could not save camera effects."
+msgstr "Não foi possível salvar os efeitos da câmera."
+
+msgid "Could not save the ground setting."
+msgstr "Não foi possível salvar a configuração do piso."
+
+msgid "Could not save the window layout."
+msgstr "Não foi possível salvar o layout das janelas."
+
 msgid "Display"
 msgstr "Tela"
 
 msgid "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"applications\" shows every app window in the active workspace, including minimized windows. Older lists use the first \"windows\" or \"app:<kind>\" entry for this block. \"hide:<kind>\" entries are ignored. \"divider\" shows a single line between visible controls in the same group. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control wins. Unknown controls are ignored. \"audio\" controls playing media. \"volume\" controls device sound. \"wifi\" and \"bluetooth\" open connection settings. \"brightness\" opens the backlight control. \"battery\" shows the charge on supported laptops. \"clock\" shows local time. \"system\" opens the system tray. Windows and WSL open Windows Settings for host controls. Other unavailable devices are omitted. Controls that do not fit move to More. The watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy."
 msgstr "Itens do dock da esquerda para a direita. Omita um controle para ocultá-lo. Uma lista vazia oculta o dock e libera o espaço reservado. \"applications\" mostra todas as janelas de aplicativos no espaço de trabalho ativo, incluindo as minimizadas. Listas antigas usam a primeira entrada \"windows\" ou \"app:<kind>\" para esse bloco. Entradas \"hide:<kind>\" são ignoradas. \"divider\" exibe uma única linha entre controles visíveis do mesmo grupo. \"splitter\" inicia outro grupo contornado. Repita a entrada para criar mais grupos. \"workspace\" mostra os espaços de trabalho com aplicativos abertos, incluindo os minimizados. \"new\" abre o Inicializador e só aparece quando o computador atual está sem aplicativos abertos. Listas antigas podem usar \"find\" para o mesmo controle. Para cada outro controle, vale a primeira entrada. Controles desconhecidos são ignorados. \"audio\" controla a reprodução de mídia e \"volume\" ajusta o som do dispositivo. \"wifi\" e \"bluetooth\" abrem as configurações de conexão. \"brightness\" ajusta o brilho da tela. \"battery\" mostra a carga em notebooks compatíveis. \"clock\" mostra a hora local. \"system\" abre a bandeja do sistema. No Windows e no WSL, os controles do computador abrem as Configurações do Windows. Outros dispositivos indisponíveis ficam ocultos. Os controles que não couberem vão para Mais. O relógio de pulso e Sair do modo Foco aparecem quando aplicáveis. A configuração é recarregada ao salvar e segue a política do perfil."
 
+msgid "Dock settings"
+msgstr "Configurações do dock"
+
 msgid "Dock size"
 msgstr "Tamanho do dock"
 
 msgid "Dock width"
 msgstr "Largura do dock"
+
+msgid "Drums"
+msgstr "Bateria"
+
+msgid "Dusk workshop"
+msgstr "Oficina ao entardecer"
 
 msgid "Fit contents"
 msgstr "Ajustar ao conteúdo"
@@ -822,26 +870,119 @@ msgstr "Largura total"
 msgid "Got it"
 msgstr "Entendi"
 
+msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels. Sandbox directional shadows use Auto or High on discrete Forward+ GPUs, or Ultra on any Forward+ GPU."
+msgstr "Qualidade gráfica. Use -1 para medir o tempo de quadros na inicialização e escolher entre Baixa e Alta. Use 0 para Baixa, 1 para Equilibrada, 2 para Alta ou 3 para Ultra. Os valores fixos são aplicados imediatamente. Com Forward+ no Linux, a qualidade Alta usa menos pixels, suavização de serrilhado no espaço da tela e duas cascatas de sombras suaves em GPUs integradas. Em GPUs dedicadas, a qualidade Alta usa essa suavização em janelas de pelo menos 1920 × 1080 pixels. As sombras direcionais do sandbox funcionam em Automática ou Alta com GPUs dedicadas no Forward+ e em Ultra com qualquer GPU no Forward+."
+
+msgid "Graphite counterparts for Dark appearance."
+msgstr "Tons de grafite equivalentes para a aparência escura."
+
+msgid "Ground"
+msgstr "Piso"
+
+msgid "Ground surface. Choose \"panels\" for inset tiles, \"grid\" for the studio grid, \"grass\" for the white meadow, \"plaza\" for porcelain paving in daylight or \"dusk\" for metalwork in sunset light. Takes effect immediately and is saved per sandbox when changed in System."
+msgstr "Superfície do piso. Escolha \"panels\" para placas, \"grid\" para grade de estúdio, \"grass\" para prado branco, \"plaza\" para porcelanato à luz do dia ou \"dusk\" para metal ao entardecer. Alterações em Sistema entram em vigor imediatamente e são salvas para cada sandbox."
+
+msgid "Guitar"
+msgstr "Guitarra"
+
+msgid "Hyprland"
+msgstr "Hyprland"
+
+msgid "Import MIDI"
+msgstr "Importar MIDI"
+
+msgid "Installed Linux apps"
+msgstr "Aplicativos Linux instalados"
+
+msgid "Keep window, status and shortcut colors independent of the field."
+msgstr "Mantenha as cores das janelas, da barra de status e dos atalhos independentes do campo."
+
 msgid "Limited connection"
 msgstr "Conexão limitada"
+
+msgid "MIDI files"
+msgstr "Arquivos MIDI"
 
 msgid "More dock items"
 msgstr "Mais itens do dock"
 
+msgid "Move %s left"
+msgstr "Mover %s para a esquerda"
+
+msgid "Move %s right"
+msgstr "Mover %s para a direita"
+
 msgid "Needs your input"
 msgstr "Precisa da sua atenção"
+
+msgid "No Linux apps available"
+msgstr "Nenhum aplicativo Linux disponível"
+
+msgid "No MIDI file selected."
+msgstr "Nenhum arquivo MIDI selecionado."
+
+msgid "No apps pinned"
+msgstr "Nenhum aplicativo fixado"
 
 msgid "No brightness control"
 msgstr "Sem controle de brilho"
 
+msgid "Open YouTube in Firefox to place the projector."
+msgstr "Abra o YouTube no Firefox para colocar o projetor."
+
+msgid "Open the band video in Firefox to set cues."
+msgstr "Abra o vídeo da banda no Firefox para definir marcações."
+
+msgid "Panel tiles"
+msgstr "Placas de pedra"
+
+msgid "Pin %s to the dock"
+msgstr "Fixar %s no dock"
+
+msgid "Pinned apps"
+msgstr "Aplicativos fixados"
+
+msgid "Playback %s"
+msgstr "Posição %s"
+
+msgid "Porcelain plaza"
+msgstr "Praça de porcelanato"
+
 msgid "Power settings"
 msgstr "Configurações de energia"
+
+msgid "Release focus or close a menu"
+msgstr "Liberar o foco ou fechar um menu"
+
+msgid "Reset the camera view"
+msgstr "Redefinir a vista da câmera"
+
+msgid "Return focus to the scene."
+msgstr "Devolva o foco à cena."
+
+msgid "Sandbox desktop status strip (28 to 44)."
+msgstr "Barra de status do sandbox (28 a 44)."
+
+msgid "Sandbox dock slot on short or narrow displays (40 to 64)."
+msgstr "Espaço no dock do sandbox em telas baixas ou estreitas (40 a 64)."
+
+msgid "Sandbox status strip on short or narrow displays (26 to 40)."
+msgstr "Barra de status do sandbox em telas baixas ou estreitas (26 a 40)."
+
+msgid "Sandbox title bar and list action targets (24 to 36)."
+msgstr "Barra de título do sandbox e alvos de ações nas listas (24 a 36)."
 
 msgid "Shows charge and power settings on a laptop."
 msgstr "Mostra a carga da bateria e as configurações de energia do notebook."
 
 msgid "Shows local time. Select to open date and time settings."
 msgstr "Mostra a hora local. Selecione para abrir as configurações de data e hora."
+
+msgid "Singer"
+msgstr "Voz"
+
+msgid "Slider fills and handle centers always touch dark strokes. Light appearance supplies darker text and borders for these roles on paper."
+msgstr "As barras e os puxadores dos controles deslizantes sempre têm contornos escuros. A aparência clara usa texto e bordas mais escuros sobre o papel."
 
 msgid "Sound settings"
 msgstr "Configurações de som"
@@ -852,17 +993,54 @@ msgstr "Padrão"
 msgid "Stretch the dock across the screen."
 msgstr "Estenda o dock por toda a largura da tela."
 
+msgid "Studio grid"
+msgstr "Grade de estúdio"
+
 msgid "Switch computer"
 msgstr "Trocar de computador"
+
+msgid "That MIDI file has no band parts."
+msgstr "Esse arquivo MIDI não contém partes da banda."
 
 msgid "The dimensions below use canvas pixels and update the dock on save. HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. The default (-1) aligns a fitted dock with the shortcut row and insets a full bar by 8. Updates on save."
 msgstr "As dimensões abaixo usam pixels da área de desenho e atualizam o dock ao salvar. Espaçamento do HUD · Distância da borda escolhida na ilha, de -1 a 96 pixels da área de desenho. O padrão (-1) alinha o dock ajustado ao conteúdo à fileira de atalhos e mantém uma margem de 8 no dock de largura total. Atualiza ao salvar."
 
+msgid "The dock, active workspace and selected actions share a single amber accent."
+msgstr "O dock, a área de trabalho ativa e as ações selecionadas compartilham o mesmo tom de âmbar."
+
+msgid "Thin strokes separate controls while active edges use the darker amber ink."
+msgstr "Traços finos separam os controles. Bordas ativas usam âmbar mais escuro."
+
 msgid "This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooken on a Linux computer or in a Linux virtual machine.*"
 msgstr "Esta demonstração não abre nem gerencia os apps do Windows ou do Mac. Para usar o gerenciador de janelas, instale o Nooken em um computador com Linux ou em uma máquina virtual com Linux.*"
 
+msgid "Toggle a part at its entrance or rest."
+msgstr "Ative uma parte quando ela começar e desative na pausa."
+
+msgid "Unavailable"
+msgstr "Indisponível"
+
+msgid "Undo cue"
+msgstr "Desfazer marcação"
+
+msgid "Unpin %s from the dock"
+msgstr "Desafixar %s do dock"
+
 msgid "Use smaller icons and numbered workspaces. Hover to see names."
 msgstr "Use ícones menores e áreas de trabalho numeradas. Passe o ponteiro para ver os nomes."
+
+msgid "White Sandbox only. Uses the control scale and updates with other metrics on save. Sandbox dock slot, including the clearance around each round action (48 to 80)."
+msgstr "Só no sandbox branco. Usa a escala dos controles e é atualizado com as outras métricas ao salvar. Espaço no dock do sandbox, incluindo a margem ao redor de cada ação circular (48 a 80)."
+
+msgid "White Sandbox. The bar and window chrome float above the live 3D scene."
+msgstr "Sandbox branco. A barra e as molduras das janelas flutuam sobre a cena 3D em tempo real."
+
+msgid "White meadow"
+msgstr "Prado branco"
+
+msgctxt "sandbox window layout"
+msgid "Windows"
+msgstr "Windows"
 
 msgid "backward"
 msgstr "trás"
@@ -2034,9 +2212,6 @@ msgstr "Bluetooth"
 
 msgid "Bluetooth."
 msgstr "Bluetooth."
-
-msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. Applies immediately."
-msgstr "Desfoque o cenário distante nos níveis Alto e Ultra, incluindo a vista do escritório. Em GPUs integradas no Linux com Forward+, o desfoque de distância está disponível no nível Ultra. No Wayland com NVK, o desfoque de distância exige tela cheia para evitar cores desbotadas no modo de área de trabalho. Aplica-se imediatamente."
 
 msgid "Board saved as Markdown in "
 msgstr "Placa salva como Markdown em "
@@ -5578,9 +5753,6 @@ msgstr "Google Chrome"
 
 msgid "Graphics quality"
 msgstr "Qualidade gráfica"
-
-msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels."
-msgstr "Qualidade gráfica. Use -1 para medir a duração dos quadros na inicialização e escolher entre Baixa e Alta. Use 0 para Baixa, 1 para Equilibrada, 2 para Alta ou 3 para Ultra. As opções fixas são aplicadas imediatamente. Em GPUs integradas no Linux com Forward+, o nível Alto usa menos pixels, suavização de serrilhado em espaço de tela e duas cascatas de sombras suaves. Em GPUs dedicadas no Linux com Forward+, o nível Alto usa suavização de serrilhado em espaço de tela nas janelas de pelo menos 1920 × 1080 pixels."
 
 msgid "Green"
 msgstr "Verde."
@@ -15340,9 +15512,6 @@ msgstr "Girar a câmera para a esquerda"
 msgid "Orbit right"
 msgstr "Girar a câmera para a direita"
 
-msgid "Center on the player and reset the view"
-msgstr "Centralizar a câmera no personagem e restaurar a vista inicial"
-
 msgid "Workspace %d"
 msgstr "Área de trabalho %d"
 
@@ -15355,24 +15524,12 @@ msgstr "Mostrar controles"
 msgid "Navigation"
 msgstr "Navegação"
 
-msgid "Walk to start"
-msgstr "Voltar a pé ao ponto de partida"
-
 msgid "Zoom %d%%"
 msgstr "Zoom de %d%%"
-
-msgid "Walk"
-msgstr "Andar"
-
-msgid "Hold while walking to run"
-msgstr "Mantenha a tecla pressionada ao andar para correr"
 
 msgctxt "sandbox"
 msgid "Click"
 msgstr "Clique"
-
-msgid "Move to a point. Hold and drag to steer."
-msgstr "Clique para ir até um ponto. Segure e arraste para mudar de direção."
 
 msgid "Orbit left or right"
 msgstr "Girar a câmera para a esquerda ou a direita"
@@ -15386,9 +15543,6 @@ msgstr "Trocar de área de trabalho"
 msgid "Move the active window"
 msgstr "Mover a janela ativa para outra área de trabalho"
 
-msgid "Release focus, close a menu or stop walking"
-msgstr "Tirar o foco da janela, fechar um menu ou parar de andar"
-
 msgid "System controls"
 msgstr "Controles do sistema"
 
@@ -15400,28 +15554,6 @@ msgstr "Abrir aplicativos"
 
 msgid "Nooken · White sandbox"
 msgstr "Nooken · Sandbox branco"
-
-msgid "Walking speed in metres per second, 0.5 to 6."
-msgstr "Velocidade ao caminhar, de 0,5 a 6 m/s."
-
-msgid "Shift and pointer travel speed in metres per second, 0.5 to 10, at least walk_speed."
-msgstr "Velocidade ao se mover com Shift ou com o ponteiro, de 0,5 a 10 m/s. Não pode ser menor que walk_speed."
-
-
-msgid "Sandbox status bar and shortcuts over the white field in both appearances. Repaint on save."
-msgstr "Cores da barra de status e dos atalhos do sandbox sobre o campo branco nos temas claro e escuro. Atualizadas ao salvar."
-
-msgid "The status bar, app titles and shortcut captions share this palette."
-msgstr "A barra de status, os títulos dos aplicativos e os rótulos dos atalhos usam esta paleta."
-
-msgid "Button states share the enamel colors of the shortcut illustrations."
-msgstr "Os estados dos botões usam as mesmas cores esmaltadas dos ícones de atalho."
-
-msgid "Solid backgrounds keep panel contrast independent of the animated field."
-msgstr "Fundos opacos preservam o contraste dos painéis mesmo quando a vegetação se move."
-
-msgid "The unfilled track contrasts with both the amber level and its dark panel."
-msgstr "O trecho vazio da barra contrasta com o nível em âmbar e o fundo escuro do painel."
 
 msgid "Orbit and tilt the camera"
 msgstr "Orbitar e inclinar a câmera"
@@ -15435,9 +15567,6 @@ msgstr "Mover a câmera. Shift e arrastar com o botão direito também funciona.
 msgid "Zoom with the keys, wheel or pinch"
 msgstr "Ajustar o zoom com as teclas, a roda do mouse ou um gesto de pinça"
 
-msgid "Reset the camera and follow the player"
-msgstr "Redefinir a câmera e seguir a personagem"
-
 msgid "Choose a spot or use arrows. Enter places it. Esc cancels."
 msgstr "Escolha um local ou use as setas. Enter posiciona. Esc cancela."
 
@@ -15449,9 +15578,6 @@ msgstr "Arraste a moldura para mover. Segure Shift ao arrastar para girar."
 
 msgid "Move device"
 msgstr "Mover aparelho"
-
-msgid "Open YouTube in Firefox to place its live screen."
-msgstr "Abra o YouTube no Firefox para colocar a tela ao vivo."
 
 msgid "Place device"
 msgstr "Posicionar aparelho"

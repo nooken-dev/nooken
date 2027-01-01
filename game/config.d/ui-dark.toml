@@ -489,6 +489,23 @@ pull_screw = "#795839"
 # Background of the file extension tag.
 file_extension = "#384841"
 
+[ui.palette.dark.sandbox]
+# Content below the dark title bar, including fields, tool buttons and menu sheets.
+panel = "$sandbox_paper_dark"
+surface = "$sandbox_glass_dark"
+field = "$sandbox_glass_dark"
+line = "$sandbox_line_dark"
+divider = "$sandbox_divider_dark"
+switch_knob = "$sandbox_ink"
+track = "$sandbox_track_dark"
+level = "$sandbox_level_dark"
+level_hover = "$sandbox_ivory"
+readout = "$sandbox_ivory"
+disabled = "$sandbox_status_secondary"
+rim = "$sandbox_outline_dark"
+control_hover = "$sandbox_control_hover_dark"
+control_down = "$sandbox_control_down_dark"
+
 [ui.palette.dark.settings]
 # Active category background and leading marker.
 navigation = "$navigation_selection_dark"

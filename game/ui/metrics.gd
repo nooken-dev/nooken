@@ -86,6 +86,12 @@ const FOCUS := &"line_focus"
 const SELECT := &"line_select"
 const RIM := &"line_rim"
 
+const SANDBOX_DOCK := &"sandbox_dock"
+const SANDBOX_DOCK_COMPACT := &"sandbox_dock_compact"
+const SANDBOX_STATUS := &"sandbox_status"
+const SANDBOX_STATUS_COMPACT := &"sandbox_status_compact"
+const SANDBOX_SYMBOL := &"sandbox_symbol"
+
 const SCROLL_THUMB := &"scroll_thumb"
 
 const EDIT_SHORT := &"field_edit_short"
@@ -178,6 +184,11 @@ const RULES := {
     FOCUS: [2, 1, 4, ""],
     SELECT: [3, 2, 5, ""],
     RIM: [4, 3, 6, ""],
+    SANDBOX_DOCK: [60, 48, 80, "control"],
+    SANDBOX_DOCK_COMPACT: [51, 40, 64, "control"],
+    SANDBOX_STATUS: [34, 28, 44, "control"],
+    SANDBOX_STATUS_COMPACT: [30, 26, 40, "control"],
+    SANDBOX_SYMBOL: [26, 24, 36, "control"],
     SCROLL_THUMB: [6, 4, 12, "control"],
     EDIT_SHORT: [112, 88, 136, "control"],
     EDIT_MEDIUM: [144, 112, 184, "control"],

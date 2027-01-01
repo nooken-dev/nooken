@@ -768,6 +768,9 @@ msgstr "Aim at the ground"
 msgid "Aim at the table."
 msgstr "Aim at the table."
 
+msgid "All matching apps are pinned"
+msgstr "All matching apps are pinned"
+
 msgid "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions, desktop layout changes, column scrolling and VR window transitions. Applies to the next transition or window opening."
 msgstr "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions, desktop layout changes, column scrolling and VR window transitions. Applies to the next transition or window opening."
 
@@ -783,8 +786,23 @@ msgstr "Apricot"
 msgid "Auto puts the numbered pockets opposite the dock."
 msgstr "Auto puts the numbered pockets opposite the dock."
 
+msgid "Band cues"
+msgstr "Band cues"
+
+msgid "Bass"
+msgstr "Bass"
+
+msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. In the sandbox, Camera effects adds tilt-shift at the same quality levels as directional shadows. Both passes pause during continuous resize. Applies immediately."
+msgstr "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. In the sandbox, Camera effects adds tilt-shift at the same quality levels as directional shadows. Both passes pause during continuous resize. Applies immediately."
+
+msgid "Camera effects"
+msgstr "Camera effects"
+
 msgid "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2, and both app and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy."
 msgstr "Cell height and padding preset. \"standard\" (default) uses the dimensions below. \"compact\" caps cell height at 28 canvas pixels, vertical padding at 4, gaps at 2, and both app and tool icons at 20 before UI scaling. It uses numbered workspaces with names on hover. Reloads on save and follows the profile policy."
+
+msgid "Choose a MIDI file"
+msgstr "Choose a MIDI file"
 
 msgid "Choose the size, width and controls on the dock."
 msgstr "Choose the size, width and controls on the dock."
@@ -798,17 +816,47 @@ msgstr "Compact"
 msgid "Connected"
 msgstr "Connected"
 
+msgid "Content below the dark title bar, including fields, tool buttons and menu sheets."
+msgstr "Content below the dark title bar, including fields, tool buttons and menu sheets."
+
+msgid "Could not read saved band cues."
+msgstr "Could not read saved band cues."
+
+msgid "Could not read that MIDI file."
+msgstr "Could not read that MIDI file."
+
+msgid "Could not save band cues."
+msgstr "Could not save band cues."
+
+msgid "Could not save camera effects."
+msgstr "Could not save camera effects."
+
+msgid "Could not save the ground setting."
+msgstr "Could not save the ground setting."
+
+msgid "Could not save the window layout."
+msgstr "Could not save the window layout."
+
 msgid "Display"
 msgstr "Display"
 
 msgid "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"applications\" shows every app window in the active workspace, including minimized windows. Older lists use the first \"windows\" or \"app:<kind>\" entry for this block. \"hide:<kind>\" entries are ignored. \"divider\" shows a single line between visible controls in the same group. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control wins. Unknown controls are ignored. \"audio\" controls playing media. \"volume\" controls device sound. \"wifi\" and \"bluetooth\" open connection settings. \"brightness\" opens the backlight control. \"battery\" shows the charge on supported laptops. \"clock\" shows local time. \"system\" opens the system tray. Windows and WSL open Windows Settings for host controls. Other unavailable devices are omitted. Controls that do not fit move to More. The watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy."
 msgstr "Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space. \"applications\" shows every app window in the active workspace, including minimized windows. Older lists use the first \"windows\" or \"app:<kind>\" entry for this block. \"hide:<kind>\" entries are ignored. \"divider\" shows a single line between visible controls in the same group. \"splitter\" starts another outlined dock group. Repeat it to create more groups. \"workspace\" shows workspaces with open apps, including minimized apps. \"new\" opens the Launcher and appears only when the current computer has no open apps. Older lists can still use \"find\" for the same control. The first entry for each other control wins. Unknown controls are ignored. \"audio\" controls playing media. \"volume\" controls device sound. \"wifi\" and \"bluetooth\" open connection settings. \"brightness\" opens the backlight control. \"battery\" shows the charge on supported laptops. \"clock\" shows local time. \"system\" opens the system tray. Windows and WSL open Windows Settings for host controls. Other unavailable devices are omitted. Controls that do not fit move to More. The watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy."
 
+msgid "Dock settings"
+msgstr "Dock settings"
+
 msgid "Dock size"
 msgstr "Dock size"
 
 msgid "Dock width"
 msgstr "Dock width"
+
+msgid "Drums"
+msgstr "Drums"
+
+msgid "Dusk workshop"
+msgstr "Dusk workshop"
 
 msgid "Fit contents"
 msgstr "Fit contents"
@@ -822,26 +870,119 @@ msgstr "Full width"
 msgid "Got it"
 msgstr "Got it"
 
+msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels. Sandbox directional shadows use Auto or High on discrete Forward+ GPUs, or Ultra on any Forward+ GPU."
+msgstr "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels. Sandbox directional shadows use Auto or High on discrete Forward+ GPUs, or Ultra on any Forward+ GPU."
+
+msgid "Graphite counterparts for Dark appearance."
+msgstr "Graphite counterparts for Dark appearance."
+
+msgid "Ground"
+msgstr "Ground"
+
+msgid "Ground surface. Choose \"panels\" for inset tiles, \"grid\" for the studio grid, \"grass\" for the white meadow, \"plaza\" for porcelain paving in daylight or \"dusk\" for metalwork in sunset light. Takes effect immediately and is saved per sandbox when changed in System."
+msgstr "Ground surface. Choose \"panels\" for inset tiles, \"grid\" for the studio grid, \"grass\" for the white meadow, \"plaza\" for porcelain paving in daylight or \"dusk\" for metalwork in sunset light. Takes effect immediately and is saved per sandbox when changed in System."
+
+msgid "Guitar"
+msgstr "Guitar"
+
+msgid "Hyprland"
+msgstr "Hyprland"
+
+msgid "Import MIDI"
+msgstr "Import MIDI"
+
+msgid "Installed Linux apps"
+msgstr "Installed Linux apps"
+
+msgid "Keep window, status and shortcut colors independent of the field."
+msgstr "Keep window, status and shortcut colors independent of the field."
+
 msgid "Limited connection"
 msgstr "Limited connection"
+
+msgid "MIDI files"
+msgstr "MIDI files"
 
 msgid "More dock items"
 msgstr "More dock items"
 
+msgid "Move %s left"
+msgstr "Move %s left"
+
+msgid "Move %s right"
+msgstr "Move %s right"
+
 msgid "Needs your input"
 msgstr "Needs your input"
+
+msgid "No Linux apps available"
+msgstr "No Linux apps available"
+
+msgid "No MIDI file selected."
+msgstr "No MIDI file selected."
+
+msgid "No apps pinned"
+msgstr "No apps pinned"
 
 msgid "No brightness control"
 msgstr "No brightness control"
 
+msgid "Open YouTube in Firefox to place the projector."
+msgstr "Open YouTube in Firefox to place the projector."
+
+msgid "Open the band video in Firefox to set cues."
+msgstr "Open the band video in Firefox to set cues."
+
+msgid "Panel tiles"
+msgstr "Panel tiles"
+
+msgid "Pin %s to the dock"
+msgstr "Pin %s to the dock"
+
+msgid "Pinned apps"
+msgstr "Pinned apps"
+
+msgid "Playback %s"
+msgstr "Playback %s"
+
+msgid "Porcelain plaza"
+msgstr "Porcelain plaza"
+
 msgid "Power settings"
 msgstr "Power settings"
+
+msgid "Release focus or close a menu"
+msgstr "Release focus or close a menu"
+
+msgid "Reset the camera view"
+msgstr "Reset the camera view"
+
+msgid "Return focus to the scene."
+msgstr "Return focus to the scene."
+
+msgid "Sandbox desktop status strip (28 to 44)."
+msgstr "Sandbox desktop status strip (28 to 44)."
+
+msgid "Sandbox dock slot on short or narrow displays (40 to 64)."
+msgstr "Sandbox dock slot on short or narrow displays (40 to 64)."
+
+msgid "Sandbox status strip on short or narrow displays (26 to 40)."
+msgstr "Sandbox status strip on short or narrow displays (26 to 40)."
+
+msgid "Sandbox title bar and list action targets (24 to 36)."
+msgstr "Sandbox title bar and list action targets (24 to 36)."
 
 msgid "Shows charge and power settings on a laptop."
 msgstr "Shows charge and power settings on a laptop."
 
 msgid "Shows local time. Select to open date and time settings."
 msgstr "Shows local time. Select to open date and time settings."
+
+msgid "Singer"
+msgstr "Singer"
+
+msgid "Slider fills and handle centers always touch dark strokes. Light appearance supplies darker text and borders for these roles on paper."
+msgstr "Slider fills and handle centers always touch dark strokes. Light appearance supplies darker text and borders for these roles on paper."
 
 msgid "Sound settings"
 msgstr "Sound settings"
@@ -852,17 +993,54 @@ msgstr "Standard"
 msgid "Stretch the dock across the screen."
 msgstr "Stretch the dock across the screen."
 
+msgid "Studio grid"
+msgstr "Studio grid"
+
 msgid "Switch computer"
 msgstr "Switch computer"
+
+msgid "That MIDI file has no band parts."
+msgstr "That MIDI file has no band parts."
 
 msgid "The dimensions below use canvas pixels and update the dock on save. HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. The default (-1) aligns a fitted dock with the shortcut row and insets a full bar by 8. Updates on save."
 msgstr "The dimensions below use canvas pixels and update the dock on save. HUD spacing · Island distance from the selected edge in canvas pixels, from -1 to 96. The default (-1) aligns a fitted dock with the shortcut row and insets a full bar by 8. Updates on save."
 
+msgid "The dock, active workspace and selected actions share a single amber accent."
+msgstr "The dock, active workspace and selected actions share a single amber accent."
+
+msgid "Thin strokes separate controls while active edges use the darker amber ink."
+msgstr "Thin strokes separate controls while active edges use the darker amber ink."
+
 msgid "This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooken on a Linux computer or in a Linux virtual machine.*"
 msgstr "This demo can’t open or manage your Windows or Mac apps. To use the window manager, install Nooken on a Linux computer or in a Linux virtual machine.*"
 
+msgid "Toggle a part at its entrance or rest."
+msgstr "Toggle a part at its entrance or rest."
+
+msgid "Unavailable"
+msgstr "Unavailable"
+
+msgid "Undo cue"
+msgstr "Undo cue"
+
+msgid "Unpin %s from the dock"
+msgstr "Unpin %s from the dock"
+
 msgid "Use smaller icons and numbered workspaces. Hover to see names."
 msgstr "Use smaller icons and numbered workspaces. Hover to see names."
+
+msgid "White Sandbox only. Uses the control scale and updates with other metrics on save. Sandbox dock slot, including the clearance around each round action (48 to 80)."
+msgstr "White Sandbox only. Uses the control scale and updates with other metrics on save. Sandbox dock slot, including the clearance around each round action (48 to 80)."
+
+msgid "White Sandbox. The bar and window chrome float above the live 3D scene."
+msgstr "White Sandbox. The bar and window chrome float above the live 3D scene."
+
+msgid "White meadow"
+msgstr "White meadow"
+
+msgctxt "sandbox window layout"
+msgid "Windows"
+msgstr "Windows"
 
 msgid "backward"
 msgstr "backward"
@@ -2034,9 +2212,6 @@ msgstr "Bluetooth"
 
 msgid "Bluetooth."
 msgstr "Bluetooth."
-
-msgid "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. Applies immediately."
-msgstr "Blur distant scenery at High and Ultra, including the Office skyline. On Linux Forward+ integrated GPUs, distance blur is available at Ultra. On NVK Wayland, distance blur requires full screen to prevent washed-out colors in desktop mode. Applies immediately."
 
 msgid "Board saved as Markdown in "
 msgstr "Board saved as Markdown in "
@@ -5578,9 +5753,6 @@ msgstr "Google Chrome"
 
 msgid "Graphics quality"
 msgstr "Graphics quality"
-
-msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels."
-msgstr "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels."
 
 msgid "Green"
 msgstr "Green"
@@ -15340,9 +15512,6 @@ msgstr "Orbit left"
 msgid "Orbit right"
 msgstr "Orbit right"
 
-msgid "Center on the player and reset the view"
-msgstr "Center on the player and reset the view"
-
 msgid "Workspace %d"
 msgstr "Workspace %d"
 
@@ -15355,24 +15524,12 @@ msgstr "Show controls"
 msgid "Navigation"
 msgstr "Navigation"
 
-msgid "Walk to start"
-msgstr "Walk to start"
-
 msgid "Zoom %d%%"
 msgstr "Zoom %d%%"
-
-msgid "Walk"
-msgstr "Walk"
-
-msgid "Hold while walking to run"
-msgstr "Hold while walking to run"
 
 msgctxt "sandbox"
 msgid "Click"
 msgstr "Click"
-
-msgid "Move to a point. Hold and drag to steer."
-msgstr "Move to a point. Hold and drag to steer."
 
 msgid "Orbit left or right"
 msgstr "Orbit left or right"
@@ -15386,9 +15543,6 @@ msgstr "Switch workspace"
 msgid "Move the active window"
 msgstr "Move the active window"
 
-msgid "Release focus, close a menu or stop walking"
-msgstr "Release focus, close a menu or stop walking"
-
 msgid "System controls"
 msgstr "System controls"
 
@@ -15400,28 +15554,6 @@ msgstr "Open apps"
 
 msgid "Nooken · White sandbox"
 msgstr "Nooken · White sandbox"
-
-msgid "Walking speed in metres per second, 0.5 to 6."
-msgstr "Walking speed in metres per second, 0.5 to 6."
-
-msgid "Shift and pointer travel speed in metres per second, 0.5 to 10, at least walk_speed."
-msgstr "Shift and pointer travel speed in metres per second, 0.5 to 10, at least walk_speed."
-
-
-msgid "Sandbox status bar and shortcuts over the white field in both appearances. Repaint on save."
-msgstr "Sandbox status bar and shortcuts over the white field in both appearances. Repaint on save."
-
-msgid "The status bar, app titles and shortcut captions share this palette."
-msgstr "The status bar, app titles and shortcut captions share this palette."
-
-msgid "Button states share the enamel colors of the shortcut illustrations."
-msgstr "Button states share the enamel colors of the shortcut illustrations."
-
-msgid "Solid backgrounds keep panel contrast independent of the animated field."
-msgstr "Solid backgrounds keep panel contrast independent of the animated field."
-
-msgid "The unfilled track contrasts with both the amber level and its dark panel."
-msgstr "The unfilled track contrasts with both the amber level and its dark panel."
 
 msgid "Orbit and tilt the camera"
 msgstr "Orbit and tilt the camera"
@@ -15435,9 +15567,6 @@ msgstr "Pan the camera. Shift + right drag also works."
 msgid "Zoom with the keys, wheel or pinch"
 msgstr "Zoom with the keys, wheel or pinch"
 
-msgid "Reset the camera and follow the player"
-msgstr "Reset the camera and follow the player"
-
 msgid "Choose a spot or use arrows. Enter places it. Esc cancels."
 msgstr "Choose a spot or use arrows. Enter places it. Esc cancels."
 
@@ -15449,9 +15578,6 @@ msgstr "Drag the frame to move it. Shift + drag turns it."
 
 msgid "Move device"
 msgstr "Move device"
-
-msgid "Open YouTube in Firefox to place its live screen."
-msgstr "Open YouTube in Firefox to place its live screen."
 
 msgid "Place device"
 msgstr "Place device"
