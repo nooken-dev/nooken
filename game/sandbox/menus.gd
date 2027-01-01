@@ -4,6 +4,7 @@ extends Control
 const U := preload("res://ui/paint.gd")
 const Platform := preload("res://desktop/platform.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
+const Apps := preload("res://desktop/linux_apps.gd")
 
 var _scene
 var _sheet: PanelContainer
@@ -14,6 +15,10 @@ var _first: Button
 var _tray := false
 var _refresh_queued := false
 var _opener: Button
+var _app_catalog: Array = []
+var _app_revision := -1
+var _app_rows: Array[Button] = []
+var _app_messages: Array[Label] = []
 
 
 func setup(scene) -> void:
@@ -98,6 +103,10 @@ func dismiss(restore := true) -> void:
     _search = null
     _rows = null
     _workspaces = null
+    _app_catalog = []
+    _app_revision = -1
+    _app_rows.clear()
+    _app_messages.clear()
     U.clear(self)
     _scene.update_status()
     if restore and is_instance_valid(_opener) and _opener.is_visible_in_tree():
@@ -151,9 +160,10 @@ func refresh() -> void:
     _refresh_queued = false
     if not visible or _tray: return
     _first = null
-    U.clear(_rows)
     if _scene.panel == "apps": _apps()
-    else: _windows()
+    else:
+        U.clear(_rows)
+        _windows()
     _place()
 
 
@@ -184,14 +194,38 @@ func _symbol(parent: Control, icon: String, title: String, callback: Callable) -
 
 
 func _apps() -> void:
+    var catalog: Array = _scene.desktop.apps()
+    # Native artwork can change independently of the visible catalog.
+    if _app_revision != Apps.revision or _app_catalog != catalog:
+        U.clear(_rows)
+        _app_catalog = catalog.duplicate(true)
+        _app_revision = Apps.revision
+        _app_rows.clear()
+        _app_rows.resize(catalog.size())
+    else:
+        for label: Label in _app_messages:
+            _rows.remove_child(label)
+            label.queue_free()
+    _app_messages.clear()
+
     var query := _search.text.strip_edges()
-    for entry: Dictionary in _scene.desktop.apps():
-        if query and not entry.title.containsn(query): continue
-        var icon := Enamel.fallback(entry.kind)
-        var button := _row(_rows, entry.title, icon, _launch.bind(entry.kind), entry.kind)
-        if entry.kind in ["navigation", "controls"]: button.name = entry.kind.capitalize()
-    if not query and not Platform.wayland(): _message(Platform.trial_notice())
-    if not _first: _message(L10n.text("No matching apps"))
+    var row_index := 0
+    for i in catalog.size():
+        var entry: Dictionary = catalog[i]
+        var matches: bool = query.is_empty() or entry.title.containsn(query)
+        var button := _app_rows[i]
+        if matches and not button:
+            var icon := Enamel.fallback(entry.kind)
+            button = _row(_rows, entry.title, icon, _launch.bind(entry.kind), entry.kind)
+            if entry.kind in ["navigation", "controls"]: button.name = entry.kind.capitalize()
+            if button.get_index() != row_index: _rows.move_child(button, row_index)
+            _app_rows[i] = button
+        if not button: continue
+        button.visible = matches
+        if matches and not _first: _first = button
+        row_index += 1
+    if not query and not Platform.wayland(): _app_messages.append(_message(Platform.trial_notice()))
+    if not _first: _app_messages.append(_message(L10n.text("No matching apps")))
 
 
 func _launch(kind: String) -> void:
@@ -223,8 +257,8 @@ func _windows() -> void:
         _first = Enamel.button(U.primary(_rows, L10n.text("Open apps"), open.bind("apps"), "grid"), true)
 
 
-func _message(title: String) -> void:
-    Enamel.label(U.txt(_rows, title, U.BODY, &"sandbox.muted", U.STRONG, HORIZONTAL_ALIGNMENT_CENTER))
+func _message(title: String) -> Label:
+    return Enamel.label(U.txt(_rows, title, U.BODY, &"sandbox.muted", U.STRONG, HORIZONTAL_ALIGNMENT_CENTER))
 
 
 func _focus(id: String) -> void:
