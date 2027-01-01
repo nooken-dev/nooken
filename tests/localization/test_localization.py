@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.localization import ROOT, Entry, Message, data_strings, read_catalog, scan_gd, validate
+from scripts.localization import GDSCRIPT_DATA, ROOT, Entry, Message, data_strings, read_catalog, scan_gd, validate
 from scripts.ui_preview import gd_literal, stock_entries
 
 
@@ -50,6 +50,46 @@ func build():
     def test_tab_tables_extract_the_label_without_its_route_or_icon(self):
         tabs = {"tray": ["Tray", "grid", "taskbar"], "power": ["Power", "power", "powersleep"]}
         self.assertEqual(list(data_strings(tabs, "first")), ["Tray", "Power"])
+
+    def test_settings_layout_checks_visible_text_without_ids_or_icons(self):
+        source = '''
+    var group = MenuLayout.section(body, "Graphics quality")
+    MenuLayout.link(group, "OpenVisualEffects", "Visual effects", "Tune each effect.",
+        "sliders", app.open.bind("visual_effects"))
+    MenuLayout.hint(group, "Changes apply immediately.")
+'''
+        self.assertEqual([(key, text) for key, text, _ in scan_gd(source)], [
+            (None, "Graphics quality"), (None, "Visual effects"), (None, "Tune each effect."),
+            (None, "Changes apply immediately."),
+        ])
+
+    def test_graphics_effects_extract_visible_fields_and_group_names(self):
+        modes = GDSCRIPT_DATA["game/world/graphics_effects.gd"]
+        entries = [{"id": "ripple", "label": "Ripples", "group": "Water",
+                    "hint": "Animate the water.", "amount": "Height"}]
+        self.assertEqual(list(data_strings(entries, modes["ENTRIES"])), ["Ripples", "Animate the water.", "Height"])
+        self.assertEqual(list(data_strings(["Water"], modes["GROUPS"])), ["Water"])
+
+    def test_graphics_tuning_extracts_nested_labels_and_hints_only(self):
+        mode = GDSCRIPT_DATA["game/world/graphics_effects.gd"]["TUNING"]
+        tuning = {
+            "waves": [{"id": "wave_speed", "label": "Speed", "hint": "Change the wave speed.", "default": 50},
+                      {"id": "wave_length", "label": "Length", "hint": "Space the crests.", "default": 50}],
+            "fog": [{"id": "fog_range", "label": "Range", "hint": "Set the fog range.", "default": 50}],
+        }
+        self.assertEqual(list(data_strings(tuning, mode)),
+                         ["Speed", "Change the wave speed.", "Length", "Space the crests.", "Range", "Set the fog range."])
+
+    def test_graphics_tuning_has_a_stock_description_for_every_control(self):
+        source = (ROOT / "game/world/graphics_effects.gd").read_text(encoding="utf-8")
+        effects = gd_literal(source, "ENTRIES")
+        tuning = gd_literal(source, "TUNING")
+        fields = {key for section, key, _, description, _ in stock_entries()
+                  if section == "preferences.graphics_effects" and description.strip()}
+        ids = [entry["id"] for entry in effects]
+        self.assertEqual(set(ids), tuning.keys())
+        ids.extend(option["id"] for options in tuning.values() for option in options)
+        self.assertCountEqual(ids, fields)
 
     def test_search_includes_the_visible_title_and_translated_choices_only(self):
         items = {"appearance": [["theme", "Color theme", "colour", "", ["Dark", "Light"]]],

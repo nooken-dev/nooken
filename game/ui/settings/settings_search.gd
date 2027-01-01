@@ -215,6 +215,9 @@ func _open(row: Dictionary) -> void:
             if mark and mark.visible: target = option
     if target.focus_mode == Control.FOCUS_ALL and not (target is Button and target.disabled):
         target.grab_focus()
+        if row.has("effect"):
+            _app.open("visual_effects",{"effect":row.effect})
+            return
         if row.destination == "HudTab_widgets":
             _app.open("hud_shortcuts",{"corner":"widgets"})
             if _app.mode == "hud_shortcuts": _app.modules.options.shortcut_editor.focus_corner()

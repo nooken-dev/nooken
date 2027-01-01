@@ -4,6 +4,7 @@ extends "res://qa/ui_test.gd"
 
 const U := preload("res://ui/paint.gd")
 const Menu := preload("res://ui/menu_book.gd")
+const GraphicsEffects := preload("res://world/graphics_effects.gd")
 const StartupChoices := preload("res://plugins/host/startup_choices.gd")
 const CalendarInk := preload("res://features/interiors/date_ink.gd")
 const SYSTEM := {"en":"System", "pt_BR":"Sistema", "zh_CN":"系统"}
@@ -19,6 +20,7 @@ const VIEWS := [
     {"page":"system_panel", "args":{"tab":"power"}},
     {"page":"connections", "args":{"radio":"wifi"}},
     {"page":"devices", "args":{}},
+    {"page":"visual_effects", "args":{}},
     {"page":"window_settings", "args":{}, "desk_layout":"floating"},
     {"page":"stock_settings", "args":{"sections":["desktop.windows", "desktop.layout"]}},
     {"page":"plugins", "args":{}},
@@ -166,6 +168,16 @@ func _audit_views(locale: String) -> void:
                         toggle.get_theme_font_size("font_size")).x
                     check(width + U.px(U.SM) <= room,
                         "Switch label %s fits beside the thumb without resizing in %s" % [label,locale])
+        if view.page == "settings" and view.args.get("category") == "graphics":
+            var link := _control("OpenVisualEffects") as Button
+            check(link != null and link.accessibility_name == L10n.text("Visual effects") and
+                link.accessibility_description == L10n.text("Adjust individual effects or preview changes while you play."),
+                "Translated the Visual effects link and its description in " + locale)
+        if view.page == "visual_effects":
+            var preview := _control("GraphicsLivePreview") as Button
+            check(preview != null and preview.text == L10n.text("Live preview"),
+                "Translated the live preview action in " + locale)
+            await _audit_effects(game.ui.overlay, locale, false)
         if view.page == "window_settings":
             var picker := _control("DeskLayout") as OptionButton
             var caption := _control("DeskLayoutCaption") as Label
@@ -176,22 +188,71 @@ func _audit_views(locale: String) -> void:
             var source := "Find an installed plugin or paste a GitHub URL"
             check(search != null and search.placeholder_text == L10n.text(source) and
                 (locale == "en" or search.placeholder_text != source), "Rendered the plugin search placeholder in " + locale)
-        var text := _visible_text()
-        check(not text.is_empty(), "%s renders controls for the localization audit" % key)
-        if locale == "en":
-            _english_views[key] = text
-        else:
-            var failures := _untranslated_text(_english_views.get(key, {}), text, locale)
-            check(failures.is_empty(), "%s in %s still renders English UI: %s" % [key, locale, ", ".join(failures)])
+        _audit_controls(game.ui.overlay, key, locale)
         if desk_layout: game.monitors.workspace.set_layout(desk_layout)
         system._windows = windows
+    game.open_graphics_lab()
+    await process_frame
+    var panel: Control = game.graphics_lab
+    var settings := panel.find_child("GraphicsSettings", true, false) as Button if panel else null
+    check(settings != null and settings.accessibility_name == L10n.text("Visual effects settings") and
+        settings.tooltip_text == settings.accessibility_name, "Translated the preview's Settings action in " + locale)
+    await _audit_effects(panel, locale, true)
+    game.close_graphics_lab()
     game.open("settings", {"category":"system"})
     await process_frame
 
 
-func _visible_text() -> Dictionary:
+func _audit_effects(scope: Control, locale: String, preview: bool) -> void:
+    var editor := "Live preview" if preview else "Visual effects"
+    var picker := scope.find_child("GraphicsLabGroup", true, false) as OptionButton if scope else null
+    var groups := GraphicsEffects.groups()
+    var complete := picker != null and picker.item_count == groups.size()
+    check(complete, editor + " shows all groups in " + locale)
+    if not complete: return
+    for index in picker.item_count:
+        picker.item_selected.emit(index)
+        await process_frame
+        var group: String = groups[index]
+        check(picker.text == L10n.text(group), "Translated graphics group " + group + " in " + locale)
+        _audit_controls(scope, editor + " " + group, locale)
+        for effect: Dictionary in GraphicsEffects.entries():
+            if effect.group != group: continue
+            _audit_slider(scope, effect, locale)
+            var details := scope.find_child("GraphicsDetails_" + effect.id, true, false) as Button
+            check(details != null and details.is_visible_in_tree(), "Open the settings for " + effect.id + " in " + locale)
+            if not details: continue
+            details.pressed.emit()
+            await process_frame
+            if not preview:
+                var parent := _control("MenuParent") as Label
+                var heading := _control("SettingsCategory") as OptionButton
+                check(parent != null and parent.text == L10n.text("Visual effects") and
+                    heading != null and heading.text == L10n.text(effect.label),
+                    "Translated the return path and heading for " + effect.id + " in " + locale)
+            for option: Dictionary in GraphicsEffects.tuning(effect.id):
+                _audit_slider(scope, option, locale)
+            _audit_controls(scope, editor + " " + effect.id, locale)
+            var back := scope.find_child("GraphicsDetailsBack" if preview else "MenuBack", true, false) as Button
+            check(back != null and back.is_visible_in_tree(), "Return to the effects from " + effect.id + " in " + locale)
+            if not back: return
+            back.pressed.emit()
+            await process_frame
+
+
+func _audit_slider(scope: Control, entry: Dictionary, locale: String) -> void:
+    var slider := scope.find_child("GraphicsSlider_" + entry.id, true, false) as HSlider
+    var hint := scope.find_child("GraphicsHint_" + entry.id, true, false) as Label
+    check(slider != null and slider.is_visible_in_tree() and slider.accessibility_name.contains(L10n.text(entry.label)) and
+        (not entry.has("amount") or slider.accessibility_name.contains(L10n.text(entry.amount))) and
+        slider.accessibility_name.ends_with(L10n.text(", percent")) and hint != null and
+        not hint.text.is_empty() and slider.accessibility_description == hint.text,
+        "Translated slider name, unit and hint for " + entry.id + " in " + locale)
+
+
+func _audit_controls(scope: Node, key: String, locale: String) -> void:
     var text := {}
-    for control: Control in game.ui.overlay.find_children("*", "Control", true, false):
+    for control: Control in scope.find_children("*", "Control", true, false):
         if not control.is_visible_in_tree(): continue
         var name := str(control.name)
         if control is Label or control is Button:
@@ -206,7 +267,12 @@ func _visible_text() -> Dictionary:
         if not control.tooltip_text.is_empty():
             text[control.tooltip_text.strip_edges()] = name + ".tooltip_text"
     text.erase("")
-    return text
+    check(not text.is_empty(), "%s renders controls for the localization audit" % key)
+    if locale == "en":
+        _english_views[key] = text
+    else:
+        var failures := _untranslated_text(_english_views.get(key, {}), text, locale)
+        check(failures.is_empty(), "%s in %s still renders English UI: %s" % [key, locale, ", ".join(failures)])
 
 
 func _untranslated_text(english: Dictionary, visible: Dictionary, locale: String) -> PackedStringArray:

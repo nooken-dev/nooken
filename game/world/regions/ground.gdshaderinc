@@ -1,3 +1,4 @@
+#include "res://world/scenery/shore.gdshaderinc"
 uniform int region_id = 0;
 
 vec3 grass_tone(vec3 original, float amount) {
@@ -11,17 +12,10 @@ vec3 grass_tone(vec3 original, float amount) {
 vec3 sand_tone(vec3 original, vec2 p, float wet, float grain) {
     if (region_id==0) return original;
     vec3 polished=vec3(.92,.716,.453);
-    vec3 soaked=vec3(.847,.479,.28);
-    if (region_id==2) {
-        polished=vec3(.517,.528,.482);
-        soaked=vec3(.234,.306,.329);
-    } else if (region_id==3) {
-        polished=vec3(.689,.407,.212);
-        soaked=vec3(.429,.216,.101);
-    } else if (region_id==4) {
-        polished=vec3(.291,.349,.343);
-        soaked=vec3(.106,.141,.194);
-    }
+    vec3 soaked=wet_sand(region_id);
+    if (region_id==2) polished=vec3(.517,.528,.482);
+    else if (region_id==3) polished=vec3(.689,.407,.212);
+    else if (region_id==4) polished=vec3(.291,.349,.343);
     vec2 tile=p*(region_id==1?3.2:6.2);
     vec2 id=floor(tile);
     float h=paint_seed(id);

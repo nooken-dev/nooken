@@ -3,14 +3,17 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 #include "res://assets/shaders/brushwork.gdshaderinc"
+#include "res://assets/shaders/material_effects.gdshaderinc"
 
 // The integer UV cells select materials. Their fractional coordinates can
 // carry cable travel, winding position or the printed board's cork grain.
 // COLOR holds linear underpaint and contact shading on each moving assembly.
 uniform vec4 dyes[21];
+global uniform float nooken_bloom_emission;
 uniform sampler2D board_cork : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 instance uniform float underpaint_floor = 0.;
 instance uniform int first_leaf_dye = -1;
+instance uniform bool bulb_lit = true;
 varying vec3 local;
 varying vec3 pigment;
 varying flat int tint;
@@ -44,7 +47,7 @@ void fragment() {
 	vec3 light = vec3(0.);
 	if (finish == 1 || finish == 2 || finish == 12) {
 		vec3 q = finish == 2 ? local.yxz : (finish == 12 ? local.zyx : local);
-		ink *= stained_wood(vec2(q.x,q.y+q.z*.82));
+		ink *= mix(vec3(1.), stained_wood(vec2(q.x,q.y+q.z*.82)), grain_amount());
 		shine = .48;
 	} else if (finish == 3 || finish == 13 || finish == 15 || finish == 16) {
 		// Woven cloth and toothy card. Fade the tight warp and weft with
@@ -91,7 +94,7 @@ void fragment() {
 		shine = .32;
 		polish = .5;
 	} else if (finish == 6) {
-		light = ink * .85;
+		light = bulb_lit ? ink * (.85 + 10. * nooken_bloom_emission) : vec3(.0);
 		shine = .31;
 	} else if (finish == 0 || finish == 5 || finish == 7 || finish == 11) {
 		// Keep highlights broad on enamel and the hand-painted casings.
@@ -111,7 +114,7 @@ void fragment() {
 		vec2 cell = floor(grain);
 		float fleck = fract(sin(dot(cell, vec2(127.1,311.7))) * 43758.5453);
 		float detail = 1. - smoothstep(.45, 1.5, max(fwidth(grain.x), fwidth(grain.y)));
-		ink *= 1. + (fleck - .5) * .24 * detail;
+		ink *= 1. + (fleck - .5) * .24 * detail * grain_amount();
 		shine = .77;
 		metal = .12;
 	} else if (finish == 18) {
@@ -154,4 +157,5 @@ void fragment() {
 	SPECULAR = polish;
 	ROUGHNESS = shine;
 	EMISSION = light;
+	FINISH_PAINT(local, float(first_leaf_dye >= 0 && tint >= first_leaf_dye))
 }

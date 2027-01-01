@@ -4,6 +4,7 @@ extends RefCounted
 ## a page. Optional labels also find the owning control by a translated choice
 ## or section title. Following a link preserves its arguments and Back target.
 const Book := preload("res://ui/menu_book.gd")
+const GraphicsEffects := preload("res://world/graphics_effects.gd")
 const DESTINATIONS := {
     "environment": [
         ["lighting0", "Time of day", "lighting clock sky", "", ["Day","Sunset","Night","Local time"]],
@@ -18,6 +19,7 @@ const DESTINATIONS := {
         ["DisplaySettings", "Displays", "screen monitor outputs arrangement wallpaper", "displays"],
         ["fullscreen", "Full screen", "fullscreen windowed"],
         ["quality0", "Graphics quality", "preset", "", ["Low","Balanced","High","Ultra"]],
+        ["OpenVisualEffects", "Visual effects", "effects graphics", "visual_effects", ["Live preview"]],
         ["render_percent", "3D render scale", "resolution graphics performance"],
         ["fps", "Show frame rate", "fps counter"],
         ["FrameLimit", "Frame rate limit", "fps cap framerate performance"],
@@ -120,3 +122,21 @@ static func add_to(index, app, launcher := false) -> void:
                     terms.append(label)
                     terms.append(L10n.weather(label) if row.destination == "weather0" else L10n.text(label))
             index.add(row, " ".join(terms), 20)
+            if row.destination == "OpenVisualEffects": _add_effects(index,row)
+
+
+# A tuning control lives on its effect's page. Search the labels in both
+# languages, presenting one result per page even if several sliders match.
+static func _add_effects(index, parent: Dictionary) -> void:
+    for effect: Dictionary in GraphicsEffects.entries():
+        var row := parent.duplicate()
+        row.destination = "GraphicsDetails_" + effect.id
+        row.effect = effect.id
+        row.title = L10n.text(effect.label)
+        row.detail = parent.title + " · " + L10n.text(effect.group)
+        row.symbol = "sliders"
+        var terms := PackedStringArray([effect.label,effect.group,effect.amount,L10n.text(effect.amount)])
+        for detail: Dictionary in GraphicsEffects.tuning(effect.id):
+            terms.append(detail.label)
+            terms.append(L10n.text(detail.label))
+        index.add(row, " ".join(terms), 19)

@@ -3,6 +3,8 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 #include "res://world/weather/surface.gdshaderinc"
+#define PAINTED_GARDEN
+#include "res://assets/shaders/ground_detail.gdshaderinc"
 uniform sampler2D garden_map : filter_nearest, repeat_disable;
 uniform vec2 origin;
 uniform float evening = 0.;
@@ -177,12 +179,20 @@ void fragment() {
     }
     float gloss=smoothstep(.585,.693,wet);
     ALBEDO=shade;
-    EMISSION=shade*mix(.074,.139,gloss)*(1.-.726*evening);
+    ROUGHNESS=mix(.943,.357,gloss);
+    SPECULAR=mix(.094,.193,gloss);
+    vec2 soil=p*nooken_ground_scale;
+    float ridges=0.;
+    float speck=0.;
+    if (nooken_ground_detail>0.) {
+        if (nooken_normal_mapping!=0.) ridges=wx_cloud(soil*(15.3*nooken_normal_scale));
+        if (nooken_procedural_noise!=0.) speck=wx_cloud(soil*(11.2*nooken_noise_scale))-.5;
+    }
+    FINISH_GROUND(p,ridges*(1.-gloss)*fade,speck*fade*(1.-gloss),1.-gloss);
+    EMISSION=ALBEDO*mix(.074,.139,gloss)*(1.-.726*evening);
     if (gloss>.5) {
         float crown=twinkle(p,TIME)*(1.-precipitation.x*.887)*(1.-evening*.812);
         EMISSION+=vec3(.936,.977,.991)*crown*1.529;
     }
-    ROUGHNESS=mix(.943,.357,gloss);
-    SPECULAR=mix(.094,.193,gloss);
 }
 

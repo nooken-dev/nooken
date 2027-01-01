@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 #include "res://world/weather/surface.gdshaderinc"
+global uniform float nooken_vertex_wind;
+global uniform vec2 nooken_wind_heading;
 uniform float evening=0.;
 varying vec3 world;
 varying flat int tag;
@@ -15,7 +17,8 @@ void vertex() {
     if (UV.y>.001) {
         float t=TIME*1.642+dot(center.xz,vec2(.762,.448));
         vec3 breeze=vec3(.021*sin(t)+.013*sin(1.624*t),.002*cos(t),.016*cos(1.177*t));
-        VERTEX+=transpose(mat3(MODEL_MATRIX))*breeze*UV.y;
+        breeze.xz = nooken_wind_heading * breeze.x + vec2(-nooken_wind_heading.y,nooken_wind_heading.x) * breeze.z;
+        VERTEX+=transpose(mat3(MODEL_MATRIX))*breeze*(UV.y*nooken_vertex_wind);
     }
     if (tag==12 || tag==14 || tag==15) NORMAL=normalize(NORMAL+vec3(.0,.443,.0));
 }

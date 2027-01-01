@@ -2,6 +2,7 @@ extends Node
 ## Preferences and personalisation. Each page owns its view.
 ## Keep the current island and native jobs alive while switching between pages.
 const U = preload("res://ui/paint.gd")
+const GraphicsEffects := preload("res://world/graphics_effects.gd")
 const SettingsView := preload("res://ui/settings/settings_view.gd")
 const Guide = preload("res://ui/settings/guide.gd")
 const Book := preload("res://ui/menu_book.gd")
@@ -88,7 +89,7 @@ func setup(controller) -> void:
     U.watch_palette(self,glove.refresh_palette)
     app.pages.merge({
         "settings": settings, "help": help, "player_characters": player_characters, "stock_settings": stock_settings,
-        "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail,
+        "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail, "visual_effects": visual_effects,
         "connections": connections.draw, "hud_shortcuts": shortcut_editor.draw,
         "hud_animation": hud_animation.draw, "plugins": plugin_settings.draw, "displays": displays,
     })
@@ -246,9 +247,17 @@ func displays(_args: Dictionary) -> void:
     panel.setup(app)
 
 
-func restore_settings_focus() -> void:
+func visual_effects(args: Dictionary) -> void:
+    var book := _book(L10n.text("Visual effects"),"","sliders")
+    var editor := preload("res://ui/graphics_lab.gd").new()
+    book.add_child(editor)
+    editor.values_changed.connect(app.set_graphics_effects)
+    editor.setup_settings(app,book,args)
+
+
+func restore_settings_focus(origin := &"") -> void:
     var book = ui.menu_book()
-    if book: book.restore_location.call_deferred({},true)
+    if book: book.restore_location.call_deferred({"focus":origin},true)
 
 
 func stock_settings(args: Dictionary) -> void:
@@ -590,16 +599,18 @@ func _choose(key: String, index: int) -> void:
 
 func _switch(target: Control, key: String, title: String, explanation: String) -> void:
     var row := U.row(target)
+    var detail: Label
     if app.mode == "settings":
         var labels := U.col(row,U.XXS)
         U.stretch(labels)
         U.wrap(U.txt(labels,title,U.BODY,U.INK,U.HEAVY))
-        U.wrap(U.txt(labels,explanation,U.SMALL,U.SOFT,U.REGULAR))
+        detail = U.wrap(U.txt(labels,explanation,U.SMALL,U.SOFT,U.REGULAR))
     else:
         U.stretch(U.txt(row,title))
     var toggle := U.toggle(row, title, false, _toggle.bind(key))
     toggle.name = key
     toggle.set_meta(&"setting_explanation", explanation)
+    if detail and key == "focus": toggle.set_meta(&"setting_detail",detail)
     _switches[key] = toggle
     _paint_switch(key)
 
@@ -650,11 +661,26 @@ func _paint_switch(key: String) -> void:
     var on := _flag(key)
     var toggle: Button = _switches[key]
     var unavailable := false
-    if key == "focus": unavailable = not app.stage.light.distance_blur_available(db.graphics_quality())
+    var explanation: String = toggle.get_meta(&"setting_explanation")
+    var overridden := false
+    if key == "focus":
+        var effects := GraphicsEffects.values(db.settings)
+        overridden = effects.has("depth_of_field")
+        if overridden:
+            on = effects.depth_of_field > 0
+            explanation = app.stage.light.effect_unavailable("depth_of_field")
+            unavailable = not explanation.is_empty()
+            if not unavailable:
+                explanation = (L10n.text("The game configuration sets Depth of field.")
+                    if GraphicsEffects.values({}).has("depth_of_field")
+                    else L10n.text("Reset Depth of field in Visual effects to use Distance blur."))
+        else:
+            unavailable = not app.stage.light.distance_blur_available(db.graphics_quality())
+        if toggle.has_meta(&"setting_detail"): toggle.get_meta(&"setting_detail").text = explanation
     if key == "cinematic": unavailable = db.graphics_quality() != 3 or not app.stage.light.cinematic_supported
     var managed := switch_managed(key)
-    toggle.disabled = unavailable or managed
-    explain_lock(toggle,managed,toggle.get_meta(&"setting_explanation"))
+    toggle.disabled = unavailable or managed or overridden
+    explain_lock(toggle,managed and not overridden,explanation)
     on = on and not unavailable
     U.set_toggle(toggle,on)
 

@@ -24,6 +24,7 @@ const _DEFAULT_DYES := {"otter": 0, "fox": 1, "auk": 4, "red_panda": 2, "rabbit"
 const _WORKSHOP := preload("res://world/people/worker_meshes.gd")
 const _OUTFITS := preload("res://world/people/agent_wardrobe.glb")
 const _FABRIC := preload("res://world/people/fabric.gdshader")
+const FabricPaint := preload("res://assets/shaders/paint_material.gd")
 const _NAMES := [&"", &"Scarf", &"Spectacles", &"Beret", &"Headset"]
 const _DYE_SLOTS := [0, 1, 2, 21]
 
@@ -129,8 +130,7 @@ static func _material(palette: int) -> ShaderMaterial:
 	var row := Image.create(64, 1, false, Image.FORMAT_RGBA8)
 	for i in _DYE_SLOTS.size():
 		row.set_pixel(_DYE_SLOTS[i], 0, Color(PALETTES[palette][i]))
-	var paint := ShaderMaterial.new()
-	paint.shader = _FABRIC
+	var paint := FabricPaint.new(_FABRIC)
 	paint.set_shader_parameter(&"swatches", ImageTexture.create_from_image(row))
 	_materials[palette] = paint
 	return paint

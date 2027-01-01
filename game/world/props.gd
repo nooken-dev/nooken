@@ -132,6 +132,7 @@ static func update_model(db,node:Node3D,o:Dictionary,preview:PreviewContents=nul
     match o.kind:
         "board": Boards.update_model(db,node,o)
         "photo": screen(node,image(db.image_path(o)))
+        "lamp_desk": node.get_node("Craft").set_instance_shader_parameter(&"bulb_lit",o.get("lit",true))
         "wall_light":Interiors.set_lit(node,o.get("lit",true))
         "book_divider","workbench","tea_table":Interiors.set_contents(node,_contents(db,o.id,preview).size())
         "plotter":

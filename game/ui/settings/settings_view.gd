@@ -180,6 +180,8 @@ func _graphics() -> void:
     U.wrap(_stats)
     options._choices(group,"quality",GRAPHICS_QUALITY.choices,app.db.graphics_quality())
     _detail = MenuLayout.hint(group,"")
+    MenuLayout.link(group,"OpenVisualEffects",L10n.text("Visual effects"),
+        L10n.text("Adjust individual effects or preview changes while you play."),"sliders",app.open.bind("visual_effects"))
     var scale := U.col(_body,U.XS)
     var line := U.row(scale)
     U.wrap(_text(line,L10n.text("3D render scale")))

@@ -145,6 +145,8 @@ func _configure() -> void:
     if not await tap_named(palette,"GroupIsland"): return
     if not await tap_named(palette,"Bind_bag"): return
     await keyboard(KEY_U)
+    if not await tap_named(palette,"Bind_graphics_lab"): return
+    await keyboard(KEY_F6)
     if not await tap_named(palette,"Super"+str(ALT)): return
     check(model.hint("terminal")=="Alt + Shift + Y","Changing Super updates custom combinations")
     if not await tap_named(palette,"GroupCustomized"): return
@@ -158,6 +160,24 @@ func _configure() -> void:
     check(not game.mode,"Same shortcut closes Pockets")
     var bag: Button = game.ui.pocket_btn
     check(bag.get_node("Hotkey").get_child(0).text=="U" and bag.tooltip_text.contains("U"),"HUD and tooltip reflect the new shortcut")
+    await keyboard(KEY_F7)
+    check(not game.graphics_lab,"The previous live preview shortcut is inactive")
+    await keyboard(KEY_F6)
+    check(game.graphics_lab != null and not game.mode,"The new shortcut opens live preview on the island")
+    await keyboard(KEY_F6)
+    check(not game.graphics_lab and not game.mode,"The same shortcut closes live preview")
+    game.open("visual_effects")
+    var preview := game.ui.overlay.find_child("GraphicsLivePreview",true,false) as Button
+    check(preview and preview.tooltip_text.contains("F6") and preview.accessibility_description.contains("F6"),
+        "The Live preview action announces the custom shortcut")
+    await keyboard(KEY_F7)
+    check(game.mode == "visual_effects" and not game.graphics_lab,"Visual effects respects the reassigned shortcut")
+    await keyboard(KEY_F6)
+    check(game.graphics_lab != null and not game.mode,"The new shortcut opens live preview from Settings")
+    await keyboard(KEY_ESCAPE)
+    await _preview_control_keys(model)
+    var explore := Guide._topic(game,0)
+    check(explore.keys.any(func(row): return row[0] == "F6"),"F1 shows the active live preview shortcut")
     var files := Guide._topic(game,1)
     var browser := Guide._topic(game,7)
     var windows := Guide._topic(game,Guide.CHAPTERS.size()-1)
@@ -182,14 +202,51 @@ func _configure() -> void:
     await keyboard(KEY_ESCAPE)
 
 
+func _preview_control_keys(model: Bindings) -> void:
+    var previous: int = model.bindings.graphics_lab
+    model.assign("graphics_lab",CTRL | KEY_HOME)
+    await chord(KEY_HOME,CTRL)
+    var lab = game.graphics_lab
+    check(lab and lab.has_control_focus(),"Ctrl + Home opens live preview with keyboard focus")
+    if lab:
+        var slider := lab.find_child("GraphicsSlider_soft_shadows",true,false) as HSlider
+        var reset := lab.find_child("GraphicsReset_soft_shadows",true,false) as Button
+        var toggle := lab.find_child("GraphicsToggle_soft_shadows",true,false) as Button
+        var compare := lab.find_child("GraphicsCompare",true,false) as Button
+        slider.grab_focus()
+        await keyboard(KEY_TAB)
+        check(lab.find_child("GraphicsDetails_ambient_occlusion",true,false).has_focus()
+            and compare.focus_mode == Control.FOCUS_NONE,"Tab skips unavailable reset and comparison actions")
+        slider.grab_focus()
+        await keyboard(KEY_END)
+        await keyboard(KEY_HOME)
+        await keyboard(KEY_TAB)
+        check(slider.value == 0 and reset.has_focus(),"Plain Home adjusts the slider and Tab reaches its enabled Reset")
+        compare.grab_focus()
+        await keyboard(KEY_ENTER)
+        check(game.stage.preview_preset and toggle.focus_mode == Control.FOCUS_NONE and reset.focus_mode == Control.FOCUS_NONE
+            and lab.find_child("GraphicsReset",true,false).focus_mode == Control.FOCUS_NONE,
+            "Compare removes locked switches and resets from keyboard navigation")
+        await keyboard(KEY_ENTER)
+        reset.grab_focus()
+        await keyboard(KEY_ENTER)
+        check(toggle.has_focus() and reset.focus_mode == Control.FOCUS_NONE,"Reset restores focus to the enabled switch")
+        await chord(KEY_HOME,CTRL)
+        check(not game.graphics_lab and not game.mode,"Ctrl + Home closes live preview from a focused control")
+        if game.graphics_lab: await keyboard(KEY_ESCAPE)
+    model.assign("graphics_lab",previous)
+
+
 func _restored() -> void:
     var model: Bindings = space.keys.bindings
     var palette = space.palette
     check(model.prefix==ALT and not model.hint("stats") and model.hint("bag")=="U","Fresh process restores unassigned and custom keys")
+    check(model.hint("graphics_lab") == "F6","Fresh process restores the live preview shortcut")
     await chord(KEY_SEMICOLON,ALT)
     if not await tap_named(palette,"ResetKeybindings"): return
     if not await tap_named(palette,"ConfirmKeyReset"): return
     check(model.prefix==SUPER and model.hint("keys")=="Win + K" and model.hint("stats")=="F9","Global restore includes Super and unassigned actions")
+    check(model.hint("graphics_lab") == "F7","Global restore returns live preview to F7")
     if not await tap_named(palette,"Bind_stats"): return
     var fullscreen: bool = game.windows.is_fullscreen()
     await keyboard(KEY_F11)

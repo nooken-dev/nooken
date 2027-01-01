@@ -2,6 +2,7 @@ extends RefCounted
 ## A camera blocker keeps its original paint. Limit its contribution to the
 ## nearest surface, so needles and windows behind a rooftop don't accumulate.
 const Props=preload("res://world/props.gd")
+const Paint=preload("res://assets/shaders/paint_material.gd")
 const DEPTH={
     Props.Pieces.FORM:preload("res://world/scenery/form_depth.gdshader"),
     Props.Pieces.STATIC_FORM:preload("res://world/scenery/form_depth.gdshader"),
@@ -20,7 +21,7 @@ static func _limit_layers(mesh:MeshInstance3D):
     if not paint or mesh.material_overlay:return
     var christmas := Props.christmas()
     var holiday: bool = christmas != null and paint.shader == christmas.SKIN
-    var shader: Shader = christmas.DEPTH if holiday else DEPTH.get(paint.shader)
+    var shader: Shader = christmas.DEPTH if holiday else DEPTH.get(Paint.original(paint.shader))
     if shader:mesh.material_overlay=_depth_paint(shader,holiday)
 
 
@@ -40,17 +41,19 @@ static func _depth_paint(shader:Shader,holiday:=false)->ShaderMaterial:
 static func _gl_begin(mesh:MeshInstance3D):
     var paint:=mesh.get_active_material(0) as ShaderMaterial
     if not paint or not paint.shader:return
-    if not _gl_shaders.has(paint.shader):
-        var code:=paint.shader.code
+    var source:=Paint.original(paint.shader)
+    if not _gl_shaders.has(source):
+        var code:=source.code
         var entry:=code.find("void fragment()")
         if entry<0 or code.contains("ALPHA"):return
         var brace:=code.find("{",entry)
         if brace<0:return
         var shader:=Shader.new()
         shader.code=code.insert(brace+1,"\n    ALPHA = cutaway_opacity;").insert(entry,"uniform float cutaway_opacity;\n")
-        _gl_shaders[paint.shader]=shader
+        _gl_shaders[source]=shader
     var ghost:=paint.duplicate() as ShaderMaterial
-    ghost.shader=_gl_shaders[paint.shader]
+    if ghost is Paint:ghost.bind_source(_gl_shaders[source])
+    else:ghost.shader=_gl_shaders[source]
     mesh.set_meta(&"_cutaway_paint",[mesh.material_override,ghost])
     mesh.material_override=ghost
 

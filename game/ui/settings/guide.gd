@@ -10,12 +10,13 @@ const CHAPTERS := [
         "tip": "Click to walk or hold the left button and draw a path on the ground. Kitt runs to distant objects before acting. Move or press Esc to cancel.",
         "action": ["Open Pockets", "bag"],
         "also": ["Find a prop", "search"],
-        "bindings": {"E":"interact", "F":"inspect"},
+        "bindings": {"E":"interact", "F":"inspect", "F7":"graphics_lab"},
         "keys": [
             ["WASD / arrows", "Walk. Hold Shift to run."],
             ["Right drag", "Turn and tilt the camera."],
             ["+ / −", "Zoom the island camera. Two-finger scrolling also works."],
             ["Middle click", "Reset your view. F11 switches full screen."],
+            ["F7", "Adjust visual effects while you play."],
             ["Click / E", "Use a device, sit down or talk to a neighbour."],
             ["Right click / F", "Open an object’s actions, including Hold and Move."],
             ["Esc", "Go back, free your hands or open settings."]

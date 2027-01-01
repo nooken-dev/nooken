@@ -1,5 +1,7 @@
 // Draw the same silhouette for the painted mesh and the cutaway depth pass.
 instance uniform float personal_time = -1.;
+global uniform float nooken_vertex_wind;
+global uniform vec2 nooken_wind_heading;
 #include "res://world/regions/foliage.gdshaderinc"
 
 varying vec3 local;
@@ -51,7 +53,8 @@ void vertex() {
     } else if (flex>.001) {
         float a=TIME*1.754+dot(anchor.xz,vec2(.729,.542));
         vec3 wind=vec3(.035*sin(a)+.018*sin(1.742*a), .005*cos(a*1.7), .021*cos(a*1.081));
-        VERTEX+=transpose(mat3(MODEL_MATRIX))*wind*flex;
+        wind.xz = nooken_wind_heading * wind.x + vec2(-nooken_wind_heading.y,nooken_wind_heading.x) * wind.z;
+        VERTEX+=transpose(mat3(MODEL_MATRIX))*wind*(flex*nooken_vertex_wind);
     }
     if (tag==12 || tag==15 || tag==27) {
         NORMAL=normalize(NORMAL+vec3(0.,.276,0.));

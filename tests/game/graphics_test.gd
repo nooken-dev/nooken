@@ -112,6 +112,7 @@ func exercise():
         check(light.env.glow_enabled and (light.env.ssao_enabled or light.contact!=null) and
             light.lens.dof_blur_far_enabled == supports_blur, "High keeps glow and contact shading, with distance blur on supported drivers and window modes")
     await _ultra(sun, light)
+    _weather_lighting()
     db.settings.quality = walking_preset
     game.apply_settings()
     await RenderingServer.frame_post_draw
@@ -120,6 +121,40 @@ func exercise():
     # Let the final MSAA and shadow atlas changes present before teardown.
     for frame in 18: await process_frame
     await done()
+
+
+func _weather_lighting() -> void:
+    var stage = game.stage
+    var light = stage.light
+    var sun: DirectionalLight3D = light.daylight
+    var env: Environment = light.env
+    stage.weather.set_weather("Clear")
+    stage.lighting(.53)
+    var clear_energy := sun.light_energy
+    var clear_range := env.fog_depth_end
+    var exposure := env.tonemap_exposure
+    stage.weather.set_weather("Rain")
+    var rain_energy := sun.light_energy
+    var rain_range := env.fog_depth_end
+    check(rain_energy < clear_energy and rain_range < clear_range, "Rain dims the sunset and shortens visibility")
+
+    # A location can adjust the freshly calculated sun synchronously.
+    var samples: Array[float] = []
+    var shade := func():
+        samples.append(sun.light_energy)
+        sun.light_energy *= .5
+    light.applied.connect(shade)
+    game.set_graphics_effects({"tone_mapping": 50, "tone_exposure": 100})
+    check(samples.size() == 1 and is_equal_approx(samples[0], clear_energy)
+        and is_equal_approx(env.tonemap_exposure, exposure * 2.), "An exposure edit supplies fresh light once")
+    game.set_graphics_effects({})
+    light.applied.disconnect(shade)
+    check(samples.size() == 2 and is_equal_approx(sun.light_energy, rain_energy * .5)
+        and is_equal_approx(env.fog_depth_end, rain_range) and is_equal_approx(env.tonemap_exposure, exposure),
+        "Reset preserves the location's shade and applies the rain tint once")
+    stage.weather.set_weather("Clear")
+    check(is_equal_approx(sun.light_energy, clear_energy) and is_equal_approx(env.fog_depth_end, clear_range),
+        "Changing weather alone restores the clear sunset")
 
 
 func _foliage_visibility() -> void:

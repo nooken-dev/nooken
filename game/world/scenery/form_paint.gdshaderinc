@@ -6,8 +6,9 @@ uniform vec3 fruit : source_color = vec3(1.0);
 uniform vec3 leaf_gain = vec3(1.0);
 uniform float evening : hint_range(0.,1.) = 0.;
 uniform vec2 precipitation = vec2(.0);
+global uniform float nooken_bloom_emission;
 
-#include "res://assets/shaders/paint_noise.gdshaderinc"
+#include "res://assets/shaders/material_effects.gdshaderinc"
 
 void paint_form(vec3 color, out vec3 albedo, out vec3 emission,
 		out float roughness, out float specular, inout float metallic) {
@@ -28,13 +29,14 @@ void paint_form(vec3 color, out vec3 albedo, out vec3 emission,
 		vec2 grain = pigment == 1 ? vec2(p.x,p.y+p.z) : (pigment == 2 ? vec2(p.y,p.x+p.z) : vec2(p.z,p.x+p.y));
 		float warp = paint_noise(grain*vec2(2.2,10.));
 		float ring = sin(grain.y*109.+warp*5.8 + sin(grain.x*6.1));
-		color *= .982 + .122*(warp-.5) + .042*ring + .013*sin(grain.y*255.+ring);
+		float wood = .982 + .122*(warp-.5) + .042*ring + .013*sin(grain.y*255.+ring);
+		color *= mix(1., wood, grain_amount());
 	} else if (pigment == 4 || pigment == 6 || pigment == 16) {
 		color *= pigment == 4 ? tiles : joinery;
-		color *= .954 + .10*paint_noise(q*9.);
+		color *= mix(1., .954 + .10*paint_noise(q*9.), grain_amount());
 		rough = pigment == 16 ? .91 : .57;
 	} else if (pigment == 5) {
-		color *= plaster * (.96+.08*paint_noise(q*15.));
+		color *= plaster * mix(1., .96+.08*paint_noise(q*15.), grain_amount());
 	} else if (pigment == 7) {
 		metallic = .41;
 		rough = .31;
@@ -43,11 +45,13 @@ void paint_form(vec3 color, out vec3 albedo, out vec3 emission,
 	} else if (pigment == 8) {
 		float glint = smoothstep(.905,.98,sin((p.x-p.y*.51+p.z)*19.));
 		color *= vec3(.76,.931,1.) + .21*glint;
-		self_light = mix(color*.22, vec3(1.26,.52,.092), evening);
+		// Brighten only the lit panes and lanterns. The same draw also
+		// paints the frame, plaster and reflected daytime glints.
+		self_light = mix(color*.22, vec3(1.26,.52,.092)*(1.+5.8*nooken_bloom_emission), evening);
 		rough = .29;
 		shine = .37;
 	} else if (pigment == 9 || pigment == 19) {
-		self_light = vec3(1.,.53,.115)*(.22+evening*1.69);
+		self_light = vec3(1.,.53,.115)*(.22+evening*(1.69+8.*nooken_bloom_emission));
 		rough = .36;
 	} else if (pigment == 21) {
 		float glow = 1.-smoothstep(.06,1.739,p.y);

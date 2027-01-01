@@ -10,6 +10,7 @@ uniform vec3 paving : source_color = vec3(.78,.76,.72);
 uniform vec3 foliage = vec3(1.);
 uniform float island_time : hint_range(0.,1.) = 0.;
 uniform float pond_speed = 1.;
+global uniform float nooken_bloom_emission;
 #include "res://features/garden/garden_vertex.gdshaderinc"
 
 #include "res://assets/shaders/paint_noise.gdshaderinc"
@@ -106,8 +107,8 @@ void fragment() {
         fill=.233;
         rough=.34;
     } else if (tag==8 || tag==9) {
-        glow=tag==8 ? mix(color*.141,vec3(1.28,.504,.083),evening) :
-                         vec3(1.06,.45,.095)*(.37+evening*1.871);
+        glow=tag==8 ? mix(color*.141,vec3(1.28,.504,.083)*(1.+5.8*nooken_bloom_emission),evening) :
+                         vec3(1.06,.45,.095)*(.37+evening*(1.871+8.*nooken_bloom_emission));
         rough=.327;
         gloss=.33;
     } else if (tag==12 || tag==15) {

@@ -1200,6 +1200,10 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
         if shadowed and state in ["normal","hover"]:
             _shadow(style,depth if depth else XXS,FRAME_SHADOW,themed)
         c.add_theme_stylebox_override(state,style)
+    _button_text(c,part,bg,fg,scoped_ink,themed)
+
+
+static func _button_text(c: Button, part: String, bg: Variant, fg: Variant, scoped_ink: Variant, themed: bool) -> void:
     for state in BUTTON_STATES:
         var key := &"font_color" if state == "normal" else StringName("font_" + state + "_color")
         if themed: bind_appearance(c,NodePath("theme_override_colors/"+key),_button_ink.bind(part,state,fg,scoped_ink))
@@ -1429,8 +1433,10 @@ static func set_finish_swatch(button: Button, active: bool) -> void:
 
 # The owner commits a change first, then calls set_toggle with the saved
 # value. This also works for asynchronous device settings and managed options.
-static func toggle(parent: Node, title: String, on: bool, action: Callable) -> Button:
-    var c := button(parent,"",action,CLEAR,INK,"",ACTION,GAP,R_FRAME,SMALL)
+static func toggle(parent: Node, title: String, on: bool, action: Callable, reuse_faces := false) -> Button:
+    var c := _button_control(ACTION,SMALL,ICON)
+    _attach_button(parent,c,action,"",INK,true)
+    if reuse_faces: c.set_meta(&"toggle_faces",{})
     c.set_meta(&"setting_title",title)
     bind_appearance(c,^"custom_minimum_size:x",_toggle_width)
     var thumb := panel(c,CLEAR,R_FRAME)
@@ -1472,6 +1478,45 @@ static func _position_thumb(c: Button, thumb: Panel) -> void:
     thumb.position = Vector2(inset+travel*thumb.get_meta(&"progress",0.),(c.size.y-diameter)*.5).round()
 
 
+# Repeated preview comparisons flip several switches in one frame. Keep the
+# two sets of live Paint surfaces local to each such switch. Hover animations
+# tint these surfaces in place, so different switches must never share them.
+class ToggleFaces:
+    var states: Dictionary[StringName, Surface] = {}
+    var thumb: Surface
+
+
+static func _toggle_faces(c: Button, thumb: Panel, on: bool) -> void:
+    var bg := HEADING_INK if on else &"settings.switch_idle"
+    var ink: Variant = background.bind(PAPER).unbind(1) if on else INK
+    var part := "toggle.on" if on else "toggle"
+    var cache: Dictionary = c.get_meta(&"toggle_faces",{})
+    if cache.has(on):
+        var saved: ToggleFaces = cache[on]
+        c.set_meta(&"paint_component",part)
+        for state: StringName in saved.states:
+            var surface := saved.states[state]
+            surface.finish_tint()
+            c.add_theme_stylebox_override(state,surface)
+        thumb.add_theme_stylebox_override("panel",saved.thumb)
+        # Colors bind to the button itself, unlike the private style boxes.
+        _button_text(c,part,bg,ink,ink,true)
+        return
+    style_button(c,bg,ink,R_FRAME,GAP,CONTROL_OUTLINE,true,BUTTON_OUTLINE,0,part)
+    var hover := &"settings.switch_on_hover" if on else &"settings.switch_off_hover"
+    c.add_theme_stylebox_override("hover",plate(hover,R_FRAME,GAP,0,0,CONTROL_OUTLINE,BUTTON_OUTLINE,true,part,"hover"))
+    var face := plate(PAPER if on else foreground.bind(SOFT).unbind(1),R_FRAME,0,0,0,&"quiet_outline",0,true,
+        "toggle_thumb.on" if on else "toggle_thumb") as Surface
+    _bevel(face,FRAME_SHADOW,BUTTON_BEVEL)
+    thumb.add_theme_stylebox_override("panel",face)
+    if c.has_meta(&"toggle_faces"):
+        var saved := ToggleFaces.new()
+        for state in BUTTON_STATES + [&"disabled"]:
+            saved.states[state] = c.get_theme_stylebox(state)
+        saved.thumb = face
+        cache[on] = saved
+
+
 static func set_toggle(c: Button, on: bool) -> void:
     var thumb := c.get_node("Thumb") as Panel
     var words := L10n.text("On") if on else L10n.text("Off")
@@ -1479,15 +1524,9 @@ static func set_toggle(c: Button, on: bool) -> void:
     c.text = words
     c.alignment = HORIZONTAL_ALIGNMENT_LEFT if on else HORIZONTAL_ALIGNMENT_RIGHT
     c.accessibility_name = str(c.get_meta(&"setting_title")) + " · " + words
-    var ink: Variant = background.bind(PAPER).unbind(1) if on else INK
-    var part := "toggle.on" if on else "toggle"
-    style_button(c,HEADING_INK if on else &"settings.switch_idle",ink,R_FRAME,GAP,CONTROL_OUTLINE,true,BUTTON_OUTLINE,0,part)
-    var hover := &"settings.switch_on_hover" if on else &"settings.switch_off_hover"
-    c.add_theme_stylebox_override("hover",plate(hover,R_FRAME,GAP,0,0,CONTROL_OUTLINE,BUTTON_OUTLINE,true,part,"hover"))
-    var face := plate(PAPER if on else foreground.bind(SOFT).unbind(1),R_FRAME,0,0,0,&"quiet_outline",0,true,
-        "toggle_thumb.on" if on else "toggle_thumb") as Surface
-    _bevel(face,FRAME_SHADOW,BUTTON_BEVEL)
-    thumb.add_theme_stylebox_override("panel",face)
+    c.begin_bulk_theme_override()
+    _toggle_faces(c,thumb,on)
+    c.end_bulk_theme_override()
     if thumb.has_meta(&"slide"):
         var previous: Tween = thumb.get_meta(&"slide")
         if previous and previous.is_valid(): previous.kill()

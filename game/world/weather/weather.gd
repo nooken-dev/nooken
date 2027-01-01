@@ -115,9 +115,9 @@ func _layout() -> void:
         _draw_plan()
 
 
-## Called after the normal island day/night pass. Reapply the base light first
-## so multiple notifications of the same time cannot accumulate a tint.
-func relight() -> void:
+## Stage.lighting already applied the base light and notified room providers.
+## Standalone weather changes need a fresh base to avoid accumulating a tint.
+func relight(base_ready := false) -> void:
     if not _stage:
         return
     var outside: bool = _stage.db.outdoors(_stage.db.area)
@@ -134,7 +134,7 @@ func relight() -> void:
     var sun: DirectionalLight3D = lighting.daylight
     # A location with its own sky has already set its light and focus.
     # Clear the rain uniforms without replacing that lighting with a room.
-    if not _stage.surface: lighting.apply(dusk, not outside)
+    if not base_ready and not _stage.surface: lighting.apply(dusk, not outside)
     if visible_weather:
         var haze := Config.color("world.weather","snow_fog_color",Color("d3e4f1")) if snow else Config.color("world.weather","rain_fog_color",Color("a0bacb"))
         var wash := Config.color("world.weather","snow_light_color",Color("e4eeff")) if snow else Config.color("world.weather","rain_light_color",Color("c6e1f2"))

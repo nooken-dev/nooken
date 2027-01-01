@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://assets/shaders/material_effects.gdshaderinc"
 
 // Each islander wears a single material. The second UV set stores the dye
 // swatch and a hemisphere occlusion bake. Sampling here preserves gradients
@@ -54,7 +55,7 @@ void fragment() {
 	// completely when a pixel covers more than one fleck.
 	vec3 thread = object_point * 215.0;
 	float resolved = 1.0 - smoothstep(.35, 1.0, length(fwidth(thread)));
-	float fleck = (grain(floor(thread)) - .5) * .105 * resolved * response.z;
+	float fleck = (grain(floor(thread)) - .5) * .105 * resolved * response.z * grain_amount();
 	float edge = max(0.0, 1.0 - dot(normalize(NORMAL), VIEW));
 	float fuzz = edge * edge * response.z;
 	ALBEDO = dye * (1.0 + fleck) + vec3(.026,.018,.014) * fuzz;
@@ -67,5 +68,6 @@ void fragment() {
 		ROUGHNESS = 0.24 + 0.32 * expression.y;
 		RADIANCE = vec4(dye * 0.28, 0.91);
 	}
+	FINISH_PAINT(object_point, .62 * response.z)
 }
 

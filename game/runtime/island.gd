@@ -13,6 +13,8 @@ const Platform := preload("res://desktop/platform.gd")
 const Config := preload("res://config/game_config.gd")
 const MenuBook := preload("res://ui/menu_book.gd")
 const IslandInput := preload("res://runtime/island_input.gd")
+const GraphicsLab := preload("res://ui/graphics_lab.gd")
+const GraphicsEffects := preload("res://world/graphics_effects.gd")
 const HOST_APP_PAGES := ["app_library", "linux_apps", "linux_app", "linux_window",
     "linux_agent", "mac_finder", "mac_terminal", "browser", "editor", "t3"]
 const SYSTEM_FILE_EXTENSIONS := ["pdf", "csv", "tsv", "xls", "xlsx", "xlsm", "ods", "numbers"]
@@ -30,6 +32,8 @@ var world_rendering := preload("res://runtime/world_rendering.gd").new()
 var work_focus=preload("res://desktop/work_focus.gd").new()
 var stage=preload("res://world/stage.gd").new()
 var ui=preload("res://ui/hud.gd").new()
+var graphics_lab: GraphicsLab
+var _graphics_dirty := false
 var carry=preload("res://runtime/carry.gd").new()
 var builder=preload("res://runtime/build.gd").new()
 var build_ui=preload("res://ui/catalog.gd").new()
@@ -215,7 +219,7 @@ func _boot():
     collection_poll.timeout.connect(refresh_shared_objects)
     add_child(collection_poll)
     collection_poll.start()
-    Config.watch(self,["preferences.world","preferences.display","preferences.sound","world.time","profile"],_reload_preferences)
+    Config.watch(self,["preferences.world","preferences.display","preferences.sound",GraphicsEffects.SECTION,"world.time","profile"],_reload_preferences)
     Config.watch(self,["display.window"],_reload_window_settings)
     windows.apply_minimum()
     _reload_preferences()
@@ -371,6 +375,7 @@ func open_project(key: String, page := "", values := {}) -> void:
 
 func sync_world_render() -> void:
     _wake_rendering()
+    if graphics_lab and (work_focus.active or monitors.is_focused()): close_graphics_lab()
     # A frameless app draws an opaque backing over the entire canvas,
     # including any letterboxing. Only Work Focus pauses audio and simulation.
     var space = monitors.workspace
@@ -386,6 +391,7 @@ func _resized():
     if not initialized:return
     _wake_rendering()
     stage.light.resize_world()
+    if graphics_lab: graphics_lab.refresh()
     last_rect=get_viewport().get_visible_rect().size
     carry.cancel()
     if mode=="display":modules.display.cancel()
@@ -424,7 +430,7 @@ func _wake_rendering() -> void:
 
 
 func _view_is_idle(free: bool, move: Vector2, outdoors: bool) -> bool:
-    if not free or mode or carry.dragging or moving_view or move or ui.teaching(): return false
+    if not free or mode or graphics_lab or carry.dragging or moving_view or move or ui.teaching(): return false
     if get_viewport().disable_3d or get_viewport().get_camera_3d() != stage.camera:
         return false
     if monitors.workspace and monitors.workspace.showing: return false
@@ -452,6 +458,7 @@ func apply_settings():
     var value=daylight()
     if absf(stage.night-value)>.002:stage.lighting(value)
     stage.apply_graphics()
+    if graphics_lab: graphics_lab.refresh()
     stage.weather.set_weather(Config.preferred(db.settings,"preferences.world","weather","Clear",["Clear","Rain","Snow"]))
     apply_sound_settings()
     applied_settings.emit()
@@ -515,15 +522,17 @@ func _process(dt:float):
     if (free or stage.walking_travel()) and not carry.dragging and not (owner is LineEdit or owner is TextEdit or modules.debug_console.has_text_focus()) and (get_window().has_focus() or force_input) and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_ALT) and not Input.is_key_pressed(KEY_META):
         var bindings = monitors.workspace.keys.bindings if feeds.nested else null
         var turn := 0.
+        var arrows: bool = not graphics_lab or not graphics_lab.has_control_focus()
         if bindings:
-            move = Vector2(float(bindings.walking("right")) - float(bindings.walking("left")),
-                float(bindings.walking("backward")) - float(bindings.walking("forward")))
+            move = Vector2(float(bindings.walking("right",arrows)) - float(bindings.walking("left",arrows)),
+                float(bindings.walking("backward",arrows)) - float(bindings.walking("forward",arrows)))
             turn = float(bindings.held("orbit_left")) - float(bindings.held("orbit_right"))
         else:
-            move=Vector2(
-                float(_held_stock_key("walk_right",KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(_held_stock_key("walk_left",KEY_A) or Input.is_key_pressed(KEY_LEFT)),
-                float(_held_stock_key("walk_backward",KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(_held_stock_key("walk_forward",KEY_W) or Input.is_key_pressed(KEY_UP))
-            )
+            var right := _held_stock_key("walk_right",KEY_D) or (arrows and Input.is_key_pressed(KEY_RIGHT))
+            var left := _held_stock_key("walk_left",KEY_A) or (arrows and Input.is_key_pressed(KEY_LEFT))
+            var backward := _held_stock_key("walk_backward",KEY_S) or (arrows and Input.is_key_pressed(KEY_DOWN))
+            var forward := _held_stock_key("walk_forward",KEY_W) or (arrows and Input.is_key_pressed(KEY_UP))
+            move = Vector2(float(right) - float(left),float(backward) - float(forward))
             turn = float(_held_stock_key("orbit_left",KEY_Q))-float(_held_stock_key("orbit_right",KEY_R))
         if free and ui.teaching():
             if not ui.tutorial.practicing(ui.Tutorial.Step.WALK): move = Vector2.ZERO
@@ -581,6 +590,46 @@ func screenshots():
 func blocks_pointer()->bool:
     var control=get_viewport().gui_get_hovered_control()
     return control!=null and control.mouse_filter!=Control.MOUSE_FILTER_IGNORE
+
+# The live preview belongs to the play HUD. Carry only the editor's selection
+# out of the menu. Values are already in the shared graphics preferences.
+func open_graphics_lab() -> void:
+    if graphics_lab or not initialized or busy or stage.flight.active: return
+    var selection := args if mode == "visual_effects" else {}
+    if mode: close_all()
+    _wake_rendering()
+    graphics_lab = GraphicsLab.new()
+    ui.floating.add_child(graphics_lab)
+    graphics_lab.close_requested.connect(close_graphics_lab)
+    graphics_lab.values_changed.connect(set_graphics_effects)
+    graphics_lab.compare_changed.connect(_preview_graphics_preset)
+    stage.regenerated.connect(graphics_lab.refresh)
+    graphics_lab.setup(self,selection)
+
+func set_graphics_effects(overrides: Dictionary) -> void:
+    if overrides.is_empty(): db.settings.erase(GraphicsEffects.KEY)
+    else: db.settings[GraphicsEffects.KEY] = overrides
+    _graphics_dirty = true
+    stage.apply_graphics()
+
+func _preview_graphics_preset(show_preset: bool) -> void:
+    stage.preview_preset = show_preset
+    stage.apply_graphics()
+
+func close_graphics_lab() -> void:
+    if not graphics_lab: return
+    stage.regenerated.disconnect(graphics_lab.refresh)
+    graphics_lab.hide()
+    graphics_lab.queue_free()
+    graphics_lab = null
+    if stage.preview_preset: _preview_graphics_preset(false)
+    _save_graphics_effects()
+
+func _save_graphics_effects() -> void:
+    # Autosave sees the live values. Avoid a disk write on every slider step.
+    if _graphics_dirty:
+        db.remember(true)
+        _graphics_dirty = false
 
 func set_visor(equipped:bool,save_now:=true) -> bool:
     return monitors.request_spatial_view(equipped,save_now)
@@ -645,6 +694,16 @@ func _input(event:InputEvent):
         if stage.walking_travel() and stage.travel_director.travel_input(event): consume()
         return
     if _choosing_file():return
+    var custom: bool = feeds.nested and monitors.workspace.keys.bindings != null
+    if graphics_lab:
+        if event is InputEventMouse and not moving_view and not carry.source and graphics_lab.contains_point(event.position):
+            return
+        if event is InputEventKey:
+            if graphics_lab.dropdown_open(): return
+            if graphics_lab.has_control_focus() and event.keycode in [KEY_TAB,KEY_SPACE,KEY_ENTER,KEY_KP_ENTER,
+                    KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_HOME,KEY_END,KEY_PAGEUP,KEY_PAGEDOWN]:
+                # A rebound preview shortcut can share a key with slider or focus navigation.
+                if not custom or monitors.workspace.keys.bindings.lookup(event) != "graphics_lab": return
     if ui.teaching():
         if ui.tutorial.gui_input_only(event):return
         if ui.tutorial.blocks_shortcut(event):
@@ -656,7 +715,6 @@ func _input(event:InputEvent):
             consume()
         return
     if event is InputEventKey and modules.debug_console.route_key(event):return
-    var custom: bool = feeds.nested and monitors.workspace.keys.bindings != null
     var travel_panel := travel_over_app()
     if feeds.nested:
         var workspace = monitors.workspace
@@ -752,6 +810,13 @@ func _input(event:InputEvent):
             consume()
             return
         if event.echo and key not in [KEY_BRACKETLEFT,KEY_BRACKETRIGHT]:return
+        if mode == "visual_effects":
+            var preview: bool = monitors.workspace.keys.bindings.lookup(event) == "graphics_lab" if custom else (
+                key == KEY_F7 and not event.get_modifiers_mask())
+            if preview:
+                open_graphics_lab()
+                consume()
+                return
         if not custom and event.ctrl_pressed and event.alt_pressed and key==KEY_K and not event.shift_pressed and (not feeds.nested or not monitors.workspace.keys.altgr(event)):
             modules.quick_find.toggle()
             consume()
@@ -777,7 +842,8 @@ func _input(event:InputEvent):
         var focused=get_viewport().gui_get_focus_owner()
         var typing:bool=focused is LineEdit or focused is TextEdit
         if key==KEY_ESCAPE:
-            if mode=="build" and (builder.only_place or args.get("tutorial_piece",false)):close_all()
+            if graphics_lab: close_graphics_lab()
+            elif mode=="build" and (builder.only_place or args.get("tutorial_piece",false)):close_all()
             elif mode=="build" and builder.marquee.active:builder.marquee.finish(false)
             elif mode=="build" and builder.section=="Find" and (typing or (builder.mode=="select" and not builder.selected)):build_ui.close_search()
             elif mode=="build" and (builder.mode!="select" or builder.selected) and not builder.only_place:builder.reset()
@@ -862,6 +928,10 @@ func _input(event:InputEvent):
                     if db.hand:open("item",{"id":db.hand})
                     else:use_hover()
                 KEY_F1:open("help")
+                KEY_F7:
+                    if event.get_modifiers_mask(): return
+                    if graphics_lab: close_graphics_lab()
+                    else: open_graphics_lab()
                 KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0:
                     if event.alt_pressed:return
                     hotkey(9 if key==KEY_0 else key-KEY_1)
@@ -880,6 +950,7 @@ func _held_stock_key(id: String, key: Key) -> bool:
 func _unhandled_input(event:InputEvent):
     if not initialized or busy or _choosing_file() or monitors.is_focused() or mode not in ["","build","wire"]:return
     if work_focus.active or (feeds.nested and monitors.workspace.palette.visible):return
+    if graphics_lab and event is InputEventMouse and graphics_lab.contains_point(event.position):return
     var zoom := IslandInput.zoom_direction(event)
     var focus := get_viewport().gui_get_focus_owner()
     if zoom and not (focus is LineEdit or focus is TextEdit):
@@ -1029,6 +1100,8 @@ func open(page:String,params:Dictionary={},remember:=true):
     _navigate(page,params)
 
 func _navigate(page:String,params:Dictionary,refresh_pockets:=true):
+    if mode == "visual_effects": _save_graphics_effects()
+    close_graphics_lab()
     carry.cancel()
     stage.footpath.cancel()
     moving_view=false
@@ -1096,8 +1169,9 @@ func back(restore_settings_focus := false):
         if book and mode==prev[0]:
             book.restore_location.call_deferred(prev[2] if prev.size()>2 else {},restore_settings_focus)
     elif MenuBook.OWNERS.has(mode):
+        var origin := &"OpenVisualEffects" if mode == "visual_effects" else &""
         _navigate("settings",{"category":MenuBook.category_for(mode,args)})
-        if restore_settings_focus and mode=="settings":modules.options.restore_settings_focus()
+        if restore_settings_focus and mode=="settings":modules.options.restore_settings_focus(origin)
     else:close_all()
 
 func refresh_shared_objects(collection := "") -> void:

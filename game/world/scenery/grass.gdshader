@@ -3,7 +3,11 @@ render_mode world_vertex_coords, cull_disabled, vertex_lighting, diffuse_lambert
 #include "res://assets/shaders/paint_noise.gdshaderinc"
 #include "res://world/regions/ground.gdshaderinc"
 #include "res://world/scenery/sward.gdshaderinc"
+#define GRASS_BLADES
+#include "res://assets/shaders/ground_detail.gdshaderinc"
 
+global uniform float nooken_vertex_wind;
+global uniform vec2 nooken_wind_heading;
 uniform sampler2D clearance : repeat_disable, filter_linear;
 uniform sampler2D weather_cover : hint_default_black, repeat_disable, filter_linear;
 uniform float span;
@@ -59,7 +63,8 @@ void vertex() {
 	float pressure = 1.-smoothstep(PRESS_RADIUS,RELEASE_RADIUS,length(step_dir));
 	float phase = TIME*1.74 + dot(base,vec2(.73,.54));
 	float wind = sin(phase) + .49*sin(phase*1.73+COLOR.g*.69);
-	vec2 lean = vec2(.203,.089)*wind + step_dir*pressure*1.56;
+	vec2 drift = nooken_wind_heading * .203 + vec2(-nooken_wind_heading.y,nooken_wind_heading.x) * .089;
+	vec2 lean = drift*(wind*nooken_vertex_wind) + step_dir*pressure*1.56;
 	float blade = VERTEX.y * height;
 	float y = blade*(1.-pressure*.78) - .016 - (1.-level)/7.;
 	vec2 pos = base + offset*min(1.,height*3.) + lean*blade;
@@ -71,6 +76,11 @@ void vertex() {
 	float tip = smoothstep(.0,.23,VERTEX.y);
 	pigment = lawn * (.59 + .31*COLOR.r + .65*tip);
 	pigment += vec3(.055,.064,.009)*tip*COLOR.g;
+	// Keep a tuft's hue tied to its root through wind and contact. Reuse the
+	// existing per-blade dye and meadow samples on the batched vertex path.
+	float flecks = .64 * (COLOR.g - .5) + .77 * (field.y - .5);
+	pigment *= 1. + nooken_ground_detail * (ground_grain()*flecks
+		+ .25*(tip-.5) - .53*(nooken_ground_wetness-.5));
 	if (precipitation.x + precipitation.y > 0.) {
 		float cover = textureLod(weather_cover,base/48.+.5,0.).g;
 		vec2 wet = precipitation * (1.-smoothstep(.0,.92,cover));

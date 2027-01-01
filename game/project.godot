@@ -45,6 +45,20 @@ common/physics_ticks_per_second=120
 common/physics_interpolation=true
 3d/physics_engine="Jolt Physics"
 
+[shader_globals]
+nooken_bloom_emission={
+"type": "float",
+"value": 0.0
+}
+nooken_wind_heading={
+"type": "vec2",
+"value": Vector2(1, 0)
+}
+nooken_vertex_wind={
+"type": "float",
+"value": 1.0
+}
+
 [rendering]
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="mobile"

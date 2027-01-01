@@ -34,6 +34,7 @@ PAINT_ARGS = {
 }
 UI_WRAPPERS = {
     "_directory": {"setup": (1,)},
+    "MenuLayout": {"link": (2, 3), "section": (1,), "hint": (1,)},
     "page": {"section": (1,), "preference": (1, 2), "link": (1,)},
     "directory": {"plugin_device": (1, 2)},
     "options": {"_switch": (2, 3)},
@@ -78,6 +79,9 @@ GDSCRIPT_DATA = {
     "game/plugins/host/optional.gd": {"PERMISSIONS": "values"},
     "game/plugins/host/content.gd": {"GROUPS": "first", "ACTIONS": "values"},
     "game/runtime/state.gd": {"POCKET_FULL": "values"},
+    "game/world/graphics_effects.gd": {
+        "GROUPS": "values", "ENTRIES": ("label", "hint", "amount"), "TUNING": "graphics_tuning",
+    },
 }
 JSON_DATA = (
     "platform/bridge/catalog.json",
@@ -113,9 +117,12 @@ def data_strings(value, mode):
         yield from walk_strings(value)
     elif mode == "first" or isinstance(mode, tuple):
         positions = (0,) if mode == "first" else mode
-        for labels in value.values():
+        for labels in value.values() if isinstance(value, dict) else value:
             for position in positions:
                 yield labels[position]
+    elif mode == "graphics_tuning":
+        for options in value.values():
+            yield from data_strings(options, ("label", "hint"))
     elif mode == "language":
         yield value["label"]
         yield value["hint"]

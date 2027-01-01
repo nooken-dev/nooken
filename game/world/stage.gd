@@ -2,6 +2,8 @@ extends Node3D
 ## The rendered room is a view of the Rust-validated save. Absolute X/Z are
 ## window-independent. All picking, carrying and assembly use the same poses.
 const Config=preload("res://config/game_config.gd")
+const GraphicsEffects := preload("res://world/graphics_effects.gd")
+const Materials := preload("res://world/effects/materials.gd")
 const Props=preload("res://world/props.gd")
 const Cutaway=preload("res://world/cutaway.gd")
 const Actor=preload("res://world/people/actor.gd")
@@ -59,6 +61,8 @@ var ecology:=preload("res://world/ecology/ecology.gd").new()
 var weather:=preload("res://world/weather/weather.gd").new()
 var bay:=preload("res://world/scenery/bay.gd").new()
 var light:=preload("res://world/light.gd").new()
+var nature := preload("res://world/effects/nature.gd").new()
+var preview_preset := false
 var ground:=Floor.new()
 var camera:=Camera3D.new()
 var player:=Actor.new()
@@ -100,6 +104,8 @@ var _braking:=39.
 var _turn_response:=19.
 var _orbit_response:=14.
 var _follow_response:=13.
+var _damping_rate := 1.
+var _follow_damping := 1.
 var _focus_height:=1.21
 var _focus_lead:=.67
 var _distance_blur := true
@@ -152,9 +158,11 @@ func setup(database) -> void:
     camera.far=170.
     add_child(light)
     light.setup(camera)
+    add_child(nature)
     apply_graphics()
     add_child(bay)
     bay.setup()
+    bay.region_changed.connect(_region_water)
     regenerated.connect(_meadow_layout)
     add_child(ground)
     add_child(room_shell)
@@ -253,11 +261,38 @@ func _configure_lighting() -> void:
 func render_percent() -> int:
     return clampi(int(Config.preferred(db.settings,"preferences.display","render_percent",100)),50,100)
 
+# Caustics can inherit the destination's preset while retaining custom speed
+# or scale. Travel and editing an island's style both change that preset.
+func _region_water() -> void:
+    var settings: Dictionary = {} if preview_preset else db.settings
+    bay.water_effects.apply(GraphicsEffects.active(settings,self),
+        Config.preferred(db.settings,"preferences.display","reduced_motion",false))
+
 func apply_graphics() -> void:
     const DISPLAY := "preferences.display"
     var quality := int(db.graphics_quality()) if db.has_method("graphics_quality") else int(db.settings.get("quality",2))
-    _distance_blur = Config.preferred(db.settings,DISPLAY,"focus",true)
+    var previous_emission := light.bloom_emission
     light.set_quality(quality,Config.preferred(db.settings,DISPLAY,"cinematic",true),render_percent())
+    var effects := GraphicsEffects.active({} if preview_preset else db.settings,self)
+    var reduced: bool = Config.preferred(db.settings,DISPLAY,"reduced_motion",false)
+    _distance_blur = effects.depth_of_field > 0 if effects.has("depth_of_field") else Config.preferred(db.settings,DISPLAY,"focus",true)
+    # The first rebuild lights the stage after terrain and actors are ready.
+    var relight := light.set_effects(effects)
+    if bay.is_inside_tree():
+        if relight: lighting(night)
+        elif previous_emission != light.bloom_emission:
+            Props.Kit.set_window_emission(light.bloom_emission * night)
+    bay.set_compact_meadow(quality == 0 and light.integrated_scene() and not (
+        effects.has("ground_detail") or effects.has("pbr_materials") or
+        effects.has("normal_mapping") or effects.has("procedural_noise")))
+    bay.water_effects.apply(effects,reduced)
+    nature.apply(self,effects,reduced)
+    Materials.apply(self,effects)
+    # 50 follows the configured time constants. Zero snaps to the target.
+    var damping: int = effects.get("camera_damping",50)
+    var response := pow(2.,(50.-damping)/25.) if damping else 0.
+    _damping_rate = response * pow(2.,(50.-effects.get("turn_damping",50))/33.)
+    _follow_damping = response * pow(2.,(50.-effects.get("follow_damping",50))/33.)
     _update_focus()
 
 func _update_focus() -> void:
@@ -336,10 +371,11 @@ func lighting(value:float):
     if christmas: christmas.set_time(night)
     Props.Garden.set_time(night)
     Props.Interiors.set_time(night)
+    Props.Kit.set_window_emission(light.bloom_emission * night)
     light.apply(night,surface == null and not db.outdoors(db.area))
     bay.set_time(night,light.daylight.basis.z)
     if surface:surface.relight()
-    weather.relight()
+    weather.relight(true)
     ecology.relight(night)
     ground.streams.set_time(night)
     ground.material.set_shader_parameter("evening",night)
@@ -884,11 +920,11 @@ func snap_view():
 func update_view(dt:float):
     if screen_view and (editing or work_view or orbit!=screen_view.orbit or not player.position.is_equal_approx(screen_view.at)):
         screen_view.clear()
-    var ease:=1.-exp(-_orbit_response*dt)
+    var ease:=1.-exp(-_orbit_response*dt*_damping_rate) if _damping_rate else 1.
     yaw=lerp_angle(yaw,work_view.get("yaw",orbit),ease)
     current_pitch=lerpf(current_pitch,plan_pitch if editing else work_view.get("pitch",screen_view.get("pitch",pitch)),ease)
     distance=lerpf(distance,_camera_zoom_target(),ease)
-    look=look.lerp(_look_target(),1.-exp(-_follow_response*dt))
+    look=look.lerp(_look_target(),1.-exp(-_follow_response*dt*_follow_damping) if _follow_damping else 1.)
     place_camera(dt)
 
 func _camera_zoom_target() -> float:
