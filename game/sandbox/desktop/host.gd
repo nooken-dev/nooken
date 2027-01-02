@@ -150,6 +150,10 @@ func _view(slot: int) -> Frame:
     return desk.frame("app%d" % slot)
 
 
+func client_open(slot: int) -> bool:
+    return feeds != null and feeds.info(slot).get("state") in ["live", "starting"]
+
+
 func focus_target(view: Frame) -> Frame:
     var target: int = native_windows.focus_target(view.slot, feeds.clients)
     return _view(target) if _surfaces.has(target) else view
@@ -225,6 +229,16 @@ func _arrivals() -> void:
         _bind(item.token, "", parent.workspace if parent else desk.workspace, item.focus)
 
 
+func _minimize_requested(view: Frame) -> void:
+    if view.minimized: return
+    if desk.can_minimize(view):
+        desk.minimize(view.id)
+    elif client_open(view.slot):
+        # The bridge keeps the native request pending until resume. Clear it
+        # without changing focus or reflowing the workspace.
+        suspend(view.slot, false)
+
+
 func _process(_delta: float) -> void:
     var now := Time.get_ticks_msec()
     if not ready_catalog and now >= _catalog_at:
@@ -241,7 +255,7 @@ func _process(_delta: float) -> void:
                 _failed(info)
                 _release(slot)
                 continue
-            if info.get("minimized", false) and not view.minimized: desk.minimize(view.id)
+            if info.get("minimized", false): _minimize_requested(view)
             var title := _title(info, view.kind)
             if view.title != title:
                 view.rename_window(title)

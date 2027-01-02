@@ -9,7 +9,7 @@ const Config := preload("res://config/game_config.gd")
 const FrameAppearance := preload("res://sandbox/desktop/frame_appearance.gd")
 const HudMotion := preload("res://ui/hud_motion.gd")
 const Surface := preload("res://sandbox/desktop/surface.gd")
-const Enamel := preload("res://sandbox/hud/skin.gd")
+const WindowTitle := preload("res://sandbox/desktop/window_title.gd")
 
 # Respect the cubic mask when dispatching a press to the client. The frame
 # can still receive a resize gesture in the clipped corners.
@@ -42,10 +42,7 @@ var floating := Rect2()
 var has_device := false
 var in_world := false
 var client: Client
-var _caption: Label
-var _bar: Control
-var _maximize: Button
-var _place: Button
+var _bar: WindowTitle
 var _focused := false
 var _motion = ClassDB.instantiate(&"NookenWindowMotion") if ClassDB.class_exists(&"NookenWindowMotion") else null
 var _target := Rect2()
@@ -95,25 +92,13 @@ func setup(manager, key: String, app_kind: String, caption: String, body: Contro
     _surface = body as Surface
     if _surface: _surface.gui_input.connect(_surface_input)
     U.fill(body)
-    _bar = U.row(self, U.XS)
-    _bar.name = "TitleBar"
-    # Clip the title and the client independently so the frame can cast a shadow.
-    _bar.clip_contents = true
-    _bar.mouse_filter = MOUSE_FILTER_STOP
-    _bar.mouse_default_cursor_shape = CURSOR_MOVE
+    _bar = WindowTitle.new()
+    add_child(_bar)
+    _bar.setup(self)
     _bar.gui_input.connect(_title_input)
     visibility_changed.connect(_hide_overlay)
     _bar.draw.connect(_draw_overlay)
-    var icon := U.texture(_bar, null, U.ICON_SM)
-    U.bind_icon(icon, Enamel.app_icon.bind(kind, &"sandbox.selected"))
-    _caption = Enamel.label(U.trim(U.txt(_bar, "", U.LEAD, &"sandbox.bar_dim", U.HEAVY)), true)
     rename_window(caption)
-    if slot >= 0:
-        _place = _action("ShowOnDevice", L10n.text("Show on device"), "location", desk.show_in_world)
-        _place.hide()
-    _action("Minimize", L10n.text("Minimize"), "minus", desk.minimize)
-    _maximize = _action("Maximize", L10n.text("Maximize"), "window_maximize", desk.maximize)
-    _action("Close", L10n.text("Close"), "close", desk.close_window)
     resized.connect(_layout)
     get_viewport().size_changed.connect(_layout)
     Config.watch(self, [FrameAppearance.Appearance.SECTION, "ui.sizing"], _refresh_appearance)
@@ -123,37 +108,20 @@ func setup(manager, key: String, app_kind: String, caption: String, body: Contro
 
 func _refresh_appearance() -> void:
     _appearance.refresh(_focused)
-    var style := _appearance.settings
-    _bar.layout_direction = LAYOUT_DIRECTION_RTL if style.action_side == "leading" else LAYOUT_DIRECTION_LTR
-    _caption.horizontal_alignment = ["left", "center", "right"].find(style.title_alignment)
-    if _surface:
-        _caption.add_theme_font_size_override("font_size", style.title_text_px)
-        for item in _bar.get_children():
-            if item is Button:
-                item.custom_minimum_size.x = style.button_width_px
-                item.add_theme_constant_override("icon_max_width", style.button_icon_px)
+    _bar.refresh(_appearance.settings, _surface != null)
     _layout()
-
-
-func _action(key: String, label: String, icon: String, action: Callable) -> Button:
-    var button := U.button(_bar, "", action.bind(id), U.CLEAR, &"sandbox.chrome_text", icon, U.COMPACT, 0, 0)
-    Enamel.window_button(button)
-    button.name = key
-    button.tooltip_text = label
-    button.accessibility_name = label
-    return button
 
 
 func set_device(value: bool) -> void:
     has_device = value
     if not has_device: in_world = false
-    if _place: _place.visible = has_device
+    _bar.set_device(has_device)
     _layout()
 
 
 func rename_window(caption: String) -> void:
     title = caption
-    _caption.text = caption
+    _bar.caption.text = caption.replace("\n", " ").replace("\r", " ")
     accessibility_name = caption
 
 
@@ -205,15 +173,9 @@ func _present_chrome(focused: bool) -> void:
     if focused != _focused:
         _focused = focused
         _appearance.highlight(focused)
-        U.font_color(_caption, &"sandbox.chrome_text" if focused else &"sandbox.bar_dim")
+        U.font_color(_bar.caption, &"sandbox.chrome_text" if focused else &"sandbox.bar_dim")
         if not focused: _hide_overlay()
-    var label := L10n.text("Restore") if maximized else L10n.text("Maximize")
-    if _maximize.accessibility_name != label:
-        _maximize.tooltip_text = label
-        _maximize.accessibility_name = label
-        U.glyph_icon(_maximize, "window_restore" if maximized else "window_maximize", &"sandbox.chrome_text")
-        Enamel.window_button(_maximize)
-        _refresh_appearance()
+    _bar.present(desk.can_minimize(self), desk.can_maximize(self), maximized, _appearance.settings)
 
 
 func prepare_open() -> void:
@@ -374,16 +336,10 @@ func _layout() -> void:
     var margin := _appearance.title_margin(inset)
     var span := maxf(0., _appearance.extent.x - 2. * margin)
     var height := _appearance.header if _appearance.header else float(style.title_height_px)
-    # Fit the entire action row even in a narrow tile. Its unscaled minimum
-    # keeps icon targets stable when just the caption needs to ellipsize.
-    var minimum := _bar.get_combined_minimum_size().max(Vector2.ONE)
-    var unit := minf(1., minf(span / minimum.x, height / minimum.y))
-    if unit <= 0.:
-        _bar.hide()
-        return
-    _bar.scale = Vector2.ONE * unit / density
+    _bar.scale = Vector2.ONE / density
     _bar.position = Vector2(margin, _appearance.border if _appearance.header else 0.) / density
-    _bar.size = Vector2(span, height) / unit
+    _bar.size = Vector2(span, height)
+    _bar.arrange(style)
 
 
 func decoration() -> Vector2:
@@ -422,7 +378,8 @@ func _hover_title(at: Vector2, buttons: int) -> void:
 
 func _title_input(event: InputEvent) -> void:
     if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-        if event.double_click: desk.maximize(id)
+        if event.double_click:
+            if desk.can_maximize(self): desk.maximize(id)
         else: desk.begin_drag(self, _bar.get_global_transform_with_canvas() * event.position)
 
 

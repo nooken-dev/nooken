@@ -75,20 +75,30 @@ class WindowClientHost extends ClientHost:
     var received_keys: Array[InputEventKey] = []
     var pointer_pixels: Array[Vector2i] = []
     var configures: Array[Dictionary] = []
+    var lifecycle: Array[Array] = []
     var reject_resize := false
 
     func _init() -> void:
         super()
         feeds.running = true
         feeds.desktop_command_override = _configure_client
+        native_windows = ClassDB.instantiate(&"NookenNativeWindows")
 
     func _configure_client(action: String, slot: int, argument: String) -> Dictionary:
+        if action in ["suspend", "resume", "close", "release"]: lifecycle.append([action, slot])
         if action != "resize": return {}
         var dimensions := argument.split("x")
         var size := Vector2i(dimensions[0].to_int(), dimensions[1].to_int())
         configures.append({"slot":slot, "size":size, "at":Time.get_ticks_msec(),
             "during_work_motion":desk != null and desk.moving_work_area()})
         return {"requested":not reject_resize}
+
+    func suspend(slot: int, value: bool) -> bool:
+        return not feeds.suspend(slot, value).has("error")
+
+    func poll_windows() -> void:
+        _next_check = 0
+        _process(0.)
 
     func track(slot: int, surface: Surface) -> void:
         _surfaces[slot] = surface
@@ -1759,13 +1769,20 @@ func _window_actions(window) -> void:
         and not window.get_global_rect().intersects(controls.get_global_rect()),
         "Tile lays out both tools without overlap")
     await keyboard(KEY_5)
-    check(window.minimized and not window.visible and controls.visible,
-        "Hide minimizes only the selected tool")
+    check(not window.minimized and window.visible and controls.visible and desk.active == "navigation"
+        and game.hud.get_node("Hide").disabled, "Tile keeps slot 5 inactive for both visible tools")
+    var owner := root.gui_get_focus_owner()
+    if owner: owner.release_focus()
+    await keyboard(KEY_TAB)
+    check(window.get_node("TitleBar/Close").has_focus(), "Tab enters a tiled tool on Close")
     await keyboard(KEY_2)
-    check(game.panel == "windows", "2 opens the Windows list")
+    check(game.panel == "windows" and not _row_action("Navigation", L10n.text("Minimize"))
+        and not _row_action("Controls", L10n.text("Minimize"))
+        and _row_action("Navigation", L10n.text("Close")) and _row_action("Controls", L10n.text("Close")),
+        "The Windows list offers Close for tiles")
     if not await _tap(game, "Navigation"): return
     check(not window.minimized and window.visible and desk.active == "navigation",
-        "The Windows list restores and focuses a hidden tool")
+        "The Windows list still focuses the selected tile")
     await keyboard(KEY_2, true, true)
     check(window.workspace == 2 and desk.workspace == 2 and window.visible and not controls.visible
         and _tab("navigation") and not _tab("controls"),
@@ -1847,11 +1864,12 @@ func _settle_windows() -> bool:
     return await _wait_until(func(): return not game.desktop.animating())
 
 
-func _sample_client(host: WindowClientHost, slot: int, title: String):
-    host.feeds.clients[slot] = {"width":480, "height":270, "state":"live", "token":"qa-%d" % slot}
+func _sample_client(host: WindowClientHost, slot: int, title: String, workspace := 0, activate := true):
+    host.feeds.clients[slot] = {"width":480, "height":270, "state":"live", "token":"qa-%d" % slot, "title":title}
     var surface := Surface.new()
     surface.setup(host, slot)
-    game.desktop.attach(slot, "qa-%d" % slot, title, surface, game.desktop.workspace, true)
+    var page := workspace if workspace > 0 else int(game.desktop.workspace)
+    game.desktop.attach(slot, "qa-%d" % slot, title, surface, page, activate)
     host.track(slot, surface)
     host.publish(slot, _sample_buffer(Vector2i(480, 270)))
     return game.desktop.frame("app%d" % slot)
@@ -1897,10 +1915,372 @@ func _window_manager() -> void:
     desk.detach(third.id)
     desk.detach(second.id)
     await _app_window_settings(first)
+    await _native_window_policy(host, first)
     desk.detach(first.id)
     desk.host = previous_host
     host.free()
     game.reduced_motion = motion
+
+
+func _native_window_policy(host: WindowClientHost, window) -> void:
+    var desk = game.desktop
+    var neighbor = _sample_client(host, 1, "Lighthouse")
+    var remote = _sample_client(host, 2, "Village", 2, false)
+    for mode: String in ["tiled", "dwindle", "niri"]:
+        desk.set_layout_mode(mode)
+        desk.focus(window.id)
+        await _tiled_window_actions(host, window, neighbor, mode)
+    await _niri_title_focus(window, neighbor)
+    check(desk.can_minimize(remote) and desk.can_maximize(remote), "A floating window on another workspace uses its own layout")
+    await _floating_title(host, window, neighbor)
+    await _workspace_window_policy(host, window, neighbor, remote)
+    desk.detach(neighbor.id)
+
+
+func _ordinary_title_actions(window, allowed: bool) -> bool:
+    var bar := window.get_node("TitleBar") as Control
+    var minimize := bar.get_node("Minimize") as Button
+    var maximize := bar.get_node("Maximize") as Button
+    var close := bar.get_node("Close") as Button
+    return bar.is_visible_in_tree() and minimize.visible == allowed and maximize.visible == allowed \
+        and close.is_visible_in_tree() and not close.disabled and close.accessibility_name == L10n.text("Close")
+
+
+func _double_title_click(window) -> void:
+    var caption := window.get_node("TitleBar/Caption") as Label
+    var point := caption.get_global_rect().get_center()
+    await _motion(point)
+    var event := InputEventMouseButton.new()
+    event.pressed = true
+    event.button_index = MOUSE_BUTTON_LEFT
+    event.button_mask = MOUSE_BUTTON_MASK_LEFT
+    event.double_click = true
+    event.position = point
+    event.global_position = point
+    root.push_input(event, true)
+    _send_mouse(point, MOUSE_BUTTON_LEFT, false)
+
+
+func _tiled_window_actions(host: WindowClientHost, window, neighbor, mode: String) -> void:
+    var desk = game.desktop
+    var title := "Grid" if mode == "tiled" else mode.capitalize()
+    var bounds: Rect2 = window.target_frame()
+    var adjacent: Rect2 = neighbor.target_frame()
+    host.lifecycle.clear()
+    check(desk.is_tiled(window) and not desk.can_minimize(window) and not desk.can_maximize(window)
+        and _ordinary_title_actions(window, false) and _ordinary_title_actions(neighbor, false),
+        "%s offers Close on each ordinary native tile" % title)
+    await _double_title_click(window)
+    await _chord(KEY_M)
+    await _chord(KEY_F, SUPER | ALT)
+    game.action("hide")
+    check(window.target_frame() == bounds and neighbor.target_frame() == adjacent and not desk._gesture_active()
+        and not window.maximized and not window.minimized and host.lifecycle.is_empty() and desk.active == window.id,
+        "%s keeps both tiles in place after title double-click, Hide, and ordinary window shortcuts" % title)
+
+    var room: Rect2 = desk.room()
+    await hit(Vector2(room.position.x * .5, room.get_center().y))
+    check(game.minimize_on_background and not desk.focused() and window.visible and neighbor.visible
+        and not window.minimized and host.lifecycle.is_empty(), "%s background click releases focus and keeps both tiles" % title)
+    desk.focus(window.id)
+    host.feeds.info(window.slot).minimized = true
+    host.poll_windows()
+    host.poll_windows()
+    check(host.lifecycle == [["resume", window.slot]] and not host.feeds.info(window.slot).minimized
+        and window.visible and not window.minimized and window.target_frame() == bounds and host.feeds.active == window.slot,
+        "%s clears a native minimize request once without reflowing or changing focus" % title)
+
+    await _chord(KEY_F)
+    check(window.fullscreen and not window.maximized and not window.get_node("TitleBar").visible
+        and not neighbor.accepts_input() and not game.hud.visible,
+        "%s still allows explicit fullscreen over the desktop" % title)
+    await _chord(KEY_ESCAPE, SUPER | SHIFT)
+    check(not window.fullscreen and window.target_frame() == bounds and neighbor.target_frame() == adjacent
+        and neighbor.accepts_input() and game.hud.visible and _ordinary_title_actions(window, false),
+        "%s returns from fullscreen to the same tiled layout and actions" % title)
+
+
+func _title_layout_aligned(window, leading := false) -> bool:
+    var title := window.get_node("TitleBar") as Control
+    var icon := title.get_node("AppIcon") as TextureRect
+    var label := title.get_node("Caption") as Label
+    var bar := title.get_global_rect()
+    var controls := [title.get_node("Minimize"), title.get_node("Maximize"), title.get_node("Close")]
+    if leading: controls.reverse()
+    var first: Rect2 = controls[0].get_global_rect()
+    var last := first.position.x
+    for button: Button in controls:
+        var rect := button.get_global_rect()
+        if button.disabled or not button.is_visible_in_tree() or not button.icon or not button.accessibility_name \
+                or not bar.encloses(rect) or not is_equal_approx(rect.size.y, bar.size.y) \
+                or not is_equal_approx(rect.position.y, bar.position.y) or not is_equal_approx(rect.position.x, last):
+            return false
+        last = rect.end.x
+    var art := icon.get_global_rect()
+    var text := label.get_global_rect()
+    return icon.is_visible_in_tree() and icon.texture != null and label.is_visible_in_tree() and label.max_lines_visible == 1 \
+        and absf(art.get_center().y - bar.get_center().y) <= .5 \
+        and bar.encloses(art) and bar.encloses(text) and art.end.x <= text.position.x \
+        and (last <= art.position.x and is_equal_approx(first.position.x, bar.position.x) if leading
+            else text.end.x <= first.position.x and is_equal_approx(last, bar.end.x))
+
+
+func _title_chrome(window, neighbor) -> void:
+    var desk = game.desktop
+    var appearance := "dark" if U.Palette.dark else "light"
+    var accent: String = U.Palette.accent
+    var caption := window.get_node("TitleBar/Caption") as Label
+    var close := window.get_node("TitleBar/Close") as Button
+    for mode: String in ["light", "dark"]:
+        U.apply_theme(mode, accent)
+        desk.focus(window.id)
+        close.grab_focus()
+        var normal := close.get_theme_stylebox("normal") as StyleBoxFlat
+        var hover := close.get_theme_stylebox("hover") as StyleBoxFlat
+        var focus := close.get_theme_stylebox("focus") as StyleBoxFlat
+        check(_title_layout_aligned(window) and caption.text == window.title and close.has_focus()
+            and close.tooltip_text == close.accessibility_name and normal.bg_color.a == 0. and hover.bg_color.a > 0.
+            and focus.border_width_top > 0 and caption.get_theme_color("font_color") == U.foreground(&"sandbox.chrome_text"),
+            "%s title chrome aligns the app icon, caption, and named actions with a visible focus style" % mode.capitalize())
+        desk.focus(neighbor.id)
+        check(not close.has_focus() and caption.get_theme_color("font_color") == U.foreground(&"sandbox.bar_dim"),
+            "%s inactive title uses the status bar's muted caption color" % mode.capitalize())
+    U.apply_theme(appearance, accent)
+    desk.focus(window.id)
+    var theme := "example.sandbox-title-test"
+    U.set_plugin_appearance(theme, {}, {}, {"interface":{"layout":{"window":{
+        "action_side":"leading", "title_alignment":"right",
+    }}}})
+    check(_title_layout_aligned(window, true) and caption.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT,
+        "The shared window recipe places all title actions on the leading side")
+    U.set_plugin_appearance(theme, {}, {})
+    check(_title_layout_aligned(window), "Removing the recipe restores the trailing title actions")
+
+
+func _in_tab_cycle(start: Control, target: Control) -> bool:
+    var seen := {}
+    var next := start.find_next_valid_focus()
+    while next and not seen.has(next):
+        if next == target: return true
+        seen[next] = true
+        next = next.find_next_valid_focus()
+    return false
+
+
+func _niri_title_focus(window, neighbor) -> void:
+    var desk = game.desktop
+    var first = window if window.target_frame().position.x < neighbor.target_frame().position.x else neighbor
+    var next = neighbor if first == window else window
+    desk.focus(first.id)
+    var density: Vector2 = desk._density()
+    var width: float = first.target_frame().size.x
+    var expanded: float = desk.room().size.x - next.target_frame().size.x * .3
+    desk._resize_by(first, Vector2.AXIS_X, (expanded - width) * density.x)
+    await process_frame
+    var close := next.get_node("TitleBar/Close") as Button
+    var first_close := first.get_node("TitleBar/Close") as Button
+    var clip: Rect2 = desk._clip.get_global_rect()
+    check(next.visible and clip.intersects(next.presented_frame()) and not clip.intersects(close.get_global_rect())
+        and close.focus_mode == Control.FOCUS_NONE and not _in_tab_cycle(first_close, close),
+        "Niri Tab traversal skips Close when only the other end of its title is visible")
+    desk.focus(next.id)
+    await process_frame
+    check(clip.encloses(close.get_global_rect()) and close.focus_mode == Control.FOCUS_ALL and _in_tab_cycle(first_close, close),
+        "Revealing the Niri column brings Close back into Tab traversal")
+    desk.focus(first.id)
+    desk._resize_by(first, Vector2.AXIS_X, (width - first.target_frame().size.x) * density.x)
+
+
+func _narrow_title(window) -> void:
+    var desk = game.desktop
+    var previous: Rect2 = window.floating
+    var original_device: bool = window.has_device
+    window.set_device(true)
+    var room: Rect2 = desk.room()
+    var density: Vector2 = desk._density()
+    var width := 208. / density.x
+    var narrow := Rect2(Vector2(room.get_center().x - width * .5, previous.position.y), Vector2(width, previous.size.y))
+    var title := window.get_node("TitleBar") as Control
+    var device := title.get_node("ShowOnDevice") as Button
+    var recipe := "example.sandbox-narrow-title"
+    for side: String in ["leading", "trailing"]:
+        U.set_plugin_appearance(recipe, {}, {}, {"interface":{"layout":{"window":{
+            "action_side":side, "button_width_px":48.,
+        }}}})
+        window.floating = narrow
+        desk.focus(window.id)
+        var actions := title.get_children().filter(func(child): return child is Button and child.is_visible_in_tree())
+        var start := device.get_rect().end.x if side == "leading" else 0.
+        var end := title.size.x if side == "leading" else device.position.x
+        check(actions.size() == 4 and is_equal_approx(window.presented_frame().size.x * density.x, 208.)
+            and window._appearance.settings.button_width_px == 48. and end - start >= 24.,
+            "%s actions leave a 24 px title grab area in a 208 px window" % side.capitalize())
+        var point := title.get_global_transform_with_canvas() * Vector2((start + end) * .5, title.size.y * .5)
+        var delta := Vector2(28., 12.)
+        await _drag(point, point + delta)
+        check(window.presented_frame().position.is_equal_approx(narrow.position.round() + delta),
+            "The narrow %s title strip can still move the floating window" % side)
+    U.set_plugin_appearance(recipe, {}, {})
+    window.set_device(original_device)
+    window.floating = previous
+    desk.focus(window.id)
+
+
+func _title_keyboard(host: WindowClientHost, window, maximize: Button) -> void:
+    var motion: bool = game.reduced_motion
+    game.reduced_motion = true
+    var close := window.get_node("TitleBar/Close") as Button
+    var surface := window.client.get_child(0) as Surface
+    await click(maximize)
+    check(window.maximized and maximize.has_focus(), "Clicking Maximize gives its title button keyboard focus")
+    host.received_keys.clear()
+    await keyboard(KEY_TAB)
+    var moved := close.has_focus()
+    await keyboard(KEY_TAB, false, true)
+    check(moved and maximize.has_focus() and host.received_keys.is_empty(),
+        "Tab and Shift+Tab move between focused title actions without typing in the guest")
+    await keyboard(KEY_SPACE)
+    check(not window.maximized and host.received_keys.is_empty(), "Space activates the focused title Restore locally")
+    await click(maximize)
+    var can_restore: bool = window.maximized and maximize.has_focus()
+    await keyboard(KEY_ENTER)
+    check(can_restore and not window.maximized and host.received_keys.is_empty(), "Enter activates the focused title Restore locally")
+
+    var point := surface.get_global_transform_with_canvas() * surface.display.get_center()
+    for button: MouseButton in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+        maximize.grab_focus()
+        await hit(point, button)
+        host.received_keys.clear()
+        await keyboard(KEY_TAB)
+        await keyboard(KEY_SPACE)
+        var edges := host.received_keys.map(func(event): return [event.physical_keycode, event.pressed])
+        check(surface.has_focus() and edges == [[KEY_TAB, true], [KEY_TAB, false], [KEY_SPACE, true], [KEY_SPACE, false]],
+            "After %s-clicking the same client, Tab and Space reach the guest" % ("left" if button == MOUSE_BUTTON_LEFT else "right"))
+
+    maximize.grab_focus()
+    host.received_keys.clear()
+    _key(KEY_TAB, true)
+    await hit(point)
+    _key(KEY_TAB, true, false, true)
+    _key(KEY_TAB, false)
+    check(surface.has_focus() and host.received_keys.is_empty(), "A held title Tab stays local after focus moves into the guest")
+    game.reduced_motion = motion
+
+
+func _floating_title(host: WindowClientHost, window, neighbor) -> void:
+    var desk = game.desktop
+    desk.focus(window.id)
+    await _chord(KEY_T)
+    check(not desk.is_tiled(window) and desk.is_tiled(neighbor) and desk.can_minimize(window) and desk.can_maximize(window)
+        and _ordinary_title_actions(window, true) and _ordinary_title_actions(neighbor, false),
+        "Floating a single client enables that title's ordinary window actions")
+    _title_chrome(window, neighbor)
+    await _narrow_title(window)
+    var original: Rect2 = window.presented_frame()
+    var caption := window.get_node("TitleBar/Caption") as Label
+    var point := caption.get_global_rect().get_center()
+    await hit(point)
+    await _motion(point + Vector2(36., 14.), Vector2(36., 14.))
+    check(not desk._gesture_active() and window.presented_frame() == original and not window.maximized,
+        "A title press and release ends the grab before the next pointer motion")
+
+    game.reduced_motion = false
+    await _double_title_click(window)
+    var restore := window.get_node("TitleBar/Maximize") as Button
+    check(window.maximized and window.in_transition() and window.presented_frame() == original
+        and restore.accessibility_name == L10n.text("Restore") and restore.tooltip_text == L10n.text("Restore")
+        and restore.get_meta(&"button_symbol") == "sandbox_restore",
+        "A floating title double-click starts animated maximize and exposes Restore")
+    var maximized := await _settle_windows()
+    check(maximized and window.presented_frame() == desk.room(), "The floating window settles in the available work area")
+    var enlarged: Rect2 = window.presented_frame()
+    point = restore.get_global_rect().get_center()
+    await _motion(point)
+    _send_mouse(point, MOUSE_BUTTON_LEFT, true)
+    _send_mouse(point, MOUSE_BUTTON_LEFT, false)
+    check(not window.maximized and window.in_transition() and window.presented_frame() == enlarged,
+        "The floating title Restore action starts animating from the displayed maximized frame")
+    var settled := await _settle_windows()
+    check(settled and not window.maximized and window.presented_frame() == original
+        and restore.accessibility_name == L10n.text("Maximize") and restore.get_meta(&"button_symbol") == "sandbox_maximize",
+        "The title Restore action animates back to the original floating placement")
+    await _title_keyboard(host, window, restore)
+
+    var minimize := window.get_node("TitleBar/Minimize") as Button
+    point = minimize.get_global_rect().get_center()
+    await _motion(point)
+    _send_mouse(point, MOUSE_BUTTON_LEFT, true)
+    _send_mouse(point, MOUSE_BUTTON_LEFT, false)
+    check(window.minimized and window.visible and window.in_transition() and not window.accepts_input(),
+        "A floating title Minimize starts the exit animation and removes window input")
+    settled = await _settle_windows()
+    var tab := _tab(window.id)
+    check(settled and not window.visible and tab and not tab.disabled, "A minimized float keeps its status restore action")
+    if tab: await click(tab)
+    settled = await _settle_windows()
+    check(settled and window.visible and not window.minimized and window.presented_frame() == original,
+        "The status tab restores the same floating window after the minimize animation")
+
+    game.reduced_motion = true
+    var room: Rect2 = desk.room()
+    var field := Vector2(room.position.x * .5, room.get_center().y)
+    game.set_minimize_on_background(false)
+    await hit(field)
+    check(not desk.focused() and window.visible and not window.minimized, "Keep windows open leaves a floating native app visible")
+    game.set_minimize_on_background(true)
+    desk.focus(window.id)
+    await hit(field)
+    check(not desk.focused() and not window.visible and window.minimized, "The background minimize setting still applies to native floats")
+    desk.focus(window.id)
+    host.lifecycle.clear()
+    host.feeds.info(window.slot).minimized = true
+    host.poll_windows()
+    check(window.minimized and not window.visible and desk.active == neighbor.id
+        and host.lifecycle == [["suspend", window.slot]], "A native minimize request suspends an individually floated window")
+    desk.set_layout_mode("tiled", false)
+    check(desk.layout_mode == "tiled" and window.minimized and not desk.is_tiled(window),
+        "Cycling layouts preserves a minimized floating exception")
+    desk.set_layout_mode("dwindle")
+    check(desk.is_tiled(window) and not window.minimized and window.visible and desk.active == neighbor.id
+        and host.lifecycle == [["suspend", window.slot], ["resume", window.slot]]
+        and _ordinary_title_actions(window, false), "Retiling resumes the previously minimized float and preserves the selected tile")
+
+
+func _workspace_window_policy(host: WindowClientHost, window, neighbor, remote) -> void:
+    var desk = game.desktop
+    desk.focus(window.id)
+    await _chord(KEY_2, SUPER | SHIFT)
+    check(desk.workspace == 2 and window.workspace == 2 and desk.can_minimize(window) and desk.can_maximize(window)
+        and _ordinary_title_actions(window, true), "Moving into a floating workspace gives the window its ordinary actions")
+    host.lifecycle.clear()
+    desk.minimize(neighbor.id)
+    desk.maximize(neighbor.id)
+    check(desk.workspace == 2 and not neighbor.minimized and not neighbor.maximized and host.lifecycle.is_empty(),
+        "An off-workspace tile rejects ordinary actions while a floating workspace is selected")
+    await _chord(KEY_1, SUPER | SHIFT)
+    check(window.workspace == 1 and desk.is_tiled(window) and _ordinary_title_actions(window, false),
+        "Moving back restores the window's tiled title actions")
+    desk.minimize(remote.id)
+    check(desk.workspace == 1 and remote.minimized, "An off-workspace floating window can still minimize")
+    desk.restore_layout_modes({2:"niri"})
+    check(desk.workspace == 1 and desk.is_tiled(remote) and not remote.minimized and not remote.visible
+        and host.lifecycle == [["suspend", remote.slot], ["resume", remote.slot]],
+        "Restoring a saved tiled layout resumes its off-workspace client without a visit")
+    desk.go(2)
+    check(remote.visible and not desk.can_minimize(remote) and _ordinary_title_actions(remote, false),
+        "The restored client appears as a tile when its workspace is visited")
+    host.lifecycle.clear()
+    var id: String = remote.id
+    var slot: int = remote.slot
+    if await _tap(remote, "Close"):
+        check(host.lifecycle == [["close", slot]] and desk.frame(id) == remote,
+            "A tiled title Close asks the native client to close")
+        host.feeds.info(slot).state = "closed"
+        host.poll_windows()
+        check(desk.frame(id) == null and host.lifecycle == [["close", slot], ["release", slot]],
+            "The closed tile is released after the native acknowledgement")
+    if desk.frame(id): desk.detach(id)
+    desk.go(1)
 
 
 func _hyprland_commands(first, second, host: WindowClientHost) -> void:

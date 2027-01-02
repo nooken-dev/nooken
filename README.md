@@ -53,7 +53,7 @@ Open **Firefox** from Apps and visit **Gmail** or **YouTube** to bring its live 
 
 The circular stage stays in the world and remembers its pose. Drag the stage or **Shift + drag** to turn it independently of the browser device. The four 3D performers appear when the supported video plays, wait on pause and retract when playback ends. While its video is visible in the active Firefox tab, the stage also projects the live player area above the band. Firefox continues to play the audio. Open **Apps → Band cues** to mark entrances and rests at the playhead. The sandbox saves these cues per profile. **Import MIDI** reads a local file for visual cues. Manual cues take precedence for their part. The performers use a playback-driven motion pattern until you give them cues.
 
-In **Settings → Desktop**, **Background click** defaults to minimizing the active window when you click empty ground. Choose **Keep windows open** to return focus to the world with your windows still visible.
+Clicking empty ground returns focus to the field. Under **Settings → Desktop → Background click**, **Minimize active window** also minimizes a focused floating window. Choose **Keep windows open** to leave it visible.
 
 ### Dock
 
@@ -69,7 +69,9 @@ Press **1–8** to use the corresponding slots when the sandbox has keyboard foc
 
 Choose **Settings → Window layout** per workspace. **Windows** gives you floating windows with edge snapping. **Hyprland** splits the focused pane when another window opens. Drag a divider in Hyprland or Tiled to resize the adjacent windows as you move the pointer. Release to keep the new split or press **Esc** to restore the previous split. **Niri** arranges windows in scrollable columns. Hold **Shift** while scrolling over a window, or hold **Super** while middle-dragging, to pan between columns. **Tiled** arranges windows in a grid. With the default dock, press **4** to switch between Windows and the last tiling layout for this workspace.
 
-Drag a floating window by its title bar or resize it by an edge. Drag a tiled title bar onto another window to swap them. Double-click a title bar to maximize or restore. **Super + left drag** moves or swaps a window from its content area. **Super + right drag** resizes a window or adjusts the column width in Niri.
+Drag a floating window by its title bar or resize it by an edge. Drag a tiled title bar onto another window to swap them. Double-click a floating title bar to maximize or restore. **Super + left drag** moves or swaps a window from its content area. **Super + right drag** resizes a window or adjusts the column width in Niri.
+
+Tiled title bars offer **Close**. A tiled window has **Select** and **Close** in the Windows list, and its dock **Hide** action is disabled. Floating a tile gives it **Minimize** and **Maximize**.
 
 Resizable Linux apps receive new sizes while you drag. The latest app image fills the window while the app draws at its new size. Fixed-size apps retain their aspect ratio.
 
@@ -83,8 +85,8 @@ Open **Settings → Keyboard shortcuts** or press **Super + K** to see or change
 | **Super + L**, **Super + Alt + L** | Cycle layouts forward or backward. |
 | **Super + − / =** | Adjust width in 100 physical pixel steps. Add **Shift** for height, **Alt** for 25 px steps, or **Ctrl** for 300 px steps. |
 | **Super + Alt + Home**, **Super + Home** | Save the active window’s width and restore it. |
-| **5** or **Super + M**, **Super + W** | Minimize or close the active window. |
-| **Super + F**, **Super + Alt + F**, **Super + Ctrl + F** | Fill the screen with the window, maximize within the work area, or send **F11** to the app. **Super + Shift + Esc** restores an expanded window or returns focus to the field. |
+| **5** or **Super + M**, **Super + W** | Minimize the active floating window or close the active window. |
+| **Super + F**, **Super + Alt + F**, **Super + Ctrl + F** | Fill the screen with the window, maximize a floating window within the work area, or send **F11** to the app. **Super + Shift + Esc** restores an expanded window or returns focus to the field. |
 | **Super + 1–9 / 0** | Go to a numbered workspace. **0** selects workspace 10. Add **Shift** to move the active window and follow it, or **Alt + Shift** to send it and stay. |
 | **Super + Tab**, **Super + Shift + Tab**, **Super + Ctrl + Tab** | Cycle through occupied workspaces forward or backward, or return to the previous workspace. Scroll with **Super** held to cycle. |
 
@@ -92,7 +94,7 @@ Click a numbered workspace in the status bar, or use **Ctrl + 1–9 / 0**. Add *
 
 ### App window appearance
 
-Open **Settings → App windows** to jump to **Frame**. Scroll for **Shadows** and **Tiling**. Change border visibility, width, corner radius and color. **Palette** uses the desktop border color, **Accent** uses the current action accent, and **Custom** accepts `#RRGGBB`, `#RRGGBBAA` or a `$variable`. The swatch previews your input. Press **Enter** or leave the field to apply it. Hosted app windows hide the title bar by default. Hover at the top edge of a focused app to reveal its controls or enable **Show title bar** to keep it visible. Use **Super + left drag** to move the app from its content. Tools, dialogs and apps with a return-to-device action show a title bar in their normal frame.
+Open **Settings → App windows** to jump to **Frame**. Scroll for **Shadows** and **Tiling**. Change border visibility, width, corner radius and color. **Palette** uses the desktop border color, **Accent** uses the current action accent, and **Custom** accepts `#RRGGBB`, `#RRGGBBAA` or a `$variable`. The swatch previews your input. Press **Enter** or leave the field to apply it. Hosted app windows hide the title bar by default. Hover at the top edge of a focused app to reveal its icon, title and available controls or enable **Show title bar** to keep it visible. Use **Super + left drag** to move the app from its content. Tools, dialogs and apps with a return-to-device action show a title bar in their normal frame.
 
 **Shadows** controls visibility, quality, size and opacity. **Tiling** controls floating-window edge snapping, snap distance, tile gap and outer margin. Drag a snapped window away from the edge to restore its previous size. Frame changes apply to open windows and are saved in the sandbox profile. Layout changes, window transitions and Niri scrolling follow the shared motion settings. **Reduce motion** makes them immediate.
 

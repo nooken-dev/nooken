@@ -8,6 +8,9 @@ const Hud := preload("res://sandbox/hud/sandbox_hud.gd")
 const DockPins := preload("res://sandbox/hud/dock_pins.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
 const Navigation := preload("res://sandbox/navigation.gd")
+const WindowTitle := preload("res://sandbox/desktop/window_title.gd")
+const TITLE_KEY_ACTIONS := [&"ui_accept", &"ui_focus_next", &"ui_focus_prev",
+    &"ui_left", &"ui_right", &"ui_up", &"ui_down"]
 const DOCK_SECTION := "sandbox.dock"
 const DOCK_DEFAULTS := {"visibility":"auto", "placement":"reserve", "animation":"slide", "duration_ms":220}
 const DOCK_CHOICES := {
@@ -72,6 +75,7 @@ var _dock_preferences := DOCK_DEFAULTS.duplicate()
 var _syncing_room := false
 var _previous_mouse_mode := Input.MOUSE_MODE_VISIBLE
 var _pointer := Vector2.INF
+var _title_keys: Dictionary[int, bool] = {}
 
 
 func _ready() -> void:
@@ -296,8 +300,9 @@ func set_minimize_on_background(value: bool) -> void:
 
 
 func _focus_world() -> void:
-    if not builder.active and minimize_on_background and desktop.focused():
-        desktop.minimize(desktop.active, false)
+    var view := desktop.frame(desktop.active)
+    if not builder.active and minimize_on_background and desktop.focused() and desktop.can_minimize(view):
+        desktop.minimize(view.id, false)
     desktop.release_focus()
     if builder.active:
         var owner := get_viewport().gui_get_focus_owner()
@@ -502,13 +507,11 @@ func _desktop_changed() -> void:
 
 func update_status() -> void:
     var count := 0
-    var showing := 0
     var entries := desktop.windows()
     for entry: Dictionary in entries:
-        if entry.workspace == desktop.workspace:
-            count += 1
-            if not entry.minimized: showing += 1
-    hud.set_status({"windows":count, "visible":showing, "workspace":desktop.workspace,
+        if entry.workspace == desktop.workspace: count += 1
+    var can_minimize := desktop.can_minimize(desktop.frame(desktop.active))
+    hud.set_status({"windows":count, "can_minimize":can_minimize, "workspace":desktop.workspace,
         "tiled":desktop.tiled, "panel":panel, "entries":entries, "active":desktop.active,
         "system":tray.status()})
 
@@ -522,6 +525,7 @@ func reopen_clock() -> void:
 
 
 func action(id: String) -> void:
+    if id == "hide" and not desktop.can_minimize(desktop.frame(desktop.active)): return
     _wake_rendering()
     if id == "dismiss":
         _menus.dismiss(false)
@@ -618,6 +622,7 @@ func _stop_input() -> void:
 
 
 func _window_unfocused() -> void:
+    _title_keys.clear()
     devices.cancel_edit()
     if builder.active: builder.cancel_operation()
     _stop_input()
@@ -645,7 +650,19 @@ func _camera_drag_input(event: InputEvent) -> bool:
     return true
 
 
+func _is_title_button(control: Control) -> bool:
+    return control is Button and control.get_parent() is WindowTitle and control.is_visible_in_tree() \
+        and control.get_focus_mode_with_override() == Control.FOCUS_ALL and not control.disabled
+
+
 func _keyboard(event: InputEventKey) -> bool:
+    var physical := event.physical_keycode if event.physical_keycode else event.keycode
+    # A press owned by a title button stays local. Stop routing it to the
+    # GUI after focus leaves the title so a held Tab cannot take it back.
+    if _title_keys.has(physical):
+        if not event.echo: _title_keys.erase(physical)
+        if event.echo or not event.pressed:
+            return not _is_title_button(get_viewport().gui_get_focus_owner())
     var enabled := not panel and (not builder.active or desktop.focused())
     if event.pressed and _menus.recording_shortcut():
         return desktop.claim_key(event) if _menus.shortcut_key(event) else false
@@ -665,13 +682,17 @@ func _keyboard(event: InputEventKey) -> bool:
         return false
     var owner := get_viewport().gui_get_focus_owner()
     var typing := owner is LineEdit or owner is TextEdit
-    var physical := event.physical_keycode
     var digit := physical if physical >= KEY_0 and physical <= KEY_9 else key
     if not typing and desktop.shortcuts.bindings.prefix != KEY_MASK_CTRL \
             and modifiers in [KEY_MASK_CTRL, KEY_MASK_CTRL | KEY_MASK_SHIFT] \
             and digit >= KEY_0 and digit <= KEY_9:
         if not event.echo: desktop.go(10 if digit == KEY_0 else digit - KEY_0, event.shift_pressed)
         return desktop.claim_key(event)
+    if enabled and not event.echo and _is_title_button(owner):
+        for id: StringName in TITLE_KEY_ACTIONS:
+            if event.is_action(id, true):
+                _title_keys[physical] = true
+                return false
     if enabled and desktop.handle(event): return true
     if typing or event.alt_pressed or event.meta_pressed or event.ctrl_pressed: return false
     if builder.active and not panel and not desktop.focused():
@@ -689,8 +710,12 @@ func _keyboard(event: InputEventKey) -> bool:
         if not target: target = hud.target("system")
         if desktop.focused():
             var active := desktop.frame(desktop.active)
-            var minimize := active.get_node_or_null("TitleBar/Minimize") as Control if active else null
-            if minimize and minimize.is_visible_in_tree(): target = minimize
+            if active:
+                for path: String in ["TitleBar/Minimize", "TitleBar/Close"]:
+                    var button := active.get_node_or_null(path) as Button
+                    if _is_title_button(button):
+                        target = button
+                        break
         if target and target.is_visible_in_tree() and target.focus_mode == Control.FOCUS_ALL:
             target.grab_focus()
             return desktop.claim_key(event)

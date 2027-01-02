@@ -28,7 +28,7 @@ var clock_source: Callable
 var motion_time: Callable
 var _bar := preload("res://sandbox/hud/status_bar.gd").new()
 var _bindings: Bindings
-var _state := {"entries":[], "active":"", "system":{}, "windows":0, "visible":0,
+var _state := {"entries":[], "active":"", "system":{}, "windows":0, "can_minimize":false,
     "workspace":1, "tiled":false, "panel":""}
 var _scale := 1.
 var _pulse := 0.
@@ -206,7 +206,7 @@ func _refresh() -> void:
         var index := ACTIONS.find(id)
         if index >= 0:
             if id == "next": button.disabled = _state.windows == 0
-            if id == "hide": button.disabled = _state.visible == 0
+            if id == "hide": button.disabled = not _state.can_minimize
             if id == "tile": button.set_pressed_no_signal(_state.tiled)
             button.accessibility_name = labels[index]
             button.tooltip_text = shortcut_hint(hints[index], SHORTCUTS.get(id, []), slot_hint(id))

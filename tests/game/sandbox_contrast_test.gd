@@ -5,6 +5,8 @@ const U := preload("res://ui/paint.gd")
 const Box := preload("res://sandbox/hud/enamel_box.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
 const DeviceLevel := preload("res://sandbox/device_level.gd")
+const WindowTitle := preload("res://sandbox/desktop/window_title.gd")
+const WindowAppearance := preload("res://desktop/window_appearance.gd")
 const SystemSample := preload("res://qa/ui_pixel_system_fixture.gd")
 const TEXT := 4.5
 const GRAPHIC := 3.
@@ -32,6 +34,7 @@ func _exercise() -> void:
                 context = "%s/%s on #%s" % [mode, accent, field.to_html(false)]
                 _buttons()
                 _title_actions()
+                _native_title_actions()
                 _search()
                 _sliders()
                 _scrollbar()
@@ -168,6 +171,30 @@ func _title_actions() -> void:
         if state not in ["normal", "focus"]: fill = action.get_theme_stylebox(state).bg_color
         _check("title " + state, action.get_theme_color("icon_%s_color" % state), fill, true, GRAPHIC)
     group.free()
+
+
+func _native_title_actions() -> void:
+    var title := WindowTitle.new()
+    root.add_child(title)
+    var ignore := func(_id: String): pass
+    title.setup({"id":"sample", "kind":"navigation", "slot":-1, "desk":{
+        "minimize":ignore, "maximize":ignore, "close_window":ignore,
+    }})
+    var appearance := WindowAppearance.settings()
+    title.size = Vector2(360., appearance.title_height_px)
+    title.refresh(appearance, false)
+    title.arrange(appearance)
+    var chrome := field.blend(_color("sandbox.chrome"))
+    _check("native title caption", title.caption.get_theme_color("font_color"), chrome, true, TEXT)
+    for id: String in ["Minimize", "Maximize", "Close"]:
+        var button := title.get_node(id) as Button
+        for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+            var face := button.get_theme_stylebox(state) as StyleBoxFlat
+            var fill := chrome if state == "focus" else chrome.blend(face.bg_color)
+            var label := "native %s %s" % [id, state]
+            _check(label, button.get_theme_color("icon_%s_color" % state), fill, true, GRAPHIC)
+            if state == "focus": _check(label + " ring", face.border_color, chrome, true, GRAPHIC)
+    title.free()
 
 
 func _search() -> void:

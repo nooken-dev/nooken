@@ -318,7 +318,8 @@ func _windows() -> void:
         var icon := "window_restore" if item.minimized else "desktop"
         var select := _row(line, item.title, icon, _focus.bind(item.id), item.kind)
         if item.kind in ["navigation", "controls", "settings"]: select.name = item.kind.capitalize()
-        if not item.minimized: _symbol(line, "minus", L10n.text("Minimize"), desk.minimize.bind(item.id))
+        if desk.can_minimize(desk.frame(item.id)):
+            _symbol(line, "minus", L10n.text("Minimize"), desk.minimize.bind(item.id))
         _symbol(line, "close", L10n.text("Close"), desk.close_window.bind(item.id))
     if not _first:
         _message(L10n.text("No windows here"))

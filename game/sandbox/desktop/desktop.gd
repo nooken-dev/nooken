@@ -123,7 +123,6 @@ var _drag_floating := Rect2()
 var _drag_snapped := Vector2.ZERO
 var _drag_anchor := Vector2.ZERO
 var _drag_maximized := false
-var _drag_was_tile := false
 var _press := Vector2.ZERO
 var _origin := Rect2()
 var _edges := Vector2.ZERO
@@ -348,8 +347,9 @@ func focus(id: String) -> bool:
     var view := frame(id)
     if not view: return false
     if view.slot >= 0:
+        if not host.client_open(view.slot): return false
         view = host.focus_target(view)
-        if view.minimized and not host.suspend(view.slot, false): return false
+    if not _restore_minimized(view): return false
     if active != view.id or not _focused:
         var previous := frame(active)
         if previous and previous != view:
@@ -363,7 +363,6 @@ func focus(id: String) -> bool:
     _visit(view.workspace)
     active = view.id
     _focused = true
-    view.minimized = false
     view.in_world = false
     view.move_to_front()
     if view.slot >= 0: host.select(view.slot)
@@ -392,7 +391,7 @@ func cycle(step: int) -> bool:
 func _available(view: Frame) -> bool:
     # Skip blocked parents during automatic selection. Explicitly selecting
     # one still restores its modal, even if that modal was minimized.
-    return view.slot < 0 or host.focus_target(view) == view
+    return view.slot < 0 or (host.client_open(view.slot) and host.focus_target(view) == view)
 
 
 func _select_front() -> void:
@@ -416,7 +415,7 @@ func _select_front() -> void:
 
 func minimize(id: String, focus_next := true) -> void:
     var view := frame(id)
-    if not view or view.minimized: return
+    if not can_minimize(view): return
     if view.slot >= 0 and not host.suspend(view.slot, true): return
     view.minimized = true
     view.prepare_open()
@@ -429,13 +428,20 @@ func minimize(id: String, focus_next := true) -> void:
     else: _update()
 
 
+func _restore_minimized(view: Frame) -> bool:
+    if not view.minimized: return true
+    if view.slot >= 0 and (not host.client_open(view.slot) or not host.suspend(view.slot, false)): return false
+    view.minimized = false
+    return true
+
+
 func maximize(id: String) -> void:
     _toggle_expansion(id, false)
 
 
 func _toggle_expansion(id: String, fullscreen: bool) -> void:
     var view := frame(id)
-    if not view or not _available(view): return
+    if not view or not (_available(view) if fullscreen else can_maximize(view)): return
     var expanded := view.fullscreen if fullscreen else view.maximized
     _cancel_interaction()
     for other: Frame in _open.values():
@@ -508,9 +514,11 @@ func go(index: int, move := false, follow := true) -> void:
                         and host.focus_target(other) == view:
                     previous.unplace(other.get_instance_id())
                     other.workspace = index
+                    _enforce_tile_state(other)
         previous.unplace(view.get_instance_id())
         view.workspace = index
         view.maximized = false
+        _enforce_tile_state(view)
         if follow:
             _visit(index)
             _update()
@@ -529,6 +537,7 @@ func set_layout_mode(mode: String, tidy := true) -> void:
         if view.workspace != workspace: continue
         view.maximized = false
         view.fullscreen = false
+        _enforce_tile_state(view)
     _update()
     layout_changed.emit(workspace, mode, _arrangement.desk(workspace).ratio)
 
@@ -544,7 +553,9 @@ func restore_layout_modes(saved: Dictionary, split_ratios := {}) -> void:
             current.ratio = clampf(ratio, minimum, 1. - minimum)
             current.splits.root_ratio = current.ratio
         if mode in LAYOUT_MODES: current.select(mode)
-    if _stack: _reflow()
+    if _stack:
+        for view: Frame in _open.values(): _enforce_tile_state(view)
+        _update()
 
 
 func set_tiled(value: bool) -> void:
@@ -552,7 +563,22 @@ func set_tiled(value: bool) -> void:
 
 
 func is_tiled(view: Frame) -> bool:
-    return not view.transient and _arrangement.is_tile(view.get_instance_id(), tiled)
+    return not view.transient and _arrangement.is_tile(view.get_instance_id(),
+        _arrangement.desk(view.workspace).mode != "floating")
+
+
+func can_minimize(view: Frame) -> bool:
+    return can_maximize(view) and not view.minimized
+
+
+func can_maximize(view: Frame) -> bool:
+    return is_instance_valid(view) and frame(view.id) == view and not is_tiled(view) and _available(view)
+
+
+func _enforce_tile_state(view: Frame) -> void:
+    if is_tiled(view):
+        view.maximized = false
+        _restore_minimized(view)
 
 
 func resizing(view: Frame) -> bool:
@@ -934,8 +960,7 @@ func begin_drag(view: Frame, point: Vector2, edges := Vector2.ZERO, button := MO
     _press = point
     _edges = edges
     _drag_moved = false
-    _drag_was_tile = is_tiled(view)
-    _drag_tiled = _drag_was_tile and not view.maximized
+    _drag_tiled = is_tiled(view)
     _origin = view.presented_frame() if _drag_tiled else view.capture_frame()
     _drag_floating = view.floating
     _drag_snapped = _arrangement.desk(workspace).snaps.get(view.get_instance_id(), Vector2.ZERO)
@@ -961,7 +986,6 @@ func _motion(point: Vector2) -> void:
         var anchor := (_press - _origin.position) / _origin.size.max(Vector2.ONE)
         _origin = _drag.floating
         _origin.position = (_press - anchor * _origin.size).round()
-        if _drag.maximized and is_tiled(_drag): _arrangement.policy.set_floating(id, true)
         _drag.maximized = false
         current.snaps.erase(id)
     elif _edges:
@@ -1025,10 +1049,12 @@ func _end_drag(point: Vector2) -> void:
                 if bounds.size[axis] < area.size[axis] - 1.:
                     edge[axis] = -1. if bounds.get_center()[axis] < area.get_center()[axis] else 1.
             if edge.is_zero_approx():
-                view.maximized = true
-                _update()
-                return
-            _arrangement.desk(workspace).snaps[view.get_instance_id()] = edge
+                if can_maximize(view):
+                    view.maximized = true
+                    _update()
+                    return
+            else:
+                _arrangement.desk(workspace).snaps[view.get_instance_id()] = edge
         _reflow()
 
 
@@ -1038,7 +1064,6 @@ func _cancel_interaction() -> void:
         var id := _drag.get_instance_id()
         _drag.floating = _drag_floating
         _drag.maximized = _drag_maximized
-        if _drag_was_tile: _arrangement.policy.set_floating(id, false)
         if _drag_snapped != Vector2.ZERO: current.snaps[id] = _drag_snapped
         if _drag_anchor != Vector2.ZERO: _anchored[_drag.id] = _drag_anchor
     _drag = null
@@ -1079,6 +1104,7 @@ func _apply_tile_action(action: Dictionary, view: Frame = null, resize_offset :=
     if expand:
         view.maximized = false
         view.fullscreen = false
+        _enforce_tile_state(view)
     if view and release: current.snaps.erase(view.get_instance_id())
     if view and place:
         _anchored.erase(view.id)
@@ -1327,7 +1353,7 @@ func _window_pointer(button: InputEventMouseButton, route: String) -> bool:
     if not view: return false
     shortcuts.commands.capture(button.button_index)
     if not _focused or active != view.id: focus(view.id)
-    if active != view.id or view.fullscreen or (view.maximized and is_tiled(view)): return true
+    if active != view.id or view.fullscreen: return true
     if route == "Move":
         begin_drag(view, button.position, Vector2.ZERO, button.button_index)
     elif is_tiled(view):

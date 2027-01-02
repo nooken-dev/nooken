@@ -33,6 +33,7 @@ func setup(controller, id: int) -> void:
     slot = id
     name = "Surface"
     mouse_filter = MOUSE_FILTER_STOP
+    focus_mode = FOCUS_CLICK
     mouse_exited.connect(_leave)
     add_child(_status)
     resized.connect(_fit)
@@ -153,6 +154,10 @@ func _gui_input(event: InputEvent) -> void:
         _leave()
         return
     var at := pixel(event.position)
+    # Give secondary client presses the same keyboard focus as a primary press.
+    if event is InputEventMouseButton and event.pressed and event.button_index in [
+            MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_XBUTTON1, MOUSE_BUTTON_XBUTTON2]:
+        grab_focus()
     if event is InputEventPanGesture:
         host.feeds.scroll(slot, event, at, event.delta)
     elif event is InputEventMouseMotion and host.feeds.active != slot:
