@@ -7,6 +7,8 @@ const Enamel := preload("res://sandbox/hud/skin.gd")
 var height := 0.
 var _hud: Control
 var _request: Callable
+var _workspace_hint: Callable
+var _shortcut_hint: Callable
 var _surface: Panel
 var _spaces: Array[Button] = []
 var _tabs: Array[Button] = []
@@ -19,18 +21,16 @@ var _unit := 1.
 var _side := 0.
 
 
-func setup(hud: Control, request: Callable, refresh_clock: Callable) -> void:
+func setup(hud: Control, request: Callable, refresh_clock: Callable,
+        workspace_hint: Callable, shortcut_hint: Callable) -> void:
     _hud = hud
     _request = request
+    _workspace_hint = workspace_hint
+    _shortcut_hint = shortcut_hint
     _surface = U.panel(hud, &"sandbox.ink", 0)
     Enamel.panel(_surface, Enamel.Face.BAR)
     _surface.name = "StatusBar"
     _surface.mouse_filter = Control.MOUSE_FILTER_STOP
-    for i in range(1, 5):
-        var space := _button("StatusWorkspace%d" % i, "workspace:%d" % i, true)
-        space.text = str(i)
-        space.draw.connect(_draw_marker.bind(space))
-        _spaces.append(space)
     _overflow = _button("StatusOverflow", "windows")
     _system = _button("System", "system", true)
     _system.draw.connect(_draw_system)
@@ -43,6 +43,15 @@ func setup(hud: Control, request: Callable, refresh_clock: Callable) -> void:
     timer.ignore_time_scale = true
     timer.timeout.connect(refresh_clock)
     timer.start(1.)
+
+
+func add_workspaces(count: int) -> void:
+    for i in range(1, count + 1):
+        var space := _button("StatusWorkspace%d" % i, "workspace:%d" % i, true)
+        space.text = str(i)
+        space.draw.connect(_draw_marker.bind(space))
+        _hud.move_child(space, _overflow.get_index())
+        _spaces.append(space)
 
 
 func set_time(value: String) -> void:
@@ -116,17 +125,22 @@ func update(state: Dictionary) -> void:
         occupied[entry.workspace] = true
         if entry.workspace == state.workspace: open.append(entry)
     var x := float(U.px(U.XS))
+    var bar_width := viewport.x / _unit - x
+    # Reserve the clock, system, help and overflow before shrinking workspace tabs.
+    var room := maxf(0., bar_width - x - _side * 5.)
+    var space_width := minf(_side, maxf(U.px(U.ICON_SM), room / maxi(1, _spaces.size())))
     for i in _spaces.size():
         var space := _spaces[i]
         var active: bool = state.workspace == i + 1
         space.set_pressed_no_signal(active)
         space.set_meta(&"occupied", occupied.has(i + 1))
         space.accessibility_name = L10n.text("Workspace %d") % (i + 1)
-        space.tooltip_text = "%s  ·  Ctrl+%d" % [space.accessibility_name, i + 1] # l10n: verbatim
-        _place(space, x, _side)
-        x += _side
-    var edge := _right(state.system, viewport.x / _unit - U.px(U.XS), x)
-    _system.set_pressed_no_signal(state.panel == "system")
+        space.tooltip_text = _workspace_hint.call(i + 1)
+        space.accessibility_description = space.tooltip_text
+        _place(space, x, space_width)
+        x += space_width
+    var edge := _right(state.system, bar_width, x)
+    _system.set_pressed_no_signal(state.panel in ["system", "sound", "power", "wifi", "bluetooth"])
     _clock.set_pressed_no_signal(state.panel == "clock")
     var pad := U.px(U.SM)
     _applications(open, state.active, x + pad, edge - x - pad * 2.)
@@ -136,9 +150,10 @@ func _right(system: Dictionary, width: float, occupied: float) -> float:
     _help.accessibility_name = L10n.text("Help")
     _help.tooltip_text = L10n.text("Show controls") + "  ·  F1"
     _clock.accessibility_name = L10n.text("Clock")
-    _clock.tooltip_text = _clock.accessibility_name
+    _clock.tooltip_text = _shortcut_hint.call(_clock.accessibility_name, ["clock"])
     _system.accessibility_name = L10n.text("System")
-    _system.tooltip_text = _system.accessibility_name
+    _system.tooltip_text = _shortcut_hint.call(_system.accessibility_name, ["system_panel"])
+    _system.accessibility_description = _system.tooltip_text
     _symbols.clear()
     if system.get("windows", false) or system.has("wifi"):
         _symbols.append("wifi" if system.get("wifi", true) else "wifi_off")
@@ -204,7 +219,8 @@ func _applications(open: Array, active: String, x: float, available: float) -> v
     if _overflow.visible:
         _overflow.text = "+%d" % (open.size() - count)
         _overflow.accessibility_name = L10n.text("Windows")
-        _overflow.tooltip_text = L10n.text("Show windows and workspaces")
+        _overflow.tooltip_text = _shortcut_hint.call(L10n.text("Show windows and workspaces"),
+            ["screens", "desktop_screens"], "2")
         _place(_overflow, x, _side)
 
 
@@ -216,7 +232,7 @@ func _draw_divider(button: Button) -> void:
 func _draw_marker(space: Button) -> void:
     if space.get_meta(&"occupied", false):
         var corner := U.px(U.SNUG) * _unit
-        space.draw_circle(Vector2(height - corner, corner), U.px(U.RULE) * 1.5 * _unit,
+        space.draw_circle(Vector2(space.size.x - corner, corner), U.px(U.RULE) * 1.5 * _unit,
             U.color(&"sandbox.selected"), true, -1., true)
 
 

@@ -865,8 +865,8 @@ msgstr "占满宽度"
 msgid "Got it"
 msgstr "知道了"
 
-msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels. Sandbox directional shadows use Auto or High on discrete Forward+ GPUs, or Ultra on any Forward+ GPU."
-msgstr "图形质量。设为 -1 可在启动时检测帧耗时，自动选择低至高画质。0 为低，1 为均衡，2 为高，3 为极高。固定预设立即生效。在 Linux 上使用 Forward+ 时，高画质在集成显卡上使用较少的像素、屏幕空间抗锯齿和两级柔和阴影。在独立显卡上，高画质会为至少 1920 × 1080 像素的窗口启用屏幕空间抗锯齿。在沙盒中，Forward+ 独立显卡在自动或高画质下启用方向光阴影，所有 Forward+ 显卡均可在极高画质下启用。"
+msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels. Sandbox directional shadows use Auto or High on discrete Forward+ GPUs, or Ultra on any Forward+ GPU. On discrete Linux Forward+, sandbox Auto and High use native-resolution SMAA at Full HD and above. Compact windows retain multisampling."
+msgstr "画质。使用 -1 在启动时测量帧时间并在低和高之间选择。0 为低，1 为平衡，2 为高，3 为超高。固定预设立即生效。Linux 上使用 Forward+ 的集成显卡，在高画质下使用较低的像素预算、屏幕空间抗锯齿和两级柔和阴影。Linux 上使用 Forward+ 的独立显卡，在高画质下为至少 1920 × 1080 像素的窗口启用屏幕空间抗锯齿。沙盒在独立显卡上以 Forward+ 的自动或高画质运行时启用方向光阴影，超高画质下的所有 Forward+ 显卡均启用此功能。Linux 上使用 Forward+ 的独立显卡，在自动或高画质下为全高清及更大的窗口按原生分辨率启用 SMAA。紧凑窗口保留多重采样。"
 
 msgid "Graphite counterparts for Dark appearance."
 msgstr "深色外观下相应的石墨色调。"
@@ -874,8 +874,8 @@ msgstr "深色外观下相应的石墨色调。"
 msgid "Ground"
 msgstr "地面"
 
-msgid "Ground surface. Choose \"panels\" for inset tiles, \"grid\" for the studio grid, \"grass\" for the white meadow, \"plaza\" for porcelain paving in daylight or \"dusk\" for metalwork in sunset light. Takes effect immediately and is saved per sandbox when changed in System."
-msgstr "地面材质。选择 \"panels\" 显示嵌缝地砖，\"grid\" 显示工作室网格，\"grass\" 显示白色草地，\"plaza\" 显示日光下的瓷砖，\"dusk\" 显示夕阳下的金属地板。在系统中更改后立即生效，并按沙盒保存。"
+msgid "Ground surface. Choose \"panels\" for inset tiles, \"grid\" for the studio grid, \"grass\" for the white meadow, \"plaza\" for porcelain paving in daylight or \"dusk\" for metalwork in sunset light. Takes effect immediately and is saved per sandbox when changed in Sandbox Settings."
+msgstr "地面材质。使用 \"panels\" 显示嵌入式地板，\"grid\" 显示工作室网格，\"grass\" 显示白色草地，\"plaza\" 显示日光下的瓷砖，或使用 \"dusk\" 显示夕照下的金属地板。立即生效，在沙盒设置中的更改按沙盒保存。"
 
 msgid "Guitar"
 msgstr "吉他"
@@ -5209,8 +5209,8 @@ msgstr "在全岛查找应用和文件"
 msgid "Fine alignment and rules (0 to 2)."
 msgstr "精细的对齐和规则(0比2)。"
 
-msgid "Fine furniture rotation with Shift in degrees per key press, from 1 to 90."
-msgstr "精细家具旋转,每台关键压强Shift度,从1到90度。"
+msgid "Fine furniture rotation with Shift+R in degrees per key press, from 1 to 90. Applies on save in both Builders."
+msgstr "按 Shift+R 微调家具旋转角度，每次按键旋转 1 到 90 度。保存后在两个建造工具中生效。"
 
 msgid "Fine furniture snap distance in meters, from 0.01 to 2."
 msgstr "精细的家具按米计,从0.01到2。"
@@ -5575,8 +5575,8 @@ msgstr "家具在采样器里完成了6个"
 msgid "Furniture lands in a box. Click the box on the island to open Builder and try placing the chair."
 msgstr "家具会装在箱子里落地。点击岛上的箱子打开建造工具，试着摆放椅子。"
 
-msgid "Furniture snap distance while holding Shift in meters, from 0.005 to 2."
-msgstr "家具在Shift米的距离,从0.005到2米。"
+msgid "Furniture snap distance while holding Shift in meters, from 0.005 to 2. Applies on save to placement previews and dragging in both Builders."
+msgstr "按住 Shift 时家具的吸附间距，范围为 0.005 到 2 米。保存后在两个建造工具的摆放预览和拖动过程中生效。"
 
 msgid "Furniture snaps to %d cm. Grid lines stay %d cm apart.\n"
 msgstr "家具按 %d 厘米的间距吸附，网格线间距仍为 %d 厘米。\n"
@@ -6730,8 +6730,8 @@ msgstr "减少装饰动画、应用启动动画和闪光。"
 msgid "Limit island FPS while running on battery power."
 msgstr "使用电池供电时限制岛屿帧率。"
 
-msgid "Limit the visible 3D island to the battery frame cap when native Linux reports it is discharging. Applies immediately."
-msgstr "当本地的 Linux 报告正在释放时, 将可见的 3D 岛限制在电池架盖上。 立即应用。"
+msgid "Limit the visible 3D island or sandbox to the battery frame cap when native Linux reports it is discharging. Applies immediately."
+msgstr "原生 Linux 报告电池正在放电时，可见的 3D 岛屿或沙盒遵循电池帧率上限。立即生效。"
 
 msgid "Line %d   ·   Column %d"
 msgstr "第 %d 行   ·   第 %d 列"
@@ -7060,11 +7060,11 @@ msgstr "董事会纸条上的主要文字墨"
 msgid "Main type and bright highlights on the watch display."
 msgstr "监视显示的主要类型和亮度。"
 
-msgid "Main viewport FPS while a room is idle, from 1 to 60. Use 0 to disable idle pacing. Input and simulation remain active. Applies on save."
-msgstr "主视图门户 FPS 空闲的房间, 从 1 到 60。 使用 0 禁用闲置节奏。 输入和模拟仍然有效。 在保存时应用。"
+msgid "Main viewport FPS in an idle room or a static sandbox, from 1 to 60. Use 0 to disable idle pacing. Input and simulation remain active. The sandbox resumes its regular rate during input and for visible live apps or the band. Applies on save."
+msgstr "室内空闲时或静态沙盒中的主视口帧率，范围为 1 到 60 FPS。0 为禁用空闲限帧。输入和模拟保持运行。收到输入或显示实时应用或乐队时，沙盒恢复常规帧率。保存后生效。"
 
-msgid "Main viewport FPS while the player and camera are still outdoors, from 1 to 60. Scenery and wildlife still animate. Use 0 to disable outdoor pacing. Applies on save."
-msgstr "主视门FPS, 播放器和相机仍然在室外, 从1到60, 淫秽和野生生物仍然在动画。 使用 0 来禁用室外节奏。 请在保存上应用。"
+msgid "Main viewport FPS while the outdoor view or the sandbox’s animated White meadow is idle, from 1 to 60. Scenery and wildlife still animate. Use 0 to disable outdoor pacing. Applies on save."
+msgstr "室外视图或沙盒中带动画的白色草地空闲时的主视口帧率，范围为 1 到 60 FPS。场景和野生动物动画继续播放。0 为禁用室外空闲限帧。保存后生效。"
 
 msgid "Main wood surface of the drawer surround."
 msgstr "抽屉的主要木质表面环绕着"
@@ -7165,8 +7165,8 @@ msgstr "尽最大可能靠码头"
 msgid "Maximum distance in metres for one walking drag, including detours, from 1 to 160. A saved change applies when the next drag starts."
 msgstr "一个行走拖曳的最大距离, 包括绕行距离, 从 1 到 160。 当下一个拖曳开始时, 应用保存的更改。"
 
-msgid "Maximum FPS for the visible island (0 for automatic, 1 to 240 FPS otherwise). Applies immediately. Stricter launch and battery limits still win. Hosted desktops keep their own rate."
-msgstr "可见岛的最大值 FPS 个( 自动为0 , 其它为1 至 240 FPS 个)。 立即应用。 更严格的发射和电池限制仍然获胜。 主机桌面保持自己的速率。"
+msgid "Maximum FPS for the visible island or sandbox (0 for automatic, 1 to 240 FPS otherwise). Applies immediately. Stricter launch and battery limits still win. The island’s Work Focus keeps its own rate."
+msgstr "可见岛屿或沙盒的帧率上限，范围为 1 到 240 FPS。0 为自动。立即生效。启动和电池设置中更严格的上限优先。岛屿的专注工作模式使用自己的帧率设置。"
 
 msgid "Maximum internal 3D resolution behind flat apps as a percentage per axis, from 50 to 100. Applies on save and when the flat desktop opens. App pixels and the island outside the desktop keep their own settings."
 msgstr "最大内部 3D 分辨率在平面应用程序后面, 以每轴的百分比表示, 从 50 到 100。 在保存时和当平面桌面打开时应用。 应用程序像素和桌面外的岛保持自己的设置。"
@@ -7309,8 +7309,8 @@ msgstr "最小闲置投票频率为 30 至 360 Hz。 显示刷新率可以增加
 msgid "Minimum magnification of a photograph relative to fit, from 0.25 to 12. Values below 1 allow zooming out past fit."
 msgstr "相片的最小放大度,从0.25到12, 低于1的值可以缩放过去的相容度。"
 
-msgid "Minimum spacing of visible lines in Build Mode and the spacing during pocket drags. In meters, from 0.05 to 2. Applies on save."
-msgstr "构建模式中可见线的最小间距和口袋拖曳时的间距。 以米计, 从 0.05 到 2 , 应用到保存。"
+msgid "Minimum spacing of visible grid lines in Build Mode and White Sandbox Builder. Also sets the line spacing during pocket drags. In meters, from 0.05 to 2. Applies on save."
+msgstr "建造模式和白色沙盒建造工具中可见网格线的最小间距，也用于从口袋拖动时的网格线。范围为 0.05 到 2 米。保存后生效。"
 
 msgid "Mirror"
 msgstr "镜像"
@@ -7817,8 +7817,8 @@ msgstr "无"
 msgid "Normal ambience response rate per second after a change, from 0.1 to 40."
 msgstr "正常反应率在变化后每秒,从0.1到40。"
 
-msgid "Normal furniture snap distance in meters, from 0.01 to 2."
-msgstr "普通家具的间距从0.01米到2米。"
+msgid "Normal furniture snap distance in meters, from 0.01 to 2. White Sandbox Builder uses this for placement previews and dragging. Applies on save."
+msgstr "家具的常规吸附间距，范围为 0.01 到 2 米。白色沙盒的建造工具在预览摆放和拖动时使用此距离。保存后生效。"
 
 msgid "North Pole rail"
 msgstr "北极铁路"
@@ -10102,11 +10102,11 @@ msgstr "每移动VR个窗口和其平面视图之间,从 0 到 1 秒, 在 ui. mo
 msgid "Seconds for the movie rectangle to slide beside the settings sheet, from 0 to 2. Applies to the next transition."
 msgstr "电影矩形在设置表旁边滑动的秒数, 从 0 到 2 , 适用于下一个转换。"
 
-msgid "Seconds of player and camera stillness before pacing an outdoor view, from 0.25 to 10. Applies on save."
-msgstr "播放器和摄像头静态的秒数,然后在室外视图中行走,从0.25到10。"
+msgid "Seconds of stillness before pacing an outdoor view or White meadow, from 0.25 to 10. Applies on save."
+msgstr "室外视图或白色草地开始空闲限帧前的静止秒数，范围为 0.25 到 10。保存后生效。"
 
-msgid "Seconds of stillness before pacing an indoor view, from 0.25 to 10. Applies on save."
-msgstr "室内观光前的静态秒数,从0.25到10,在保存上应用。"
+msgid "Seconds of stillness before pacing an indoor view or a static sandbox, from 0.25 to 10. Applies on save."
+msgstr "室内视图或静态沙盒开始空闲限帧前的静止秒数，范围为 0.25 到 10。保存后生效。"
 
 msgid "Seconds to fade game audio when the Linux session locks or unlocks, from 0 to 2. Zero applies immediately. A change takes effect at the next lock or unlock."
 msgstr "当 Linux 会话锁定或打开时, 从 0 到 2. 零立即应用。 更改会在下一个会话锁定或打开时生效。"
@@ -15603,8 +15603,8 @@ msgstr "等距投影"
 msgid "Perspective"
 msgstr "透视投影"
 
-msgid "Slide the dock out of the way when a Linux app has focus. True or false. Takes effect immediately and is saved per sandbox when changed in System."
-msgstr "Linux 应用处于焦点时收起快捷栏。可设为 true 或 false。在系统菜单中更改后立即生效，并保存到当前沙盒。"
+msgid "Slide the dock out of the way when a Linux app has focus. True or false. Takes effect immediately and is saved per sandbox when changed in Sandbox Settings."
+msgstr "Linux 应用获得焦点时收起程序坞。可设为 true 或 false。立即生效，在沙盒设置中的更改按沙盒保存。"
 
 msgid "Switch between Isometric and Perspective"
 msgstr "在等距投影与透视投影之间切换"
@@ -15653,3 +15653,24 @@ msgstr "旋转建造工具中的物件。按 Shift + R 可以小角度旋转。"
 
 msgid "Could not save Builder pieces."
 msgstr "无法保存建造工具中的物件。"
+
+msgid "Accent"
+msgstr "强调色"
+
+msgid "Custom"
+msgstr "自定义"
+
+msgid "Palette"
+msgstr "调色板"
+
+msgid "stacked"
+msgstr "上下排列"
+
+msgid "Next window"
+msgstr "下一个窗口"
+
+msgid "Could not save keyboard shortcuts."
+msgstr "无法保存键盘快捷键。"
+
+msgid "Tilt-shift strength, sharp area width, and haze density, each from 0 to 1. Values changed in Sandbox Settings are saved per sandbox. Tilt-shift uses display quality and distance blur."
+msgstr "移轴强度、清晰区域宽度和雾浓度，各为 0 到 1。在沙盒设置中的更改按沙盒保存。移轴效果取决于显示画质和远景模糊设置。"

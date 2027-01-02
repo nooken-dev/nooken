@@ -333,7 +333,12 @@ func chord(event: InputEventWithModifiers) -> int:
 
 
 func lookup(event: InputEventWithModifiers, building := false) -> String:
-    var id: String = (_build if building else _index).get(chord(event),"")
+    return lookup_chord(chord(event), building)
+
+
+# Chord codes here are already in logical Super coordinates.
+func lookup_chord(code: int, building := false) -> String:
+    var id: String = (_build if building else _index).get(code,"")
     return id if active_code(id) else ""
 
 

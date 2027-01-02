@@ -14,8 +14,15 @@ const ICONS := {"launcher":"find", "keys":"keyboard", "all_apps":"laptop", "quic
     "power":"power", "wifi":"wifi", "bluetooth":"bluetooth", "sound":"volume", "clock":"clock",
     "lock":"lock", "screenshot":"camera", "visor":"visor", "bag":"bag", "build":"build",
     "watch":"clock", "help":"help", "settings":"settings", "home":"home"}
-var palette
 var model: Bindings
+var _root: Control
+var _dismiss: Callable
+var _altgr: Callable
+var _popup: Callable
+var _notify: Callable
+var _app_keys
+var _saved_motion: Variant
+var _ids: Array[String]
 var _panel: Control
 var _wide_prefix: HBoxContainer
 var _filters: GridContainer
@@ -46,10 +53,31 @@ var _conflict_actions: HFlowContainer
 
 
 func draw(host, panel: Control) -> void:
-    palette = host
-    model = host.space.keys.bindings
+    draw_for(panel, host._root, host.space.keys.bindings, host.dismiss, host.space.keys.altgr, {
+        "popup":host.game.ui.open_popup, "notify":_notify_main.bind(host),
+        "app_keys":host.space.app_keys, "motion":host.game.db.settings.get("hud_animation"),
+    })
+
+
+func draw_for(panel: Control, root: Control, bindings: Bindings, dismiss: Callable,
+        altgr: Callable, options := {}, ids: Array[String] = []) -> void:
+    model = bindings
+    _root = root
+    _dismiss = dismiss
+    _altgr = altgr
+    _popup = options.get("popup", Callable())
+    _notify = options.get("notify", Callable())
+    _app_keys = options.get("app_keys")
+    _saved_motion = options.get("motion")
     _panel = panel
-    _groups.merge(Bindings.GROUPS)
+    _ids = ids
+    if _ids.is_empty():
+        _groups.merge(Bindings.GROUPS)
+    else:
+        var supported_groups := {}
+        for id in _ids: supported_groups[model.rows[id].group] = true
+        for group: String in Bindings.GROUPS:
+            if supported_groups.has(group) or group == "Customized": _groups[group] = Bindings.GROUPS[group]
     var body := U.col(panel,U.MD)
     var header := U.row(body,U.GAP)
     U.glyph(header,"keyboard",U.ICON_LG,U.PINE)
@@ -57,7 +85,7 @@ func draw(host, panel: Control) -> void:
     _wide_prefix = U.row(header,U.GAP)
     U.txt(_wide_prefix,L10n.text("Super key"),U.SMALL,U.SOFT)
     _options = U.row(U.sheet(_wide_prefix,U.FOG,U.R_CONTROL,U.XS,U.XS),U.XXS)
-    U.round_btn(header,"close",L10n.text("Close shortcuts    Esc"),palette.dismiss,U.TOOL,U.FOG,U.PINE).name = "DismissPalette"
+    U.round_btn(header,"close",L10n.text("Close shortcuts    Esc"),_dismiss,U.TOOL,U.FOG,U.PINE).name = "DismissPalette"
     _filters = U.grid(body,2,U.MD)
     _group_picker = _picker("ShortcutGroup",L10n.text("Shortcut group"))
     for group: String in _groups: _group_picker.add_item(L10n.text(group))
@@ -80,8 +108,8 @@ func draw(host, panel: Control) -> void:
     U.glyph(_bottom,"edit",U.ICON_MD,U.PINE)
     _hint = U.trim(U.txt(_bottom,"",U.SMALL,U.SOFT,U.REGULAR))
     U.secondary(_bottom,L10n.text("Restore defaults"),_reset_all,"reload",U.COMPACT).name = "ResetKeybindings"
-    palette._root.resized.connect(_fit)
-    panel.tree_exiting.connect(func(): palette._root.resized.disconnect(_fit),CONNECT_ONE_SHOT)
+    _root.resized.connect(_fit)
+    panel.tree_exiting.connect(func(): _root.resized.disconnect(_fit),CONNECT_ONE_SHOT)
     U.watch_palette(panel,_fit)
     _fit()
     _prefixes()
@@ -104,7 +132,7 @@ func _fit() -> void:
     var old_compact := _compact
     var old_stacked := _stacked
     var old_size := _page_size
-    var room: Vector2 = palette._root.size
+    var room: Vector2 = _root.size
     var gap := U.px(U.XS)
     var tool := U.px(U.TOOL)
     var wide := U.px(U.BOOK_WIDE_WIDTH)
@@ -182,7 +210,8 @@ func _filter(keep := false) -> void:
     _matches.clear()
     var terms := _query.text.strip_edges().to_lower().replace("windows key","win").replace("super",
         Bindings.PREFIXES[model.prefix].to_lower().replace("windows","win")).replace("+"," ").split(" ",false)
-    for id: String in model.bindings:
+    var candidates := model.bindings.keys() if _ids.is_empty() else _ids
+    for id: String in candidates:
         var row: Dictionary = model.rows[id]
         if _group == "Customized":
             if not model.customized(id): continue
@@ -259,7 +288,7 @@ func key(event: InputEventKey) -> bool:
     if event.get_modifiers_mask(): return false
     if event.keycode != KEY_ESCAPE and not _query.has_focus(): return false
     match event.keycode:
-        KEY_ESCAPE: palette.dismiss()
+        KEY_ESCAPE: _dismiss.call()
         KEY_UP: _move(-1)
         KEY_DOWN: _move(1)
         KEY_PAGEUP: _move(-_page_size)
@@ -290,20 +319,20 @@ func _dialog(title: String) -> VBoxContainer:
     # owns both input paths, including while a replacement is pending.
     _panel.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
     _panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
-    _modal = U.panel(palette._root,&"desktop.shortcut_editor_shade",0)
+    _modal = U.panel(_root,&"desktop.shortcut_editor_shade",0)
     _modal.mouse_filter = Control.MOUSE_FILTER_STOP
     U.fill(_modal)
     var center := U.center(_modal)
     U.fill(center)
     var sheet := U.sheet(center,U.PAPER,U.R_GROUP,U.XXL,U.XL)
     sheet.name = "ShortcutDialog"
-    sheet.custom_minimum_size.x = minf(U.px(U.LIMIT) + U.px(U.PICKER),palette._root.size.x - 2 * U.px(U.MD))
+    sheet.custom_minimum_size.x = minf(U.px(U.LIMIT) + U.px(U.PICKER),_root.size.x - 2 * U.px(U.MD))
     var col := U.col(sheet,U.LG)
     var heading := U.row(col,U.GAP)
     U.glyph(heading,"keyboard",U.ICON,U.PINE)
     U.wrap(U.txt(heading,title,U.LEAD,U.INK,U.HEAVY))
     U.round_btn(heading,"close",L10n.text("Cancel    Esc"),_cancel,U.DENSE,U.FOG,U.PINE).name = "CancelBinding"
-    palette.game.ui.open_popup(_modal,center)
+    if _popup.is_valid(): _popup.call(_modal,center)
     return col
 
 
@@ -362,7 +391,7 @@ func record(event: InputEventKey) -> bool:
         return not (event.is_action(&"ui_focus_next",true) or event.is_action(&"ui_focus_prev",true) or
             event.is_action(&"ui_accept",true))
     if event.keycode in [KEY_CTRL,KEY_META,KEY_ALT,KEY_SHIFT]: return true
-    if palette.space.keys.altgr(event):
+    if _altgr.call(event):
         _message.text = L10n.text("Right Alt is reserved for typing. Use left Alt.")
         return true
     _propose(model.chord(event))
@@ -374,17 +403,17 @@ func _propose(code: int) -> void:
         _message.text = L10n.text("Choose a modified mouse gesture.") if model.rows[_capture].scope in ["drag","wheel"] else L10n.text("Choose a different key for this action.")
         return
     var other := model.conflicts(_capture,code)
-    var app: String = palette.space.app_keys.bound_app(model.translate(code)) if _uses_app_keys() else ""
+    var app: String = _app_keys.bound_app(model.translate(code)) if _uses_app_keys() else ""
     if other or app:
         _pending = code
         var titles := PackedStringArray()
         for action in other: titles.append("“%s”" % model.rows[action].title)
-        if app: titles.append("“%s”" % palette.space.app_keys.Apps.display_name(app))
+        if app: titles.append("“%s”" % _app_keys.Apps.display_name(app))
         _message.text = L10n.text("%s is already assigned. Replace will remove this shortcut from %s.") % [model.label(code),", ".join(titles)]
         _binding_actions.hide()
         _conflict_actions.show()
         _focus_confirmation(_conflict_actions.get_node("CancelKeyConflict"),_conflict_actions.get_node("ReplaceBinding"))
-        Motion.reveal(_conflict_actions,palette.game.db.settings.get("hud_animation"))
+        Motion.reveal(_conflict_actions,_saved_motion)
         return
     _save(code)
 
@@ -395,13 +424,13 @@ func _replace() -> void:
 
 func _save(code: int) -> void:
     var title: String = model.rows[_capture].title
-    if code and _uses_app_keys(): palette.space.app_keys.clear_app(model.translate(code))
+    if code and _uses_app_keys(): _app_keys.clear_app(model.translate(code))
     model.assign(_capture,code)
     _cancel()
     _changed(title + "    ·    " + model.label(code))
 
 func _uses_app_keys() -> bool:
-    return model.rows[_capture].scope not in ["build","drag","wheel"]
+    return _app_keys != null and model.rows[_capture].scope not in ["build","drag","wheel"]
 
 
 func _reset_all() -> void:
@@ -443,9 +472,13 @@ func _cancel() -> void:
 func _changed(message: String) -> void:
     _filter(true)
     _hint.text = message
-    if _compact: palette.game.toast(message,"keyboard")
-    palette.space.dock._last = ""
-    palette.space.refresh_dock()
-    for view in palette.space.views.values(): view.refresh_keys()
-    palette.game.ui.shortcuts.rebuild()
-    palette.game.ui.refresh_keys()
+    if _notify.is_valid(): _notify.call(message, _compact)
+
+
+func _notify_main(message: String, compact: bool, host) -> void:
+    if compact: host.game.toast(message,"keyboard")
+    host.space.dock._last = ""
+    host.space.refresh_dock()
+    for view in host.space.views.values(): view.refresh_keys()
+    host.game.ui.shortcuts.rebuild()
+    host.game.ui.refresh_keys()

@@ -15,6 +15,7 @@ const CAMERA_SECTION := "sandbox.camera"
 const CAMERA_DEFAULTS := {"blur": .35, "focus": .65, "fog": 1.}
 const Field := preload("res://sandbox/field/meadow.gd")
 const GROUND_STYLES := Field.STYLES
+const TRAY_PANELS := ["system", "clock", "sound", "power", "wifi", "bluetooth", "dock_settings"]
 
 signal started
 
@@ -50,6 +51,7 @@ var camera_fog := float(CAMERA_DEFAULTS.fog)
 var _camera_save := Timer.new()
 var _camera_unsaved := false
 var _instruments := preload("res://sandbox/instruments.gd").new()
+var _local_stats := preload("res://desktop/stats.gd").new()
 var _menus := preload("res://sandbox/menus.gd").new()
 var _builder_palette := preload("res://sandbox/builder/palette.gd").new()
 var _toast: PanelContainer
@@ -57,8 +59,6 @@ var _notice_timeout: Timer
 var _camera_button := MOUSE_BUTTON_NONE
 var _camera_pan := false
 var _pan_anchor := Vector2.ZERO
-var _launcher_key: Key = KEY_NONE
-var _right_alt := false
 var _interface := ConfigFile.new()
 var _interface_path := ""
 var _previous_mouse_mode := Input.MOUSE_MODE_VISIBLE
@@ -77,10 +77,9 @@ func _ready() -> void:
     var effects: Variant = _interface.get_value("camera", "effects", true)
     if effects is bool: camera_effects = effects
     var config := Config.active()
-    if not config:
-        config = Config.new()
-        config.use_profile(directory)
-        add_child(config)
+    if not config: config = Config.new()
+    config.use_profile(directory)
+    if not config.is_inside_tree(): add_child(config)
     L10n.start(directory)
     var window := get_window()
     var title: Variant = _interface.get_value("world", "title", "")
@@ -125,7 +124,11 @@ func _ready() -> void:
     _notice_timeout.timeout.connect(_clear_notice)
     add_child(_notice_timeout)
     desktop.notice.connect(_notice)
-    desktop.setup(directory)
+    desktop.shortcut_requested.connect(action)
+    desktop.setup(directory, _interface.get_value("input", "linux_keybindings", {}), _save_bindings)
+    hud.set_bindings(desktop.shortcuts.bindings, desktop.WORKSPACE_COUNT)
+    desktop.shortcuts.changed.connect(hud.refresh_shortcut_hints)
+    desktop.shortcuts.changed.connect(_menus.refresh_shortcuts)
     var layouts: Variant = _interface.get_value("windows", "layouts", {})
     var split_ratios: Variant = _interface.get_value("windows", "split_ratios", {})
     desktop.restore_layout_modes(layouts if layouts is Dictionary else {},
@@ -144,6 +147,7 @@ func _ready() -> void:
     add_child(band_stage)
     band_stage.setup(self, drum)
     _instruments.register(self)
+    add_child(_local_stats)
     add_child(tray)
     tray.setup(self)
     add_child(band_cues)
@@ -317,6 +321,12 @@ func _save_workspace_layout(page: int, mode: String, ratio: float) -> void:
         desktop.notice.emit(L10n.text("Could not save the window layout."))
 
 
+func _save_bindings(value: Dictionary) -> void:
+    _interface.set_value("input", "linux_keybindings", value)
+    if not _save_interface():
+        desktop.notice.emit(L10n.text("Could not save keyboard shortcuts."))
+
+
 func _save_interface() -> bool:
     if DirAccess.make_dir_recursive_absolute(_interface_path.get_base_dir()) != OK: return false
     var temporary := "%s.%d.tmp" % [_interface_path, OS.get_process_id()]
@@ -348,7 +358,12 @@ func _load_dock_preference() -> void:
 
 
 func _sync_dock() -> void:
-    hud.show_dock(not builder.active and (not auto_hide_dock or not desktop.app_focused()))
+    var fullscreen := desktop.is_fullscreen()
+    hud.visible = not fullscreen
+    if _builder_palette.is_node_ready(): _builder_palette.set_suppressed(fullscreen)
+    var view := desktop.frame(desktop.active)
+    var with_dock := view != null and view.maximized
+    hud.show_dock(not builder.active and (not auto_hide_dock or not desktop.app_focused() or with_dock))
 
 
 func _world() -> void:
@@ -363,6 +378,8 @@ func _world() -> void:
 
 
 func _process(delta: float) -> void:
+    var stats_start := Time.get_ticks_usec() if _local_stats.enabled else 0
+    if stats_start: _local_stats.begin(stats_start)
     delta = minf(delta, .08)
     navigation.advance(delta, reduced_motion)
     if builder.placing:
@@ -371,6 +388,7 @@ func _process(delta: float) -> void:
     _update_field(delta)
     _instruments.update(navigation.focus_point, navigation.yaw, navigation.zoom)
     _pace_rendering()
+    if stats_start: _local_stats.end(stats_start, {})
 
 
 func _configure_frame_limit() -> void:
@@ -393,7 +411,7 @@ func _pace_rendering() -> void:
     battery_saver.poll()
     if not world_rendering.enabled(): return
     var still := _camera_button == MOUSE_BUTTON_NONE and not navigation.is_moving() \
-        and not builder.dragging and not desktop.has_visible_clients() \
+        and not builder.dragging and not desktop.has_visible_clients() and not desktop.animating() \
         and not devices.has_visible_feed() and not band_stage.visible
     var animated_ground := ground_style == "grass" and not builder.active and not reduced_motion
     battery_saver.set_idle_poll_cap(world_rendering.pace(still, animated_ground))
@@ -447,12 +465,22 @@ func reopen_clock() -> void:
 
 func action(id: String) -> void:
     _wake_rendering()
-    if id in ["apps", "windows", "system", "clock", "dock_settings"]:
+    if id == "dismiss":
+        _menus.dismiss(false)
+        return
+    if id == "fullscreen":
+        tray.toggle_fullscreen()
+        return
+    if id == "stats":
+        _toggle_stats()
+        return
+    if id in ["apps", "windows", "shortcuts"] or id in TRAY_PANELS:
+        var opener := get_viewport().gui_get_focus_owner() if id == "shortcuts" else null
         devices.cancel_edit()
         _stop_input()
         desktop.release_focus()
         if panel == id: _menus.dismiss()
-        else: _menus.open(id)
+        else: _menus.open(id, opener)
     else:
         close_panel()
         if id.begins_with("workspace:"): desktop.go(int(id.get_slice(":", 1)))
@@ -460,6 +488,7 @@ func action(id: String) -> void:
         elif id.begins_with("launch:"): desktop.launch(id.trim_prefix("launch:"))
         match id:
             "help": desktop.launch("controls")
+            "settings": desktop.launch("settings")
             "next": desktop.cycle(1)
             "hide": desktop.minimize(desktop.active)
             "tile": desktop.set_tiled(not desktop.tiled)
@@ -472,22 +501,36 @@ func action(id: String) -> void:
     update_status()
 
 
+func _toggle_stats() -> void:
+    if desktop.host.feeds:
+        desktop.host.feeds.toggle_stats()
+    elif _local_stats.enabled:
+        _local_stats.stop()
+    else:
+        var model := desktop.shortcuts.bindings
+        var shortcut := model.hint("stats")
+        if shortcut.is_empty(): shortcut = model.hint("desktop_stats")
+        _local_stats.start({}, shortcut)
+
+
 func _input(event: InputEvent) -> void:
     if not is_node_ready(): return
     _wake_rendering()
     if event is InputEventMouse: _pointer = event.position
-    var handled := _camera_drag_input(event) or devices.captured(event)
-    if not handled:
-        if event is InputEventKey:
-            handled = _keyboard(event)
-        else:
-            handled = _builder_pointer(event) or (not panel and desktop.handle(event))
+    var handled := false
+    if event is InputEventKey:
+        handled = _keyboard(event)
+    else:
+        handled = _camera_drag_input(event) or devices.captured(event) or _builder_pointer(event)
+        if not handled: handled = desktop.handle(event, not panel, _menus.launcher_ready())
+        if not handled and event is InputEventMouseButton: handled = _menus.shortcut_pointer(event)
     if handled: get_viewport().set_input_as_handled()
 
 
 func _builder_pointer(event: InputEvent) -> bool:
     if not builder.active: return false
     if not event is InputEventMouse: return builder.captured(event)
+    if desktop.is_fullscreen(): return false
     if not panel and desktop.focused() and event is InputEventMouseButton and event.pressed \
             and event.button_index == MOUSE_BUTTON_LEFT and _builder_palette.has_point_at(event.position):
         desktop.release_focus()
@@ -519,8 +562,6 @@ func _stop_input() -> void:
 func _window_unfocused() -> void:
     devices.cancel_edit()
     if builder.active: builder.cancel_operation()
-    _launcher_key = KEY_NONE
-    _right_alt = false
     _stop_input()
 
 
@@ -547,25 +588,34 @@ func _camera_drag_input(event: InputEvent) -> bool:
 
 
 func _keyboard(event: InputEventKey) -> bool:
+    var enabled := not panel and (not builder.active or desktop.focused())
+    if event.pressed and _menus.recording_shortcut():
+        return desktop.claim_key(event) if _menus.shortcut_key(event) else false
+    if desktop.command_key(event, enabled, _menus.launcher_ready()): return true
+    if devices.captured(event): return true
+    if not event.pressed: return enabled and desktop.handle(event)
     var key := event.keycode if event.keycode else event.physical_keycode
-    if _apps_shortcut(event, key): return true
-    if not event.pressed: return not panel and desktop.handle(event)
+    var modifiers := event.get_modifiers_mask()
     if panel:
-        if key == KEY_ESCAPE:
+        if _menus.shortcut_key(event): return desktop.claim_key(event)
+        if key == KEY_ESCAPE and not modifiers:
             _menus.dismiss()
-            return true
-        if key == KEY_TAB:
+            return desktop.claim_key(event)
+        if key == KEY_TAB and modifiers in [0, KEY_MASK_SHIFT]:
             _menus.cycle_focus(event.shift_pressed)
-            return true
-        # Let the search field own its letters, digits and editing shortcuts.
-        if panel in ["apps", "dock_settings"]: return false
-    if event.ctrl_pressed and key >= KEY_1 and key <= KEY_4:
-        if not event.echo: desktop.go(key - KEY_1 + 1, event.shift_pressed)
-        return true
-    if not panel and desktop.handle(event): return true
+            return desktop.claim_key(event)
+        return false
     var owner := get_viewport().gui_get_focus_owner()
-    if owner is LineEdit or owner is TextEdit: return false
-    if event.alt_pressed or event.meta_pressed or event.ctrl_pressed: return false
+    var typing := owner is LineEdit or owner is TextEdit
+    var physical := event.physical_keycode
+    var digit := physical if physical >= KEY_0 and physical <= KEY_9 else key
+    if not typing and desktop.shortcuts.bindings.prefix != KEY_MASK_CTRL \
+            and modifiers in [KEY_MASK_CTRL, KEY_MASK_CTRL | KEY_MASK_SHIFT] \
+            and digit >= KEY_0 and digit <= KEY_9:
+        if not event.echo: desktop.go(10 if digit == KEY_0 else digit - KEY_0, event.shift_pressed)
+        return desktop.claim_key(event)
+    if enabled and desktop.handle(event): return true
+    if typing or event.alt_pressed or event.meta_pressed or event.ctrl_pressed: return false
     if builder.active and not panel and not desktop.focused():
         if key == KEY_TAB and (not owner or _builder_palette.is_ancestor_of(owner)):
             _builder_palette.cycle_focus(event.shift_pressed)
@@ -586,13 +636,10 @@ func _keyboard(event: InputEventKey) -> bool:
     if not event.echo:
         if key >= KEY_1 and key <= KEY_8:
             action(Hud.ACTIONS[key - KEY_1])
-            return true
+            return desktop.claim_key(event)
         if key == KEY_F1:
             action("help")
-            return true
-        if key == KEY_F11:
-            tray.toggle_fullscreen()
-            return true
+            return desktop.claim_key(event)
         if key == KEY_ESCAPE:
             _stop_input()
             if owner: owner.release_focus()
@@ -610,23 +657,6 @@ func _keyboard(event: InputEventKey) -> bool:
         KEY_Q, KEY_R:
             if not event.echo: action("left" if key == KEY_Q else "right")
         _: return false
-    return true
-
-
-func _apps_shortcut(event: InputEventKey, key: Key) -> bool:
-    var code := event.physical_keycode if event.physical_keycode else key
-    if key == KEY_ALT and event.location == KEY_LOCATION_RIGHT: _right_alt = event.pressed
-    if not event.pressed and _launcher_key == code:
-        _launcher_key = KEY_NONE
-        return true
-    if not event.pressed or _right_alt: return false
-    var modifiers := event.get_modifiers_mask()
-    var super_space := key == KEY_SPACE and modifiers == KEY_MASK_META
-    var alternate := key == KEY_A and modifiers == (KEY_MASK_CTRL | KEY_MASK_ALT)
-    if not super_space and not alternate: return false
-    if not event.echo:
-        _launcher_key = code
-        action("apps")
     return true
 
 
@@ -658,7 +688,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _field_at(point: Vector2) -> bool:
-    if point.y < hud.top_inset() or desktop.has_point_at(point): return false
+    if desktop.is_fullscreen() or point.y < hud.top_inset() or desktop.has_point_at(point): return false
     if builder.active and (not get_viewport().get_visible_rect().has_point(point)
             or _builder_palette.has_point_at(point)): return false
     var hovered := get_viewport().gui_get_hovered_control()
@@ -668,6 +698,7 @@ func _field_at(point: Vector2) -> bool:
 func _notice(message: String) -> void:
     _clear_notice()
     _toast = Enamel.sheet(hud, U.LG, U.SM)
+    _toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _toast.custom_maximum_size.x = U.px(U.PICKER) * 2.
     Enamel.label(U.wrap(U.txt(_toast, message, U.BODY, &"sandbox.readout")))
     U.anchor(_toast, Control.PRESET_CENTER_TOP, Vector2(_toast.custom_maximum_size.x, 0.),

@@ -65,6 +65,8 @@ GDSCRIPT_DATA = {
     "game/desktop/layout_picker.gd": {"CHOICES": (1, 2)},
     "game/desktop/keybindings.gd": {"GROUPS": "keys"},
     "game/desktop/dock_items.gd": {"CONTROLS": "first"},
+    "game/sandbox/menus.gd": {"HEADINGS": "first"},
+    "game/sandbox/tray.gd": {"HOST_ACTIONS": "first"},
     "game/plugins/bundled/watch/watch_readings.gd": {"HUD_METRICS": ("caption", "label", "detail"), "LABELS": "values"},
     "game/plugins/bundled/watch/wristwatch.gd": {"STRAPS": "values"},
     "plugins/plugins/tailscale/godot/panel.gd": {"TABS": "values"},

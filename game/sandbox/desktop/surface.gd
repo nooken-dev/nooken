@@ -11,6 +11,7 @@ var source := Rect2i()
 var display := Rect2()
 var _image: Texture2D
 var _buffer_size := Vector2i.ZERO
+var _frame_scale := Vector2.ONE
 var _calculator := false
 var _buffer_dpi := 96.
 var _status := Status.new()
@@ -70,16 +71,25 @@ func _update_size(allow_resize: bool) -> void:
     _requested = pixels
     # Returning to the displayed size can still supersede an older
     # configure that the client has yet to commit.
-    if pixels != _buffer_size or host.feeds.pending_resizes.has(slot):
+    var pending: Variant = host.feeds.pending_resizes.get(slot, {}).get("pixels")
+    if pending != pixels and (pixels != _buffer_size or pending != null):
         host.feeds.resize_client(slot, pixels)
+
+
+func present_scale(stretch: Vector2) -> void:
+    if _frame_scale == stretch: return
+    _frame_scale = stretch.max(Vector2.ONE * .001)
+    _fit()
 
 
 func _fit() -> void:
     display = Rect2()
     if source.has_area():
         var native_size := Vector2(source.size)
-        var extent := (native_size * minf(size.x / native_size.x, size.y / native_size.y)).round()
-        display = Rect2(((size - extent) * .5).round(), extent)
+        # Lock the aspect ratio in displayed pixels while the frame moves.
+        var available := size * _frame_scale
+        var extent := (native_size * minf(available.x / native_size.x, available.y / native_size.y)).round()
+        display = Rect2(((available - extent) * .5).round() / _frame_scale, extent / _frame_scale)
     else:
         _status.fit(Rect2(Vector2.ZERO, size), 0.)
     queue_redraw()

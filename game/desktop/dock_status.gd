@@ -8,7 +8,7 @@ const ITEMS := ["wifi","bluetooth","volume","brightness","battery","clock"]
 const LEVELS := ["volume","brightness","battery"]
 const HOST_PAGES := {
     "wifi":"network-wifi", "bluetooth":"bluetooth", "volume":"sound",
-    "brightness":"display", "clock":"dateandtime"
+    "brightness":"display", "clock":"dateandtime", "power":"powersleep"
 }
 const EXPLORER := "/mnt/c/Windows/explorer.exe"
 

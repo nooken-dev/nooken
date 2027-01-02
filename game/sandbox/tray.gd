@@ -7,6 +7,8 @@ const DockStatus := preload("res://desktop/dock_status.gd")
 const Controls := preload("res://sandbox/device_level.gd")
 const DockSettings := preload("res://sandbox/hud/dock_settings.gd")
 const Settings := preload("res://sandbox/settings.gd")
+const HOST_ACTIONS := {"volume":["Sound", "volume"], "brightness":["Display", "desktop"],
+    "wifi":["Wi-Fi", "wifi"], "bluetooth":["Bluetooth", "bluetooth"], "power":["Power", "power"]}
 
 var _scene
 var _windows := preload("res://runtime/window_layout.gd").new()
@@ -74,30 +76,77 @@ func draw(body: VBoxContainer, id: String, search: LineEdit = null) -> void:
         _dock_settings.open(_scene.dock_pins, body, search)
         _scene.desktop.refresh_apps()
         return
-    if id == "clock":
-        _calendar(body, _scene.hud.datetime())
-    else:
-        var settings := Enamel.menu_row(U.secondary(body, L10n.text("Settings"),
-            _scene.action.bind("launch:settings"), "settings"))
-        settings.name = "Settings"
-        if DockStatus.windows_host():
-            var grid := U.grid(body, 2, U.SM)
-            for entry: Array in [["volume", L10n.text("Sound"), "volume"],
-                    ["brightness", L10n.text("Display"), "desktop"],
-                    ["wifi", L10n.text("Wi-Fi"), "wifi"], ["bluetooth", L10n.text("Bluetooth"), "bluetooth"]]:
-                var action := Enamel.button(U.secondary(grid, entry[1], _settings.bind(entry[0]), entry[2], U.TOOL), false, U.SM)
-                action.tooltip_text = DockStatus.host_hint(entry[0])
-                U.stretch(action)
-        else:
-            var levels := status()
-            for key in ["volume", "brightness"]:
-                if key not in levels: continue
-                var section := U.col(U.pad(body, U.XS, U.XXS))
-                var control := Controls.new()
-                control.setup(_scene, _system)
-                control.draw_level(section, key, _system.levels)
-                _controls.append(control)
+    match id:
+        "clock": _calendar(body, _scene.hud.datetime())
+        "system": _draw_system(body)
+        "sound":
+            if DockStatus.windows_host(): _host_action(body, "volume")
+            elif not _draw_level(body, "volume"): _unavailable(body)
+        "power":
+            if DockStatus.windows_host(): _host_action(body, "power")
+            else: _draw_power(body)
+        "wifi", "bluetooth":
+            if DockStatus.windows_host(): _host_action(body, id)
+            else: _draw_radio(body, id)
     set_process(not _controls.is_empty())
+
+
+func _draw_system(body: VBoxContainer) -> void:
+    var settings := Enamel.menu_row(U.secondary(body, L10n.text("Settings"),
+        _scene.action.bind("launch:settings"), "settings"))
+    settings.name = "Settings"
+    if DockStatus.windows_host():
+        var grid := U.grid(body, 2, U.SM)
+        for key in ["volume", "brightness", "wifi", "bluetooth"]: _host_action(grid, key)
+    else:
+        for key in ["volume", "brightness"]: _draw_level(body, key)
+
+
+func _host_action(body: Container, key: String) -> void:
+    var info: Array = HOST_ACTIONS[key]
+    var title := L10n.text(info[0])
+    var action := Enamel.button(U.secondary(body, title, _settings.bind(key), info[1], U.TOOL), false, U.SM)
+    action.tooltip_text = L10n.text("Open Windows %s settings") % title
+    U.stretch(action)
+
+
+func _draw_level(body: VBoxContainer, key: String) -> bool:
+    if not status().has(key): return false
+    var section := U.col(U.pad(body, U.XS, U.XXS))
+    var control := Controls.new()
+    control.setup(_scene, _system)
+    control.draw_level(section, key, _system.levels)
+    _controls.append(control)
+    return true
+
+
+func _unavailable(body: Control) -> void:
+    Enamel.label(U.wrap(U.txt(body, L10n.text("System controls are unavailable in this session."),
+        U.SMALL, &"sandbox.muted")))
+
+
+func _draw_power(body: VBoxContainer) -> void:
+    var current := status()
+    if not _system.levels.get("available", false):
+        _unavailable(body)
+        return
+    var label := L10n.text("AC power") if _system.levels.get("ac", false) else L10n.text("No battery detected")
+    if current.has("battery"): label = "%s  ·  %d%%" % [L10n.text("Battery"), current.battery]
+    Enamel.label(U.wrap(U.txt(body, label, U.BODY, &"sandbox.readout")))
+    _draw_level(body, "brightness")
+
+
+func _draw_radio(body: VBoxContainer, id: String) -> void:
+    var title := L10n.text(HOST_ACTIONS[id][0])
+    var label := Enamel.label(U.wrap(U.txt(body, L10n.text("Checking %s…") % title,
+        U.SMALL, &"sandbox.readout")))
+    _system.request(id, {"action":"status"}, func(result: Dictionary):
+        if not is_instance_valid(label) or not label.is_inside_tree(): return
+        if result.has("error"): label.text = result.error
+        elif not result.get("available", false):
+            label.text = L10n.text("%s unavailable") % title
+        elif result.get("powered", false): label.text = L10n.text("%s is on") % title
+        else: label.text = L10n.text("%s is off") % title)
 
 
 func refresh_settings() -> void:

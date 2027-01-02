@@ -870,8 +870,8 @@ msgstr "Largura total"
 msgid "Got it"
 msgstr "Entendi"
 
-msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels. Sandbox directional shadows use Auto or High on discrete Forward+ GPUs, or Ultra on any Forward+ GPU."
-msgstr "Qualidade gráfica. Use -1 para medir o tempo de quadros na inicialização e escolher entre Baixa e Alta. Use 0 para Baixa, 1 para Equilibrada, 2 para Alta ou 3 para Ultra. Os valores fixos são aplicados imediatamente. Com Forward+ no Linux, a qualidade Alta usa menos pixels, suavização de serrilhado no espaço da tela e duas cascatas de sombras suaves em GPUs integradas. Em GPUs dedicadas, a qualidade Alta usa essa suavização em janelas de pelo menos 1920 × 1080 pixels. As sombras direcionais do sandbox funcionam em Automática ou Alta com GPUs dedicadas no Forward+ e em Ultra com qualquer GPU no Forward+."
+msgid "Graphics quality. Use -1 to check frame times during startup and choose between Low and High. Use 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Fixed presets apply immediately. High on Linux Forward+ integrated GPUs has a smaller pixel budget, screen-space AA and two soft shadow cascades. High on Linux Forward+ discrete GPUs uses screen-space AA for windows of at least 1920 × 1080 pixels. Sandbox directional shadows use Auto or High on discrete Forward+ GPUs, or Ultra on any Forward+ GPU. On discrete Linux Forward+, sandbox Auto and High use native-resolution SMAA at Full HD and above. Compact windows retain multisampling."
+msgstr "Qualidade gráfica. Use -1 para verificar o tempo de quadro na inicialização e escolher entre Baixa e Alta. Use 0 para Baixa, 1 para Equilibrada, 2 para Alta ou 3 para Ultra. Predefinições fixas entram em vigor imediatamente. Em GPUs integradas no Linux com Forward+, a qualidade Alta usa menos pixels, antisserrilhamento em espaço de tela e duas cascatas de sombras suaves. Em GPUs dedicadas no Linux com Forward+, a qualidade Alta usa antisserrilhamento em espaço de tela em janelas de 1920 × 1080 pixels ou mais. O sandbox usa sombras direcionais em Automática ou Alta com GPUs dedicadas no Forward+, ou em Ultra com qualquer GPU no Forward+. Em GPUs dedicadas no Linux com Forward+, o sandbox usa SMAA na resolução nativa em Automática e Alta para janelas Full HD ou maiores. Janelas compactas mantêm a amostragem múltipla."
 
 msgid "Graphite counterparts for Dark appearance."
 msgstr "Tons de grafite equivalentes para a aparência escura."
@@ -879,8 +879,8 @@ msgstr "Tons de grafite equivalentes para a aparência escura."
 msgid "Ground"
 msgstr "Piso"
 
-msgid "Ground surface. Choose \"panels\" for inset tiles, \"grid\" for the studio grid, \"grass\" for the white meadow, \"plaza\" for porcelain paving in daylight or \"dusk\" for metalwork in sunset light. Takes effect immediately and is saved per sandbox when changed in System."
-msgstr "Superfície do piso. Escolha \"panels\" para placas, \"grid\" para grade de estúdio, \"grass\" para prado branco, \"plaza\" para porcelanato à luz do dia ou \"dusk\" para metal ao entardecer. Alterações em Sistema entram em vigor imediatamente e são salvas para cada sandbox."
+msgid "Ground surface. Choose \"panels\" for inset tiles, \"grid\" for the studio grid, \"grass\" for the white meadow, \"plaza\" for porcelain paving in daylight or \"dusk\" for metalwork in sunset light. Takes effect immediately and is saved per sandbox when changed in Sandbox Settings."
+msgstr "Superfície do piso. Use \"panels\" para placas embutidas, \"grid\" para a grade do estúdio, \"grass\" para o prado branco, \"plaza\" para o piso de porcelana à luz do dia ou \"dusk\" para o piso metálico da oficina ao pôr do sol. Entra em vigor imediatamente. Alterações nas Configurações do sandbox são salvas por sandbox."
 
 msgid "Guitar"
 msgstr "Guitarra"
@@ -5214,8 +5214,8 @@ msgstr "Encontre trabalho em toda a sua ilha"
 msgid "Fine alignment and rules (0 to 2)."
 msgstr "Alinhamento fino e regras (0 a 2)."
 
-msgid "Fine furniture rotation with Shift in degrees per key press, from 1 to 90."
-msgstr "Rotação de móveis finos com Shift graus por imprensa-chave, de 1 a 90."
+msgid "Fine furniture rotation with Shift+R in degrees per key press, from 1 to 90. Applies on save in both Builders."
+msgstr "Rotação fina dos móveis com Shift+R, em graus por acionamento, de 1 a 90. Entra em vigor ao salvar nos dois modos de construção."
 
 msgid "Fine furniture snap distance in meters, from 0.01 to 2."
 msgstr "Móveis finos se afastam em metros, de 0,01 a 2."
@@ -5580,8 +5580,8 @@ msgstr "Móveis terminam em 6 no seletor de estilo."
 msgid "Furniture lands in a box. Click the box on the island to open Builder and try placing the chair."
 msgstr "Os móveis chegam em caixas. Clique na caixa na ilha para abrir o modo Construção e tentar colocar a cadeira."
 
-msgid "Furniture snap distance while holding Shift in meters, from 0.005 to 2."
-msgstr "Distância de encaixe da mobília, segurando Shift em metros, de 0,005 a 2."
+msgid "Furniture snap distance while holding Shift in meters, from 0.005 to 2. Applies on save to placement previews and dragging in both Builders."
+msgstr "Distância de encaixe dos móveis ao segurar Shift, em metros, de 0,005 a 2. Entra em vigor ao salvar nas prévias de posicionamento e ao arrastar nos dois modos de construção."
 
 msgid "Furniture snaps to %d cm. Grid lines stay %d cm apart.\n"
 msgstr "Mobília estala para %d As linhas de grade ficam. %d cm de distância.\n"
@@ -6735,8 +6735,8 @@ msgstr "Limite decorações animadas, indicadores de lançamento e flashes."
 msgid "Limit island FPS while running on battery power."
 msgstr "Limitar os FPS da ilha ao usar a bateria."
 
-msgid "Limit the visible 3D island to the battery frame cap when native Linux reports it is discharging. Applies immediately."
-msgstr "Limite a ilha 3D visível à tampa do quadro da bateria quando o nativo Linux informa que está descarregando. Aplica-se imediatamente."
+msgid "Limit the visible 3D island or sandbox to the battery frame cap when native Linux reports it is discharging. Applies immediately."
+msgstr "Limita a ilha 3D visível ou o sandbox à taxa de quadros da bateria quando o Linux nativo informa que ela está descarregando. Entra em vigor imediatamente."
 
 msgid "Line %d   ·   Column %d"
 msgstr "Linha %d   ·   Coluna %d"
@@ -7065,11 +7065,11 @@ msgstr "Tinta de texto principal nos papéis da placa."
 msgid "Main type and bright highlights on the watch display."
 msgstr "Tipo principal e destaques brilhantes na tela do relógio."
 
-msgid "Main viewport FPS while a room is idle, from 1 to 60. Use 0 to disable idle pacing. Input and simulation remain active. Applies on save."
-msgstr "Vista principal FPS enquanto um quarto está ocioso, de 1 a 60. Use 0 para desativar o ritmo ocioso. Entrada e simulação permanecem ativas. Aplica-se em salvar."
+msgid "Main viewport FPS in an idle room or a static sandbox, from 1 to 60. Use 0 to disable idle pacing. Input and simulation remain active. The sandbox resumes its regular rate during input and for visible live apps or the band. Applies on save."
+msgstr "FPS da área de visualização principal em uma sala ociosa ou no sandbox estático, de 1 a 60. Use 0 para desativar a limitação em repouso. A entrada e a simulação continuam ativas. O sandbox retoma a taxa normal ao receber comandos ou exibir aplicativos ativos ou a banda. Entra em vigor ao salvar."
 
-msgid "Main viewport FPS while the player and camera are still outdoors, from 1 to 60. Scenery and wildlife still animate. Use 0 to disable outdoor pacing. Applies on save."
-msgstr "Porta principal FPS, enquanto o jogador e a câmera ainda estão ao ar livre, de 1 a 60. Cenário e vida selvagem ainda animados. Use 0 para desativar o ritmo ao ar livre. Aplica-se ao salvar."
+msgid "Main viewport FPS while the outdoor view or the sandbox’s animated White meadow is idle, from 1 to 60. Scenery and wildlife still animate. Use 0 to disable outdoor pacing. Applies on save."
+msgstr "FPS da área de visualização principal quando a vista externa ou o Prado branco animado do sandbox está em repouso, de 1 a 60. O ambiente e os animais continuam animados. Use 0 para desativar a limitação em repouso ao ar livre. Entra em vigor ao salvar."
 
 msgid "Main wood surface of the drawer surround."
 msgstr "Superfície de madeira principal da gaveta."
@@ -7170,8 +7170,8 @@ msgstr "Maximize com doca."
 msgid "Maximum distance in metres for one walking drag, including detours, from 1 to 160. A saved change applies when the next drag starts."
 msgstr "Distância máxima em metros para um arrasto ambulante, incluindo desvios, de 1 a 160. Uma mudança salva se aplica quando o próximo arrasto começar."
 
-msgid "Maximum FPS for the visible island (0 for automatic, 1 to 240 FPS otherwise). Applies immediately. Stricter launch and battery limits still win. Hosted desktops keep their own rate."
-msgstr "Máximo FPS para a ilha visível (0 para automática, 1 a 240 FPS caso contrário). Aplica-se imediatamente. Limites mais rigorosos de lançamento e bateria ainda vencem. Desktops hospedados mantêm sua própria taxa."
+msgid "Maximum FPS for the visible island or sandbox (0 for automatic, 1 to 240 FPS otherwise). Applies immediately. Stricter launch and battery limits still win. The island’s Work Focus keeps its own rate."
+msgstr "Limite de FPS da ilha visível ou do sandbox, de 1 a 240. Use 0 para ajuste automático. Entra em vigor imediatamente. Limites mais baixos de inicialização ou bateria têm prioridade. O modo Foco no trabalho da ilha mantém sua própria taxa."
 
 msgid "Maximum internal 3D resolution behind flat apps as a percentage per axis, from 50 to 100. Applies on save and when the flat desktop opens. App pixels and the island outside the desktop keep their own settings."
 msgstr "Resolução 3D interna máxima por trás de aplicativos planos como uma porcentagem por eixo, de 50 a 100. Aplica-se ao salvar e quando a área de trabalho plana é aberta. Os pixels do aplicativo e a ilha fora da área de trabalho mantêm suas próprias configurações."
@@ -7314,8 +7314,8 @@ msgstr "Frequência mínima de votação ociosa de 30 a 360 Hz. A taxa de atuali
 msgid "Minimum magnification of a photograph relative to fit, from 0.25 to 12. Values below 1 allow zooming out past fit."
 msgstr "A ampliação mínima de uma fotografia em relação ao ajuste, de 0,25 para 12. Valores abaixo de 1 permitem ampliar o ajuste passado."
 
-msgid "Minimum spacing of visible lines in Build Mode and the spacing during pocket drags. In meters, from 0.05 to 2. Applies on save."
-msgstr "Espaçamento mínimo de linhas visíveis no Modo de Construção e o espaçamento durante os arrastos de bolso. Em metros, de 0,05 a 2. Aplica-se ao save."
+msgid "Minimum spacing of visible grid lines in Build Mode and White Sandbox Builder. Also sets the line spacing during pocket drags. In meters, from 0.05 to 2. Applies on save."
+msgstr "Espaçamento mínimo visível da grade no Modo de construção e no Construtor do sandbox branco. Também define o espaçamento ao arrastar itens dos Bolsos. Em metros, de 0,05 a 2. Entra em vigor ao salvar."
 
 msgid "Mirror"
 msgstr "Espelho"
@@ -7823,8 +7823,8 @@ msgstr "Nenhum"
 msgid "Normal ambience response rate per second after a change, from 0.1 to 40."
 msgstr "A taxa de resposta do ambiente normal por segundo depois de uma mudança, de 0,1 para 40."
 
-msgid "Normal furniture snap distance in meters, from 0.01 to 2."
-msgstr "Distância normal de encaixe de móveis em metros, de 0,01 a 2."
+msgid "Normal furniture snap distance in meters, from 0.01 to 2. White Sandbox Builder uses this for placement previews and dragging. Applies on save."
+msgstr "Distância normal de encaixe dos móveis em metros, de 0,01 a 2. O Construtor do sandbox branco usa essa distância na prévia de posicionamento e ao arrastar. Entra em vigor ao salvar."
 
 msgid "North Pole rail"
 msgstr "Rail Pólo Norte"
@@ -10110,11 +10110,11 @@ msgstr "Segundos para cada movimento entre uma janela VR e sua vista plana, de 0
 msgid "Seconds for the movie rectangle to slide beside the settings sheet, from 0 to 2. Applies to the next transition."
 msgstr "Segundos para o retângulo do filme deslizar ao lado da folha de configurações, de 0 a 2. Aplica-se à próxima transição."
 
-msgid "Seconds of player and camera stillness before pacing an outdoor view, from 0.25 to 10. Applies on save."
-msgstr "Segundos de quietude do jogador e da câmera antes de andar em uma vista ao ar livre, de 0,25 a 10."
+msgid "Seconds of stillness before pacing an outdoor view or White meadow, from 0.25 to 10. Applies on save."
+msgstr "Segundos de inatividade antes de limitar a taxa de quadros em uma vista externa ou no Prado branco, de 0,25 a 10. Entra em vigor ao salvar."
 
-msgid "Seconds of stillness before pacing an indoor view, from 0.25 to 10. Applies on save."
-msgstr "Segundos de quietude antes de andar em uma vista interna, de 0,25 para 10. Aplica-se em salvar."
+msgid "Seconds of stillness before pacing an indoor view or a static sandbox, from 0.25 to 10. Applies on save."
+msgstr "Segundos de inatividade antes de limitar a taxa de quadros em um ambiente interno ou no sandbox estático, de 0,25 a 10. Entra em vigor ao salvar."
 
 msgid "Seconds to fade game audio when the Linux session locks or unlocks, from 0 to 2. Zero applies immediately. A change takes effect at the next lock or unlock."
 msgstr "Segundos para apagar o áudio do jogo quando a sessão Linux trava ou desbloqueia, de 0 a 2. Zero se aplica imediatamente. Uma alteração entra em vigor no próximo bloqueio ou desbloqueio."
@@ -15612,8 +15612,8 @@ msgstr "Isométrica"
 msgid "Perspective"
 msgstr "Perspectiva"
 
-msgid "Slide the dock out of the way when a Linux app has focus. True or false. Takes effect immediately and is saved per sandbox when changed in System."
-msgstr "Recolhe a barra quando um aplicativo Linux está em foco. Verdadeiro ou falso. A alteração em Sistema é imediata e salva para esta caixa de areia."
+msgid "Slide the dock out of the way when a Linux app has focus. True or false. Takes effect immediately and is saved per sandbox when changed in Sandbox Settings."
+msgstr "Recolhe o dock quando um aplicativo Linux está em foco. Aceita true ou false. Entra em vigor imediatamente. Alterações nas Configurações do sandbox são salvas por sandbox."
 
 msgid "Switch between Isometric and Perspective"
 msgstr "Alternar entre projeção isométrica e perspectiva"
@@ -15628,7 +15628,7 @@ msgid "Camera"
 msgstr "Câmera"
 
 msgid "Tilt-shift"
-msgstr "Tilt-shift"
+msgstr "Desfoque seletivo"
 
 msgid "Focus width"
 msgstr "Largura da área em foco"
@@ -15662,3 +15662,24 @@ msgstr "Gire uma peça na Construção. Use Shift + R para girar em ângulos men
 
 msgid "Could not save Builder pieces."
 msgstr "Não foi possível salvar as peças da Construção."
+
+msgid "Accent"
+msgstr "Destaque"
+
+msgid "Custom"
+msgstr "Personalizada"
+
+msgid "Palette"
+msgstr "Paleta"
+
+msgid "stacked"
+msgstr "empilhada"
+
+msgid "Next window"
+msgstr "Próxima janela"
+
+msgid "Could not save keyboard shortcuts."
+msgstr "Não foi possível salvar os atalhos de teclado."
+
+msgid "Tilt-shift strength, sharp area width, and haze density, each from 0 to 1. Values changed in Sandbox Settings are saved per sandbox. Tilt-shift uses display quality and distance blur."
+msgstr "Intensidade do desfoque seletivo, largura da área nítida e densidade da névoa, cada uma de 0 a 1. Alterações nas Configurações do sandbox são salvas por sandbox. O desfoque seletivo segue as configurações de qualidade gráfica e desfoque à distância."

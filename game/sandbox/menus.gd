@@ -5,16 +5,24 @@ const U := preload("res://ui/paint.gd")
 const Platform := preload("res://desktop/platform.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
 const Apps := preload("res://desktop/linux_apps.gd")
+const KeyEditor := preload("res://desktop/key_editor.gd")
+const HEADINGS := {
+    "windows":["Windows", "desktop"], "system":["System controls", "sliders"],
+    "clock":["Date & time", "clock"], "dock_settings":["Dock settings", "settings"],
+    "sound":["Sound", "volume"], "power":["Power", "power"],
+    "wifi":["Wi-Fi", "wifi"], "bluetooth":["Bluetooth", "bluetooth"],
+}
 
 var _scene
 var _sheet: PanelContainer
 var _search: LineEdit
 var _rows: VBoxContainer
-var _workspaces: HBoxContainer
+var _workspaces: GridContainer
 var _first: Button
 var _tray := false
 var _refresh_queued := false
-var _opener: Button
+var _opener: Control
+var _editor: KeyEditor
 var _app_catalog: Array = []
 var _app_revision := -1
 var _app_rows: Array[Button] = []
@@ -29,31 +37,29 @@ func setup(scene) -> void:
     U.watch_palette(self, layout)
 
 
-func open(id: String) -> void:
+func open(id: String, restore_target: Control = null) -> void:
     dismiss(false)
     var dock := id == "dock_settings"
-    _opener = null if dock else _scene.hud.target(id)
+    _opener = restore_target if restore_target else _scene.hud.target(id)
     _scene.panel = id
-    _tray = dock or id in ["clock", "system"]
+    if id == "shortcuts":
+        _open_shortcuts()
+        return
+    var apps := id == "apps"
+    _tray = not apps and id != "windows"
     _sheet = Enamel.sheet(self, U.FOCUS, U.FOCUS, Enamel.Face.ACTIVE)
     _sheet.name = id.capitalize()
     _sheet.mouse_filter = MOUSE_FILTER_STOP
     var stack := U.col(_sheet, 0)
     var header := U.row(U.pad(stack, U.SNUG, 0), U.SNUG)
     U.min_height(header, U.DENSE)
-    var apps := id == "apps"
-    var symbol := {"apps":"grid", "windows":"desktop", "clock":"clock", "system":"sliders"}
     if dock:
         var back := _title_action(header, "back", L10n.text("Back"), dismiss)
         back.name = "DockSettingsBack"
-    else:
-        U.glyph(header, symbol[id], U.ICON_SM, &"sandbox.selected")
-    var title := L10n.text("Apps", &"sandbox") if apps else L10n.text("Windows")
-    if id == "system": title = L10n.text("System controls")
-    if id == "clock": title = L10n.text("Date & time")
-    if dock:
-        title = L10n.text("Dock settings")
         _sheet.name = "DockSettings"
+    else:
+        U.glyph(header, "grid" if apps else HEADINGS[id][1], U.ICON_SM, &"sandbox.selected")
+    var title := L10n.text("Apps", &"sandbox") if apps else L10n.text(HEADINGS[id][0])
     Enamel.label(U.trim(U.txt(header, title, U.SMALL, &"sandbox.chrome_text")), true)
     var close := _title_action(header, "close", L10n.text("Close"), dismiss)
     var inset := U.stretch(U.pad(stack, U.SM, U.SM), true)
@@ -69,7 +75,7 @@ func open(id: String) -> void:
                 if is_instance_valid(_first): _first.pressed.emit())
             _scene.desktop.refresh_apps()
     elif not _tray:
-        _workspaces = U.row(body, U.XS)
+        _workspaces = U.grid(body, 5, U.XS)
     var frame := U.pad(Enamel.scroll(body), U.XS if _tray else U.XXS, U.XXS)
     U.stretch(frame)
     _rows = U.col(frame, U.XS if _tray else U.HAIR)
@@ -86,11 +92,57 @@ func open(id: String) -> void:
     _scene.update_status()
 
 
+func _open_shortcuts() -> void:
+    move_to_front()
+    var shade := U.panel(self, &"desktop.launcher_shade", 0)
+    shade.mouse_filter = MOUSE_FILTER_IGNORE
+    U.fill(shade)
+    var center := U.center(self)
+    center.mouse_filter = MOUSE_FILTER_IGNORE
+    U.fill(center)
+    _sheet = U.sheet(center, U.PAPER, U.R_DIALOG, U.XL, U.XL)
+    _sheet.name = "KeyboardShortcuts"
+    _sheet.mouse_filter = MOUSE_FILTER_STOP
+    _editor = KeyEditor.new()
+    show()
+    var desktop = _scene.desktop
+    _editor.draw_for(_sheet, self, desktop.shortcuts.bindings, dismiss, desktop.shortcuts.altgr,
+        {"notify":_shortcut_notice}, desktop.shortcut_ids())
+    _scene.update_status()
+
+
+func _shortcut_notice(message: String, compact: bool) -> void:
+    if compact: _scene.desktop.notice.emit(message)
+
+
+func refresh_shortcuts() -> void:
+    if _editor: _editor.config_changed()
+
+
+func recording_shortcut() -> bool:
+    return _editor != null and _editor.recording()
+
+
+func shortcut_key(event: InputEventKey) -> bool:
+    return _editor != null and (_editor.record(event) if _editor.recording() else _editor.key(event))
+
+
+func shortcut_pointer(event: InputEventMouseButton) -> bool:
+    return _editor != null and (_editor.recording() or _sheet.get_global_rect().has_point(event.position)) \
+        and _editor.pointer(event)
+
+
+func launcher_ready() -> bool:
+    return _scene.panel == "apps" and is_instance_valid(_search) and _search.text.is_empty()
+
+
 func dismiss(restore := true) -> void:
     if not _sheet: return
     var dock: bool = _scene.panel == "dock_settings"
     if _tray: _scene.tray.leave()
     _tray = false
+    if _editor: get_parent().move_child(self, _scene.hud.get_index())
+    _editor = null
     _scene.panel = ""
     hide()
     _first = null
@@ -148,14 +200,14 @@ func layout() -> void:
 
 
 func request_refresh() -> void:
-    if not visible or _tray or _refresh_queued: return
+    if not visible or _tray or _editor or _refresh_queued: return
     _refresh_queued = true
     refresh.call_deferred()
 
 
 func refresh() -> void:
     _refresh_queued = false
-    if not visible or _tray: return
+    if not visible or _tray or _editor: return
     _first = null
     if _scene.panel == "apps": _apps()
     else:
@@ -240,15 +292,18 @@ func _launch(kind: String) -> void:
 
 func _windows() -> void:
     var desk = _scene.desktop
+    var owner := get_viewport().gui_get_focus_owner()
+    var focused := owner.name if owner and owner.get_parent() == _workspaces else &""
     U.clear(_workspaces)
     for i in range(1, desk.WORKSPACE_COUNT + 1):
         var active: bool = desk.workspace == i
         var tab := Enamel.button(U.button(_workspaces, str(i), desk.go.bind(i),
             &"sandbox.panel", &"sandbox.readout", "", U.COMPACT), active)
         tab.name = "Workspace%d" % i
-        tab.tooltip_text = L10n.text("Workspace %d") % i
-        tab.accessibility_name = tab.tooltip_text
+        tab.accessibility_name = L10n.text("Workspace %d") % i
+        tab.tooltip_text = _scene.hud.workspace_hint(i)
         U.stretch(tab)
+        if tab.name == focused: tab.grab_focus()
     for item: Dictionary in desk.windows():
         if item.workspace != desk.workspace: continue
         var line := U.row(_rows, U.XXS)

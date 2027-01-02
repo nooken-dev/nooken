@@ -7,9 +7,16 @@ const U := preload("res://ui/paint.gd")
 const Platform := preload("res://desktop/platform.gd")
 const Surface := preload("res://sandbox/desktop/surface.gd")
 const Navigation := preload("res://sandbox/navigation.gd")
+const Config := preload("res://config/game_config.gd")
+const StockData := preload("res://ui/settings/stock_data.gd")
 const Projector := preload("res://sandbox/devices/projector.gd")
+const SUPER := KEY_MASK_META
+const ALT := KEY_MASK_ALT
+const CTRL := KEY_MASK_CTRL
+const SHIFT := KEY_MASK_SHIFT
 const ACTIONS := ["Apps", "Windows", "Next", "Tile", "Hide", "Left", "Right", "Center"]
-const STATUS := ["StatusWorkspace1", "StatusWorkspace2", "StatusWorkspace3", "StatusWorkspace4",
+const STATUS := ["StatusWorkspace1", "StatusWorkspace2", "StatusWorkspace3", "StatusWorkspace4", "StatusWorkspace5",
+    "StatusWorkspace6", "StatusWorkspace7", "StatusWorkspace8", "StatusWorkspace9", "StatusWorkspace10",
     "System", "Clock", "Help"]
 
 
@@ -63,6 +70,26 @@ class ClientHost extends "res://sandbox/desktop/host.gd":
         elif event is InputEventMouseMotion:
             motion += 1
 
+class WindowClientHost extends ClientHost:
+    var received_keys: Array[InputEventKey] = []
+    var configures: Array[Vector2i] = []
+
+    func _init() -> void:
+        super()
+        feeds.running = true
+        feeds.desktop_command_override = _configure_client
+
+    func _configure_client(action: String, _slot: int, argument: String) -> Dictionary:
+        if action != "resize": return {}
+        var dimensions := argument.split("x")
+        configures.append(Vector2i(dimensions[0].to_int(), dimensions[1].to_int()))
+        return {"requested":true}
+
+    func key(event: InputEventKey) -> bool:
+        if feeds.active < 0: return false
+        received_keys.append(event)
+        return true
+
 
 func exercise() -> void:
     # Godot otherwise reports a 64 x 64 window to the headless compositor.
@@ -96,7 +123,11 @@ func exercise() -> void:
         await _dock_pins()
         await _youtube_device()
         await _pointer_only_field()
+        var motion: bool = game.reduced_motion
+        game.reduced_motion = true
         await _windows()
+        game.reduced_motion = motion
+        await _window_manager()
         game.queue_free()
         await process_frame
     check(saved == _saves(profile), "Opening, using and leaving the sandbox preserves island saves")
@@ -133,9 +164,11 @@ func _render_pacing() -> void:
 func _saves(profile: String) -> Dictionary:
     var files := {}
     var user := OS.get_user_data_dir()
-    for folder: String in [profile, profile.path_join("Sandbox"), user, user.path_join("Sandbox")]:
+    var sandbox := profile.path_join("Sandbox")
+    for folder: String in [profile, sandbox, user, user.path_join("Sandbox")]:
         for name: String in ["island.json", "island.last.json", "Tutorial/island.json", "settings.json",
                 "projects.json", "devices.json", "journal.json", "stock-settings.toml"]:
+            if folder == sandbox and name == Config.STOCK_PATCH: continue
             var path := folder.path_join(name)
             if FileAccess.file_exists(path): files[path] = FileAccess.get_sha256(path)
     return files
@@ -154,7 +187,7 @@ func _interface() -> void:
         var context := &"sandbox" if action in ["Apps", "Next"] else &""
         var label := L10n.text(action, context)
         if action.begins_with("StatusWorkspace"):
-            label = L10n.text("Workspace %d") % int(action.right(1))
+            label = L10n.text("Workspace %d") % action.trim_prefix("StatusWorkspace").to_int()
         var positioned: bool = bounds.end.y <= game.hud.top_inset() if action in STATUS \
             else bounds.position.y >= root.get_visible_rect().end.y - game.hud.bottom_inset()
         check(_target(button) and button.accessibility_name == label and positioned
@@ -1183,12 +1216,13 @@ func _button_mask(button: MouseButton) -> MouseButtonMask:
         _: return MOUSE_BUTTON_MASK_LEFT
 
 
-func _motion(at: Vector2, relative := Vector2.ZERO, buttons: MouseButtonMask = 0, shift := false) -> void:
+func _motion(at: Vector2, relative := Vector2.ZERO, buttons: MouseButtonMask = 0, shift := false, meta := false) -> void:
     var event := InputEventMouseMotion.new()
     event.position = at
     event.global_position = at
     event.relative = relative
     event.screen_relative = relative
+    event.meta_pressed = meta
     event.button_mask = buttons
     event.shift_pressed = shift
     root.push_input(event, true)
@@ -1200,13 +1234,14 @@ func _mouse(at: Vector2, button: MouseButton, down: bool, shift := false) -> voi
     await process_frame
 
 
-func _send_mouse(at: Vector2, button: MouseButton, down: bool, shift := false) -> void:
+func _send_mouse(at: Vector2, button: MouseButton, down: bool, shift := false, meta := false) -> void:
     var event := InputEventMouseButton.new()
     event.position = at
     event.global_position = at
     event.button_index = button
     event.pressed = down
     event.button_mask = _button_mask(button) if down else 0
+    event.meta_pressed = meta
     event.shift_pressed = shift
     root.push_input(event, true)
 
@@ -1394,3 +1429,466 @@ func _controls_scroll(controls: Control) -> void:
     check(page.scroll_vertical == 0 and game.navigation.focus_point.is_equal_approx(at)
         and game.navigation.zoom == zoom and game.navigation.yaw == yaw,
         "Home returns to the top of Controls without moving the camera")
+
+
+func _shortcut_event(code: int, down: bool, mask: int, physical := KEY_NONE,
+        location := KEY_LOCATION_UNSPECIFIED, letter := 0) -> void:
+    var event := InputEventKey.new()
+    event.keycode = code
+    event.physical_keycode = physical if physical else code
+    event.pressed = down
+    event.location = location
+    event.unicode = letter
+    event.meta_pressed = bool(mask & SUPER)
+    event.alt_pressed = bool(mask & ALT)
+    event.ctrl_pressed = bool(mask & CTRL)
+    event.shift_pressed = bool(mask & SHIFT)
+    root.push_input(event, true)
+
+
+func _chord(code: int, mask := SUPER, physical := KEY_NONE) -> void:
+    var modifiers := {SUPER:KEY_META, CTRL:KEY_CTRL, ALT:KEY_ALT, SHIFT:KEY_SHIFT}
+    var order := modifiers.keys()
+    var held := 0
+    for flag: int in order:
+        if not mask & flag: continue
+        held |= flag
+        _shortcut_event(modifiers[flag], true, held, KEY_NONE, KEY_LOCATION_LEFT)
+    _shortcut_event(code, true, held, physical)
+    _shortcut_event(code, false, held, physical)
+    order.reverse()
+    for flag: int in order:
+        if not mask & flag: continue
+        held &= ~flag
+        _shortcut_event(modifiers[flag], false, held, KEY_NONE, KEY_LOCATION_LEFT)
+    await process_frame
+
+
+func _wait_until(condition: Callable, limit_ms := 2200) -> bool:
+    var deadline := Time.get_ticks_msec() + limit_ms
+    while not condition.call() and Time.get_ticks_msec() < deadline:
+        await process_frame
+    return condition.call()
+
+
+func _settle_windows() -> bool:
+    return await _wait_until(func(): return not game.desktop.animating())
+
+
+func _sample_client(host: WindowClientHost, slot: int, title: String):
+    host.feeds.clients[slot] = {"width":480, "height":270, "state":"live", "token":"qa-%d" % slot}
+    var surface := Surface.new()
+    surface.setup(host, slot)
+    game.desktop.attach(slot, "qa-%d" % slot, title, surface, game.desktop.workspace, true)
+    surface.update_client(host.feeds.info(slot), _sample_buffer(Vector2i(480, 270)))
+    return game.desktop.frame("app%d" % slot)
+
+
+func _sample_buffer(pixels: Vector2i) -> Texture2D:
+    var texture := GradientTexture2D.new()
+    texture.gradient = Gradient.new()
+    texture.width = pixels.x
+    texture.height = pixels.y
+    return texture
+
+
+func _window_manager() -> void:
+    var desk = game.desktop
+    var previous_host = desk.host
+    var motion: bool = game.reduced_motion
+    var host := WindowClientHost.new()
+    desk.host = host
+    game.reduced_motion = true
+    desk.go(1)
+    desk.set_layout_mode("dwindle")
+    var first = _sample_client(host, 0, "Harbor")
+    var second = _sample_client(host, 1, "Lighthouse")
+    await process_frame
+    await _hyprland_commands(first, second, host)
+    var third = _sample_client(host, 2, "Village")
+    await process_frame
+    var wslg := OS.get_environment("NOOKEN_WSLG")
+    var had_wslg := OS.has_environment("NOOKEN_WSLG")
+    OS.set_environment("NOOKEN_WSLG", "1")
+    await _dock_order(host)
+    if had_wslg: OS.set_environment("NOOKEN_WSLG", wslg)
+    else: OS.unset_environment("NOOKEN_WSLG")
+    await _shortcut_edit(host, first)
+    await _resize_commands(third)
+    await _niri_commands(first, second, third)
+    await _workspace_commands(host, third)
+    desk.set_layout_mode("floating")
+    await _window_transitions(host, first, second)
+    desk.detach(third.id)
+    desk.detach(second.id)
+    await _app_window_settings(first)
+    desk.detach(first.id)
+    desk.host = previous_host
+    host.free()
+    game.reduced_motion = motion
+
+
+func _hyprland_commands(first, second, host: WindowClientHost) -> void:
+    var desk = game.desktop
+    var initial: Rect2 = first.target_frame()
+    var adjacent: Rect2 = second.target_frame()
+    check(desk.layout_mode == "dwindle" and initial.end.x < adjacent.position.x,
+        "Hyprland places the first two windows side by side")
+    await _chord(KEY_J)
+    var top: Rect2 = first.target_frame()
+    var bottom: Rect2 = second.target_frame()
+    check(top.end.y < bottom.position.y and top.position.x == bottom.position.x,
+        "Super+J rotates the chosen Hyprland split")
+    await _chord(KEY_UP)
+    check(host.feeds.active == first.slot, "Super+Up focuses the upper window")
+    await _chord(KEY_DOWN, SUPER | SHIFT)
+    check(first.target_frame() == bottom and second.target_frame() == top and host.feeds.active == first.slot,
+        "Super+Shift+Down exchanges the window frames and keeps keyboard focus")
+
+    await _motion(bottom.get_center())
+    _send_mouse(bottom.get_center(), MOUSE_BUTTON_LEFT, true, false, true)
+    await _motion(top.get_center(), top.get_center() - bottom.get_center(), MOUSE_BUTTON_MASK_LEFT, false, true)
+    _send_mouse(top.get_center(), MOUSE_BUTTON_LEFT, false)
+    await process_frame
+    check(first.target_frame() == top and second.target_frame() == bottom and host.feeds.active == first.slot
+        and host.buttons.is_empty() and host.releases.is_empty(),
+        "Super-drag swaps the two live windows and consumes the pointer sequence")
+    await _chord(KEY_J)
+    check(first.target_frame() == initial and second.target_frame() == adjacent, "Flipping back restores the split")
+    await _chord(KEY_T)
+    check(not desk.is_tiled(first) and desk.is_tiled(second), "Super+T floats just the focused window")
+    await _chord(KEY_T)
+    check(desk.is_tiled(first) and first.target_frame() == initial, "Super+T returns the window to its split")
+
+
+func _dock_order(host: WindowClientHost) -> void:
+    var visited: Array[int] = []
+    for key: int in [KEY_RIGHT, KEY_RIGHT, KEY_RIGHT, KEY_LEFT, KEY_LEFT, KEY_LEFT]:
+        await _chord(key)
+        visited.append(host.feeds.active)
+    check(visited == [0, 1, 2, 1, 0, 2], "Super+Left and Super+Right wrap in the displayed app order")
+    await _chord(KEY_F8, CTRL)
+    check(host.feeds.active == 0, "Ctrl+F8 uses the same app order")
+    await _chord(KEY_F8, CTRL | SHIFT)
+    check(host.feeds.active == 2, "Ctrl+Shift+F8 reverses the app order")
+
+    host.received_keys.clear()
+    _shortcut_event(KEY_CTRL, true, CTRL, KEY_NONE, KEY_LOCATION_LEFT)
+    _shortcut_event(KEY_ALT, true, CTRL | ALT, KEY_NONE, KEY_LOCATION_LEFT)
+    _shortcut_event(KEY_RIGHT, true, CTRL | ALT)
+    _shortcut_event(KEY_ALT, false, CTRL, KEY_NONE, KEY_LOCATION_LEFT)
+    _shortcut_event(KEY_RIGHT, false, CTRL)
+    _shortcut_event(KEY_CTRL, false, 0, KEY_NONE, KEY_LOCATION_LEFT)
+    await process_frame
+    check(host.feeds.active == 0 and host.received_keys.all(func(event): return event.physical_keycode != KEY_RIGHT),
+        "Ctrl+left Alt runs the desktop shortcut and consumes its release after Alt is lifted")
+
+    host.received_keys.clear()
+    _shortcut_event(KEY_CTRL, true, CTRL, KEY_NONE, KEY_LOCATION_LEFT)
+    _shortcut_event(KEY_ALT, true, CTRL | ALT, KEY_NONE, KEY_LOCATION_RIGHT)
+    _shortcut_event(KEY_RIGHT, true, CTRL | ALT)
+    _shortcut_event(KEY_RIGHT, false, CTRL | ALT)
+    _shortcut_event(KEY_E, true, CTRL | ALT, KEY_E, KEY_LOCATION_UNSPECIFIED, 0x20ac)
+    _shortcut_event(KEY_E, false, CTRL | ALT)
+    _shortcut_event(KEY_ALT, false, CTRL, KEY_NONE, KEY_LOCATION_RIGHT)
+    _shortcut_event(KEY_CTRL, false, 0, KEY_NONE, KEY_LOCATION_LEFT)
+    await process_frame
+    check(host.feeds.active == 0 and host.received_keys.any(func(event): return event.unicode == 0x20ac)
+        and host.received_keys.filter(func(event): return event.physical_keycode == KEY_RIGHT).size() == 2,
+        "Right Alt and AltGr text reach the focused app without running desktop commands")
+    await _chord(KEY_RIGHT, CTRL | ALT)
+    check(host.feeds.active == 1, "Releasing right Alt re-enables the left Alt alias")
+
+
+func _shortcut_edit(host: WindowClientHost, first) -> void:
+    await _chord(KEY_K)
+    var editor := game._menus.find_child("KeyboardShortcuts", true, false) as Control
+    var search := editor.find_child("ShortcutSearch", true, false) as LineEdit if editor else null
+    check(game.panel == "shortcuts" and search and search.has_focus(), "Super+K opens the Sandbox shortcut editor")
+    if not search:
+        game.close_panel()
+        return
+    search.text = L10n.text("Next window in dock order")
+    search.text_changed.emit(search.text)
+    if not await _tap(editor, "Bind_focus_right"):
+        game.close_panel()
+        return
+    await _chord(KEY_PAGEDOWN)
+    var saved := ConfigFile.new()
+    var result := saved.load(game._interface_path)
+    var keys: Dictionary = saved.get_value("input", "linux_keybindings", {})
+    check(result == OK and keys.get("changes", {}).get("focus_right") == (SUPER | KEY_PAGEDOWN)
+        and not game._menus.recording_shortcut(), "The shortcut editor writes the recorded binding to the sandbox profile")
+    await keyboard(KEY_ESCAPE)
+    var tab := _tab(first.id)
+    if tab: await click(tab)
+    await _chord(KEY_RIGHT)
+    var previous := host.feeds.active
+    await _chord(KEY_PAGEDOWN)
+    check(previous == first.slot and host.feeds.active == first.slot + 1,
+        "Only the new shortcut advances to the next app")
+
+    var model = game.desktop.shortcuts.bindings
+    model.assign("focus_right", model.default_code("focus_right"))
+
+
+func _native_frame_size(window) -> Vector2i:
+    var density := Vector2(root.size) / root.get_visible_rect().size
+    return Vector2i((Vector2(window.target_frame().size) * density).round())
+
+
+func _resize_commands(window) -> void:
+    var desk = game.desktop
+    desk.set_layout_mode("floating")
+    desk.focus(window.id)
+    var initial: Vector2i = _native_frame_size(window)
+    for modifier: int in [0, ALT, CTRL]:
+        var step := 25 if modifier == ALT else (300 if modifier == CTRL else 100)
+        await _chord(KEY_MINUS, SUPER | modifier)
+        check(_native_frame_size(window) == initial - Vector2i(step, 0),
+            "The width shortcut shrinks the native frame by %d px" % step)
+        await _chord(KEY_EQUAL, SUPER | modifier)
+        check(_native_frame_size(window) == initial,
+            "The width shortcut grows the native frame by %d px" % step)
+    for modifier: int in [0, ALT]:
+        var step := 25 if modifier == ALT else 100
+        await _chord(KEY_UNDERSCORE, SUPER | SHIFT | modifier, KEY_MINUS)
+        check(_native_frame_size(window) == initial - Vector2i(0, step),
+            "Shift selects the height axis for a %d px decrease" % step)
+        await _chord(KEY_PLUS, SUPER | SHIFT | modifier, KEY_EQUAL)
+        check(_native_frame_size(window) == initial,
+            "The physical Equal key with Shift restores %d px of height" % step)
+    await _chord(KEY_HOME, SUPER | ALT)
+    await _chord(KEY_MINUS)
+    await _chord(KEY_MINUS, SUPER | SHIFT)
+    await _chord(KEY_HOME)
+    check(_native_frame_size(window) == initial - Vector2i(0, 100),
+        "Saving and recalling width preserves the intervening height change")
+    check(window.presented_frame() == window.target_frame() and window.floating == window.target_frame(),
+        "Floating placement and the settled frame agree after keyboard resize")
+
+
+func _niri_commands(first, second, third) -> void:
+    var desk = game.desktop
+    desk.focus(first.id)
+    await _chord(KEY_L, SUPER | ALT)
+    check(desk.layout_mode == "dwindle", "Reverse layout cycling selects Hyprland from Floating")
+    await _chord(KEY_L, SUPER | ALT)
+    check(desk.layout_mode == "niri" and first.visible and not third.visible,
+        "Niri projects separate scrolling columns")
+    await _chord(KEY_LEFT)
+    check(desk.active == third.id and third.visible and desk.room().encloses(third.presented_frame()),
+        "Wrapping left from the first window reveals the last Niri column")
+    await _chord(KEY_J)
+    var upper: Rect2 = second.target_frame()
+    var lower: Rect2 = third.target_frame()
+    check(upper.position.x == lower.position.x and upper.end.y < lower.position.y,
+        "Super+J stacks the focused window beneath its neighbor in Niri")
+    await _chord(KEY_UP)
+    check(desk.active == second.id, "Super+Up focuses the upper Niri stack member")
+    await _chord(KEY_DOWN)
+    await _chord(KEY_EQUAL, SUPER | SHIFT)
+    check(desk.active == third.id and third.target_frame().size.y > lower.size.y
+        and second.target_frame().size.y < upper.size.y, "Shift resize redistributes height within the Niri stack")
+    await _chord(KEY_J)
+    check(third.target_frame().position.x > second.target_frame().position.x,
+        "Super+J detaches the window into its own Niri column")
+    await _chord(KEY_LEFT, SUPER | SHIFT)
+    var moved: Rect2 = desk._strip_frames.get(third.get_instance_id(), Rect2())
+    var neighbor: Rect2 = desk._strip_frames.get(second.get_instance_id(), Rect2())
+    check(desk.active == third.id and moved.position.x < neighbor.position.x,
+        "Super+Shift+Left moves the Niri column and keeps its focus")
+    var before: Vector2i = _native_frame_size(third)
+    await _chord(KEY_EQUAL)
+    var unchanged: Rect2 = desk._strip_frames.get(second.get_instance_id(), Rect2())
+    check(_native_frame_size(third).x == before.x + 100 and unchanged.size.x == neighbor.size.x,
+        "Widening the focused Niri column preserves its neighbor's width")
+
+
+func _workspace_commands(host: WindowClientHost, window) -> void:
+    var desk = game.desktop
+    var pages: Array[int] = []
+    for key: int in range(KEY_1, KEY_9 + 1):
+        await _chord(key)
+        pages.append(desk.workspace)
+    await _chord(KEY_0)
+    pages.append(desk.workspace)
+    check(pages == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "The number row addresses all ten workspaces")
+    var tenth := game.hud.get_node_or_null("StatusWorkspace10") as Button
+    check(tenth and tenth.button_pressed and _target(tenth), "The status bar marks Workspace 10 active")
+    await _chord(KEY_1)
+    await keyboard(KEY_2)
+    var tenth_in_menu := game._menus.find_child("Workspace10", true, false) as Button
+    if tenth_in_menu: await click(tenth_in_menu)
+    check(desk.workspace == 10 and tenth and tenth.button_pressed,
+        "The Workspace 10 button in Windows switches the active workspace")
+    await keyboard(KEY_ESCAPE)
+    await _chord(KEY_1)
+    desk.focus(window.id)
+    var token: String = host.feeds.info(window.slot).token
+    await _chord(KEY_PARENRIGHT, SUPER | SHIFT, KEY_0)
+    check(desk.workspace == 10 and window.workspace == 10 and window.visible and _tab(window.id)
+        and host.feeds.active == window.slot and host.feeds.info(window.slot).token == token,
+        "Super+Shift+0 moves the focused live window and follows it to Workspace 10")
+    await _chord(KEY_1, SUPER | ALT | SHIFT)
+    check(desk.workspace == 10 and window.workspace == 1 and not window.visible and not _tab(window.id)
+        and desk.active.is_empty(), "Send moves the window and keeps the empty workspace selected")
+    await _chord(KEY_TAB, SUPER | CTRL)
+    var restore := _tab(window.id)
+    check(desk.workspace == 1 and window.visible and restore, "The previous workspace reveals the moved app")
+    if restore: await click(restore)
+    check(host.feeds.active == window.slot and host.feeds.info(window.slot).token == token,
+        "The app keeps its session when moved between workspaces")
+
+
+func _window_transitions(host: WindowClientHost, window, neighbor) -> void:
+    var desk = game.desktop
+    desk.focus(window.id)
+    var resting: Rect2 = window.target_frame()
+    game.reduced_motion = false
+    _shortcut_event(KEY_F, true, SUPER)
+    _shortcut_event(KEY_F, false, SUPER)
+    check(window.fullscreen and window.in_transition() and window.presented_frame() == resting
+        and neighbor.visible and not neighbor.accepts_input(), "Fullscreen starts at the visible frame and blocks covered input")
+    var advanced := await _wait_until(func():
+        return window.presented_frame() != resting and window.presented_frame() != window.target_frame())
+    check(advanced, "Fullscreen draws an intermediate frame")
+    var intermediate: Rect2 = window.presented_frame()
+    _shortcut_event(KEY_F, true, SUPER)
+    _shortcut_event(KEY_F, false, SUPER)
+    check(window.presented_frame().is_equal_approx(intermediate), "Reversing fullscreen starts from the current frame")
+    var settled := await _settle_windows()
+    check(settled and window.presented_frame() == resting and neighbor.accepts_input(), "Restore settles on the same window geometry")
+
+    game.reduced_motion = true
+    await _chord(KEY_F, SUPER | ALT)
+    check(window.maximized and not window.in_transition() and window.presented_frame() == desk.room()
+        and game.hud.visible, "Reduce motion maximizes immediately with the status controls available")
+    await _chord(KEY_F, SUPER | ALT)
+    check(not window.maximized and not window.in_transition() and window.presented_frame() == resting,
+        "Maximize restores immediately to the floating placement with Reduce motion")
+    await _chord(KEY_F)
+    check(window.fullscreen and not window.in_transition() and window.presented_frame() == root.get_visible_rect()
+        and not neighbor.visible and not game.hud.visible, "Reduce motion fills the entire output immediately")
+    await _chord(KEY_F)
+    await _chord(KEY_M)
+    var tab := _tab(window.id)
+    check(window.minimized and not window.visible and not window.in_transition() and tab and host.feeds.active != window.slot,
+        "Reduce motion minimizes immediately and keeps the app's restore target")
+    if tab: await click(tab)
+    check(window.visible and not window.minimized and not window.in_transition() and window.presented_frame() == resting
+        and host.feeds.active == window.slot, "The app tab restores the same client and frame immediately")
+    await _floating_resize(host, window)
+
+
+func _floating_resize(host: WindowClientHost, window) -> void:
+    var surface := window.client.get_child(0) as Surface
+    var info: Dictionary = host.feeds.info(window.slot)
+    info.resizable = true
+    var original: Rect2 = window.presented_frame()
+    var start: Vector2 = original.position + original.size * .78
+    var offset := Vector2(-56., -39.)
+    host.buttons.clear()
+    host.releases.clear()
+    host.configures.clear()
+    await _motion(start)
+    _send_mouse(start, MOUSE_BUTTON_RIGHT, true, false, true)
+    await _motion(start + offset, offset, MOUSE_BUTTON_MASK_RIGHT, false, true)
+    surface.update_client(info, _sample_buffer(Vector2i(480, 270)), not game.desktop.resizing(window))
+    check(host.configures.is_empty() and window.presented_frame().size != original.size,
+        "Super+right drag resizes the frame and defers the client configure")
+    _send_mouse(start + offset, MOUSE_BUTTON_RIGHT, false)
+    await process_frame
+    var settled: Rect2 = window.presented_frame()
+    var density := Vector2(root.size) / root.get_visible_rect().size
+    var final_pixels := Vector2i((surface.size * density).round())
+    surface.update_client(info, _sample_buffer(Vector2i(480, 270)), not game.desktop.resizing(window))
+    check(settled == window.floating and settled == window.target_frame() and host.configures == [final_pixels]
+        and host.buttons.is_empty() and host.releases.is_empty(),
+        "Pointer release settles one frame and sends the exact final native dimensions")
+    host.feeds.pending_resizes.erase(window.slot)
+    surface.update_client(info, _sample_buffer(final_pixels))
+    check(surface.source.size == final_pixels and surface.pixel(surface.display.get_center()) == final_pixels / 2
+        and surface.get_global_rect().is_equal_approx(window.client.get_global_rect()),
+        "The committed client buffer fits the settled frame and its input mapping")
+
+
+func _app_window_settings(window) -> void:
+    var desk = game.desktop
+    desk.set_layout_mode("dwindle")
+    game.action("settings")
+    var settings = desk.frame("settings")
+    await process_frame
+    check(settings and settings.visible, "Settings opens as a Sandbox window")
+    if not settings or not await _tap(settings, "AppWindows"): return
+    var ids := ["ShowTitleBar", "ShowBorder", "BorderWidth", "CornerRadius", "BorderColor", "ShowShadow",
+        "ShadowSize", "ShadowOpacity", "ShadowQuality", "SnapWindows", "SnapDistance", "TileGap", "Margin"]
+    check(ids.all(func(id): return settings.find_child(id, true, false) != null),
+        "App Windows presents the shared appearance and tiling settings")
+    var title := settings.find_child("ShowTitleBar", true, false) as Button
+    var shadow := settings.find_child("ShowShadow", true, false) as Button
+    var quality := settings.find_child("ShadowQuality", true, false) as OptionButton
+    var border := settings.find_child("BorderWidth", true, false) as HSlider
+    var gap := settings.find_child("TileGap", true, false) as HSlider
+    var margin := settings.find_child("Margin", true, false) as HSlider
+    if not (title and shadow and quality and border and gap and margin): return
+    check(title.has_focus() and window._appearance.header == 0., "App Windows jumps to the title-bar control")
+    var room: Rect2 = desk.room()
+    var old_gap: float = gap.value
+    await click(title)
+    await _reveal(shadow)
+    await click(shadow)
+    await _reveal(quality)
+    await click(quality)
+    await keyboard(KEY_DOWN)
+    await keyboard(KEY_ENTER)
+    for slider: HSlider in [border, gap, margin]:
+        await _reveal(slider)
+        slider.grab_focus()
+        await keyboard(KEY_RIGHT)
+    var applied := await _wait_until(func():
+        return Config.number("desktop.layout", "tile_gap_px", 0., 0., 48.) == old_gap + 1.)
+    var data := StockData.new()
+    data.load_profile()
+    var values := {}
+    for path: String in ["desktop.windows.show_title_bar", "desktop.windows.show_shadow", "desktop.windows.shadow_quality",
+            "desktop.windows.border_width_px", "desktop.layout.tile_gap_px", "desktop.layout.margin_px"]:
+        if data.fields.has(path): values[path] = data.value(data.fields[path])
+    var profile_patch: String = game._interface_path.get_base_dir().path_join(Config.STOCK_PATCH)
+    check(applied and Config.active().profile_patch == profile_patch and data.problem.is_empty() and data.current_profile()
+        and values.get("desktop.windows.show_title_bar") == true and values.get("desktop.windows.show_shadow") == true
+        and values.get("desktop.windows.shadow_quality") == "high" and values.get("desktop.windows.border_width_px") == 5.0
+        and values.get("desktop.layout.tile_gap_px") == old_gap + 1. and values.get("desktop.layout.margin_px") == 11.0,
+        "App Windows saves the selected values through Stock settings in the sandbox profile")
+    var left: Rect2 = window.target_frame()
+    var right: Rect2 = settings.target_frame()
+    var density := Vector2(root.size) / root.get_visible_rect().size
+    check(window._appearance.header > 0. and window._appearance.border == 5.
+        and window._appearance._shadow.visible and window._appearance.settings.shadow_quality == "high"
+        and desk.room().position.x > room.position.x and absf((right.position.x - left.end.x) * density.x - gap.value) < 1.1,
+        "Open windows apply the saved chrome, shadow and workspace spacing")
+    await _custom_border(settings, window)
+    desk.close_window("settings")
+
+
+func _custom_border(settings, window) -> void:
+    var color := settings.find_child("BorderColor", true, false) as OptionButton
+    if not color: return
+    await _reveal(color)
+    await click(color)
+    await keyboard(KEY_END)
+    await keyboard(KEY_ENTER)
+    var value := settings.find_child("BorderColorValue", true, false) as LineEdit
+    check(value and value.is_visible_in_tree() and color.selected == 2, "Custom opens the border color field")
+    if not value: return
+    await _reveal(value)
+    value.grab_focus()
+    value.text = "#5b769a"
+    value.text_changed.emit(value.text)
+    await keyboard(KEY_ENTER)
+    var applied := await _wait_until(func(): return window._appearance.settings.border_color == Color("#5b769a"))
+    var data := StockData.new()
+    data.load_profile()
+    var path := "desktop.windows.border_color"
+    check(applied and data.fields.has(path) and data.value(data.fields[path]) == "#5b769a",
+        "A custom border color updates the open app and persists in its sandbox profile")

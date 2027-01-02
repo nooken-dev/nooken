@@ -5,6 +5,7 @@ uniform vec2 half_size;
 uniform float radius;
 uniform float spread;
 uniform int quality;
+uniform bool hollow = false;
 varying vec2 offset;
 
 void vertex() {
@@ -23,6 +24,10 @@ void fragment() {
     } else if (quality == 2) {
         // Normalize the Gaussian to zero at the edge of the shadow.
         fade = (exp(-4.0 * t * t) - exp(-4.0)) / (1.0 - exp(-4.0));
+    }
+    // Translucent panes must not pick up the shadow behind the corner.
+    if (hollow) {
+        fade *= clamp(d + 0.5, 0.0, 1.0);
     }
     COLOR.a *= fade;
 }

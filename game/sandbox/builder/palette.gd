@@ -17,6 +17,7 @@ var _remove: Button
 var _done: Button
 var _picks: Dictionary[String, Button] = {}
 var _inset := 0.
+var _suppressed := false
 
 
 func setup(scene, controller) -> void:
@@ -87,7 +88,7 @@ func _translate() -> void:
     _rotate.tooltip_text = _rotate.accessibility_name + "  ·  R"
     _rotate.accessibility_description = _rotate.tooltip_text
     _remove.accessibility_name = L10n.text("Remove")
-    _remove.tooltip_text = _remove.accessibility_name + "  ·  Del"
+    _remove.tooltip_text = _remove.accessibility_name + "  ·  Del" # l10n: verbatim
     _remove.accessibility_description = _remove.tooltip_text
     _done.text = L10n.text("Done")
     for id: String in _picks:
@@ -98,9 +99,16 @@ func _translate() -> void:
     _refresh()
 
 
+func set_suppressed(value: bool) -> void:
+    if value == _suppressed: return
+    _suppressed = value
+    _refresh()
+
+
 func _refresh() -> void:
-    if visible != _controller.active:
-        visible = _controller.active
+    var shown: bool = _controller.active and not _suppressed
+    if visible != shown:
+        visible = shown
         _layout()
         if visible: U.pop(self)
     var id: String = _controller.selected_id
@@ -108,7 +116,7 @@ func _refresh() -> void:
     _select.set_pressed_no_signal(not placing)
     _select.tooltip_text = _select.accessibility_name
     if id:
-        _select.tooltip_text = (L10n.text("Cancel") if placing else L10n.text("Clear selection")) + "  ·  Esc"
+        _select.tooltip_text = (L10n.text("Cancel") if placing else L10n.text("Clear selection")) + "  ·  Esc" # l10n: verbatim
     _select.accessibility_description = _select.tooltip_text if id else ""
     for key: String in _picks:
         _picks[key].set_pressed_no_signal(placing and key == id)

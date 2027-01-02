@@ -4,10 +4,12 @@ extends Control
 const U := preload("res://ui/paint.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
 const DockPins := preload("res://sandbox/hud/dock_pins.gd")
+const Bindings := preload("res://desktop/keybindings.gd")
 const BEZEL := preload("res://sandbox/hud/bezel.svg")
 const SYMBOLS := preload("res://sandbox/hud/symbols.svg")
-const LAUNCHER_HINT := "Ctrl + Alt + A"
 const ACTIONS := ["apps", "windows", "next", "tile", "hide", "left", "right", "center"]
+const SHORTCUTS := {"apps":["launcher", "all_apps"], "windows":["screens", "desktop_screens"],
+    "next":["focus_right", "next"], "hide":["minimize"]}
 
 signal action_requested(action: String)
 signal clock_changed(now: Dictionary)
@@ -24,6 +26,7 @@ var _pin_buttons: Dictionary[String, Button] = {}
 var _pin_entries: Array = []
 var clock_source: Callable
 var _bar := preload("res://sandbox/hud/status_bar.gd").new()
+var _bindings: Bindings
 var _state := {"entries":[], "active":"", "system":{}, "windows":0, "visible":0,
     "workspace":1, "tiled":false, "panel":""}
 var _scale := 1.
@@ -42,7 +45,7 @@ func _ready() -> void:
     theme = get_window().theme
     texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     U.fill(self)
-    _bar.setup(self, action_requested.emit, refresh_clock)
+    _bar.setup(self, action_requested.emit, refresh_clock, workspace_hint, shortcut_hint)
     refresh_clock()
     _hint = U.sheet(self, U.CLEAR, 0, 0, 0)
     _hint.add_theme_stylebox_override("panel", Enamel.tooltip())
@@ -85,6 +88,34 @@ func _show_hint(button: Button) -> void:
     _hint.position = Vector2(clampf(x, 0., maxf(0., size.x - _hint.size.x)),
         _dock_top - _hint.size.y - U.px(U.XS)).round()
     _hint.show()
+
+
+func set_bindings(bindings: Bindings, workspace_count: int) -> void:
+    _bindings = bindings
+    _bar.add_workspaces(workspace_count)
+    refresh_shortcut_hints()
+
+
+func refresh_shortcut_hints() -> void:
+    _refresh()
+    var owner := get_viewport().gui_get_focus_owner()
+    if owner is Button and owner in _buttons.values(): _show_hint(owner)
+
+
+func shortcut_hint(title: String, ids: Array, extra := "") -> String:
+    var parts := PackedStringArray([title])
+    if extra: parts.append(extra)
+    if _bindings:
+        for id: String in ids:
+            var label := _bindings.hint(id)
+            if label and label not in parts: parts.append(label)
+    return "  ·  ".join(parts)
+
+
+func workspace_hint(page: int) -> String:
+    var title := L10n.text("Workspace %d") % page
+    var alternate := "Ctrl + %d" % (page % 10) if _bindings and _bindings.prefix != KEY_MASK_CTRL else ""
+    return shortcut_hint(title, ["page%d" % page], alternate)
 
 
 func set_pins(pins: DockPins) -> void:
@@ -151,8 +182,7 @@ func _refresh() -> void:
     for i in ACTIONS.size():
         var button: Button = _buttons[ACTIONS[i]]
         button.accessibility_name = labels[i]
-        button.tooltip_text = "%s  ·  %d" % [hints[i], i + 1]
-        if i == 0: button.tooltip_text = "%s  ·  %s" % [button.tooltip_text, LAUNCHER_HINT]
+        button.tooltip_text = shortcut_hint(hints[i], SHORTCUTS.get(ACTIONS[i], []), str(i + 1))
         button.accessibility_description = button.tooltip_text
         _dock_input(button)
         button.mouse_default_cursor_shape = CURSOR_ARROW if button.disabled else CURSOR_POINTING_HAND
@@ -228,7 +258,8 @@ func top_inset() -> float:
 
 
 func target(id: String) -> Button:
-    if id == "system" or id == "clock": return get_node(id.capitalize())
+    if id in ["system", "sound", "power", "wifi", "bluetooth"]: return get_node("System")
+    if id == "clock": return get_node("Clock")
     return _buttons.get(id)
 
 

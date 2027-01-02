@@ -5,6 +5,10 @@ const U := preload("res://ui/paint.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
 const Controls := preload("res://sandbox/device_level.gd")
 const LayoutPicker := preload("res://desktop/layout_picker.gd")
+const Config := preload("res://config/game_config.gd")
+const Stock := preload("res://ui/settings/stock_settings.gd")
+const StockData := preload("res://ui/settings/stock_data.gd")
+const StockColor := preload("res://ui/settings/stock_color.gd")
 const Navigation := preload("res://sandbox/navigation.gd")
 
 var _scene
@@ -21,6 +25,16 @@ var _dock: Button
 var _dock_settings: Button
 var _window_layout: OptionButton
 var _rows: Array[GridContainer] = []
+
+var _windows: VBoxContainer
+var _stock: StockData
+var _fields: Dictionary[String, Control] = {}
+var _outputs: Dictionary[String, Label] = {}
+var _window_save: Timer
+var _dragging := false
+var _border_value: LineEdit
+var _border_swatch: StockColor.Swatch
+var _border_error: Label
 
 
 func setup(scene) -> void:
@@ -39,6 +53,8 @@ func setup(scene) -> void:
     _title.text_submitted.connect(func(_value: String): _title.release_focus())
     _title.focus_exited.connect(_save_title)
     _ground(world)
+    var jump := Enamel.menu_row(U.secondary(body, L10n.text("App windows"), _focus_windows, "window_restore"))
+    jump.name = "AppWindows"
 
     var camera := _section(body, L10n.text("Camera"))
     var projection := _picker(camera, L10n.text("Camera projection"), "CameraProjection")
@@ -70,6 +86,15 @@ func setup(scene) -> void:
     _dock_settings = Enamel.menu_row(U.secondary(desktop, L10n.text("Dock settings"),
         scene.action.bind("dock_settings"), "settings"))
     _dock_settings.name = "DockSettings"
+    var shortcuts := Enamel.menu_row(U.secondary(desktop, L10n.text("Keyboard shortcuts"),
+        scene.action.bind("shortcuts"), "keyboard"))
+    shortcuts.name = "SettingsShortcuts"
+    _windows = U.col(body, U.SM)
+    _window_save = Timer.new()
+    _window_save.one_shot = true
+    _window_save.timeout.connect(_save_windows)
+    _page.add_child(_window_save)
+    Config.watch(_page, ["desktop.windows", "desktop.layout", "ui.colors"], _reload_windows)
     _page.visibility_changed.connect(_visibility_changed)
     _page.resized.connect(_fit)
     U.watch_palette(_page, _fit)
@@ -80,7 +105,11 @@ func setup(scene) -> void:
 
 
 func _visibility_changed() -> void:
-    if _page.is_visible_in_tree(): refresh()
+    if _page.is_visible_in_tree():
+        refresh()
+        _refresh_windows()
+    elif _stock:
+        _save_windows()
 
 
 func _save_title() -> void:
@@ -146,15 +175,24 @@ func refresh() -> void:
 
 
 func _camera_slider(key: String, title: String) -> void:
-    var row := U.row(_adjustments, U.SM)
-    Enamel.label(U.wrap(U.txt(row, title, U.BODY, &"sandbox.readout")))
+    var row := U.row(_row(_adjustments, title), U.SM)
+    U.stretch(row)
+    var bar := _slider(row, "Camera" + key.capitalize(), title)
+    bar.max_value = 100.
+    _sliders[key] = bar
+    var label := _readout(row)
+    _percentages[key] = label
+    bar.value_changed.connect(func(value: float):
+        label.text = "%d%%" % value
+        _scene.set_camera_adjustment(key, value / 100.))
+
+
+func _slider(row: Control, id: String, title: String) -> HSlider:
     var bar := HSlider.new()
     row.add_child(bar)
-    bar.name = "Camera" + key.capitalize()
+    bar.name = id
     bar.accessibility_name = title
-    bar.max_value = 100.
     bar.step = 1.
-    _sliders[key] = bar
     bar.scrollable = false
     bar.focus_mode = Control.FOCUS_ALL
     bar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -162,17 +200,23 @@ func _camera_slider(key: String, title: String) -> void:
     U.slider_focus(bar)
     bar.add_theme_stylebox_override("focus", Enamel.Box.new(Enamel.Face.FOCUS))
     Controls.style_level(bar)
-    var label := Enamel.label(U.txt(row, "%d%%" % bar.value, U.LEAD, &"sandbox.readout", U.HEAVY, HORIZONTAL_ALIGNMENT_RIGHT))
-    _percentages[key] = label
+    return bar
+
+
+func _readout(row: Control) -> Label:
+    var label := Enamel.label(U.txt(row, "", U.LEAD, &"sandbox.readout", U.HEAVY, HORIZONTAL_ALIGNMENT_RIGHT))
     U.min_width(label, U.TOOL)
-    bar.value_changed.connect(func(value: float):
-        label.text = "%d%%" % value
-        _scene.set_camera_adjustment(key, value / 100.))
+    return label
 
 
 func _picker(body: VBoxContainer, title: String, id: String) -> OptionButton:
-    var picker := U.dropdown(_row(body, title), title)
+    return _dropdown(_row(body, title), title, id)
+
+
+func _dropdown(row: Control, title: String, id: String) -> OptionButton:
+    var picker := U.dropdown(row, title)
     Enamel.button(picker)
+    U.min_width(picker, U.NORMAL)
     U.stretch(picker)
     picker.name = id
     # A native popup temporarily takes focus from the game window.
@@ -219,3 +263,214 @@ func _sync_layout() -> void:
     var mode: String = _scene.desktop.layout_mode
     _window_layout.select(_scene.desktop.LAYOUT_MODES.find(mode))
     _window_layout.tooltip_text = LayoutPicker.description(mode)
+
+
+func _focus_windows() -> void:
+    if _fields.is_empty():
+        _scene.desktop.notice.emit(_stock.problem)
+        return
+    _fields.values().front().grab_focus()
+    _page.scroll_vertical += roundi(_windows.global_position.y - _page.global_position.y - U.px(U.SM))
+
+
+# StockData tracks the profile and manual files. Only a change to the base
+# TOML needs a fresh catalog when those two layers still match.
+func _reload_windows() -> void:
+    if _stock and _stock.draft == _stock.applied:
+        for path: String in _fields:
+            if not _stock.fields.has(path): continue
+            var field: Dictionary = _stock.fields[path]
+            if Config.local_value(field.section, field.key) != null: continue
+            if Config.preferred({}, field.section, field.key, field.initial) != field.initial:
+                _stock = null
+                break
+    _refresh_windows()
+
+
+# Load the stock catalog only when Settings first opens. Keep these widgets
+# alive while the user moves between workspaces and the profile reloads.
+func _refresh_windows() -> void:
+    if not _page.is_visible_in_tree(): return
+    if not _stock or _stock.problem or not _stock.current_profile():
+        _stock = StockData.new()
+        _stock.load_profile()
+    if _fields.is_empty():
+        if _stock.fields.is_empty(): return
+        for group: String in Stock.WINDOW_GROUPS:
+            var section := _section(_windows, L10n.text(group))
+            for key: String in Stock.WINDOW_GROUPS[group]:
+                var path := ("desktop.layout." if group == "Tiling" else "desktop.windows.") + key
+                if _stock.fields.has(path): _window_field(section, _stock.fields[path])
+        _fit()
+    for path: String in _fields:
+        _sync_field(path)
+
+
+func _window_field(section: VBoxContainer, field: Dictionary) -> void:
+    var path: String = field.path
+    var id: String = field.key.trim_suffix("_px").to_pascal_case()
+    var title := L10n.text(Stock.WINDOW_LABELS[field.key])
+    match field.kind:
+        "bool":
+            _fields[path] = _toggle(section, id, title, _toggle_window.bind(path))
+        "number":
+            if field.bounds.is_empty(): return
+            var row := U.row(_row(section, title), U.SM)
+            U.stretch(row)
+            var slider := _slider(row, id, title)
+            var scale := 100. if field.key == "shadow_opacity" else 1.
+            slider.min_value = field.bounds[0] * scale
+            slider.max_value = field.bounds[1] * scale
+            _fields[path] = slider
+            var label := _readout(row)
+            _outputs[path] = label
+            slider.value_changed.connect(func(value: float):
+                label.text = _amount(value, scale)
+                _stock.staged(_stock.fields[path], value / scale)
+                if not _dragging: _window_save.start(.25))
+            slider.drag_started.connect(func():
+                _dragging = true
+                _window_save.stop())
+            slider.drag_ended.connect(_save_windows.unbind(1))
+        "enum":
+            var picker := _picker(section, title, id)
+            var choices: Array = StockData.CHOICES[path]
+            for token: String in choices:
+                picker.add_item(L10n.text(Stock.WINDOW_ENUM_LABELS[path][token]))
+            picker.item_selected.connect(func(index: int): _set_window(path, choices[index]))
+            _fields[path] = picker
+        "color":
+            _border_field(section, title, id)
+
+
+func _amount(value: float, scale: float) -> String:
+    return "%d%%" % value if scale == 100. else str(roundi(value))
+
+
+func _sync_field(path: String) -> void:
+    var control := _fields[path]
+    var reason := _stock.problem
+    if _stock.manual.has(path):
+        reason = L10n.text("Overridden in %s") % Config.active().paths[-1].get_file()
+    if not _stock.fields.has(path): reason = L10n.text("Editing unavailable")
+    var editable := reason.is_empty()
+    control.tooltip_text = reason
+    if control is HSlider: control.editable = editable
+    else: control.disabled = not editable
+    if not _stock.fields.has(path): return
+    var field: Dictionary = _stock.fields[path]
+    var value: Variant = _stock.value(field)
+    match field.kind:
+        "bool":
+            Enamel.toggle(control, value if value is bool else field.initial)
+            if reason: control.tooltip_text = reason
+        "number":
+            var scale := 100. if field.key == "shadow_opacity" else 1.
+            var number: float = value if value is float or value is int else field.initial
+            control.set_value_no_signal(number * scale)
+            _outputs[path].text = _amount(control.value, scale)
+        "enum":
+            control.select(StockData.CHOICES[path].find(value))
+        "color":
+            _sync_border(value if value is String else field.initial, reason)
+
+
+func _toggle_window(path: String) -> void:
+    _set_window(path, not _stock.value(_stock.fields[path]))
+
+
+func _set_window(path: String, value: Variant) -> void:
+    if not _stock or _stock.problem or _stock.manual.has(path): return
+    _stock.staged(_stock.fields[path], value)
+    _save_windows()
+    if _stock: _sync_field(path)
+
+
+# Coalesce arrow repeats and drag events into one atomic profile patch. The
+# normal Config watcher applies it to open windows outside the input handler.
+func _save_windows() -> void:
+    _window_save.stop()
+    _dragging = false
+    if not _stock or _stock.problem: return
+    var pending := _fields.keys().filter(_stock.changed)
+    if pending.is_empty(): return
+    var config := Config.active()
+    if config and config.profile_patch:
+        DirAccess.make_dir_recursive_absolute(config.profile_patch.get_base_dir())
+    var problem := _stock.apply_fields(pending)
+    if not problem: return
+    _scene.desktop.notice.emit(problem)
+    _stock = null
+    _refresh_windows()
+
+
+func _border_field(section: VBoxContainer, title: String, id: String) -> void:
+    var row := U.row(_row(section, title), U.XS)
+    U.stretch(row)
+    _border_swatch = StockColor.Swatch.new()
+    _border_swatch.name = "BorderColorSwatch"
+    row.add_child(_border_swatch)
+    U.min_width(_border_swatch, U.ICON_MD)
+    var picker := _dropdown(row, title, id)
+    picker.add_item(L10n.text("Palette"))
+    picker.add_item(L10n.text("Accent"))
+    picker.add_item(L10n.text("Custom"))
+    picker.item_selected.connect(_choose_border)
+    _fields[StockData.BORDER] = picker
+    _border_value = U.input(section, L10n.text("Hex color"), "", U.MINI)
+    _border_value.name = "BorderColorValue"
+    _border_value.accessibility_name = title
+    Enamel.search(_border_value)
+    _border_value.text_submitted.connect(func(_value: String): _border_value.release_focus())
+    _border_value.focus_exited.connect(_save_border)
+    _border_value.text_changed.connect(_preview_border)
+    _border_error = Enamel.label(U.wrap(U.txt(section, "", U.CAPTION, &"settings.destructive_text")))
+    _border_error.hide()
+    U.watch_palette(_border_swatch, _refresh_border)
+
+
+func _refresh_border() -> void:
+    if _stock and _stock.fields.has(StockData.BORDER): _sync_field(StockData.BORDER)
+
+
+func _sync_border(token: String, reason: String) -> void:
+    var index := 0 if token == "palette" else 1 if token == "accent" else 2
+    var picker := _fields[StockData.BORDER] as OptionButton
+    picker.select(index)
+    _border_value.editable = reason.is_empty()
+    _border_value.tooltip_text = reason if reason else L10n.text("Type $ for a color variable, or enter #RRGGBB or #RRGGBBAA")
+    _border_value.visible = index == 2
+    if not _border_value.has_focus() or reason:
+        _border_value.text = token
+        _preview_border(token)
+
+
+func _preview_border(raw: String) -> void:
+    var token := raw.strip_edges()
+    var color: Variant = U.color(&"desktop.window_border") if token == "palette" else (
+        _stock.resolved(_stock.fields[StockData.BORDER], token))
+    _border_error.visible = not color is Color
+    if _border_error.visible:
+        _border_error.text = L10n.text("Choose a valid variable.") if token.begins_with("$") else L10n.text("Enter #RRGGBB or #RRGGBBAA.")
+    else:
+        _border_swatch.color = color
+
+
+func _choose_border(index: int) -> void:
+    if index < 2:
+        _set_window(StockData.BORDER, "palette" if index == 0 else "accent")
+        return
+    var color := _border_swatch.color
+    _set_window(StockData.BORDER, "#" + color.to_html(color.a8 < 255))
+    _border_value.grab_focus.call_deferred()
+    _border_value.select_all.call_deferred()
+
+
+func _save_border() -> void:
+    if not _stock or not _border_value.editable: return
+    _preview_border(_border_value.text)
+    if _border_error.visible:
+        _scene.desktop.notice.emit(_border_error.text)
+        _refresh_border()
+        return
+    _set_window(StockData.BORDER, _border_value.text.strip_edges())

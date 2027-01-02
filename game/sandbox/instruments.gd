@@ -13,7 +13,7 @@ var _last_zoom := 0
 func register(scene) -> void:
     scene.desktop.add_tool("navigation", L10n.text("Navigation"), _navigation(scene),
         Vector2(U.px(U.LIMIT) + U.px(U.SNUG), U.px(U.EDIT_TALL)))
-    scene.desktop.add_tool("controls", L10n.text("Controls"), _controls(),
+    scene.desktop.add_tool("controls", L10n.text("Controls"), _controls(scene),
         Vector2(U.px(U.LIMIT) + U.px(U.ROW_LG), U.px(U.LIMIT) + U.px(U.TOOL)))
 
 
@@ -93,9 +93,13 @@ func update(position: Vector3, yaw: float, zoom: float) -> void:
     _zoom.text = L10n.text("Zoom %d%%") % percent
 
 
-func _controls() -> Control:
+func _controls(scene) -> Control:
     var page := _page("Controls")
-    var contents := _contents(page)
+    var body := _contents(page)
+    var editor := Enamel.menu_row(U.secondary(body, L10n.text("Keyboard shortcuts"),
+        scene.action.bind("shortcuts"), "keyboard"))
+    editor.name = "OpenKeyboardShortcuts"
+    var contents := U.col(body, U.SM)
     _shortcut(contents, L10n.text("Click", &"sandbox"), L10n.text("Return focus to the scene."))
     _shortcut(contents, L10n.text("Right drag"), L10n.text("Orbit and tilt the camera"))
     _shortcut(contents, L10n.text("Middle drag"), L10n.text("Pan the camera. Shift + right drag also works."))
@@ -110,13 +114,24 @@ func _controls() -> Control:
     _shortcut(contents, L10n.text("Move device"), L10n.text("Choose a spot or use arrows. Enter places it. Esc cancels."))
     _shortcut(contents, "Home", L10n.text("Reset the camera view"))
     _shortcut(contents, "1 – 8", L10n.text("Use the numbered actions"))
-    _shortcut(contents, "Ctrl + Alt + A", L10n.text("Open the app launcher"))
-    _shortcut(contents, "Super + Space", L10n.text("Open the app launcher"))
-    _shortcut(contents, "Ctrl + 1 – 4", L10n.text("Switch workspace"))
-    _shortcut(contents, "Ctrl + Shift + 1 – 4", L10n.text("Move the active window"))
+    _shortcut(contents, "Ctrl + 1–9 / 0", L10n.text("Switch workspace"))
+    var alternate_workspace := contents.get_child(-1) as GridContainer
+    _shortcut(contents, "Ctrl + Shift + 1–9 / 0", L10n.text("Move the active window"))
+    var alternate_move := contents.get_child(-1) as GridContainer
     _shortcut(contents, "Esc", L10n.text("Release focus or close a menu"))
     _shortcut(contents, "F1", L10n.text("Show controls"))
-    _shortcut(contents, "F11", L10n.text("Full screen"))
+    var model = scene.desktop.shortcuts.bindings
+    var captions: Dictionary[String, Label] = {}
+    for id: String in ["launcher", "all_apps", "screens", "fullscreen", "desktop_fullscreen"]:
+        captions[id] = _shortcut(contents, "", model.rows[id].title)
+    var refresh := func():
+        for id: String in captions:
+            var hint: String = model.hint(id)
+            captions[id].text = hint if hint else L10n.text("Unassigned")
+        alternate_workspace.visible = model.prefix != KEY_MASK_CTRL
+        alternate_move.visible = alternate_workspace.visible
+    scene.desktop.shortcuts.changed.connect(refresh)
+    refresh.call()
     var fit := func():
         var columns := 1 if page.size.x < U.px(U.LIMIT) else 2
         if (contents.get_child(0) as GridContainer).columns == columns: return
@@ -134,7 +149,7 @@ func _divider(row: GridContainer, below: bool) -> void:
     row.draw_rect(Rect2(0., y, row.size.x, U.px(U.RULE)), U.color(&"sandbox.divider"))
 
 
-func _shortcut(parent: Control, key: String, description: String) -> void:
+func _shortcut(parent: Control, key: String, description: String) -> Label:
     var row := U.grid(parent, 2, U.MD)
     if row.get_index() > 0:
         row.draw.connect(_divider.bind(row, false))
@@ -145,3 +160,4 @@ func _shortcut(parent: Control, key: String, description: String) -> void:
     var keycap := U.key(slot, key, &"sandbox.ink", &"sandbox.keycap")
     Enamel.key(keycap)
     Enamel.label(U.wrap(U.txt(row, description, U.LEAD, &"sandbox.readout", U.STRONG)))
+    return keycap.get_child(0) as Label

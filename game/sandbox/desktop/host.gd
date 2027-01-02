@@ -33,6 +33,8 @@ var monitors:
     get: return self
 var workspace:
     get: return self
+var keys:
+    get: return desk.shortcuts
 var showing: bool:
     get: return not _surfaces.is_empty()
 var native_windows
@@ -198,8 +200,8 @@ func projection_texture(slot: int) -> Texture2D:
 
 
 func _update_surface(slot: int, view: Frame, info: Dictionary) -> void:
-    if not view.visible: return
-    var allow_resize: bool = not view.is_expanding() and not desk.resizing(view)
+    if not view.accepts_input(): return
+    var allow_resize: bool = not view.holds_resize() and not desk.resizing(view)
     _surfaces[slot].update_client(info, feeds.texture(slot), allow_resize)
 
 
@@ -274,6 +276,46 @@ func key(event: InputEventKey) -> bool:
     if _input.allows_key(code, event.pressed) and feeds.key(_selected, event) and event.pressed:
         _input.pressed(code)
     return true
+
+
+func capturing() -> bool:
+    return _input != null and _input.held() != 0
+
+
+func edit(code: Key) -> void:
+    if _selected < 0: return
+    var terminal: bool = feeds.info(_selected).get("kind", "") in ["terminal", "codex", "opencode", "claude"]
+    if terminal and code in [KEY_A, KEY_X]: return
+    var modifiers: Array[int] = [KEY_CTRL, KEY_SHIFT] if terminal else [KEY_CTRL]
+    send_key(code, modifiers)
+
+
+func send_key(code: Key, modifiers: Array[int] = []) -> void:
+    if _selected < 0 or not _input.keyboard() or feeds.active != _selected: return
+    var slot := _selected
+    var held: Array[int] = []
+    for key in [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]:
+        if _input.key_down(key): held.append(key)
+    # Keep the host's held-key records intact while the client receives
+    # the command with precisely the requested modifiers.
+    var event := InputEventKey.new()
+    for key in held: _shortcut_key(slot, event, key, false)
+    for key in modifiers: _shortcut_key(slot, event, key, true)
+    event.ctrl_pressed = KEY_CTRL in modifiers
+    event.shift_pressed = KEY_SHIFT in modifiers
+    _shortcut_key(slot, event, code, true)
+    _shortcut_key(slot, event, code, false)
+    event.ctrl_pressed = false
+    event.shift_pressed = false
+    for key in modifiers: _shortcut_key(slot, event, key, false)
+    for key in held: _shortcut_key(slot, event, key, true)
+
+
+func _shortcut_key(slot: int, event: InputEventKey, key: int, pressed: bool) -> void:
+    event.keycode = key
+    event.physical_keycode = key
+    event.pressed = pressed
+    feeds.key(slot, event)
 
 
 func pointer(slot: int, event: InputEventMouse, at: Vector2i, point: Vector2) -> void:

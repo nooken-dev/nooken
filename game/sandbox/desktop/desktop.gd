@@ -2,21 +2,36 @@ extends Node
 ## A single canvas for tools and native clients, independent of
 ## island saves and menus. Each sandbox workspace keeps its window arrangement.
 const U := preload("res://ui/paint.gd")
+const HudMotion := preload("res://ui/hud_motion.gd")
 const Config := preload("res://config/game_config.gd")
 const Layout := preload("res://desktop/window_layout.gd")
 const Frame := preload("res://sandbox/desktop/window_frame.gd")
 const Arrangement := preload("res://sandbox/desktop/arrangement.gd")
 const Host := preload("res://sandbox/desktop/host.gd")
-const WORKSPACE_COUNT := 4
+const Shortcuts := preload("res://sandbox/desktop/shortcuts.gd")
+const Apps := preload("res://desktop/linux_apps.gd")
+const TileModes := preload("res://desktop/window_tiles.gd")
+const WORKSPACE_COUNT := 10
 const LAYOUT_MODES := Arrangement.MODES
+const SHORTCUT_TARGETS := {
+    "launcher":"apps", "quick_find":"apps", "app_library":"apps", "all_apps":"apps",
+    "keys":"shortcuts", "screens":"windows", "desktop_screens":"windows",
+    "fullscreen":"fullscreen", "desktop_fullscreen":"fullscreen",
+    "stats":"stats", "desktop_stats":"stats", "settings":"settings", "system_panel":"system",
+    "sound":"sound", "power":"power", "clock":"clock", "wifi":"wifi", "bluetooth":"bluetooth",
+}
+const OVERLAY_SHORTCUTS := ["apps", "shortcuts", "fullscreen"]
 
 signal changed
 signal notice(message: String)
 signal layout_changed(page: int, mode: String, ratio: float)
+signal shortcut_requested(target: String)
 
 var host := Host.new()
+var shortcuts := Shortcuts.new()
 var active := ""
 var workspace := 1
+var _previous_workspace := 0
 var layout_mode: String:
     get: return _arrangement.desk(workspace).mode
 var tiled: bool:
@@ -29,10 +44,13 @@ var _stack: Control
 var _guide: Panel
 var _dividers: Array[Control] = []
 var _tile_resize_button := MOUSE_BUTTON_NONE
+var _tile_resize_from_window := false
 var _strip_frames := {}
 var _scroll_workspace := 0
 var _scroll_offset := 0.
-var _scroll: Tween
+var _scroll_target := 0.
+var _scroll_motion = ClassDB.instantiate(&"NookenScrollMotion") if ClassDB.class_exists(&"NookenScrollMotion") else null
+var _expansion_backdrop: Array[Frame] = []
 var _insets := Vector2.ZERO
 var _tools: Dictionary[String, Frame] = {}
 var _anchored: Dictionary[String, Vector2] = {}
@@ -40,15 +58,23 @@ var _open: Dictionary[String, Frame] = {}
 var _controls: ScrollContainer
 var _held_keys: Dictionary[int, bool] = {}
 var _drag: Frame
+var _drag_button := MOUSE_BUTTON_NONE
+var _drag_floating := Rect2()
+var _drag_snapped := Vector2.ZERO
+var _drag_anchor := Vector2.ZERO
+var _drag_maximized := false
+var _drag_was_tile := false
 var _press := Vector2.ZERO
 var _origin := Rect2()
 var _edges := Vector2.ZERO
 var _drag_moved := false
 var _drag_tiled := false
-var _right_alt := false
 
 
-func setup(profile := "") -> void:
+func setup(profile := "", saved_bindings: Variant = {}, save_bindings := Callable()) -> void:
+    add_child(shortcuts)
+    shortcuts.setup(saved_bindings, save_bindings)
+    set_process(false)
     _canvas = U.layer(self)
     _clip = Control.new()
     _clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -62,7 +88,7 @@ func setup(profile := "") -> void:
     _guide.add_theme_stylebox_override("panel", U.plate(&"desktop.snap_preview", U.R_CHIP, 0, 0, 0,
         &"desktop.snap_preview_edge", U.SELECT))
     _guide.hide()
-    _canvas.resized.connect(_reflow)
+    _canvas.resized.connect(_reflow.bind(false))
     get_window().focus_exited.connect(_window_unfocused)
     Config.watch(self, ["desktop.layout", "ui.sizing"], _reflow)
     add_child(host)
@@ -94,6 +120,7 @@ func add_tool(id: String, title: String, content: Control, initial_size: Vector2
     _stack.add_child(view)
     view.hide()
     view.setup(self, id, id, title, content)
+    view.motion_finished.connect(_window_motion_finished.bind(view))
     if id in ["navigation", "controls"]: _anchored[id] = initial_size
     else: view.floating = _initial_rect(initial_size, 0 if id == "settings" else _tools.size())
     _tools[id] = view
@@ -132,7 +159,7 @@ func windows() -> Array:
     for view: Frame in _open.values():
         result.append({"id":view.id, "kind":view.kind, "title":view.title, "workspace":view.workspace,
             "slot":view.slot,
-            "minimized":view.minimized, "maximized":view.maximized})
+            "minimized":view.minimized, "maximized":view.maximized, "fullscreen":view.fullscreen})
     return result
 
 
@@ -145,6 +172,7 @@ func launch(kind: String) -> bool:
         if view.kind == kind: return focus(view.id)
     if not _tools.has(kind): return host.launch(kind)
     var tool := _tools[kind]
+    tool.prepare_open()
     tool.workspace = workspace
     _open[kind] = tool
     _arrangement.add(tool.get_instance_id())
@@ -155,13 +183,14 @@ func attach(slot: int, kind: String, title: String, surface: Control, page: int,
     var view := Frame.new()
     _stack.add_child(view)
     view.setup(self, "app%d" % slot, kind, title, surface, slot)
+    view.motion_finished.connect(_window_motion_finished.bind(view))
     view.workspace = page
     var info := host.feeds.info(slot)
     view.transient = info.has("parent")
     var dimensions := Vector2(info.get("width", 0), info.get("height", 0))
     if view.transient and dimensions.x > 0 and dimensions.y > 0:
         # A dialog should not split a tile or enlarge its buttons to fill it.
-        var frame_size := view.client.position + Vector2.ONE * view.client.position.x
+        var frame_size := view.decoration()
         view.floating = _initial_rect((dimensions / _density()).ceil() + frame_size, 0)
     else:
         view.floating = _initial_rect((room().size * .8).round(), _open.size())
@@ -180,6 +209,22 @@ func app_focused() -> bool:
     return _focused and view != null and view.slot >= 0
 
 
+func motion_time() -> int:
+    return host.feeds.frame_time_usec() if host.feeds else Time.get_ticks_usec()
+
+
+func animating() -> bool:
+    if is_processing(): return true
+    for view: Frame in _open.values():
+        if view.in_transition(): return true
+    return false
+
+
+func is_fullscreen() -> bool:
+    var view := frame(active)
+    return _focused and view != null and view.fullscreen and view.workspace == workspace
+
+
 func has_visible_clients() -> bool:
     for view: Frame in _open.values():
         if view.slot >= 0 and view.is_visible_in_tree(): return true
@@ -190,6 +235,8 @@ func release_focus() -> void:
     _cancel_interaction()
     _held_keys.clear()
     if not _focused: return
+    var previous := frame(active)
+    if previous: previous.fullscreen = false
     _focused = false
     host.blur()
     var owner := get_viewport().gui_get_focus_owner()
@@ -219,7 +266,7 @@ func open_from_device(slot: int, origin: Rect2) -> void:
     var expand := view.in_world
     if focus(view.id) and active == view.id and expand:
         # Reveal the target column before opening from the projected screen.
-        if _scroll:
+        if is_processing():
             _stop_scroll()
             _draw_strip(_arrangement.desk(workspace).strip.offset)
         view.expand_from(origin)
@@ -232,12 +279,16 @@ func focus(id: String) -> bool:
         view = host.focus_target(view)
         if view.minimized and not host.suspend(view.slot, false): return false
     if active != view.id or not _focused:
+        var previous := frame(active)
+        if previous and previous != view:
+            previous.fullscreen = false
+            if previous.workspace == view.workspace: previous.maximized = false
         _cancel_interaction()
         _held_keys.clear()
         host.blur()
         var owner := get_viewport().gui_get_focus_owner()
         if owner: owner.release_focus()
-    workspace = view.workspace
+    _visit(view.workspace)
     active = view.id
     _focused = true
     view.minimized = false
@@ -248,14 +299,22 @@ func focus(id: String) -> bool:
     return true
 
 
-func cycle(step: int) -> void:
-    var ids: Array[String] = []
+func cycle(step: int) -> bool:
+    var ids: Array[int] = []
     for view: Frame in _open.values():
-        if view.workspace == workspace and _available(view): ids.append(view.id)
-    if not ids: return
-    var index := ids.find(active)
-    if index < 0: index = -1 if step > 0 else 0
-    focus(ids[posmod(index + step, ids.size())])
+        if view.workspace == workspace and _available(view): ids.append(view.get_instance_id())
+    if not ids: return false
+    var view := frame(active)
+    var selected := view.get_instance_id() if view else -1
+    var next: int
+    if shortcuts.commands:
+        next = shortcuts.commands.cycle(ids, selected, step)
+    else:
+        var index := ids.find(selected)
+        if index < 0: index = -1 if step > 0 else 0
+        next = ids[posmod(index + step, ids.size())]
+    var target := instance_from_id(next) as Frame
+    return target != null and focus(target.id)
 
 
 func _available(view: Frame) -> bool:
@@ -288,6 +347,8 @@ func minimize(id: String, focus_next := true) -> void:
     if not view or view.minimized: return
     if view.slot >= 0 and not host.suspend(view.slot, true): return
     view.minimized = true
+    view.prepare_open()
+    view.fullscreen = false
     if id == active and not focus_next:
         active = ""
         if _focused: release_focus()
@@ -297,10 +358,26 @@ func minimize(id: String, focus_next := true) -> void:
 
 
 func maximize(id: String) -> void:
+    _toggle_expansion(id, false)
+
+
+func _toggle_expansion(id: String, fullscreen: bool) -> void:
     var view := frame(id)
-    if not view: return
-    view.maximized = not view.maximized
-    focus(id)
+    if not view or not _available(view): return
+    var expanded := view.fullscreen if fullscreen else view.maximized
+    _cancel_interaction()
+    for other: Frame in _open.values():
+        if other.workspace == view.workspace:
+            other.maximized = false
+            other.fullscreen = false
+    view.maximized = not expanded and not fullscreen
+    view.fullscreen = not expanded and fullscreen
+    if active == id and _focused: _update()
+    else: focus(id)
+
+
+func _expanded(view: Frame) -> bool:
+    return view != null and (view.maximized or view.fullscreen)
 
 
 func close_window(id: String) -> void:
@@ -319,9 +396,11 @@ func detach(id: String) -> void:
     _open.erase(id)
     if _drag == view: _cancel_interaction()
     _arrangement.forget(view.workspace, view.get_instance_id())
-    view.hide()
+    _expansion_backdrop.erase(view)
+    view.hide_frame()
     view.minimized = false
     view.maximized = false
+    view.fullscreen = false
     if view.slot >= 0:
         _stack.remove_child(view)
         view.queue_free()
@@ -329,24 +408,43 @@ func detach(id: String) -> void:
     else: _update()
 
 
-func go(index: int, move := false) -> void:
+func _visit(index: int) -> void:
+    if workspace == index: return
+    _previous_workspace = workspace
+    workspace = index
+
+
+func _cycle_workspace(step: int) -> void:
+    var occupied: Array[int] = [workspace]
+    for view: Frame in _open.values():
+        if view.workspace not in occupied: occupied.append(view.workspace)
+    occupied.sort()
+    go(shortcuts.commands.cycle(occupied, workspace, step))
+
+
+func go(index: int, move := false, follow := true) -> void:
     if index < 1 or index > WORKSPACE_COUNT or index == workspace: return
+    var view := frame(active)
+    if move and (not view or not _focused): return
     _cancel_interaction()
+    if view: view.fullscreen = false
     if move:
-        var view := frame(active)
-        if not view: return
         var previous := _arrangement.desk(workspace)
         if view.transient:
             for other: Frame in _open.values():
-                if other.slot >= 0 and host.focus_target(other) == view:
+                if other != view and other.workspace == workspace and other.slot >= 0 \
+                        and host.focus_target(other) == view:
                     previous.unplace(other.get_instance_id())
                     other.workspace = index
         previous.unplace(view.get_instance_id())
         view.workspace = index
-        workspace = index
-        _update()
+        view.maximized = false
+        if follow:
+            _visit(index)
+            _update()
+        else: _select_front()
     else:
-        workspace = index
+        _visit(index)
         _select_front()
 
 
@@ -356,7 +454,9 @@ func set_layout_mode(mode: String, tidy := true) -> void:
     _arrangement.desk(workspace).select(mode)
     if tidy and tiled: _arrangement.policy.clear_exceptions(_members())
     for view: Frame in _open.values():
-        if view.workspace == workspace: view.maximized = false
+        if view.workspace != workspace: continue
+        view.maximized = false
+        view.fullscreen = false
     _update()
     layout_changed.emit(workspace, mode, _arrangement.desk(workspace).ratio)
 
@@ -401,85 +501,150 @@ func _update() -> void:
     changed.emit()
 
 
-func _reflow() -> void:
+func _reflow(animate := true) -> void:
+    # A new projection invalidates the native divider index held by a drag.
     _cancel_tile_resize()
     var current := _arrangement.desk(workspace)
     var area := room()
     var density := _density()
+    var selected := frame(active)
+    var expanded := _expanded(selected) and selected.workspace == workspace and not selected.in_world and not selected.minimized
+    var fullscreen := expanded and selected.fullscreen
     var visible: Array[Frame] = []
     var live: Array[int] = []
     var shown: Array[int] = []
     for id: int in _arrangement.order:
         var view := instance_from_id(id) as Frame
         if view.workspace == workspace and not view.transient: live.append(id)
-        if view.workspace != workspace or view.minimized or view.in_world:
-            view.finish_expansion()
-            view.hide()
+        if view.workspace != workspace or view.in_world:
+            if view.visible: view.hide_frame()
+        elif view.minimized:
+            view.dismiss()
         else:
             visible.append(view)
             if not view.transient: shown.append(id)
-    var selected := frame(active)
     var slots := _arrangement.project(workspace, area, live, shown,
         selected.get_instance_id() if selected else -1, density)
     var scroll: bool = current.mode == "niri" and current.strip != null
-    _clip.clip_contents = scroll
-    _clip.position = area.position if scroll else Vector2.ZERO
-    _clip.size = area.size if scroll else _canvas.size
+    var clipped := scroll and not expanded
+    _clip.clip_contents = clipped
+    _clip.position = area.position if clipped else Vector2.ZERO
+    _clip.size = area.size if clipped else _canvas.size
     _stack.position = -_clip.position
-    _strip_frames.clear()
-    for view: Frame in visible:
-        if _anchored.has(view.id): view.floating = _tool_rect(view.id, _anchored[view.id])
-        var id := view.get_instance_id()
-        if scroll and slots.has(id) and not view.maximized:
-            _strip_frames[id] = slots[id]
-            continue
-        var bounds := area
-        if not view.maximized:
-            if slots.has(id):
-                bounds = slots[id]
-            else:
-                var snap := Arrangement.snap_area(area, current.snaps[id], density) if current.snaps.has(id) else Rect2()
-                bounds = snap if snap.has_area() else _fit(view.floating, area)
-        view.present(bounds, _focused and active == view.id)
-    # An explicit floating window or modal always stays above the strip/tree.
-    if tiled:
-        for view: Frame in _stack.get_children():
-            if view in visible and (not slots.has(view.get_instance_id()) or view.maximized): view.move_to_front()
-    _stop_scroll()
     if scroll:
-        if _scroll_workspace != workspace: _scroll_offset = current.strip.offset
+        if _scroll_workspace != workspace:
+            _stop_scroll()
+            _scroll_offset = current.strip.offset
+            _scroll_target = _scroll_offset
         _scroll_workspace = workspace
         _scroll_offset = current.strip.clamp_offset(_scroll_offset)
-        _draw_strip(_scroll_offset)
-        if not is_equal_approx(_scroll_offset, current.strip.offset):
-            _scroll = U.motion(_stack, _draw_strip, _scroll_offset, current.strip.offset, .2)
-            if _scroll: _scroll.finished.connect(_stop_scroll)
     else:
         _scroll_workspace = 0
         _scroll_offset = 0.
-    _draw_dividers(current, density, selected and selected.maximized)
+        _scroll_target = 0.
+    _strip_frames.clear()
+    _expansion_backdrop.clear()
+    var pan := _strip_pan()
+    for view: Frame in visible:
+        if expanded and view != selected:
+            if view.visible:
+                view.set_interactive(false)
+                _expansion_backdrop.append(view)
+            continue
+        if _anchored.has(view.id): view.floating = _tool_rect(view.id, _anchored[view.id])
+        var id := view.get_instance_id()
+        var focused := _focused and active == view.id
+        var settle := animate and not resizing(view) and view != _drag
+        if fullscreen:
+            view.present(get_viewport().get_visible_rect(), focused, settle)
+        elif expanded:
+            view.present(area, focused, settle)
+        elif scroll and slots.has(id) and not view.maximized:
+            var bounds: Rect2 = slots[id]
+            _strip_frames[id] = bounds
+            if view.visible or Rect2(bounds.position + pan, bounds.size).intersects(area):
+                view.present(bounds, focused, settle, pan)
+        else:
+            var bounds := area
+            if not view.maximized:
+                if slots.has(id): bounds = slots[id]
+                else:
+                    var snap := Arrangement.snap_area(area, current.snaps[id], density) if current.snaps.has(id) else Rect2()
+                    bounds = snap if snap.has_area() else _fit(view.floating, area)
+            view.present(bounds, focused, settle)
+    if expanded:
+        selected.move_to_front()
+        if not selected.in_transition(): _hide_expansion_backdrop()
+    elif tiled:
+        # Floating exceptions and modal dialogs stay above the tiles.
+        for view: Frame in _stack.get_children():
+            if view in visible and (not slots.has(view.get_instance_id()) or view.maximized): view.move_to_front()
+    if clipped:
+        _draw_strip(_scroll_offset)
+        if animate: _animate_scroll(current.strip.offset)
+        else:
+            _stop_scroll()
+            _scroll_target = current.strip.offset
+            _draw_strip(_scroll_target)
+    else: _stop_scroll()
+    _draw_dividers(current, density, expanded)
+
+
+func _hide_expansion_backdrop() -> void:
+    for view: Frame in _expansion_backdrop:
+        if is_instance_valid(view): view.hide_frame()
+    _expansion_backdrop.clear()
+
+
+func _window_motion_finished(view: Frame) -> void:
+    if view.id == active and _expanded(view):
+        _hide_expansion_backdrop()
+    if _strip_frames.has(view.get_instance_id()) and not view.target_frame().intersects(_clip.get_global_rect()):
+        view.hide_frame()
 
 
 func _stop_scroll() -> void:
-    if not _scroll: return
-    _scroll.kill()
-    _scroll = null
+    if not is_processing(): return
+    _scroll_motion.stop()
+    set_process(false)
+
+
+func _animate_scroll(target: float) -> void:
+    if target == _scroll_target and (is_processing() or _scroll_offset == target): return
+    _scroll_target = target
+    var seconds := Frame.transition_seconds(HudMotion.preferences(null))
+    if _scroll_motion and _scroll_motion.begin_scroll(_scroll_offset, target, motion_time(), seconds):
+        set_process(true)
+        return
+    _stop_scroll()
+    _draw_strip(target)
+
+
+func _process(_delta: float) -> void:
+    var offset: float = _scroll_target if U.reduced_motion else _scroll_motion.offset_at(motion_time())
+    if offset == _scroll_target: _stop_scroll()
+    _draw_strip(offset)
+
+
+func _strip_pan() -> Vector2:
+    return Vector2(-roundf(_scroll_offset) / _density().x, 0.)
 
 
 func _draw_strip(offset: float) -> void:
     _scroll_offset = offset
     var area := _clip.get_global_rect()
-    var shift := Vector2(roundf(offset) / _density().x, 0.)
+    var pan := _strip_pan()
     for id: int in _strip_frames:
         var view := instance_from_id(id) as Frame
         if not view: continue
         var bounds: Rect2 = _strip_frames[id]
-        bounds.position -= shift
-        if bounds.intersects(area):
-            view.present(bounds, _focused and active == view.id)
-        else:
-            view.finish_expansion()
-            view.hide()
+        var exposed := Rect2(bounds.position + pan, bounds.size).intersects(area)
+        if view.visible and (exposed or view.in_transition()):
+            view.pan_to(pan)
+        elif exposed:
+            view.present(bounds, _focused and active == view.id, false, pan)
+        elif view.visible:
+            view.hide_frame()
 
 
 func _draw_dividers(current: Arrangement.DeskLayout, density: Vector2, maximized: bool) -> void:
@@ -518,36 +683,53 @@ func _divider_input(event: InputEvent, node: Control) -> void:
 
 func _tile_pointer(point: Vector2, event: InputEventMouse) -> bool:
     var button := event as InputEventMouseButton
+    var routed := button.button_index if button else MOUSE_BUTTON_NONE
+    var owns_resize := _tile_resize_button != MOUSE_BUTTON_NONE
+    var ending := owns_resize and button and not button.pressed and routed == _tile_resize_button
+    if owns_resize:
+        # The tile policy represents a modifier resize as a right drag.
+        # Its capture follows the actual assigned button in this canvas.
+        routed = MOUSE_BUTTON_NONE
+        if ending: routed = MOUSE_BUTTON_RIGHT if _tile_resize_from_window else MOUSE_BUTTON_LEFT
     var overlays: Array[Rect2] = []
-    var action: Dictionary = _arrangement.policy.pointer(point * _density(),
-        button.button_index if button else MOUSE_BUTTON_NONE, button != null and button.pressed,
-        button != null and button.double_click, overlays)
-    if action.get("capture", false): _tile_resize_button = button.button_index
-    elif button and not button.pressed and button.button_index == _tile_resize_button:
+    var density := _density()
+    if not owns_resize:
+        for view: Frame in _open.values():
+            if view.accepts_input() and not is_tiled(view):
+                overlays.append(Arrangement.scale_rect(view.presented_frame(), density))
+    var action: Dictionary = _arrangement.policy.pointer(point * density,
+        routed, button != null and button.pressed, button != null and button.double_click, overlays)
+    if action.get("capture", false):
+        _tile_resize_button = button.button_index
+        shortcuts.commands.capture(_tile_resize_button)
+    elif ending:
         _tile_resize_button = MOUSE_BUTTON_NONE
+        _tile_resize_from_window = false
         _guide.hide()
     return _apply_tile_action(action)
 
 
-func _begin_tile_resize(view: Frame, point: Vector2) -> bool:
-    if view.maximized or not is_tiled(view): return false
+func _begin_tile_resize(view: Frame, point: Vector2, button: MouseButton) -> bool:
+    if _expanded(view) or not is_tiled(view): return false
     var density := _density()
     if not _arrangement.policy.begin_size(view.get_instance_id(), point * density,
-            Arrangement.scale_rect(view.get_global_rect(), density)): return false
-    _tile_resize_button = MOUSE_BUTTON_RIGHT
+            Arrangement.scale_rect(view.presented_frame(), density)): return false
+    _tile_resize_button = button
+    _tile_resize_from_window = true
     return true
 
 
 func _cancel_tile_resize() -> void:
     if _tile_resize_button == MOUSE_BUTTON_NONE: return
     _tile_resize_button = MOUSE_BUTTON_NONE
+    _tile_resize_from_window = false
     _arrangement.policy.cancel()
     _guide.hide()
 
 
 func _fit(rect: Rect2, area := Rect2()) -> Rect2:
     if not area.has_area(): area = room()
-    var extent := rect.size.max(Layout.tile_size()).min(area.size)
+    var extent := rect.size.max((Layout.tile_size() / _density()).ceil()).min(area.size)
     return Rect2(rect.position.clamp(area.position, area.end - extent), extent)
 
 
@@ -559,19 +741,25 @@ func _view_at(point: Vector2) -> Frame:
     if _clip.clip_contents and not room().has_point(point): return null
     for i in range(_stack.get_child_count() - 1, -1, -1):
         var view := _stack.get_child(i) as Frame
-        if view.visible and view.get_global_rect().has_point(point): return view
+        if view.accepts_input() and view.contains_point(point): return view
     return null
 
 
-func begin_drag(view: Frame, point: Vector2, edges := Vector2.ZERO) -> void:
-    if not focus(view.id) or active != view.id: return
-    view.finish_expansion()
+func begin_drag(view: Frame, point: Vector2, edges := Vector2.ZERO, button := MOUSE_BUTTON_LEFT) -> void:
+    if view.fullscreen or not focus(view.id) or active != view.id: return
     _drag = view
+    _drag_button = button
     _press = point
     _edges = edges
-    _origin = view.get_rect()
     _drag_moved = false
-    _drag_tiled = is_tiled(view) and not view.maximized
+    _drag_was_tile = is_tiled(view)
+    _drag_tiled = _drag_was_tile and not view.maximized
+    _origin = view.presented_frame() if _drag_tiled else view.capture_frame()
+    _drag_floating = view.floating
+    _drag_snapped = _arrangement.desk(workspace).snaps.get(view.get_instance_id(), Vector2.ZERO)
+    _drag_anchor = _anchored.get(view.id, Vector2.ZERO)
+    _drag_maximized = view.maximized
+    if shortcuts.commands: shortcuts.commands.capture(button)
 
 
 func _motion(point: Vector2) -> void:
@@ -581,11 +769,12 @@ func _motion(point: Vector2) -> void:
     if _drag_tiled:
         _drag_moved = true
         var target := _drop_target(point)
-        _preview(target.get_rect().intersection(room()) if target else Rect2())
+        _preview(target.presented_frame().intersection(room()) if target else Rect2())
         return
     var id := _drag.get_instance_id()
     _anchored.erase(_drag.id)
-    if _drag.maximized or (not _edges and current.snaps.has(id)):
+    var was_maximized := _drag.maximized
+    if was_maximized or (not _edges and current.snaps.has(id)):
         var anchor := (_press - _origin.position) / _origin.size.max(Vector2.ONE)
         _origin = _drag.floating
         _origin.position = (_press - anchor * _origin.size).round()
@@ -599,7 +788,7 @@ func _motion(point: Vector2) -> void:
     if not _edges: bounds.position += delta
     else:
         var area := room()
-        var minimum := Layout.tile_size().min(area.size)
+        var minimum := (Layout.tile_size() / _density()).ceil().min(area.size)
         for axis in 2:
             if _edges[axis] < 0:
                 var end := _origin.end[axis]
@@ -608,7 +797,8 @@ func _motion(point: Vector2) -> void:
             elif _edges[axis] > 0:
                 bounds.size[axis] = clampf(_origin.size[axis] + delta[axis], minimum[axis], area.end[axis] - _origin.position[axis])
     _drag.floating = _fit(bounds)
-    _drag.present(_drag.floating, true)
+    _drag.present(_drag.floating, true, false)
+    if was_maximized: _reflow()
     if not _edges: _preview(Arrangement.snap_preview(room(), point, _density()))
 
 
@@ -616,7 +806,7 @@ func _drop_target(point: Vector2) -> Frame:
     var frames: Dictionary[int, Rect2] = {}
     for i in range(_stack.get_child_count() - 1, -1, -1):
         var view := _stack.get_child(i) as Frame
-        if view.visible and not view.transient: frames[view.get_instance_id()] = view.get_global_rect()
+        if view.accepts_input() and not view.transient: frames[view.get_instance_id()] = view.presented_frame()
     var id: int = _arrangement.policy.drop_target(_drag.get_instance_id(), point,
         room() if _clip.clip_contents else Rect2(), frames)
     return instance_from_id(id) as Frame if id >= 0 else null
@@ -636,8 +826,11 @@ func _end_drag(point: Vector2) -> void:
     var bounds := _guide.get_rect() if _guide.visible else Rect2()
     var moved := _drag_moved
     _drag = null
+    _drag_button = MOUSE_BUTTON_NONE
     _guide.hide()
-    if not moved: return
+    if not moved:
+        _reflow()
+        return
     if target:
         _apply_tile_action(_arrangement.policy.swap(view.get_instance_id(), target.get_instance_id(),
             _arrangement.order), view)
@@ -654,23 +847,32 @@ func _end_drag(point: Vector2) -> void:
 
 
 func _cancel_interaction() -> void:
+    var current := _arrangement.desk(workspace)
+    if _drag and _drag_moved and not _drag_tiled:
+        var id := _drag.get_instance_id()
+        _drag.floating = _drag_floating
+        _drag.maximized = _drag_maximized
+        if _drag_was_tile: _arrangement.policy.set_floating(id, false)
+        if _drag_snapped != Vector2.ZERO: current.snaps[id] = _drag_snapped
+        if _drag_anchor != Vector2.ZERO: _anchored[_drag.id] = _drag_anchor
     _drag = null
+    _drag_button = MOUSE_BUTTON_NONE
     _cancel_tile_resize()
     if _guide: _guide.hide()
-    var current := _arrangement.desk(workspace)
     if current.strip and current.strip.panning():
-        var view := _open.get(active) as Frame
+        var view := frame(active)
         if current.strip.cancel_pan(view.get_instance_id() if view else -1):
             _draw_strip(current.strip.offset)
 
 
+func _gesture_active() -> bool:
+    var strip := _arrangement.desk(workspace).strip
+    return _drag != null or _tile_resize_button != MOUSE_BUTTON_NONE or (strip != null and strip.panning())
+
+
 func _window_unfocused() -> void:
-    _right_alt = false
     release_focus()
-
-
-func _window_modifier(event: InputEventWithModifiers) -> bool:
-    return not _right_alt and (event.meta_pressed or (event.ctrl_pressed and event.alt_pressed))
+    if shortcuts.commands: shortcuts.commands.reset()
 
 
 func _apply_tile_action(action: Dictionary, view: Frame = null) -> bool:
@@ -682,20 +884,47 @@ func _apply_tile_action(action: Dictionary, view: Frame = null) -> bool:
         var target := instance_from_id(action.focus) as Frame
         return target != null and _available(target) and focus(target.id)
     var current := _arrangement.desk(workspace)
-    if action.has("guide"): _preview(Arrangement.scale_rect(action.guide, Vector2.ONE / _density()))
+    var density := _density()
+    if action.has("guide"): _preview(Arrangement.scale_rect(action.guide, Vector2.ONE / density))
     if action.has("ratio"): current.ratio = action.ratio
     var release: bool = action.get("release", false)
-    if view and (release or action.get("unzoom", false)): view.maximized = false
+    var place := action.has("move") or action.has("size")
+    var expand: bool = view != null and (release or action.get("unzoom", false))
+    if expand:
+        view.maximized = false
+        view.fullscreen = false
     if view and release: current.snaps.erase(view.get_instance_id())
-    if view and action.has("move"):
+    if view and place:
         _anchored.erase(view.id)
-        var bounds := view.get_rect()
-        if release: bounds = view.floating
-        bounds.position += action.move / _density()
+        var bounds := view.floating if release else view.target_frame()
+        bounds.position += action.get("move", Vector2.ZERO) / density
+        if action.has("size"): bounds.size = Vector2(action.size) / density + view.decoration()
         view.floating = _fit(bounds)
-    if action.has("reflow") or release or action.has("move"): _reflow()
+    if action.has("reflow") or release or place:
+        _reflow(action.get("reflow", true))
+        if expand: changed.emit()
     if action.has("ratio"): layout_changed.emit(workspace, current.mode, current.ratio)
     return true
+
+
+func _resize_by(view: Frame, axis: int, pixels: float) -> void:
+    if not view or not _arrangement.policy: return
+    var id := view.get_instance_id()
+    var current := _arrangement.desk(workspace)
+    var policy = _arrangement.policy
+    _apply_tile_action(policy.prepare_resize(id, _expanded(view), current.snaps.has(id)), view)
+    var density := _density()
+    var chrome := view.decoration()
+    var requested := Vector2i(((view.target_frame().size - chrome) * density).round())
+    var available := (room().size - chrome) * density
+    _apply_tile_action(policy.resize_by(id, axis, pixels, requested, Vector2i.ZERO, available), view)
+
+
+func _width_memory(view: Frame, save: bool) -> void:
+    if not view or not _arrangement.policy: return
+    var width := view.target_frame().size.x * _density().x
+    var delta: Variant = _arrangement.policy.width_delta(view.get_instance_id(), width, save)
+    if delta != null: _resize_by(view, Vector2.AXIS_X, delta)
 
 
 func _direction(step: Vector2, moving: bool) -> void:
@@ -706,33 +935,146 @@ func _direction(step: Vector2, moving: bool) -> void:
     if not moving and _arrangement.policy.needs_bounds(id):
         var density := _density()
         for other: Frame in _open.values():
-            if other.visible: bounds[other.get_instance_id()] = Arrangement.scale_rect(other.get_global_rect(), density)
+            if other.accepts_input(): bounds[other.get_instance_id()] = Arrangement.scale_rect(other.presented_frame(), density)
     var hidden: Array[int] = []
-    var release := view.maximized or _arrangement.desk(workspace).snaps.has(id)
+    var release := _expanded(view) or _arrangement.desk(workspace).snaps.has(id)
     _apply_tile_action(_arrangement.policy.direction(id, step, moving, release, bounds, hidden,
         _arrangement.order), view)
 
 
-func _layout_key(event: InputEventKey, key: Key) -> bool:
-    if key == KEY_ALT and event.location == KEY_LOCATION_RIGHT: _right_alt = event.pressed
-    if not _window_modifier(event): return false
-    if key not in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_T, KEY_J, KEY_L]: return false
-    if not event.pressed or event.echo: return true
+func _flip(view: Frame) -> void:
+    if not view or view.transient or not _arrangement.policy: return
+    var id := view.get_instance_id()
+    _apply_tile_action(_arrangement.policy.prepare_flip(id, _expanded(view)), view)
+    if _apply_tile_action(_arrangement.policy.flip(id), view) and layout_mode == "dwindle":
+        var next := _arrangement.desk(workspace).splits.next_axis
+        if next >= 0:
+            var split := L10n.text("side by side") if next == 0 else L10n.text("stacked")
+            notice.emit(L10n.text("Next window") + "  ·  " + split)
+
+
+func _float(view: Frame) -> void:
+    if not view or view.transient or not _arrangement.policy: return
+    _apply_tile_action(_arrangement.policy.toggle_float(view.get_instance_id(), tiled, _members()), view)
+
+
+func _shortcut_launch(kind: String) -> void:
+    if kind == "files": kind = Apps.file_manager()
+    elif kind == "browser": kind = Apps.default_browser if Apps.default_browser else "firefox"
+    if kind: launch(kind)
+
+
+func _back(view: Frame) -> void:
+    if _expanded(view):
+        view.fullscreen = false
+        view.maximized = false
+        _update()
+    else: release_focus()
+
+
+func _execute_shortcut(command: Dictionary, repeat: bool) -> bool:
+    if not command: return false
     var view := frame(active)
-    if key == KEY_L:
-        set_layout_mode(LAYOUT_MODES[(LAYOUT_MODES.find(layout_mode) + 1) % LAYOUT_MODES.size()])
-    elif key == KEY_T or key == KEY_J:
-        if not view or view.transient or not _arrangement.policy: return true
-        var id := view.get_instance_id()
-        if key == KEY_T:
-            _apply_tile_action(_arrangement.policy.toggle_float(id, tiled, _members()), view)
-        else:
-            _apply_tile_action(_arrangement.policy.prepare_flip(id, view.maximized), view)
-            _apply_tile_action(_arrangement.policy.flip(id), view)
-    else:
-        var directions := {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vector2.UP, KEY_DOWN: Vector2.DOWN}
-        _direction(directions[key], event.shift_pressed)
+    match command.action:
+        "consume": pass
+        "page": go(command.page, command.moving, command.follow)
+        "previous": go(_previous_workspace)
+        "cycle_page": _cycle_workspace(command.step)
+        "cycle_app": return repeat or cycle(command.step) or command.consume
+        "tile": _direction(command.step, command.swap)
+        "resize": _resize_by(view, command.axis, command.pixels)
+        "width": _width_memory(view, command.save)
+        "flip": _flip(view)
+        "float": _float(view)
+        "layout": set_layout_mode(shortcuts.commands.layout(TileModes.MODES, layout_mode, command.step), false)
+        "launch": _shortcut_launch(command.kind)
+        "back": _back(view)
+        "fullscreen": _toggle_expansion(active, true)
+        "maximize": maximize(active)
+        "client_fullscreen": host.send_key(KEY_F11)
+        "edit": host.edit(command.key)
+        "minimize": minimize(active)
+        "close": close_window(active)
+        _: return false
     return true
+
+
+func shortcut_ids() -> Array[String]:
+    var ids: Array[String] = []
+    var model := shortcuts.bindings
+    for id: String in model.rows:
+        if SHORTCUT_TARGETS.has(id) or id in ["drag", "size", "wheel_next", "wheel_prev", "escape"]:
+            ids.append(id)
+        elif model.rows[id].scope == "desktop" and shortcuts.commands:
+            var command: Dictionary = shortcuts.commands.bound(id, model.rows[id].code, {
+                "showing":true, "using":true,
+            })
+            if command and command.action != "work_focus": ids.append(id)
+    return ids
+
+
+func claim_key(event: InputEventKey) -> bool:
+    if shortcuts.commands and event.pressed and not event.echo:
+        var physical := event.physical_keycode if event.physical_keycode else event.keycode
+        shortcuts.track_alt(event, physical)
+        shortcuts.commands.claim(physical)
+    return true
+
+
+func command_key(event: InputEventKey, enabled := true, launcher_active := false) -> bool:
+    var commands = shortcuts.commands
+    if not commands: return false
+    var physical := event.physical_keycode if event.physical_keycode else event.keycode
+    shortcuts.track_alt(event, physical)
+    if not event.pressed: return commands.release(physical)
+    var claimed: bool = commands.claimed(physical)
+    if event.echo and not claimed: return false
+    if enabled and physical == KEY_ESCAPE and not event.get_modifiers_mask() and _gesture_active():
+        if not event.echo:
+            _cancel_interaction()
+            _reflow(false)
+        return claim_key(event)
+    if shortcuts.altgr(event): return claimed
+    var id := shortcuts.lookup(event)
+    var target: String = SHORTCUT_TARGETS.get(id, "")
+    var model := shortcuts.bindings
+    var owner := get_viewport().gui_get_focus_owner()
+    var typing := owner is LineEdit or owner is TextEdit
+    var busy: bool = _gesture_active() or host.capturing()
+    if target in OVERLAY_SHORTCUTS and (not typing or event.get_modifiers_mask() or event.keycode >= KEY_SPECIAL):
+        if model.rows[id].scope == "game" and app_focused(): return claimed
+        if not busy and not event.echo: shortcut_requested.emit(target)
+        return claim_key(event)
+    if not enabled and not launcher_active: return claimed
+    if busy: return claim_key(event) if event.meta_pressed else claimed
+    if physical == KEY_META or (event.meta_pressed and physical in [KEY_SHIFT, KEY_CTRL, KEY_ALT]):
+        return claim_key(event)
+    if typing and not launcher_active: return claimed
+    if not id:
+        if enabled and _focused and physical == KEY_ESCAPE and not event.get_modifiers_mask():
+            if not event.echo: _back(frame(active))
+            return claim_key(event)
+        return claim_key(event) if event.meta_pressed else claimed
+    var row: Dictionary = model.rows[id]
+    if row.scope not in ["desktop", "game"] or (row.scope == "game" and app_focused()):
+        return claimed
+    if launcher_active and typing and not event.get_modifiers_mask(): return claimed
+    if target:
+        if not event.echo: shortcut_requested.emit(target)
+        return claim_key(event)
+    if id == "escape":
+        if not event.echo: host.send_key(KEY_ESCAPE)
+        return claim_key(event)
+    if event.echo and commands.suppress_bound_repeat(physical, row.code): return true
+    var command: Dictionary = commands.bound(id, row.code, {
+        "showing":true, "using":_focused, "repeat":event.echo,
+    })
+    if launcher_active and not enabled:
+        if not command or command.action not in ["page", "previous", "cycle_page", "launch"]:
+            return claimed
+        if not event.echo: shortcut_requested.emit("dismiss")
+    if _execute_shortcut(command, event.echo): return claim_key(event)
+    return claim_key(event) if event.meta_pressed else claimed
 
 
 func _scroll_input(event: InputEventMouse) -> bool:
@@ -744,11 +1086,10 @@ func _scroll_input(event: InputEventMouse) -> bool:
         _draw_strip(strip.pan_to(event.position.x, _density().x))
         return true
     if not event is InputEventMouseButton: return false
-    var hovered := get_viewport().gui_get_hovered_control()
-    if not strip.panning() and hovered and not _stack.is_ancestor_of(hovered): return false
+    if not strip.panning() and _over_overlay(event.position): return false
     var view := _open.get(active) as Frame
-    if view and view.maximized: return false
-    var action := strip.button(event, _window_modifier(event), _density(), _scroll_offset,
+    if _expanded(view): return false
+    var action := strip.button(event, shortcuts.modifier(event), _density(), _scroll_offset,
         view.get_instance_id() if view else -1)
     if not action or (action.get("background_only", false) and _view_at(event.position)): return false
     if action.has("capture"): _stop_scroll()
@@ -785,37 +1126,76 @@ func _scroll_controls(event: InputEventKey) -> bool:
     return true
 
 
-func handle(event: InputEvent) -> bool:
+func _over_overlay(point: Vector2) -> bool:
+    var hovered := get_viewport().gui_get_hovered_control()
+    return hovered != null and not _stack.is_ancestor_of(hovered) and hovered.get_global_rect().has_point(point)
+
+
+func _window_pointer(button: InputEventMouseButton, route: String) -> bool:
+    if _over_overlay(button.position): return false
+    var view := _view_at(button.position)
+    if not view: return false
+    shortcuts.commands.capture(button.button_index)
+    if not _focused or active != view.id: focus(view.id)
+    if active != view.id or view.fullscreen or (view.maximized and is_tiled(view)): return true
+    if route == "Move":
+        begin_drag(view, button.position, Vector2.ZERO, button.button_index)
+    elif is_tiled(view):
+        _begin_tile_resize(view, button.position, button.button_index)
+    else:
+        var edge: Vector2 = shortcuts.commands.resize_edge(view.presented_frame(), button.position)
+        begin_drag(view, button.position, edge, button.button_index)
+    return true
+
+
+func handle(event: InputEvent, enabled := true, launcher_active := false) -> bool:
     if event is InputEventKey:
         var code: int = event.physical_keycode if event.physical_keycode else event.keycode
-        if _layout_key(event, event.keycode if event.keycode else code): return true
         # Key repeats from a previous focus must never type into another client.
         if event.echo and not _held_keys.has(code): return true
         if event.pressed: _held_keys[code] = true
         else: _held_keys.erase(code)
-        if not _focused: return false
-        if KEY_ESCAPE in [event.keycode, event.physical_keycode] and event.pressed and not event.echo:
-            release_focus()
-            return true
+        if not enabled or not _focused: return false
         if active == "controls" and _scroll_controls(event): return true
         return host.key(event)
     if not event is InputEventMouse: return false
+    var button := event as InputEventMouseButton
+    var route := "Ignore"
+    if button and not button.pressed:
+        route = shortcuts.pointer(button, enabled, launcher_active, _gesture_active())
     if _drag:
         if event is InputEventMouseMotion: _motion(event.position)
-        elif event.button_index == MOUSE_BUTTON_LEFT and not event.pressed: _end_drag(event.position)
+        elif button and button.button_index == _drag_button and not button.pressed: _end_drag(event.position)
         return true
     if _tile_resize_button != MOUSE_BUTTON_NONE:
         _tile_pointer(event.position, event)
         return true
-    if _scroll_input(event) or host.captured(event): return true
-    if event is InputEventMouseButton and event.pressed:
-        var hovered := get_viewport().gui_get_hovered_control()
-        if hovered and not _stack.is_ancestor_of(hovered): return false
+    if route == "Release": return true
+    if enabled:
+        var strip := _arrangement.desk(workspace).strip
+        if strip and strip.panning(): return _scroll_input(event)
+        if host.captured(event): return true
+    if button and button.pressed and (enabled or launcher_active):
+        route = shortcuts.pointer(button, enabled, launcher_active, false)
+    match route:
+        "PreviousPage":
+            if launcher_active and not enabled: shortcut_requested.emit("dismiss")
+            _cycle_workspace(-1)
+            return true
+        "NextPage":
+            if launcher_active and not enabled: shortcut_requested.emit("dismiss")
+            _cycle_workspace(1)
+            return true
+        "Consume": return true
+        "Move", "Resize":
+            if _window_pointer(button, route): return true
+    if not enabled: return false
+    if _scroll_input(event): return true
+    if button and button.pressed:
+        if _over_overlay(event.position): return false
         var view := _view_at(event.position)
-        if view:
-            if active != view.id or not _focused: focus(view.id)
+        if view and (active != view.id or not _focused):
+            focus(view.id)
             if active != view.id: return true # Native modal redirected the press.
-            if event.button_index == MOUSE_BUTTON_RIGHT and _window_modifier(event):
-                if _begin_tile_resize(view, event.position): return true
     # Let Godot dispatch to the topmost client, toolbar or HUD control.
     return false

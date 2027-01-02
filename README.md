@@ -43,8 +43,8 @@ Open **Apps → Settings** for the world title, ground and camera controls. The 
 
 - Click empty ground to return focus to the sandbox.
 - Right-drag to orbit freely around either axis. Middle-drag or **Shift + right-drag** pans. Use the wheel, pinch or **+ / −** to zoom from 2% to 3200%. **P** switches projection, and **Home** resets the view in that mode. Choose **Isometric** in the Navigation window to snap to the isometric angle.
-- Press **1** for Apps while in the sandbox. **Ctrl + Alt + A** or **Super + Space** opens Apps while using a Linux app. Press **2** for Windows, **F1** for Controls, **4** to tile and **5** to minimize a window.
-- **System → Auto-hide dock** lets you keep the action dock visible. With auto-hide enabled, selecting a Linux app retracts the dock. Press **Esc** or click back into the field to bring it up. Use **Ctrl + 1–4** to switch workspaces and add **Shift** to move the active window.
+- Press **1** for Apps with the field focused, **2** for Windows, or **F1** for Controls. **Super + Space**, **Ctrl + Alt + A**, and **Ctrl + Alt + K** open Apps from a focused Linux app.
+- **Settings → Auto-hide dock** lets you keep the action dock visible. With auto-hide enabled, selecting a Linux app retracts the dock. Press **Esc** or click back into the field to bring it up.
 
 Open **Apps → Builder** or press **B** with the world focused. The wireframe marks the 64 × 48 m build area. Each piece's footprint stays inside the rim. Choose an **Oak workbench**, **Studio chair**, **Reading lamp**, **Potted palm** or **Stereo** from the tray and click the floor to place it. Use **Select** to click a piece or drag it to a new spot. **Rotate** or **R** turns the preview or selected piece by 90°. Hold **Shift** for finer placement or press **Shift + R** to turn by 15°. Choose **Remove** or press **Delete** to remove the selected piece. **Esc** cancels a preview or drag, clears a selection, or closes Builder when idle. **Done** closes Builder and restores the chosen floor. The sandbox saves placed pieces and their angles in its profile under `Sandbox/builder.cfg`.
 
@@ -58,7 +58,34 @@ In **Settings → Desktop**, **Background click** defaults to minimizing the act
 
 Use **Settings → Dock settings** to search installed Linux apps, pin their original icons and reorder or remove pins. The dock follows the same auto-hide setting for app pins and actions.
 
-Choose **Settings → Window layout** per workspace. **Windows** gives you floating windows with edge snapping. **Hyprland** uses resizable splits, **Niri** scrolls a horizontal strip, and **Tiled** puts windows in an even grid. Press **4** to switch between Windows and the last tiling layout for this workspace.
+### Windows and workspaces
+
+Choose **Settings → Window layout** per workspace. **Windows** gives you floating windows with edge snapping. **Hyprland** splits the focused pane when another window opens. Drag a divider to preview a new split size and release to apply it. **Niri** arranges windows in scrollable columns. Hold **Shift** while scrolling over a window, or hold **Super** while middle-dragging, to pan between columns. **Tiled** arranges windows in a grid. Press **4** to switch between Windows and the last tiling layout for this workspace.
+
+Drag a floating window by its title bar or resize it by an edge. Drag a tiled title bar onto another window to swap them. Double-click a title bar to maximize or restore. **Super + left drag** moves or swaps a window from its content area. **Super + right drag** resizes it.
+
+Open **Settings → Keyboard shortcuts** or press **Super + K** to see or change your bindings. **Super** defaults to the Windows key. In WSLg, **Ctrl + left Alt** can stand in for **Super** when Windows intercepts it. With default bindings, **Ctrl + left Alt + /** opens the shortcut editor. The alias supports **Shift**, and **Right Alt** remains available for AltGr. Use **Super** or a custom binding for chords that also require **Alt** or **Ctrl**.
+
+| Default shortcut | Action |
+| --- | --- |
+| **3**, **Alt + Tab**, or **Ctrl + F8** | Focus the next window. **Alt + Shift + Tab** or **Ctrl + Shift + F8** goes back. |
+| **Super + Left / Right**, **Super + Up / Down** | Cycle in dock order with Left and Right. Focus a window above or below with Up and Down. Add **Shift** to swap or move. |
+| **Super + T**, **Super + J** | Float or retile the active window. Flip the split in Hyprland or toggle stacking in Niri with **J**. |
+| **Super + L**, **Super + Alt + L** | Cycle layouts forward or backward. |
+| **Super + − / =** | Adjust width in 100 physical pixel steps. Add **Shift** for height, **Alt** for 25 px steps, or **Ctrl** for 300 px steps. |
+| **Super + Alt + Home**, **Super + Home** | Save the active window’s width and restore it. |
+| **5** or **Super + M**, **Super + W** | Minimize or close the active window. |
+| **Super + F**, **Super + Alt + F**, **Super + Ctrl + F** | Fill the screen with the window, maximize within the work area, or send **F11** to the app. **Super + Shift + Esc** restores an expanded window or returns focus to the field. |
+| **Super + 1–9 / 0** | Go to a numbered workspace. **0** selects workspace 10. Add **Shift** to move the active window and follow it, or **Alt + Shift** to send it and stay. |
+| **Super + Tab**, **Super + Shift + Tab**, **Super + Ctrl + Tab** | Cycle through occupied workspaces forward or backward, or return to the previous workspace. Scroll with **Super** held to cycle. |
+
+Click a numbered workspace in the status bar, or use **Ctrl + 1–9 / 0**. Add **Shift** to the Ctrl shortcut to move the active window and follow it. A dot marks a workspace with open windows. Click an app tab to restore or focus it.
+
+### App window appearance
+
+Open **Settings → App windows** to jump to **Frame**. Scroll for **Shadows** and **Tiling**. Change border visibility, width, corner radius and color. **Palette** uses the desktop border color, **Accent** uses the current action accent, and **Custom** accepts `#RRGGBB`, `#RRGGBBAA` or a `$variable`. The swatch previews your input. Press **Enter** or leave the field to apply it. Hosted app windows hide the title bar by default. Hover at the top edge of a focused app to reveal its controls or enable **Show title bar** to keep it visible. Use **Super + left drag** to move the app from its content. Tools, dialogs and apps with a return-to-device action show a title bar in their normal frame.
+
+**Shadows** controls visibility, quality, size and opacity. **Tiling** controls floating-window edge snapping, snap distance, tile gap and outer margin. Drag a snapped window away from the edge to restore its previous size. Frame changes apply to open windows and are saved in the sandbox profile. Layout changes, window transitions and Niri scrolling follow the shared motion settings. **Reduce motion** makes them immediate.
 
 The sandbox uses the shared idle pacing settings in `[world.rendering]`. By default a still floor draws at 30 FPS, or 48 FPS with animated White meadow. Input, visible hosted windows, live browser screens and band performances restore the active cadence. On native Linux, `preferences.display.battery_saver` and `display.window.battery_frame_cap` limit active rendering to 60 FPS by default while the system is discharging.
 
