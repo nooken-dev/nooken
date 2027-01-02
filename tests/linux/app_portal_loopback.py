@@ -238,6 +238,116 @@ def playback(conn, foreign, sandbox=False):
     assert actions == ([] if foreign else ["Pause", "Play", "Raise"])
 
 
+def firefox_accessibility(conn):
+    from gi.repository import Gio, GLib
+    from runpy import run_path
+
+    accessible = "org.a11y.atspi.Accessible"
+    component = "org.a11y.atspi.Component"
+    document = "org.a11y.atspi.Document"
+    collection = "org.a11y.atspi.Collection"
+    xml = Gio.DBusNodeInfo.new_for_xml(f"""<node>
+        <interface name="{accessible}">
+          <property name="Name" type="s" access="read"/>
+          <property name="Parent" type="(so)" access="read"/>
+          <method name="GetAttributes"><arg type="a{{ss}}" direction="out"/></method>
+          <method name="GetChildren"><arg type="a(so)" direction="out"/></method>
+          <method name="GetState"><arg type="au" direction="out"/></method>
+          <method name="GetRoleName"><arg type="s" direction="out"/></method>
+          <method name="GetInterfaces"><arg type="as" direction="out"/></method>
+        </interface>
+        <interface name="{document}">
+          <method name="GetAttributeValue"><arg type="s"/><arg type="s" direction="out"/></method>
+        </interface>
+        <interface name="{collection}">
+          <method name="GetMatches">
+            <arg type="(aiia{{ss}}iaiiasib)"/><arg type="u"/><arg type="i"/><arg type="b"/>
+            <arg type="a(so)" direction="out"/>
+          </method>
+        </interface>
+        <interface name="{component}">
+          <method name="GetExtents"><arg type="u"/><arg type="(iiii)" direction="out"/></method>
+          <method name="GetAccessibleAtPoint">
+            <arg type="i"/><arg type="i"/><arg type="u"/><arg type="(so)" direction="out"/>
+          </method>
+        </interface>
+    </node>""")
+    video_id = run_path(str(SCRIPT.with_name("firefox_site.py")))["SANDBOX_VIDEO_ID"]
+    owner = conn.get_unique_name()
+    prefix = "/org/a11y/atspi/accessible/"
+    tree = {"root": ["1"], "1": ["2"], "2": ["3"], "3": ["4", "5"], "4": ["6"], "6": ["7"], "7": ["8"]}
+    attributes = {"1": {"id": "main-window"}, "2": {"id": "tabbrowser-tabpanels"},
+                  "3": {"class": "deck-selected"}, "4": {"tag": "browser"}, "5": {"tag": "browser"},
+                  "8": {"tag": "video", "class": "video-stream html5-main-video"}}
+    bounds = {"1": (20, 20, 800, 600), "4": (20, 100, 800, 520), "6": (20, 100, 800, 520),
+              "7": (20, 100, 800, 510), "8": (100, 150, 640, 360)}
+    changed_document_reads = 0
+
+    def ref(key):
+        return owner, prefix + key
+
+    def prop(_bus, _sender, path, _iface, name):
+        key = path.removeprefix(prefix)
+        if name == "Name":
+            assert key == "1"  # The accessibility sample never reads page text.
+            return GLib.Variant("s", "Fixture — Mozilla Firefox")
+        assert key in ("7", "8") and name == "Parent"
+        return GLib.Variant("(so)", ref(str(int(key) - 1)))
+
+    def called(_bus, _sender, path, _iface, method, args, invocation):
+        nonlocal changed_document_reads
+        key = path.removeprefix(prefix)
+        mode = Path("geometry-mode").read_text()
+        if method == "GetChildren":
+            reply = GLib.Variant("(a(so))", ([ref(child) for child in tree.get(key, [])],))
+        elif method == "GetAttributes":
+            reply = GLib.Variant("(a{ss})", (attributes.get(key, {}),))
+        elif method == "GetState":
+            reply = GLib.Variant("(au)", ([0 if key == "5" else 1 << 25, 0],))
+        elif method == "GetRoleName":
+            assert key == "6"  # The hidden preloaded browser stays out of the probe.
+            reply = GLib.Variant("(s)", ("document web",))
+        elif method == "GetInterfaces":
+            reply = GLib.Variant("(as)", ([accessible, component],))
+        elif method == "GetAttributeValue":
+            assert key == "6" and args.unpack() == ("DocURL",)
+            changed_document_reads += mode == "changed-document"
+            exact = mode != "other-video" and changed_document_reads < 2
+            reply = GLib.Variant("(s)", ("https://www.youtube.com/watch?v=" + (video_id if exact else "other"),))
+        elif method == "GetMatches":
+            rule, _order, count, traverse = args.unpack()
+            assert key == "6" and rule[2] == {"tag": "video"} and count == 2 and traverse
+            if mode == "slow":
+                time.sleep(.3)
+            matches = [ref("8"), ref("9")] if mode == "two-videos" else [ref("8")]
+            reply = GLib.Variant("(a(so))", (matches,))
+        elif method == "GetExtents":
+            assert args.unpack() == (1,)
+            box = bounds[key]
+            if key == "8" and mode == "scrolled":
+                box = (100, 70, 640, 360)
+            if key == "7" and mode == "clipped":
+                box = (20, 100, 800, 300)
+            reply = GLib.Variant("((iiii))", (box,))
+        elif method == "GetAccessibleAtPoint":
+            assert key == "6" and args.unpack()[2] == 1
+            reply = GLib.Variant("((so))", (ref("6" if mode == "blocked" else "8"),))
+        else:
+            raise AssertionError(method)
+        invocation.return_value(reply)
+
+    for key in (*tree, "5", "8"):
+        interfaces = [accessible]
+        if key in bounds:
+            interfaces.append(component)
+        if key == "6":
+            interfaces.extend((document, collection))
+        for interface in interfaces:
+            conn.register_object(prefix + key, xml.lookup_interface(interface), called, prop)
+    Path("geometry-ready").touch()
+    GLib.MainLoop().run()
+
+
 def browser(scenario):
     from gi.repository import GLib, Gio
     assert sys.argv[3:] == ["--profile=example path", "about:blank"]
@@ -261,6 +371,8 @@ def browser(scenario):
         return playback(conn, True)
     if scenario == "sandbox_player":
         return playback(conn, False, sandbox=True)
+    if scenario == "sandbox_document":
+        return firefox_accessibility(conn)
     if scenario == "playback":
         assert subprocess.call([*sys.orig_argv[:3], __file__, "--browser", "foreign_player", *sys.argv[3:]],
                                start_new_session=True) == 0
@@ -683,7 +795,7 @@ class AppPortal(unittest.TestCase):
         owner = self.read()["player"]["owner"]
 
         def probe(title, identifier, state):
-            request = {"browser_site": {"id": identifier, "title": title}}
+            request = {"browser_site": {"id": identifier, "title": title, "size": [800, 600]}}
             self.proc.stdin.write((json.dumps(request) + "\n").encode())
             self.assertEqual(self.read(), {"browser_site": identifier,
                                           "playback": {"state": state, "position": 6.5}})
@@ -698,6 +810,27 @@ class AppPortal(unittest.TestCase):
         self.assertTrue(control("play")["playing"])
         probe("Calendar", "c" * 32, "playing")
         self.assertIsNone(control("raise"))
+        self.finished()
+
+    def test_browser_video_rect_only_reports_a_fully_visible_current_video(self):
+        self.env.update(NOOKEN_BROWSER_CONTROL="firefox", NOOKEN_BROWSER_SITE="1")
+        self.start("sandbox_document")
+        self.wait_for_browser("geometry-ready")
+
+        def probe(mode, size=(800, 600)):
+            (self.root / "geometry-mode").write_text(mode)
+            identifier = "c" * 32
+            request = {"browser_site": {"id": identifier, "title": "Fixture — Mozilla Firefox", "size": size}}
+            self.proc.stdin.write((json.dumps(request) + "\n").encode())
+            return self.read()
+
+        response = {"browser_site": "c" * 32, "site": "youtube", "playback": {"state": "stopped"}}
+        self.assertEqual(probe("full"), dict(response, video_rect=[0.1, 130 / 600, 0.8, 0.6]))
+        self.assertEqual(probe("full", size=(801, 600)), response)
+        for mode in ("scrolled", "clipped", "blocked", "two-videos", "other-video", "slow"):
+            self.assertEqual(probe(mode), response, mode)
+        self.assertEqual(probe("changed-document"), {"browser_site": "c" * 32, "playback": {"state": "stopped"}})
+        self.proc.stdin.close()
         self.finished()
 
     def test_busy_name(self):

@@ -82,15 +82,20 @@ def firefox_band_playback(properties, confirmed=False):
     return sample
 
 
-def firefox_window_document(bus, app_pid, title):
-    """Classify the selected document for a uniquely identified native Firefox window."""
+def firefox_window_document(bus, app_pid, title, size):
+    """Classify a selected Firefox document and optionally locate its native video."""
     import time
 
     from gi.repository import Gio, GLib
 
     dbus = "org.freedesktop.DBus"
     accessible = "org.a11y.atspi.Accessible"
+    component = "org.a11y.atspi.Component"
+    document_interface = "org.a11y.atspi.Document"
     root = "/org/a11y/atspi/accessible/"
+    showing_state = 1 << 25  # ATSPI_STATE_SHOWING
+    window_coords = 1  # ATSPI_COORD_TYPE_WINDOW
+    errors = (GLib.Error, TimeoutError, TypeError, ValueError, AttributeError, OverflowError)
     deadline = time.monotonic() + .25
 
     def call(name, path, interface, method, reply, params=None):
@@ -107,24 +112,106 @@ def firefox_window_document(bus, app_pid, title):
     def daemon(method, reply, params=None):
         return call(dbus, "/org/freedesktop/DBus", dbus, method, reply, params)
 
+    def node(reference):
+        peer, path = reference
+        if peer != owner or not path.startswith(root) or not path[len(root):].isdigit():
+            raise ValueError
+        return path
+
     def children(path):
         nodes = call(owner, path, accessible, "GetChildren", "a(so)")
         if len(nodes) > 128:
             raise ValueError
-        for peer, child in nodes:
-            if peer != owner or not child.startswith(root) or not child[len(root):].isdigit():
-                raise ValueError
-            yield child
+        return [node(ref) for ref in nodes]
+
+    def prop(path, name):
+        return call(owner, path, dbus + ".Properties", "Get", "v",
+                    GLib.Variant("(ss)", (accessible, name)))
 
     def attrs(path):
         return call(owner, path, accessible, "GetAttributes", "a{ss}")
 
-    def caption(path):
-        return call(owner, path, dbus + ".Properties", "Get", "v",
-                    GLib.Variant("(ss)", (accessible, "Name")))
-
     def selected(path):
         return "deck-selected" in attrs(path).get("class", "").split()
+
+    def showing(path):
+        states = call(owner, path, accessible, "GetState", "au")
+        return bool(states and states[0] & showing_state)
+
+    def documents(browser):
+        return [path for path in children(browser)
+                if call(owner, path, accessible, "GetRoleName", "s") == "document web"]
+
+    def document_url(path):
+        return call(owner, path, document_interface, "GetAttributeValue", "s",
+                    GLib.Variant("(s)", ("DocURL",)))
+
+    def bounds(path):
+        return call(owner, path, component, "GetExtents", "(iiii)",
+                    GLib.Variant("(u)", (window_coords,)))
+
+    def contains(outer, inner):
+        x, y, w, h = outer
+        left, top, width, height = inner
+        return x <= left and y <= top and left + width <= x + w and top + height <= y + h
+
+    def video_geometry(frame, browser, document):
+        # On Wayland, Gecko can report a nonzero origin in window coordinates.
+        # The compositor frame and native window must agree on the pixel size.
+        window = bounds(frame)
+        if window[2:] != tuple(size):
+            return None
+
+        # Limit native collection results so ambiguous players are discarded.
+        # A native attribute match avoids retrieving page text.
+        match_all = 1  # ATSPI_COLLECTION_MATCH_ALL
+        canonical = 1  # ATSPI_COLLECTION_SORT_ORDER_CANONICAL
+        rule = ([0, 0], match_all, {"tag": "video"}, match_all,
+                [0] * 4, match_all, [], match_all, False)
+        (candidate,) = call(owner, document, "org.a11y.atspi.Collection", "GetMatches", "a(so)",
+                            GLib.Variant("((aiia{ss}iaiiasib)uib)", (rule, canonical, 2, True)))
+        video = node(candidate)
+        if not showing(video) or "html5-main-video" not in attrs(video).get("class", "").split():
+            return None
+
+        rect = bounds(video)
+        x, y, width, height = rect
+        if (width < 3 or height < 3
+                or not all(contains(outer, rect) for outer in (window, bounds(browser), bounds(document)))):
+            return None
+
+        ancestor = video
+        for _ in range(24):
+            ancestor = node(prop(ancestor, "Parent"))
+            if ancestor == document:
+                break
+            if document_interface in call(owner, ancestor, accessible, "GetInterfaces", "as"):
+                return None
+            clip = bounds(ancestor)
+            if clip[2] > 0 and clip[3] > 0 and not contains(clip, rect):
+                return None
+        else:
+            return None
+
+        # Extents alone still include the clipped portions of a native video.
+        # Hit near each corner and at the center without reading the hit objects.
+        right, bottom = x + width - 1, y + height - 1
+        for point in ((x + 1, y + 1), (right, y + 1), (x + 1, bottom), (right, bottom),
+                      (x + width // 2, y + height // 2)):
+            hit = node(call(owner, document, component, "GetAccessibleAtPoint", "(so)",
+                            GLib.Variant("(iiu)", (*point, window_coords))))
+            for _ in range(8):
+                if hit == video:
+                    break
+                if hit == document:
+                    return None
+                hit = node(prop(hit, "Parent"))
+            else:
+                return None
+        if bounds(frame) != window or bounds(video) != rect or not showing(video):
+            return None
+        return ((x - window[0]) / size[0], (y - window[1]) / size[1],
+                width / size[0], height / size[1])
 
     try:
         peers = daemon("ListNames", "as")
@@ -136,27 +223,35 @@ def firefox_window_document(bus, app_pid, title):
             if daemon("GetConnectionUnixProcessID", "u", GLib.Variant("(s)", (owner,))) != app_pid:
                 continue
             try:
-                frames = list(children(root + "root"))
+                frames = children(root + "root")
             except GLib.Error:
                 continue
             break
         else:
             return None
 
-        (frame,) = [path for path in frames if caption(path) == title and attrs(path).get("id") == "main-window"]
+        (frame,) = [path for path in frames if prop(path, "Name") == title and attrs(path).get("id") == "main-window"]
         (panels,) = [path for path in children(frame) if attrs(path).get("id") == "tabbrowser-tabpanels"]
         (panel,) = [path for path in children(panels) if selected(path)]
-        (browser,) = [path for path in children(panel) if attrs(path).get("tag") == "browser"]
-        (document,) = [path for path in children(browser)
-                       if call(owner, path, accessible, "GetRoleName", "s") == "document web"]
-        # Receive the committed top-level URI, even when the address bar is
-        # hidden or the player is typing. Do not descend into the web document.
-        url = call(owner, document, "org.a11y.atspi.Document", "GetAttributeValue", "s",
-                   GLib.Variant("(s)", ("DocURL",)))
-        if selected(panel) and caption(frame) == title:
-            site = firefox_site_url(url)
-            if site is not None:
-                return site, site == "youtube" and sandbox_video_url(url)
-    except (GLib.Error, TimeoutError, TypeError, ValueError, AttributeError):
-        pass
-    return None
+        # Gecko can keep a hidden, preloaded New Tab browser in this panel.
+        (browser,) = [path for path in children(panel) if attrs(path).get("tag") == "browser" and showing(path)]
+        (document,) = documents(browser)
+        # Receive the committed top-level URI, including while the address bar is hidden or edited.
+        url = document_url(document)
+        site = firefox_site_url(url)
+        if site is None or not selected(panel) or prop(frame, "Name") != title:
+            return None
+        video = site == "youtube" and sandbox_video_url(url)
+    except errors:
+        return None
+
+    rect = None
+    if video:
+        try:
+            rect = video_geometry(frame, browser, document)
+            if rect is not None and (prop(frame, "Name") != title or not selected(panel) or not showing(browser)
+                                     or documents(browser) != [document] or document_url(document) != url):
+                return None
+        except errors:
+            rect = None
+    return site, video, rect

@@ -561,44 +561,49 @@ class Portal:
             self.respond(request["sender"], request["path"], code, uris, current_filter)
 
     def request_browser_site(self, request):
-        if not isinstance(request, dict) or set(request) != {"id", "title"}:
+        if not isinstance(request, dict) or set(request) != {"id", "title", "size"}:
             return
-        identifier, title = request["id"], request["title"]
+        identifier, title, size = request["id"], request["title"], request["size"]
         if (not isinstance(identifier, str) or not re.fullmatch("[a-f0-9]{32}", identifier)
-                or not isinstance(title, str) or not 0 < len(title) <= 4096):
+                or not isinstance(title, str) or not 0 < len(title) <= 4096
+                or not isinstance(size, list) or len(size) != 2
+                or any(type(dimension) is not int or not 1 <= dimension <= 8192 for dimension in size)
+                or size[0] * size[1] > 8192 * 4320):
             return
         if len(self.site_requests) >= 8:
             self.send((json.dumps({"browser_site": identifier}) + "\n").encode())
             return
-        self.site_requests.append((identifier, title))
+        self.site_requests.append((identifier, title, size))
         self.poll_browser_site()
 
     def poll_browser_site(self):
         if self.site_running or not self.site_requests:
             return
-        identifier, title = self.site_requests.popleft()
+        identifier, title, size = self.site_requests.popleft()
         self.site_running = True
 
         def inspect():
-            document = firefox_window_document(self.bus, self.app_pid, title)
+            document = firefox_window_document(self.bus, self.app_pid, title, size)
             GLib.idle_add(self.browser_document, identifier, document)
 
         threading.Thread(target=inspect, daemon=True).start()
 
     def browser_document(self, identifier, document):
-        site, video = document or (None, False)
+        site, video, rect = document or (None, False, None)
         if self.playback:
             self.playback.sample_band(video, lambda sample: self.finish_browser_site(
-                identifier, site, sample or {"state": "stopped"}))
+                identifier, site, rect, sample or {"state": "stopped"}))
         else:
-            self.finish_browser_site(identifier, site)
+            self.finish_browser_site(identifier, site, rect)
         return False
 
-    def finish_browser_site(self, identifier, site, playback=None):
+    def finish_browser_site(self, identifier, site, rect, playback=None):
         self.site_running = False
         response = {"browser_site": identifier}
         if site is not None:
             response["site"] = site
+        if rect is not None:
+            response["video_rect"] = rect
         if playback is not None:
             response["playback"] = playback
         self.send((json.dumps(response) + "\n").encode())
