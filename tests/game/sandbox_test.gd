@@ -9,6 +9,7 @@ const Surface := preload("res://sandbox/desktop/surface.gd")
 const Navigation := preload("res://sandbox/navigation.gd")
 const Config := preload("res://config/game_config.gd")
 const StockData := preload("res://ui/settings/stock_data.gd")
+const DockPins := preload("res://sandbox/hud/dock_pins.gd")
 const Projector := preload("res://sandbox/devices/projector.gd")
 const SUPER := KEY_MASK_META
 const ALT := KEY_MASK_ALT
@@ -85,7 +86,8 @@ class WindowClientHost extends ClientHost:
         if action != "resize": return {}
         var dimensions := argument.split("x")
         var size := Vector2i(dimensions[0].to_int(), dimensions[1].to_int())
-        configures.append({"slot":slot, "size":size, "at":Time.get_ticks_msec()})
+        configures.append({"slot":slot, "size":size, "at":Time.get_ticks_msec(),
+            "during_work_motion":desk != null and desk.moving_work_area()})
         return {"requested":not reject_resize}
 
     func track(slot: int, surface: Surface) -> void:
@@ -154,6 +156,7 @@ func exercise() -> void:
         await _window_manager()
         game.queue_free()
         await process_frame
+        await _legacy_dock_profile()
     check(saved == _saves(profile), "Opening, using and leaving the sandbox preserves island saves")
     print("QA checks ", checks, " issues ", failures)
     quit(1 if failures else 0)
@@ -895,99 +898,426 @@ func _client_pointer() -> void:
 func _dock_and_launcher() -> void:
     var desk = game.desktop
     var original = desk.host
-    var motion: bool = game.reduced_motion
-    var host := ClientHost.new()
+    var previous_motion: bool = game.reduced_motion
+    var previous_layout: String = desk.layout_mode
+    var host := WindowClientHost.new()
+    host.desk = desk
     desk.host = host
-    game.reduced_motion = false
-    var body := Surface.new()
-    body.setup(host, 0)
-    desk.attach(0, "firefox", "Sandbox app", body, desk.workspace, true)
-    var dock: Button = game.hud.target("apps")
-    var previous_y: float = roundf(game.hud._dock_top)
-    check(game.auto_hide_dock and game.hud.bottom_inset() == 0 and dock.visible,
-        "Native application focus frees the work area before the dock finishes sliding out")
-    await create_timer(.3).timeout
-    check(not dock.visible and dock.position.y > previous_y and game.hud.target("clock").visible,
-        "The dock slides below the viewport while the status bar stays visible")
-    for down in [true, false]:
-        var event := InputEventKey.new()
-        event.pressed = down
-        event.ctrl_pressed = down
-        event.alt_pressed = down
-        event.keycode = KEY_A
-        event.physical_keycode = KEY_A
-        root.push_input(event, true)
-        await process_frame
-    check(game.panel == "apps" and not desk.focused(), "Ctrl + Alt + A opens Apps while the native client has focus")
-    await create_timer(.3).timeout
-    check(dock.visible and is_equal_approx(dock.position.y, previous_y) and game.hud.bottom_inset() > 0,
-        "Returning to the field animates the dock back from below")
-    await keyboard(KEY_ESCAPE)
     game.reduced_motion = true
-    desk.focus("app0")
-    check(not dock.visible, "Reduce motion hides the dock immediately")
-    await keyboard(KEY_SPACE, false, false, true)
-    check(game.panel == "apps" and dock.visible, "Super + Space opens Apps without forwarding the chord")
-    await keyboard(KEY_ESCAPE)
-    await click(game.hud.target("system"))
-    await _tap(game, "Settings")
-    var toggle := game.find_child("AutoHideDock", true, false) as Button
-    if toggle:
-        await _reveal(toggle)
-        await click(toggle)
-        check(not game.auto_hide_dock, "Settings can disable dock auto-hide")
-        var preferences := ConfigFile.new()
-        check(preferences.load(game._interface_path) == OK and not preferences.get_value("dock", "auto_hide", true),
-            "The dock preference is stored in this sandbox profile")
-        game.close_panel()
-        desk.focus("app0")
-        check(dock.visible and game.hud.bottom_inset() > 0, "The always-visible dock stays when Firefox resumes")
-        game.toggle_dock()
-    else: check(false, "Settings exposes Auto-hide dock")
-    desk.close_window("settings")
-    desk.detach("app0")
+    desk.set_layout_mode("tiled")
+    var windows := [_sample_client(host, 0, "Harbor"), _sample_client(host, 1, "Lighthouse"),
+        _sample_client(host, 2, "Village")]
+    desk.release_focus()
+    for window in windows:
+        var surface := window.client.get_child(0) as Surface
+        host.feeds.clients[window.slot].resizable = true
+        host.publish(window.slot, _sample_buffer(_client_pixels(surface)))
+
+    var duration := 360
+    game.set_dock_preference("duration_ms", duration)
+    game.reduced_motion = false
+    await _reserve_dock(host, windows, duration)
+    await _overlay_dock(host, windows)
+    await _instant_dock(host, windows)
+
+    game.reduced_motion = true
+    for window in windows: desk.detach(window.id)
     desk.host = original
+    desk.set_layout_mode(previous_layout)
+    desk.changed.emit()
     host.free()
-    game.reduced_motion = motion
+    _reset_dock_preferences()
+    game.reduced_motion = previous_motion
     await process_frame
+
+
+func _dock_frames(windows: Array) -> Array:
+    return windows.map(func(window): return window.presented_frame())
+
+
+func _dock_edge(windows: Array) -> float:
+    var edge := 0.
+    for window in windows: edge = maxf(edge, window.presented_frame().end.y)
+    return edge
+
+
+func _dock_motion_sample(host: WindowClientHost, windows: Array, intermediate := false) -> bool:
+    return await _wait_until(func():
+        for window in windows: host.sample(window.slot)
+        if intermediate: return game.hud.dock_moving() and game.hud._dock_offset > .12 and game.hud._dock_offset < .88
+        return not game.hud.dock_moving() and not game.desktop.animating())
+
+
+func _commit_dock_buffers(host: WindowClientHost, windows: Array) -> bool:
+    # Match each request against the destination independently of the reply.
+    var expected := {}
+    for window in windows:
+        var surface := window.client.get_child(0) as Surface
+        var pixels := _client_pixels(surface)
+        if surface.source.size != pixels: expected[window.slot] = pixels
+    var requests := host.configures.duplicate()
+    var correct := requests.size() == expected.size()
+    for request in requests:
+        var slot: int = request.slot
+        correct = correct and not request.during_work_motion \
+            and expected.get(slot) == request.get("size") \
+            and host.feeds.pending_resizes.get(slot, {}).get("pixels") == expected.get(slot)
+        expected.erase(slot)
+    if correct:
+        for request in requests: host.publish(request.slot, _sample_buffer(request.get("size")))
+    var repeated := host.configures.size() != requests.size()
+    host.configures.clear()
+    return correct and expected.is_empty() and not repeated
+
+
+func _tiles_follow_dock(windows: Array, reserved: Array, expanded: Array, top: float) -> bool:
+    var position: float = game.hud.target("apps").position.y
+    var progress := clampf((position - top) / game.hud._dock_depth, 0., 1.)
+    for index in windows.size():
+        var current: Rect2 = windows[index].presented_frame()
+        var before: Rect2 = reserved[index]
+        var after: Rect2 = expanded[index]
+        if absf(current.position.y - lerpf(before.position.y, after.position.y, progress)) > 1.5 \
+                or absf(current.end.y - lerpf(before.end.y, after.end.y, progress)) > 1.5:
+            return false
+    return true
+
+
+func _reserve_dock(host: WindowClientHost, windows: Array, duration: int) -> void:
+    var desk = game.desktop
+    var dock: Button = game.hud.target("apps")
+    var original := _dock_frames(windows)
+    var original_y := dock.position.y
+    var reserved: Rect2 = desk.room()
+    var gap := original_y - _dock_edge(windows)
+    check(game.dock_preference("visibility") == "auto" and game.dock_preference("placement") == "reserve"
+        and dock.visible and game.bottom_inset() > 0 and windows.size() == 3,
+        "Auto starts with dock space reserved for all three tiled clients")
+
+    desk.focus(windows[0].id)
+    check(desk.room().end.y > reserved.end.y and desk.moving_work_area() and game.hud.dock_moving()
+        and _dock_frames(windows) == original and dock.position.y == original_y,
+        "Native focus starts the dock and tiled motion at their currently drawn geometry")
+    var expanded := windows.map(func(window): return window.target_frame())
+    var saw_hide := await _dock_motion_sample(host, windows, true)
+    check(saw_hide and _dock_frames(windows) != original and _tiles_follow_dock(windows, original, expanded, original_y)
+        and absf(dock.position.y - _dock_edge(windows) - gap) <= 1.1
+        and absf(desk._dividers[0].get_rect().end.y - _dock_edge(windows)) <= 1.1 and host.configures.is_empty(),
+        "Sliding dock, divider, and tiles move together without an in-flight native configure")
+
+    var mid_frames := _dock_frames(windows)
+    var mid_y := dock.position.y
+    desk.release_focus()
+    check(_dock_frames(windows) == mid_frames and dock.position.y == mid_y and game.hud.dock_moving()
+        and desk.moving_work_area(), "Reversal starts at the drawn dock and tile positions")
+    var reversed := await _dock_motion_sample(host, windows)
+    check(reversed and desk.room() == reserved and _dock_frames(windows) == original and dock.position.y == original_y
+        and host.configures.is_empty(), "Reversing back to the original work area sends no native configure")
+
+    var started := Time.get_ticks_msec()
+    desk.focus(windows[0].id)
+    var hidden := await _dock_motion_sample(host, windows)
+    var elapsed := Time.get_ticks_msec() - started
+    check(hidden and not dock.visible and game.hud.target("clock").visible and game.bottom_inset() == 0.
+        and elapsed >= roundi(U.seconds(duration * .001) * 1000.) - 5,
+        "Auto hides the dock for the configured duration and keeps the status bar visible")
+    check(host.configures.size() == windows.size() and _commit_dock_buffers(host, windows),
+        "Each native tile gets exactly one configure at the settled enlarged size")
+
+    var hidden_frames := _dock_frames(windows)
+    desk.focus(windows[1].id)
+    check(_dock_frames(windows) == hidden_frames and not desk.moving_work_area(),
+        "Changing native focus while the dock is hidden leaves the tiles in place")
+    await _chord(KEY_A, CTRL | ALT)
+    check(game.panel == "apps" and not desk.focused(), "Ctrl+Alt+A opens Apps from a focused native tile")
+    var saw_show := await _dock_motion_sample(host, windows, true)
+    check(saw_show and _tiles_follow_dock(windows, original, hidden_frames, original_y) and host.configures.is_empty(),
+        "Showing the dock keeps the tiles clear at the same rate")
+    var shown := await _dock_motion_sample(host, windows)
+    check(shown and dock.visible and desk.room() == reserved and _dock_frames(windows) == original
+        and host.configures.size() == windows.size() and _commit_dock_buffers(host, windows),
+        "Returning to the field reserves space and configures each tile once at its original size")
+    await keyboard(KEY_ESCAPE)
+
+
+func _overlay_dock(host: WindowClientHost, windows: Array) -> void:
+    var desk = game.desktop
+    var first: Button = game.hud.target("apps")
+    var last: Button = game.hud.target("center")
+    game.set_dock_preference("placement", "overlay")
+    var settled := await _dock_motion_sample(host, windows)
+    check(settled and game.bottom_inset() == 0. and first.visible and _commit_dock_buffers(host, windows),
+        "Overlay lets the tiles use the full work area even while the dock is visible")
+    var baseline := _dock_frames(windows)
+    for style: String in ["slide", "stagger", "fade"]:
+        game.set_dock_preference("animation", style)
+        var top := first.position.y
+        desk.focus(windows[0].id)
+        var moved := await _dock_motion_sample(host, windows, true)
+        var effect := false
+        match style:
+            "slide": effect = first.position.y > top and first.position.y == last.position.y and first.modulate.a == 1.
+            "stagger": effect = first.position.y > top and last.position.y > first.position.y and last.modulate.a == 1.
+            "fade": effect = first.position.y == top and last.position.y == top \
+                and first.modulate.a > 0. and first.modulate.a < 1. and first.modulate.a == last.modulate.a
+        var unchanged: bool = _dock_frames(windows) == baseline and not desk.moving_work_area() and host.configures.is_empty()
+        check(moved and effect and unchanged, "%s animates only the overlay dock" % style.capitalize())
+        await _dock_motion_sample(host, windows)
+        if style == "fade":
+            await _chord(KEY_SPACE)
+            check(game.panel == "apps", "Super+Space opens Apps from an auto-hidden overlay")
+            await keyboard(KEY_ESCAPE)
+        else: desk.release_focus()
+        var shown := await _dock_motion_sample(host, windows)
+        check(shown and first.visible and first.position.y == top and first.modulate.a == 1.
+            and _dock_frames(windows) == baseline and host.configures.is_empty(),
+            "%s restores the overlay without changing native client dimensions" % style.capitalize())
+
+
+func _instant_dock(host: WindowClientHost, windows: Array) -> void:
+    var desk = game.desktop
+    var dock: Button = game.hud.target("apps")
+    game.set_dock_preference("animation", "none")
+    game.set_dock_preference("placement", "reserve")
+    await _dock_motion_sample(host, windows)
+    var restored := _commit_dock_buffers(host, windows)
+    var reserved: Rect2 = desk.room()
+    desk.focus(windows[0].id)
+    for window in windows: host.sample(window.slot)
+    check(restored and not game.reduced_motion and not dock.visible and not game.hud.dock_moving() and not desk.animating()
+        and desk.room().end.y > reserved.end.y and _dock_edge(windows) == desk.room().end.y
+        and host.configures.size() == windows.size() and _commit_dock_buffers(host, windows),
+        "None settles the dock and reserved work area immediately with one final configure per tile")
+    game.set_dock_preference("animation", "slide")
+    desk.release_focus()
+    var intermediate := await _dock_motion_sample(host, windows, true)
+    game.reduced_motion = true
+    for window in windows: host.sample(window.slot)
+    check(intermediate and dock.visible and not game.hud.dock_moving() and not desk.animating() and desk.room() == reserved
+        and _dock_edge(windows) == reserved.end.y and host.configures.size() == windows.size()
+        and _commit_dock_buffers(host, windows), "Reduce motion settles a running dock transition and sends only final sizes")
+    game.set_dock_preference("visibility", "always")
+    desk.focus(windows[1].id)
+    for window in windows: host.sample(window.slot)
+    check(dock.visible and desk.app_focused() and desk.room() == reserved and host.configures.is_empty(),
+        "Always show keeps the dock and reserved geometry when a native app takes focus")
+
+
+func _reset_dock_preferences() -> void:
+    for key: String in game.DOCK_DEFAULTS: game.set_dock_preference(key, game.DOCK_DEFAULTS[key])
 
 
 func _dock_pins() -> void:
     var desk = game.desktop
     var original = desk.host
-    var host := ClientHost.new()
-    host.choices = [{"kind":"firefox", "title":"Firefox"}]
+    var previous_motion: bool = game.reduced_motion
+    var host := WindowClientHost.new()
+    host.desk = desk
+    host.choices = [{"kind":"firefox", "title":"Firefox"}, {"kind":"terminal", "title":"Terminal"}]
     desk.host = host
     desk.changed.emit()
-    await click(game.hud.get_node("System"))
-    await _tap(game, "Settings")
-    if await _tap(game, "DockSettings"):
-        check(game.panel == "dock_settings", "Settings opens the dedicated Dock settings menu")
-        if await _tap(game, "Pin-firefox"):
-            var pins := ConfigFile.new()
-            var loaded := pins.load(game._interface_path.get_base_dir().path_join("dock-pins.cfg"))
-            check(loaded == OK and pins.get_value("dock", "apps", PackedStringArray()) == PackedStringArray(["firefox"]),
-                "Pinning an available Linux app saves its catalog ID separately from System preferences")
+    game.reduced_motion = true
+    await click(game.hud.target("system"))
+    if await _tap(game, "Settings"):
+        var settings = desk.frame("settings")
+        await _dock_preferences(settings)
+        await _edit_slots(settings)
         game.close_panel()
         desk.close_window("settings")
-        var pin := game.find_child("DockApp_firefox", true, false) as Button
-        check(pin and _target(pin) and pin.accessibility_name == "Firefox", "A newly pinned app is reachable from the dock")
-        if pin:
-            var surface := Surface.new()
-            surface.setup(host, 0)
-            desk.attach(0, "firefox", "Firefox", surface, desk.workspace, false)
-            desk.minimize("app0")
-            await click(pin)
-            var window = desk.frame("app0")
-            check(window and window.visible and desk.active == "app0",
-                "The pinned icon brings the existing Linux app back into focus")
-            desk.detach("app0")
-        game.dock_pins.set_pinned("firefox", false)
+        await _hidden_slot_shortcuts(host)
     game.close_panel()
     desk.close_window("settings")
+    for index in DockPins.DEFAULT_ACTIONS.size():
+        game.dock_pins.assign_slot(index, DockPins.DEFAULT_ACTIONS[index])
+    _reset_dock_preferences()
     desk.host = original
     desk.changed.emit()
     host.free()
+    game.reduced_motion = previous_motion
+    await process_frame
+
+
+func _set_dock_option(picker: OptionButton, selected: int) -> void:
+    await _reveal(picker)
+    await click(picker)
+    await keyboard(KEY_HOME)
+    for step in selected: await keyboard(KEY_DOWN)
+    await keyboard(KEY_ENTER)
+
+
+func _dock_preferences(settings) -> void:
+    var visibility := settings.find_child("DockVisibility", true, false) as OptionButton
+    var placement := settings.find_child("DockPlacement", true, false) as OptionButton
+    var animation := settings.find_child("DockAnimation", true, false) as OptionButton
+    var duration := settings.find_child("DockDuration", true, false) as HSlider
+    check(visibility and placement and animation and duration, "Settings exposes the four dock preferences")
+    if not visibility or not placement or not animation or not duration: return
+    if settings.find_child("JumpToDock", true, false) and await _tap(settings, "JumpToDock"):
+        check(visibility.has_focus(), "The Dock jump focuses Visibility")
+    check(visibility.item_count == 3 and visibility.selected == 0 and placement.item_count == 2
+        and animation.item_count == 4 and duration.min_value == 80 and duration.max_value == 600 and duration.value == 220,
+        "Dock Settings starts with all choices and the saved duration range")
+    await _set_dock_option(visibility, 1)
+    check(game.dock_preference("visibility") == "always" and game.hud.target("apps").visible,
+        "Always show takes effect on the live dock")
+    await _set_dock_option(placement, 1)
+    await _set_dock_option(animation, 2)
+    await _reveal(duration)
+    duration.grab_focus()
+    await keyboard(KEY_RIGHT)
+    await _set_dock_option(visibility, 2)
+    var choices := ConfigFile.new()
+    check(choices.load(game._interface_path) == OK and choices.get_value("dock", "visibility", "") == "hidden"
+        and choices.get_value("dock", "placement", "") == "overlay"
+        and choices.get_value("dock", "animation", "") == "fade"
+        and choices.get_value("dock", "duration_ms", 0) == 221
+        and settings.find_child("DockDurationValue", true, false).text == L10n.text("%d ms") % 221,
+        "Visibility, placement, animation, and keyboard duration changes save in the sandbox profile")
+    check(not game.hud.target("apps").visible and game.hud.first_dock_button() == null
+        and game.hud.target("system").visible and game.bottom_inset() == 0.,
+        "Hidden removes the entire bottom dock and leaves status controls available")
+
+
+func _edit_slots(settings) -> void:
+    if not await _tap(settings, "DockSettings"): return
+    var editor := game._menus.find_child("DockSettings", true, false) as Control
+    var search := editor.find_child("SearchDockApps", true, false) as LineEdit if editor else null
+    var pins = game.dock_pins
+    check(game.panel == "dock_settings" and search and search.has_focus()
+        and pins.slots == DockPins.DEFAULT_ACTIONS, "Dock settings opens with search and all eight numbered slots")
+    if not search: return
+    if await _tap(editor, "DockSlot3"):
+        await keyboard(KEY_DELETE)
+        var slot := editor.find_child("DockSlot3", true, false) as Button
+        check(slot.has_focus() and not pins.slot_action(2) and pins.slot_action(3) == "tile",
+            "Delete empties only the selected numbered slot and keeps it focused")
+        if await _tap(editor, "DockAction_apps"):
+            check(not pins.slot_action(0) and pins.slot_action(2) == "apps"
+                and game.hud.slot_hint("apps") == "3", "Moving Apps to slot 3 clears slot 1 and updates its keyboard hint")
+
+    if await _tap(editor, "DockSlot4"):
+        await keyboard(KEY_ENTER)
+        check(search.has_focus(), "Enter on a slot focuses action and app search")
+        for letter: int in [KEY_F, KEY_I, KEY_R, KEY_E]:
+            _key(letter, true)
+            _key(letter, false)
+        await process_frame
+        await keyboard(KEY_DOWN)
+        var result := editor.find_child("DockAppChoice_firefox", true, false) as Button
+        check(result and result.has_focus() and search.text.to_lower() == "fire",
+            "Search filters installed apps and Down focuses the matching choice")
+        search.grab_focus()
+        await keyboard(KEY_ENTER)
+        var slot := editor.find_child("DockSlot4", true, false) as Button
+        check(slot.has_focus() and pins.slot_action(3) == "launch:firefox" and pins.slot_action(2) == "apps"
+            and game.hud.slot_hint("launch:firefox") == "4" and game.hud.target("tile") == null,
+            "Search assigns Firefox to the precise slot and removes its previous Tile action")
+
+    if await _tap(editor, "AddDockSlot"):
+        var ninth := editor.find_child("DockSlot9", true, false) as Button
+        check(ninth and ninth.has_focus() and pins.slots.size() == 9 and not pins.slot_action(8),
+            "Add slot creates and focuses one new empty slot")
+        if await _tap(editor, "DockAppChoice_firefox"):
+            check(pins.slot_action(8) == "launch:firefox" and not pins.slot_action(3),
+                "Reassigning an app moves it without duplicating its former slot")
+        if await _tap(editor, "DockEmpty"):
+            check(not pins.slot_action(8) and pins.slot_action(2) == "apps",
+                "Empty clears the added slot and leaves adjacent actions")
+        if await _tap(editor, "DockSlot4"): await _tap(editor, "DockAppChoice_firefox")
+
+    var pins_file := ConfigFile.new()
+    var path: String = game._interface_path.get_base_dir().path_join("dock-pins.cfg")
+    check(pins_file.load(path) == OK and pins_file.get_value("dock", "slots", PackedStringArray()) == PackedStringArray(pins.slots)
+        and pins.slot_action(3) == "launch:firefox", "Dock editor saves the exact numbered assignments and empty positions")
+    await _tap(editor, "DockSettingsBack")
+    var back_target := settings.find_child("DockSettings", true, false) as Button
+    check(not game.panel and game.desktop.active == "settings" and back_target.has_focus(),
+        "Back returns to the same Settings window and restores Dock settings focus")
+
+
+func _hidden_slot_shortcuts(host: WindowClientHost) -> void:
+    var desk = game.desktop
+    var surface := Surface.new()
+    surface.setup(host, 0)
+    desk.attach(0, "firefox", "Firefox", surface, desk.workspace, false)
+    desk.minimize("app0")
+    await keyboard(KEY_1)
+    check(not game.panel and desk.frame("app0").minimized, "An empty first slot has no dock action")
+    await keyboard(KEY_3)
+    check(game.panel == "apps" and not game.hud.target("apps").visible,
+        "Pressing 3 opens the reassigned Apps action with the dock hidden")
+    await keyboard(KEY_ESCAPE)
+    await keyboard(KEY_4)
+    var window = desk.frame("app0")
+    check(window and window.visible and desk.active == "app0" and not game.hud.target("launch:firefox").visible,
+        "Pressing 4 restores the assigned native app while its dock icon is hidden")
+    host.received_keys.clear()
+    await keyboard(KEY_3)
+    check(not game.panel and host.received_keys.filter(func(event): return event.physical_keycode == KEY_3).size() == 2,
+        "A focused native app receives bare numbers instead of dock actions")
+    desk.detach("app0")
+
+    for index in game.dock_pins.slots.size(): game.dock_pins.assign_slot(index, "")
+    game.set_dock_preference("visibility", "always")
+    game.set_dock_preference("placement", "reserve")
+    check(game.hud.first_dock_button() == null and game.hud.bottom_inset() == 0.
+        and game.hud.target("apps") == null and game.hud.target("system").visible,
+        "An entirely empty dock releases its reserved space")
+    await keyboard(KEY_TAB)
+    check(game.hud.target("system").has_focus(), "Tab enters the status bar with no dock buttons")
+    await keyboard(KEY_ESCAPE)
+    await _chord(KEY_SPACE)
+    check(game.panel == "apps", "The global launcher works after removing every dock action")
+    await keyboard(KEY_ESCAPE)
+
+
+func _legacy_dock_profile() -> void:
+    var profile := profile_root().path_join("sandbox-dock-legacy-%d-%d" % [Time.get_ticks_usec(), randi()])
+    var directory := Platform.session_folder(profile).path_join("Sandbox")
+    var preferences := ConfigFile.new()
+    preferences.set_value("dock", "auto_hide", false)
+    var pins_file := ConfigFile.new()
+    pins_file.set_value("dock", "apps", PackedStringArray(["firefox", "terminal", "firefox", "bad id"]))
+    var pin_path := directory.path_join("dock-pins.cfg")
+    var prepared := DirAccess.make_dir_recursive_absolute(directory) == OK \
+        and preferences.save(directory.path_join("interface.cfg")) == OK and pins_file.save(pin_path) == OK
+    check(prepared, "Create a disposable profile with legacy dock saves")
+    if not prepared: return
+    await _load_dock_profile(profile)
+    var slots: Array = game.dock_pins.slots
+    check(game.dock_preference("visibility") == "always" and game.hud.target("apps").visible
+        and game.dock_preference("placement") == "reserve" and slots.slice(0, 8) == DockPins.DEFAULT_ACTIONS
+        and slots.slice(8) == ["launch:firefox", "launch:terminal"],
+        "Legacy auto-hide and pinned apps restore with their original meaning")
+    var migrated := ConfigFile.new()
+    check(migrated.load(pin_path) == OK and migrated.get_value("dock", "slots", PackedStringArray()) == PackedStringArray(slots)
+        and not migrated.has_section_key("dock", "apps"), "Legacy app pins migrate to numbered slots on disk")
+    game.reduced_motion = true
+    game.set_dock_preference("visibility", "hidden")
+    game.set_dock_preference("placement", "overlay")
+    game.set_dock_preference("animation", "none")
+    game.set_dock_preference("duration_ms", 480)
+    game.dock_pins.assign_slot(0, "launch:firefox")
+    game.queue_free()
+    await process_frame
+
+    await _load_dock_profile(profile)
+    check(game.dock_preference("visibility") == "hidden" and game.dock_preference("placement") == "overlay"
+        and game.dock_preference("animation") == "none" and game.dock_preference("duration_ms") == 480
+        and game.dock_pins.slot_action(0) == "launch:firefox" and not game.dock_pins.slot_action(8)
+        and game.dock_pins.slot_action(9) == "launch:terminal" and game.hud.first_dock_button() == null,
+        "Reopening the sandbox restores every saved dock preference and the exact migrated shortcut positions")
+    game.queue_free()
+    await process_frame
+
+
+func _load_dock_profile(profile: String) -> void:
+    var entry = load(SCENE).instantiate()
+    entry.qa_path = profile
+    root.add_child(entry)
+    current_scene = entry
+    await entry.started
+    game = entry
     await process_frame
 
 

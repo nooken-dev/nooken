@@ -1,13 +1,13 @@
 extends Control
-## The dock keeps an invariant slot per action. The round art responds to
-## hover and press without displacing adjacent controls or their shortcuts.
+## The dock packs occupied slots together. Keyboard shortcuts always refer
+## to the saved slot numbers, even if a preceding slot is empty.
 const U := preload("res://ui/paint.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
 const DockPins := preload("res://sandbox/hud/dock_pins.gd")
 const Bindings := preload("res://desktop/keybindings.gd")
 const BEZEL := preload("res://sandbox/hud/bezel.svg")
 const SYMBOLS := preload("res://sandbox/hud/symbols.svg")
-const ACTIONS := ["apps", "windows", "next", "tile", "hide", "left", "right", "center"]
+const ACTIONS := DockPins.DEFAULT_ACTIONS
 const SHORTCUTS := {"apps":["launcher", "all_apps"], "windows":["screens", "desktop_screens"],
     "next":["focus_right", "next"], "hide":["minimize"]}
 
@@ -22,9 +22,10 @@ var _hint_text: Label
 var _pins: DockPins
 var _pin_scroll: ScrollContainer
 var _pin_row: HBoxContainer
-var _pin_buttons: Dictionary[String, Button] = {}
-var _pin_entries: Array = []
+var _row: Array[Control] = []
+var _numbers: Dictionary[String, int] = {}
 var clock_source: Callable
+var motion_time: Callable
 var _bar := preload("res://sandbox/hud/status_bar.gd").new()
 var _bindings: Bindings
 var _state := {"entries":[], "active":"", "system":{}, "windows":0, "visible":0,
@@ -33,7 +34,8 @@ var _scale := 1.
 var _pulse := 0.
 var _flashing: Button
 var _animation: Tween
-var _dock_slide: Tween
+var _motion = ClassDB.instantiate(&"NookenScrollMotion") if ClassDB.class_exists(&"NookenScrollMotion") else null
+var _mode := "slide"
 var _dock_shown := true
 var _dock_offset := 0.
 var _dock_top := 0.
@@ -52,25 +54,28 @@ func _ready() -> void:
     _hint.mouse_filter = MOUSE_FILTER_IGNORE
     _hint_text = Enamel.label(U.txt(_hint, "", U.CAPTION, &"sandbox.chrome_text"))
     _hint.hide()
-    for i in ACTIONS.size():
-        var id: String = ACTIONS[i]
-        var button := _button(self, id.capitalize(), id)
-        button.toggle_mode = id == "tile"
-        button.draw.connect(_draw_button.bind(button, i))
-        _buttons[id] = button
+    set_process(false)
     _pin_scroll = Enamel.scroll(self, true)
     _pin_scroll.name = "DockAppPins"
     _pin_row = U.row(_pin_scroll, 0)
     resized.connect(_layout)
     U.watch_palette(self, _layout)
-    _layout()
-    _refresh()
+    _sync_pins()
 
 
-func _button(parent: Control, key: String, action: String) -> Button:
+func _button(parent: Control, action: String) -> Button:
     # Paint supplies input and focus while the dock paints its own circular face.
     var button := U.round_btn(parent, "", "", action_requested.emit.bind(action), U.MINI, U.CLEAR)
-    button.name = key
+    var index := ACTIONS.find(action)
+    if index >= 0:
+        button.name = action.capitalize()
+        button.toggle_mode = action == "tile"
+        button.draw.connect(_draw_button.bind(button, index))
+    else:
+        var kind := action.trim_prefix(DockPins.LAUNCH_PREFIX)
+        button.name = "DockApp_" + kind
+        button.draw.connect(_draw_pin.bind(button, kind))
+    button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
     for state: String in ["normal", "disabled", "hover", "hover_pressed", "pressed", "focus"]:
         button.add_theme_stylebox_override(state, _empty)
     button.focus_entered.connect(_show_hint.bind(button), CONNECT_DEFERRED)
@@ -99,7 +104,7 @@ func set_bindings(bindings: Bindings, workspace_count: int) -> void:
 func refresh_shortcut_hints() -> void:
     _refresh()
     var owner := get_viewport().gui_get_focus_owner()
-    if owner is Button and owner in _buttons.values(): _show_hint(owner)
+    if owner is Button and _buttons.find_key(owner) != null: _show_hint(owner)
 
 
 func shortcut_hint(title: String, ids: Array, extra := "") -> String:
@@ -119,41 +124,61 @@ func workspace_hint(page: int) -> String:
 
 
 func set_pins(pins: DockPins) -> void:
+    if _pins: _pins.changed.disconnect(_sync_pins)
     _pins = pins
     pins.changed.connect(_sync_pins)
     _sync_pins()
 
 
 func _sync_pins() -> void:
-    var entries: Array = []
-    var choices := _pins.apps()
-    for kind in _pins.ids:
-        for app: Dictionary in choices:
-            if app.kind == kind:
-                entries.append([kind, app.title, _pins.app_icon(kind)])
-                break
-    if entries == _pin_entries: return
-
-    var restore := ""
-    for kind in _pin_buttons:
-        if _pin_buttons[kind].has_focus():
-            restore = kind
-            break
-    _pin_entries = entries
-    _pin_buttons.clear()
-    U.clear(_pin_row)
-    for entry: Array in entries:
-        var kind: String = entry[0]
-        var button := _button(_pin_row, "DockApp_" + kind, "launch:" + kind)
-        button.accessibility_name = entry[1]
-        button.tooltip_text = entry[1]
-        button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-        button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-        button.draw.connect(_draw_pin.bind(button, entry[2]))
-        _dock_input(button)
-        _pin_buttons[kind] = button
+    # Reuse controls by action, including when a shortcut moves across the
+    # scroll boundary. Tree order is also the keyboard traversal order.
+    var slots: Array = _pins.slots if _pins else ACTIONS
+    var previous := _buttons
+    _buttons = {}
+    _row.clear()
+    _numbers.clear()
+    var focused := get_viewport().gui_get_focus_owner()
+    for i in slots.size():
+        var id: String = slots[i]
+        if not id: continue
+        if id.begins_with(DockPins.LAUNCH_PREFIX) and not _pins.app_available(id.trim_prefix(DockPins.LAUNCH_PREFIX)):
+            continue
+        var index := _buttons.size()
+        var fixed := index < ACTIONS.size()
+        var parent: Control = self if fixed else _pin_row
+        var button: Button = previous.get(id)
+        if not button:
+            button = _button(parent, id)
+        elif button.get_parent() != parent:
+            button.reparent(parent, false)
+            button.show()
+            button.modulate.a = 1.
+        var order := _hint.get_index() + 1 + index if fixed else index - ACTIONS.size()
+        if button.get_index() != order: parent.move_child(button, order)
+        _numbers[id] = i + 1
+        _buttons[id] = button
+        if fixed: _row.append(button)
+    for id: String in previous:
+        if _buttons.has(id): continue
+        var button: Button = previous[id]
+        if button == _flashing:
+            if _animation: _animation.kill()
+            _flashing = null
+        button.get_parent().remove_child(button)
+        button.queue_free()
+    if _buttons.size() > ACTIONS.size(): _row.append(_pin_scroll)
+    else: _pin_scroll.hide()
     _layout()
-    if _dock_shown and _pin_buttons.has(restore): _pin_buttons[restore].grab_focus()
+    _refresh()
+    if _dock_shown and focused is Button and _buttons.find_key(focused) != null and not focused.disabled:
+        if not focused.has_focus(): focused.grab_focus()
+        _show_hint.call_deferred(focused)
+
+
+func slot_hint(id: String) -> String:
+    var number: int = _numbers.get(id, 0)
+    return str(number) if number > 0 and number <= ACTIONS.size() else ""
 
 
 func _notification(what: int) -> void:
@@ -176,13 +201,18 @@ func _refresh() -> void:
         L10n.text("Cycle through windows"), L10n.text("Float windows") if _state.tiled else L10n.text("Tile windows"),
         L10n.text("Minimize the active window"), L10n.text("Orbit left"), L10n.text("Orbit right"),
         L10n.text("Reset the camera view")]
-    _buttons.next.disabled = _state.windows == 0
-    _buttons.hide.disabled = _state.visible == 0
-    _buttons.tile.set_pressed_no_signal(_state.tiled)
-    for i in ACTIONS.size():
-        var button: Button = _buttons[ACTIONS[i]]
-        button.accessibility_name = labels[i]
-        button.tooltip_text = shortcut_hint(hints[i], SHORTCUTS.get(ACTIONS[i], []), str(i + 1))
+    for id: String in _buttons:
+        var button := _buttons[id]
+        var index := ACTIONS.find(id)
+        if index >= 0:
+            if id == "next": button.disabled = _state.windows == 0
+            if id == "hide": button.disabled = _state.visible == 0
+            if id == "tile": button.set_pressed_no_signal(_state.tiled)
+            button.accessibility_name = labels[index]
+            button.tooltip_text = shortcut_hint(hints[index], SHORTCUTS.get(id, []), slot_hint(id))
+        else:
+            button.accessibility_name = _pins.app_title(id.trim_prefix(DockPins.LAUNCH_PREFIX))
+            button.tooltip_text = shortcut_hint(button.accessibility_name, [], slot_hint(id))
         button.accessibility_description = button.tooltip_text
         _dock_input(button)
         button.mouse_default_cursor_shape = CURSOR_ARROW if button.disabled else CURSOR_POINTING_HAND
@@ -212,40 +242,36 @@ func _flash(value: float) -> void:
 
 
 func _layout() -> void:
-    # Keep the action controls available while additional app pins scroll.
+    # Keep eight targets and at least one scrollable cell on narrow screens.
     var compact := Enamel.compact(size)
     var desired := U.px(U.SANDBOX_DOCK_COMPACT if compact else U.SANDBOX_DOCK)
-    var count := _pin_buttons.size()
-    var gap := U.px(U.SM) if count else 0
-    var available := maxf(1., size.x - U.px(U.SM) * 2 - gap)
-    var slots := ACTIONS.size() + int(count > 0)
-    var cell := maxf(1., floorf(minf(desired, available / slots)))
+    var available := maxf(1., size.x - U.px(U.SM) * 2)
+    var cell := maxf(1., floorf(minf(desired, available / maxi(1, _row.size()))))
     _scale = cell / U.metric(U.SANDBOX_DOCK)
-    var actions_width := ACTIONS.size() * cell
-    var shown := mini(count, maxi(0, floori((available - actions_width) / cell)))
-    var pin_width := shown * cell
+    var shown := mini(_buttons.size(), maxi(1, floori(available / cell)))
     var height := cell
-    if count > shown:
-        height = maxf(height, cell + _pin_scroll.get_h_scroll_bar().get_combined_minimum_size().y)
-    var x := roundf((size.x - actions_width - gap - pin_width) * .5)
+    if shown < _buttons.size():
+        height += _pin_scroll.get_h_scroll_bar().get_combined_minimum_size().y
+    var x := roundf((size.x - shown * cell) * .5)
     var offset := U.px(U.GAP) + U.px(U.RULE) if compact else U.px(U.LG)
     _dock_top = size.y - height - offset
-    var depth := ceilf(size.y - _dock_top + U.px(U.SNUG))
+    var depth := ceilf(size.y - _dock_top + U.px(U.SNUG)) if shown else 0.
     var changed := _dock_depth != depth
     _dock_depth = depth
 
-    for id: String in ACTIONS:
+    for id: String in _buttons:
         var button := _buttons[id]
-        button.size = Vector2.ONE * cell
-        button.position.x = x
-        button.queue_redraw()
-        x += cell
-    for button: Button in _pin_buttons.values():
         button.custom_minimum_size = Vector2.ONE * cell
+        if button.get_parent() == self:
+            button.size = button.custom_minimum_size
+            button.position.x = x
+            x += cell
         button.queue_redraw()
-    _pin_scroll.position.x = x + gap
-    _pin_scroll.size = Vector2(pin_width, height)
-    _slide_dock(_dock_offset)
+    if shown > ACTIONS.size():
+        _pin_scroll.position.x = x
+        _pin_scroll.size = Vector2((shown - ACTIONS.size()) * cell, height)
+    if not shown and dock_moving(): _finish_dock()
+    else: _present_dock(_dock_offset)
     if _hint.visible:
         var focused := get_viewport().gui_get_focus_owner()
         if focused is Button: _show_hint.call_deferred(focused)
@@ -267,23 +293,51 @@ func bottom_inset() -> float:
     return _dock_depth if _dock_shown else 0.
 
 
-func show_dock(value: bool) -> void:
-    if value == _dock_shown and not (U.reduced_motion and _dock_slide): return
+func visible_dock_inset() -> float:
+    if not visible or _row.is_empty() or not _row[0].visible or _row[0].modulate.a == 0.: return 0.
+    var height := size.y - _row[0].position.y
+    return height + U.px(U.SNUG) if height > 0. else 0.
+
+
+func dock_contains(point: Vector2) -> bool:
+    if not visible or not _dock_shown: return false
+    for item in _row:
+        if item.visible and item.modulate.a > 0. and item.get_global_rect().has_point(point): return true
+    return false
+
+
+func first_dock_button() -> Button:
+    if visible and _dock_shown:
+        for id: String in _buttons:
+            if not _buttons[id].disabled: return _buttons[id]
+    return null
+
+
+func dock_moving() -> bool:
+    return is_processing()
+
+
+func _now() -> int:
+    return motion_time.call() if motion_time.is_valid() else Time.get_ticks_usec()
+
+
+func show_dock(value: bool, mode: String, seconds: float) -> void:
+    var instant := mode == "none" or seconds <= 0. or U.reduced_motion or _row.is_empty()
+    if value == _dock_shown:
+        if instant and dock_moving(): _finish_dock()
+        return
     _dock_shown = value
     if not value: _hint.hide()
-    if _dock_slide: _dock_slide.kill()
-    _dock_slide = null
-    for button: Button in _buttons.values():
-        _dock_input(button)
-    for button: Button in _pin_buttons.values():
-        _dock_input(button)
-    _pin_scroll.mouse_filter = MOUSE_FILTER_STOP if value else MOUSE_FILTER_IGNORE
-    # Resize the work area once, independently of the dock's slide.
-    dock_inset_changed.emit()
-    var target := 0. if value else 1.
-    _dock_slide = U.motion(self, _slide_dock, _dock_offset, target, .22)
-    if _dock_slide:
-        _dock_slide.finished.connect(func(): _dock_slide = null)
+    for id: String in _buttons: _dock_input(_buttons[id])
+    _pin_scroll.mouse_behavior_recursive = MOUSE_BEHAVIOR_INHERITED if value else MOUSE_BEHAVIOR_DISABLED
+    # A reversal retraces the current effect from the last presented phase.
+    # The scene handles desktop reservation separately, once per destination.
+    if not dock_moving(): _mode = mode
+    if not instant and _motion and _motion.begin_scroll(_dock_offset, 0. if value else 1., _now(), seconds):
+        set_process(true)
+        _present_dock(_dock_offset)
+    else:
+        _finish_dock()
 
 
 func _dock_input(button: Button) -> void:
@@ -291,15 +345,33 @@ func _dock_input(button: Button) -> void:
     button.focus_mode = Control.FOCUS_ALL if _dock_shown and not button.disabled else Control.FOCUS_NONE
 
 
-func _slide_dock(offset: float) -> void:
-    _dock_offset = offset
-    var top := roundf(_dock_top + offset * _dock_depth)
-    var showing := offset < 1. or _dock_shown
-    for button: Button in _buttons.values():
-        button.position.y = top
-        button.visible = showing
-    _pin_scroll.position.y = top
-    _pin_scroll.visible = showing and not _pin_buttons.is_empty()
+func _process(_delta: float) -> void:
+    var phase: float = _motion.offset_at(_now())
+    if U.reduced_motion or phase == (0. if _dock_shown else 1.): _finish_dock()
+    else: _present_dock(phase)
+
+
+func _finish_dock() -> void:
+    if _motion: _motion.stop()
+    set_process(false)
+    _present_dock(0. if _dock_shown else 1.)
+
+
+func _present_dock(phase: float) -> void:
+    _dock_offset = phase
+    var fade := _mode == "fade"
+    var showing := phase < 1. or _dock_shown
+    for i in _row.size():
+        var item := _row[i]
+        var shift := 0. if fade else phase
+        if _mode == "stagger":
+            # The leading edge tracks the windows. Later cells take a shorter
+            # part of the same curve, staying below that edge on both passes.
+            var delay := .55 * i / maxi(1, _row.size() - 1)
+            shift = minf(1., phase / (1. - delay))
+        item.position.y = roundf(_dock_top + shift * _dock_depth)
+        item.modulate.a = 1. - phase if fade else 1.
+        item.visible = showing
 
 
 func datetime() -> Dictionary:
@@ -320,7 +392,8 @@ func _draw_button(button: Button, index: int) -> void:
     button.draw_texture_rect_region(SYMBOLS, box, Rect2(index * unit, 0, unit, unit), shade)
 
 
-func _draw_pin(button: Button, icon: Texture2D) -> void:
+func _draw_pin(button: Button, kind: String) -> void:
+    var icon := _pins.app_icon(kind)
     var box := _draw_bezel(button, false).grow(-button.size.x * .22)
     if icon:
         button.draw_texture_rect(icon, box, false)

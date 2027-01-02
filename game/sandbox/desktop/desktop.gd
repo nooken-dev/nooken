@@ -27,6 +27,58 @@ signal notice(message: String)
 signal layout_changed(page: int, mode: String, ratio: float)
 signal shortcut_requested(target: String)
 
+class Divider extends Control:
+    var target := Rect2()
+    var _moving := false
+    var _motion = ClassDB.instantiate(&"NookenWindowMotion") if ClassDB.class_exists(&"NookenWindowMotion") else null
+    var _grip_size := Vector2.ZERO
+
+    func place(bounds: Rect2, axis: int, now: int, seconds: float, preview: bool) -> void:
+        var drawn := get_rect()
+        if visible and seconds > 0. and _motion:
+            if preview and _moving:
+                # Update the live resize under the room's running offset.
+                drawn = Rect2(drawn.position + bounds.position - target.position,
+                    (drawn.size + bounds.size - target.size).max(Vector2.ZERO))
+            elif bounds != target:
+                _moving = _motion.begin_frame(drawn, bounds, now, seconds)
+        else:
+            _stop()
+        target = bounds
+        var thickness := U.px(U.XXS)
+        var length := U.px(U.ACTION)
+        _grip_size = Vector2(thickness, length) if axis == 0 else Vector2(length, thickness)
+        mouse_default_cursor_shape = CURSOR_HSIZE if axis == 0 else CURSOR_VSIZE
+        _paint(drawn if _moving else target)
+        show()
+
+    func sample(now: int, running: bool) -> void:
+        if not _moving: return
+        if running:
+            _paint(_motion.frame_at(now, target))
+        else:
+            _stop()
+            _paint(target)
+
+    func conceal() -> void:
+        _stop()
+        hide()
+
+    func _stop() -> void:
+        if _moving: _motion.stop()
+        _moving = false
+
+    func _paint(bounds: Rect2) -> void:
+        position = bounds.position
+        size = bounds.size
+        var grip := get_child(0) as Control
+        grip.size = _grip_size.min(size)
+        grip.position = (size - grip.size) * .5
+
+
+# The scene resolves its HUD state before any projection of the new focus.
+# The callback returns top and bottom insets plus scaled travel seconds.
+var sync_room: Callable
 var host := Host.new()
 var shortcuts := Shortcuts.new()
 var active := ""
@@ -42,8 +94,9 @@ var _canvas: Control
 var _clip: Control
 var _stack: Control
 var _guide: Panel
-var _dividers: Array[Control] = []
+var _dividers: Array[Divider] = []
 var _tile_resize_button := MOUSE_BUTTON_NONE
+var _tile_resize_pointer_offset := Vector2.ZERO
 var _tile_resize_from_window := false
 var _tile_resize_scroll_origin := 0.
 var _tile_resize_clients: Dictionary[int, bool] = {}
@@ -51,9 +104,14 @@ var _strip_frames := {}
 var _scroll_workspace := 0
 var _scroll_offset := 0.
 var _scroll_target := 0.
+var _scrolling := false
 var _scroll_motion = ClassDB.instantiate(&"NookenScrollMotion") if ClassDB.class_exists(&"NookenScrollMotion") else null
 var _expansion_backdrop: Array[Frame] = []
 var _insets := Vector2.ZERO
+var _room_target := Rect2()
+var _room_drawn := Rect2()
+var _work_until := 0
+var _work_motion = ClassDB.instantiate(&"NookenWindowMotion") if ClassDB.class_exists(&"NookenWindowMotion") else null
 var _tools: Dictionary[String, Frame] = {}
 var _anchored: Dictionary[String, Vector2] = {}
 var _open: Dictionary[String, Frame] = {}
@@ -90,18 +148,30 @@ func setup(profile := "", saved_bindings: Variant = {}, save_bindings := Callabl
     _guide.add_theme_stylebox_override("panel", U.plate(&"desktop.snap_preview", U.R_CHIP, 0, 0, 0,
         &"desktop.snap_preview_edge", U.SELECT))
     _guide.hide()
-    _canvas.resized.connect(_reflow.bind(false))
+    _canvas.resized.connect(_viewport_resized)
     get_window().focus_exited.connect(_window_unfocused)
     Config.watch(self, ["desktop.layout", "ui.sizing"], _reflow)
     add_child(host)
     host.setup(self, profile)
 
 
-func set_insets(top: float, bottom: float) -> void:
+# Standalone HUD changes can request a work area transition or an immediate placement.
+func set_insets(top: float, bottom: float, seconds := -1.) -> void:
     var next := Vector2(top, bottom)
-    if _insets == next: return
-    _insets = next
-    _reflow()
+    if _insets != next:
+        _insets = next
+        if _canvas: _reflow(true, -1., seconds)
+    elif seconds == 0. or U.reduced_motion:
+        _snap_work_motion()
+
+
+func moving_work_area() -> bool:
+    return _work_until > 0
+
+
+func _viewport_resized() -> void:
+    _cancel_interaction()
+    _reflow(false, -1., 0.)
 
 
 func room() -> Rect2:
@@ -268,7 +338,7 @@ func open_from_device(slot: int, origin: Rect2) -> void:
     var expand := view.in_world
     if focus(view.id) and active == view.id and expand:
         # Reveal the target column before opening from the projected screen.
-        if is_processing():
+        if _scrolling:
             _stop_scroll()
             _draw_strip(_arrangement.desk(workspace).strip.offset)
         view.expand_from(origin)
@@ -498,16 +568,24 @@ func _members() -> Array[int]:
     return members
 
 
-func _update() -> void:
-    _reflow()
+func _update(animate := true, resize_offset := -1.) -> void:
+    var seconds := -1.
+    if sync_room.is_valid():
+        var geometry: Vector3 = sync_room.call()
+        var next := Vector2(geometry.x, geometry.y)
+        if next != _insets:
+            _insets = next
+            seconds = geometry.z
+    _reflow(animate, resize_offset, seconds)
     changed.emit()
 
 
-func _reflow(animate := true, resize_offset := -1.) -> void:
+func _reflow(animate := true, resize_offset := -1., room_seconds := -1.) -> void:
     # A new projection invalidates the native divider index held by a drag.
     _cancel_tile_resize()
     var current := _arrangement.desk(workspace)
     var area := room()
+    var work_seconds := _place_room(area, room_seconds)
     var density := _density()
     var selected := frame(active)
     var expanded := _expanded(selected) and selected.workspace == workspace and not selected.in_world and not selected.minimized
@@ -530,9 +608,7 @@ func _reflow(animate := true, resize_offset := -1.) -> void:
     var scroll: bool = current.mode == "niri" and current.strip != null
     var clipped := scroll and not expanded
     _clip.clip_contents = clipped
-    _clip.position = area.position if clipped else Vector2.ZERO
-    _clip.size = area.size if clipped else _canvas.size
-    _stack.position = -_clip.position
+    _draw_clip()
     if scroll:
         if _scroll_workspace != workspace:
             _stop_scroll()
@@ -561,16 +637,16 @@ func _reflow(animate := true, resize_offset := -1.) -> void:
         if _anchored.has(view.id): view.floating = _tool_rect(view.id, _anchored[view.id])
         var id := view.get_instance_id()
         var focused := _focused and active == view.id
-        var settle := animate and not resizing(view) and view != _drag
+        var settle := (animate or work_seconds > 0.) and not resizing(view) and view != _drag
         if fullscreen:
             view.present(get_viewport().get_visible_rect(), focused, settle)
         elif expanded:
-            view.present(area, focused, settle)
+            view.present(area, focused, settle, Vector2.ZERO, work_seconds)
         elif scroll and slots.has(id) and not view.maximized:
             var bounds: Rect2 = slots[id]
             _strip_frames[id] = bounds
-            if view.visible or Rect2(bounds.position + pan, bounds.size).intersects(area):
-                view.present(bounds, focused, settle, pan)
+            if view.visible or Rect2(bounds.position + pan, bounds.size).intersects(_room_drawn):
+                view.present(bounds, focused, settle, pan, work_seconds)
         else:
             var bounds := area
             if not view.maximized:
@@ -578,7 +654,7 @@ func _reflow(animate := true, resize_offset := -1.) -> void:
                 else:
                     var snap := Arrangement.snap_area(area, current.snaps[id], density) if current.snaps.has(id) else Rect2()
                     bounds = snap if snap.has_area() else _fit(view.floating, area)
-            view.present(bounds, focused, settle)
+            view.present(bounds, focused, settle, Vector2.ZERO, work_seconds)
     if expanded:
         selected.move_to_front()
         if not selected.in_transition(): _hide_expansion_backdrop()
@@ -594,7 +670,52 @@ func _reflow(animate := true, resize_offset := -1.) -> void:
             _scroll_target = current.strip.offset
             _draw_strip(_scroll_target)
     else: _stop_scroll()
-    _draw_dividers(current.bars, density, expanded)
+    _draw_dividers(current.bars, density, expanded, work_seconds)
+
+
+func _place_room(area: Rect2, seconds: float) -> float:
+    var now := motion_time()
+    if _room_target != area or seconds == 0.:
+        _room_target = area
+        if seconds > 0. and not U.reduced_motion and _work_motion \
+                and _work_motion.begin_frame(_room_drawn, area, now, seconds):
+            _work_until = now + roundi(seconds * 1000000.)
+        else:
+            if _work_motion: _work_motion.stop()
+            _work_until = 0
+            _room_drawn = area
+        set_process(_scrolling or moving_work_area())
+    if moving_work_area(): return _remaining_work_motion(now)
+    return 0. if seconds >= 0. else -1.
+
+
+func _remaining_work_motion(now: int) -> float:
+    return maxf(0., float(_work_until - now) / 1000000.)
+
+
+func _draw_clip() -> void:
+    var clipped := _clip.clip_contents
+    _clip.position = _room_drawn.position if clipped else Vector2.ZERO
+    _clip.size = _room_drawn.size if clipped else _canvas.size
+    _stack.position = -_clip.position
+
+
+func _sample_work_motion(now: int, running: bool) -> void:
+    _room_drawn = _work_motion.frame_at(now, _room_target) if running else _room_target
+    if _clip.clip_contents: _draw_clip()
+    for divider: Divider in _dividers: divider.sample(now, running)
+    if not running:
+        _work_until = 0
+        _work_motion.stop()
+    if _clip.clip_contents and not _scrolling and _tile_resize_button == MOUSE_BUTTON_NONE:
+        _draw_strip(_scroll_offset)
+
+
+func _snap_work_motion() -> void:
+    if not moving_work_area(): return
+    _sample_work_motion(motion_time(), false)
+    for view: Frame in _open.values(): view.finish_work_area_motion()
+    set_process(_scrolling)
 
 
 func _hide_expansion_backdrop() -> void:
@@ -606,21 +727,23 @@ func _hide_expansion_backdrop() -> void:
 func _window_motion_finished(view: Frame) -> void:
     if view.id == active and _expanded(view):
         _hide_expansion_backdrop()
-    if _strip_frames.has(view.get_instance_id()) and not view.target_frame().intersects(_clip.get_global_rect()):
+    if _strip_frames.has(view.get_instance_id()) and not view.presented_frame().intersects(_clip.get_global_rect()):
         view.hide_frame()
 
 
 func _stop_scroll() -> void:
-    if not is_processing(): return
+    if not _scrolling: return
     _scroll_motion.stop()
-    set_process(false)
+    _scrolling = false
+    set_process(moving_work_area())
 
 
 func _animate_scroll(target: float) -> void:
-    if target == _scroll_target and (is_processing() or _scroll_offset == target): return
+    if target == _scroll_target and (_scrolling or _scroll_offset == target): return
     _scroll_target = target
     var seconds := Frame.transition_seconds(HudMotion.preferences(null))
     if _scroll_motion and _scroll_motion.begin_scroll(_scroll_offset, target, motion_time(), seconds):
+        _scrolling = true
         set_process(true)
         return
     _stop_scroll()
@@ -628,9 +751,14 @@ func _animate_scroll(target: float) -> void:
 
 
 func _process(_delta: float) -> void:
-    var offset: float = _scroll_target if U.reduced_motion else _scroll_motion.offset_at(motion_time())
-    if offset == _scroll_target: _stop_scroll()
-    _draw_strip(offset)
+    var now := motion_time()
+    if moving_work_area():
+        _sample_work_motion(now, not U.reduced_motion and now < _work_until)
+    if _scrolling:
+        var offset: float = _scroll_target if U.reduced_motion else _scroll_motion.offset_at(now)
+        if offset == _scroll_target: _stop_scroll()
+        _draw_strip(offset)
+    set_process(_scrolling or moving_work_area())
 
 
 func _strip_pan() -> Vector2:
@@ -646,53 +774,47 @@ func _draw_strip(offset: float) -> void:
         if not view: continue
         var bounds: Rect2 = _strip_frames[id]
         var exposed := Rect2(bounds.position + pan, bounds.size).intersects(area)
-        if view.visible and (exposed or view.in_transition()):
+        if view.visible:
             view.pan_to(pan)
+            if not view.in_transition() and not view.presented_frame().intersects(area): view.hide_frame()
         elif exposed:
             view.present(bounds, _focused and active == view.id, false, pan)
-        elif view.visible:
-            view.hide_frame()
 
 
-func _draw_dividers(bars: Array[Dictionary], density: Vector2, maximized := false) -> void:
+func _draw_dividers(bars: Array[Dictionary], density: Vector2, maximized := false,
+        work_seconds := -1., preview := false) -> void:
     if maximized and _arrangement.policy: _arrangement.policy.hide_dividers()
     var count := 0 if maximized else bars.size()
+    var now := motion_time()
     for i in count:
         if i == _dividers.size():
-            var control := Control.new()
+            var control := Divider.new()
             control.name = "TileDivider%d" % i
             control.tooltip_text = L10n.text("Drag to resize the split. Double-click to make it even.")
             control.gui_input.connect(_divider_input.bind(control))
             _canvas.add_child(control)
             _canvas.move_child(control, _clip.get_index())
             U.panel(control, U.PAPER, U.R_TRACK)
+            control.hide()
             _dividers.append(control)
-        var node := _dividers[i]
         var bar := bars[i]
-        var rect: Rect2 = bar.rect
-        node.position = rect.position / density
-        node.size = rect.size / density
-        node.mouse_default_cursor_shape = Control.CURSOR_HSIZE if bar.axis == 0 else Control.CURSOR_VSIZE
-        var grip := node.get_child(0) as Control
-        var thickness := U.px(U.XXS)
-        var length := U.px(U.ACTION)
-        grip.size = (Vector2(thickness, length) if bar.axis == 0 else Vector2(length, thickness)).min(node.size)
-        grip.position = (node.size - grip.size) * .5
-        node.show()
-    for i in range(count, _dividers.size()): _dividers[i].hide()
+        _dividers[i].place(Arrangement.scale_rect(bar.rect, Vector2.ONE / density), bar.axis, now, work_seconds, preview)
+    for i in range(count, _dividers.size()): _dividers[i].conceal()
 
 
-func _divider_input(event: InputEvent, node: Control) -> void:
+func _divider_input(event: InputEvent, node: Divider) -> void:
     if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT or not event.pressed:
         return
-    if _tile_pointer(node.get_global_transform_with_canvas() * event.position, event): node.accept_event()
+    var point: Vector2 = node.get_global_transform_with_canvas() * event.position
+    if _tile_pointer(point, event, node): node.accept_event()
 
 
-func _tile_pointer(point: Vector2, event: InputEventMouse) -> bool:
+func _tile_pointer(point: Vector2, event: InputEventMouse, divider: Divider = null) -> bool:
     var button := event as InputEventMouseButton
     var density := _density()
     var overlays: Array[Rect2] = []
     if _tile_resize_button != MOUSE_BUTTON_NONE:
+        point += _tile_resize_pointer_offset
         if event is InputEventMouseMotion:
             var preview := _arrangement.resize_preview(point, density, _tile_resize_scroll_origin)
             if preview: _present_tile_resize(preview.frames, preview.bars, preview.get("offset", -1.))
@@ -710,13 +832,19 @@ func _tile_pointer(point: Vector2, event: InputEventMouse) -> bool:
         _cancel_tile_resize()
         return true
     if not button: return false
+    var shift := Vector2.ZERO
+    if divider:
+        # Hit the projected handle, then give it deltas from the displayed press.
+        shift = _map_point(point, divider.get_global_rect(), divider.target) - point
     for view: Frame in _open.values():
         if view.accepts_input() and not is_tiled(view):
-            overlays.append(Arrangement.scale_rect(view.presented_frame(), density))
-    var action: Dictionary = _arrangement.policy.pointer(point * density,
+            var drawn := view.presented_frame()
+            overlays.append(Arrangement.scale_rect(Rect2(drawn.position + shift, drawn.size), density))
+    var action: Dictionary = _arrangement.policy.pointer((point + shift) * density,
         button.button_index, button.pressed, button.double_click, overlays)
     if action.get("capture", false):
         _tile_resize_button = button.button_index
+        _tile_resize_pointer_offset = shift
         shortcuts.commands.capture(_tile_resize_button)
     return _apply_tile_action(action)
 
@@ -740,16 +868,24 @@ func _present_tile_resize(frames: Dictionary, bars: Array[Dictionary], offset: f
         if _tile_resize_button != MOUSE_BUTTON_NONE and bounds.size != previous.size:
             _tile_resize_clients[id] = true
         if not view.visible or view.target_frame() != presented:
-            view.present(bounds, _focused and active == view.id, false, pan)
-    _draw_dividers(bars, _density())
+            view.resize_preview(bounds, _focused and active == view.id, pan, moving_work_area())
+    _draw_dividers(bars, _density(), false, _remaining_work_motion(motion_time()), true)
+
+
+func _map_point(point: Vector2, from: Rect2, to: Rect2) -> Vector2:
+    return to.position + (point - from.position) * (to.size / from.size.max(Vector2.ONE))
 
 
 func _begin_tile_resize(view: Frame, point: Vector2, button: MouseButton) -> bool:
     if _expanded(view) or not is_tiled(view): return false
     var density := _density()
-    if not _arrangement.policy.begin_size(view.get_instance_id(), point * density,
-            Arrangement.scale_rect(view.presented_frame(), density)): return false
+    var shown := view.presented_frame()
+    var native_point := _map_point(point, shown, view.target_frame()) \
+        if moving_work_area() and layout_mode != "niri" else point
+    if not _arrangement.policy.begin_size(view.get_instance_id(), native_point * density,
+            Arrangement.scale_rect(shown, density)): return false
     _tile_resize_button = button
+    _tile_resize_pointer_offset = native_point - point
     _tile_resize_from_window = true
     if layout_mode == "niri":
         _stop_scroll()
@@ -759,6 +895,7 @@ func _begin_tile_resize(view: Frame, point: Vector2, button: MouseButton) -> boo
 
 func _clear_tile_resize() -> void:
     _tile_resize_button = MOUSE_BUTTON_NONE
+    _tile_resize_pointer_offset = Vector2.ZERO
     _tile_resize_from_window = false
     _tile_resize_clients.clear()
 
@@ -783,7 +920,7 @@ func has_point_at(point: Vector2) -> bool:
 
 
 func _view_at(point: Vector2) -> Frame:
-    if _clip.clip_contents and not room().has_point(point): return null
+    if _clip.clip_contents and not _clip.get_global_rect().has_point(point): return null
     for i in range(_stack.get_child_count() - 1, -1, -1):
         var view := _stack.get_child(i) as Frame
         if view.accepts_input() and view.contains_point(point): return view
@@ -814,7 +951,8 @@ func _motion(point: Vector2) -> void:
     if _drag_tiled:
         _drag_moved = true
         var target := _drop_target(point)
-        _preview(target.presented_frame().intersection(room()) if target else Rect2())
+        var area := _clip.get_global_rect() if _clip.clip_contents else room()
+        _preview(target.presented_frame().intersection(area) if target else Rect2())
         return
     var id := _drag.get_instance_id()
     _anchored.erase(_drag.id)
@@ -843,7 +981,7 @@ func _motion(point: Vector2) -> void:
                 bounds.size[axis] = clampf(_origin.size[axis] + delta[axis], minimum[axis], area.end[axis] - _origin.position[axis])
     _drag.floating = _fit(bounds)
     _drag.present(_drag.floating, true, false)
-    if was_maximized: _reflow()
+    if was_maximized: _update()
     if not _edges: _preview(Arrangement.snap_preview(room(), point, _density()))
 
 
@@ -853,7 +991,7 @@ func _drop_target(point: Vector2) -> Frame:
         var view := _stack.get_child(i) as Frame
         if view.accepts_input() and not view.transient: frames[view.get_instance_id()] = view.presented_frame()
     var id: int = _arrangement.policy.drop_target(_drag.get_instance_id(), point,
-        room() if _clip.clip_contents else Rect2(), frames)
+        _clip.get_global_rect() if _clip.clip_contents else Rect2(), frames)
     return instance_from_id(id) as Frame if id >= 0 else null
 
 
@@ -886,8 +1024,11 @@ func _end_drag(point: Vector2) -> void:
             for axis in 2:
                 if bounds.size[axis] < area.size[axis] - 1.:
                     edge[axis] = -1. if bounds.get_center()[axis] < area.get_center()[axis] else 1.
-            if edge.is_zero_approx(): view.maximized = true
-            else: _arrangement.desk(workspace).snaps[view.get_instance_id()] = edge
+            if edge.is_zero_approx():
+                view.maximized = true
+                _update()
+                return
+            _arrangement.desk(workspace).snaps[view.get_instance_id()] = edge
         _reflow()
 
 
@@ -946,8 +1087,8 @@ func _apply_tile_action(action: Dictionary, view: Frame = null, resize_offset :=
         if action.has("size"): bounds.size = Vector2(action.size) / density + view.decoration()
         view.floating = _fit(bounds)
     if action.has("reflow") or release or place:
-        _reflow(action.get("reflow", true), resize_offset)
-        if expand: changed.emit()
+        if expand: _update(action.get("reflow", true), resize_offset)
+        else: _reflow(action.get("reflow", true), resize_offset)
     if action.has("ratio"): layout_changed.emit(workspace, current.mode, current.ratio)
     return true
 

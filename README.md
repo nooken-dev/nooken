@@ -43,8 +43,7 @@ Open **Apps → Settings** for the world title, ground and camera controls. The 
 
 - Click empty ground to return focus to the sandbox.
 - Right-drag to orbit freely around either axis. Middle-drag or **Shift + right-drag** pans. Use the wheel, pinch or **+ / −** to zoom from 2% to 3200%. **P** switches projection, and **Home** resets the view in that mode. Choose **Isometric** in the Navigation window to snap to the isometric angle.
-- Press **1** for Apps with the field focused, **2** for Windows, or **F1** for Controls. **Super + Space**, **Ctrl + Alt + A**, and **Ctrl + Alt + K** open Apps from a focused Linux app.
-- **Settings → Auto-hide dock** lets you keep the action dock visible. With auto-hide enabled, selecting a Linux app retracts the dock. Press **Esc** or click back into the field to bring it up.
+- With the default dock, press **1** for Apps or **2** for Windows when the field has focus. **F1** opens Controls. **Super + Space**, **Ctrl + Alt + A**, and **Ctrl + Alt + K** open Apps from a focused Linux app.
 
 Open **Apps → Builder** or press **B** with the world focused. The wireframe marks the 64 × 48 m build area. Each piece's footprint stays inside the rim. Choose an **Oak workbench**, **Studio chair**, **Reading lamp**, **Potted palm** or **Stereo** from the tray and click the floor to place it. Use **Select** to click a piece or drag it to a new spot. **Rotate** or **R** turns the preview or selected piece by 90°. Hold **Shift** for finer placement or press **Shift + R** to turn by 15°. Choose **Remove** or press **Delete** to remove the selected piece. **Esc** cancels a preview or drag, clears a selection, or closes Builder when idle. **Done** closes Builder and restores the chosen floor. The sandbox saves placed pieces and their angles in its profile under `Sandbox/builder.cfg`.
 
@@ -56,11 +55,19 @@ The circular stage stays in the world and remembers its pose. Drag the stage or 
 
 In **Settings → Desktop**, **Background click** defaults to minimizing the active window when you click empty ground. Choose **Keep windows open** to return focus to the world with your windows still visible.
 
-Use **Settings → Dock settings** to search installed Linux apps, pin their original icons and reorder or remove pins. The dock follows the same auto-hide setting for app pins and actions.
+### Dock
+
+Open **Settings → Dock**. **Auto** hides the dock while a windowed Linux app has focus. It returns when you click the field, release focus with **Esc**, or maximize the app in the work area. **Always show** keeps it visible during desktop use. **Hidden** removes it from view and leaves slot shortcuts active. Builder and app full screen hide the dock.
+
+**Reserve space** gives the visible dock its own room. **Overlay windows** lets windows extend underneath it. **Slide** moves the dock, **Stagger** moves icons at different rates, and **Fade** changes opacity. Choose **None** for an immediate change. **Duration** ranges from 80 to 600 ms and defaults to 220 ms. **Reduce motion** makes dock changes immediate.
+
+Open **Dock settings**, select a slot, and choose a built-in action or installed Linux app. **Add slot** adds an empty position. Choose **Empty** or press **Delete** on a slot to clear it. Assigning an existing shortcut to another slot clears its old position. **Enter** on a selected slot takes you to search. Type a query and press **Enter** to assign the first match. **Back** returns to Settings.
+
+Press **1–8** to use the corresponding slots when the sandbox has keyboard focus, including when the dock is hidden. Click the dock to use slots beyond 8 and scroll sideways when icons run out of room. All workspaces share the saved dock, and apps pinned before the slot editor appear after the eight default slots.
 
 ### Windows and workspaces
 
-Choose **Settings → Window layout** per workspace. **Windows** gives you floating windows with edge snapping. **Hyprland** splits the focused pane when another window opens. Drag a divider in Hyprland or Tiled to resize the adjacent windows as you move the pointer. Release to keep the new split or press **Esc** to restore the previous split. **Niri** arranges windows in scrollable columns. Hold **Shift** while scrolling over a window, or hold **Super** while middle-dragging, to pan between columns. **Tiled** arranges windows in a grid. Press **4** to switch between Windows and the last tiling layout for this workspace.
+Choose **Settings → Window layout** per workspace. **Windows** gives you floating windows with edge snapping. **Hyprland** splits the focused pane when another window opens. Drag a divider in Hyprland or Tiled to resize the adjacent windows as you move the pointer. Release to keep the new split or press **Esc** to restore the previous split. **Niri** arranges windows in scrollable columns. Hold **Shift** while scrolling over a window, or hold **Super** while middle-dragging, to pan between columns. **Tiled** arranges windows in a grid. With the default dock, press **4** to switch between Windows and the last tiling layout for this workspace.
 
 Drag a floating window by its title bar or resize it by an edge. Drag a tiled title bar onto another window to swap them. Double-click a title bar to maximize or restore. **Super + left drag** moves or swaps a window from its content area. **Super + right drag** resizes a window or adjusts the column width in Niri.
 

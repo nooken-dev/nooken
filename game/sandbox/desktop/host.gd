@@ -202,9 +202,11 @@ func projection_texture(slot: int) -> Texture2D:
 
 func _update_surface(slot: int, view: Frame, info: Dictionary) -> void:
     if not view.accepts_input(): return
-    # The surface already has the destination layout during frame motion.
+    # Work area changes reuse the previous buffer until the newest geometry settles.
+    # An explicit resize can still configure the client during the transition.
     var live_resize: bool = desk.resizing(view)
-    _surfaces[slot].update_client(info, feeds.texture(slot), live_resize, view.holds_resize())
+    _surfaces[slot].update_client(info, feeds.texture(slot), live_resize, view.holds_resize(),
+        desk.moving_work_area())
 
 
 func _present_exposed(slot: int) -> void:

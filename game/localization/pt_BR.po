@@ -768,9 +768,6 @@ msgstr "Apontar para o chão"
 msgid "Aim at the table."
 msgstr "Aponte para a mesa."
 
-msgid "All matching apps are pinned"
-msgstr "Todos os aplicativos encontrados já estão fixados"
-
 msgid "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions, desktop layout changes, column scrolling and VR window transitions. Applies to the next transition or window opening."
 msgstr "Animação do HUD, da grade de atalhos, do dock de aplicativos e das janelas do jogo. Use \"slide\", \"center\", \"edges\", \"fade\" ou \"instant\". Em \"center\" e \"edges\", os ícones do HUD aparecem em sequência. Nos três primeiros modos, as janelas entram com uma leve mudança de escala. \"instant\" também pula as transições entre páginas e as mudanças de largura das Configurações, as animações de layout da área de trabalho, a rolagem entre colunas e as transições das janelas de RV. Vale a partir da próxima transição ou abertura de janela."
 
@@ -906,12 +903,6 @@ msgstr "Arquivos MIDI"
 msgid "More dock items"
 msgstr "Mais itens do dock"
 
-msgid "Move %s left"
-msgstr "Mover %s para a esquerda"
-
-msgid "Move %s right"
-msgstr "Mover %s para a direita"
-
 msgid "Needs your input"
 msgstr "Precisa da sua atenção"
 
@@ -920,9 +911,6 @@ msgstr "Nenhum aplicativo Linux disponível"
 
 msgid "No MIDI file selected."
 msgstr "Nenhum arquivo MIDI selecionado."
-
-msgid "No apps pinned"
-msgstr "Nenhum aplicativo fixado"
 
 msgid "No brightness control"
 msgstr "Sem controle de brilho"
@@ -935,12 +923,6 @@ msgstr "Abra o vídeo da banda no Firefox para definir marcações."
 
 msgid "Panel tiles"
 msgstr "Placas de pedra"
-
-msgid "Pin %s to the dock"
-msgstr "Fixar %s no dock"
-
-msgid "Pinned apps"
-msgstr "Aplicativos fixados"
 
 msgid "Playback %s"
 msgstr "Posição %s"
@@ -1017,14 +999,8 @@ msgstr "Esta demonstração não abre nem gerencia os apps do Windows ou do Mac.
 msgid "Toggle a part at its entrance or rest."
 msgstr "Ative uma parte quando ela começar e desative na pausa."
 
-msgid "Unavailable"
-msgstr "Indisponível"
-
 msgid "Undo cue"
 msgstr "Desfazer marcação"
-
-msgid "Unpin %s from the dock"
-msgstr "Desafixar %s do dock"
 
 msgid "Use smaller icons and numbered workspaces. Hover to see names."
 msgstr "Use ícones menores e áreas de trabalho numeradas. Passe o ponteiro para ver os nomes."
@@ -15594,9 +15570,6 @@ msgstr "Clicar no aparelho"
 msgid "Expand its Firefox window."
 msgstr "Expande a janela do Firefox."
 
-msgid "Auto-hide dock"
-msgstr "Ocultar a barra automaticamente"
-
 msgid "Camera projection"
 msgstr "Projeção da câmera"
 
@@ -15611,9 +15584,6 @@ msgstr "Isométrica"
 
 msgid "Perspective"
 msgstr "Perspectiva"
-
-msgid "Slide the dock out of the way when a Linux app has focus. True or false. Takes effect immediately and is saved per sandbox when changed in Sandbox Settings."
-msgstr "Recolhe o dock quando um aplicativo Linux está em foco. Aceita true ou false. Entra em vigor imediatamente. Alterações nas Configurações do sandbox são salvas por sandbox."
 
 msgid "Switch between Isometric and Perspective"
 msgstr "Alternar entre projeção isométrica e perspectiva"
@@ -15683,3 +15653,57 @@ msgstr "Não foi possível salvar os atalhos de teclado."
 
 msgid "Tilt-shift strength, sharp area width, and haze density, each from 0 to 1. Values changed in Sandbox Settings are saved per sandbox. Tilt-shift uses display quality and distance blur."
 msgstr "Intensidade do desfoque seletivo, largura da área nítida e densidade da névoa, cada uma de 0 a 1. Alterações nas Configurações do sandbox são salvas por sandbox. O desfoque seletivo segue as configurações de qualidade gráfica e desfoque à distância."
+
+msgid "Search actions and apps"
+msgstr "Buscar ações e aplicativos"
+
+msgid "Choose a slot, then an action or app."
+msgstr "Escolha uma posição e selecione uma ação ou um aplicativo."
+
+msgid "Add slot"
+msgstr "Adicionar posição"
+
+msgid "Built-in actions"
+msgstr "Ações integradas"
+
+msgid "Slot %d · %s"
+msgstr "Posição %d · %s"
+
+msgid "Dock"
+msgstr "Barra de atalhos"
+
+msgid "Placement"
+msgstr "Posicionamento"
+
+msgid "Overlay windows"
+msgstr "Sobrepor janelas"
+
+msgid "Animation"
+msgstr "Animação"
+
+msgid "Stagger"
+msgstr "Em sequência"
+
+msgid "Duration"
+msgstr "Duração"
+
+msgid "Auto hides the dock when a windowed Linux app has focus."
+msgstr "No modo Automático, o dock se recolhe ao focar um aplicativo Linux em uma janela."
+
+msgid "The dock is hidden. Slot shortcuts still work."
+msgstr "O dock está oculto. Os atalhos das posições continuam funcionando."
+
+msgid "Reduce motion skips dock animations."
+msgstr "Reduzir animações desativa as animações do dock."
+
+msgid "Dock preferences take effect on reload and are saved per sandbox when changed in Settings. Choose \"auto\", \"always\", or \"hidden\". Auto hides while a Linux app is focused unless it is maximized. Builder and app full screen hide the dock."
+msgstr "As preferências do dock são aplicadas ao recarregar. Alterações feitas nas Configurações são salvas por sandbox. Escolha \"auto\", \"always\" ou \"hidden\". No modo Automático, o dock se recolhe quando um aplicativo Linux em janela está em foco. Janelas maximizadas mantêm o dock visível. O Construtor e a tela cheia de aplicativos ocultam o dock."
+
+msgid "Choose \"reserve\" to set aside space for the dock, or \"overlay\" to let windows extend underneath it."
+msgstr "Escolha \"reserve\" para reservar espaço para o dock ou \"overlay\" para que as janelas se estendam por baixo dele."
+
+msgid "Choose \"slide\", \"stagger\", \"fade\", or \"none\" for the next dock transition."
+msgstr "Escolha \"slide\", \"stagger\", \"fade\" ou \"none\" para a próxima transição do dock."
+
+msgid "Dock and work-area transition duration in milliseconds, from 80 to 600. Reduce motion skips it."
+msgstr "Duração da transição do dock e da área de trabalho em milissegundos, de 80 a 600. Reduzir animações desativa a transição."

@@ -40,9 +40,16 @@ agent_tools_enabled = true
 view_height = 6.3
 
 [sandbox.dock]
-# Slide the dock out of the way when a Linux app has focus. True or false.
-# Takes effect immediately and is saved per sandbox when changed in Sandbox Settings.
-auto_hide = true
+# Dock preferences take effect on reload and are saved per sandbox when changed in Settings.
+# Choose "auto", "always", or "hidden". Auto hides while a Linux app is focused unless it is maximized.
+# Builder and app full screen hide the dock.
+visibility = "auto"
+# Choose "reserve" to set aside space for the dock, or "overlay" to let windows extend underneath it.
+placement = "reserve"
+# Choose "slide", "stagger", "fade", or "none" for the next dock transition.
+animation = "slide"
+# Dock and work-area transition duration in milliseconds, from 80 to 600. Reduce motion skips it.
+duration_ms = 220
 
 [sandbox.camera]
 # Tilt-shift strength, sharp area width, and haze density, each from 0 to 1.

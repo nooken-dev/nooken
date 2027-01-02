@@ -57,6 +57,7 @@ var _duration := 0.
 var _from_alpha := 1.
 var _to_alpha := 1.
 var _moving := false
+var _following_room := false
 var _opening := true
 var _leaving := false
 var _expanding := false
@@ -156,19 +157,23 @@ func rename_window(caption: String) -> void:
     accessibility_name = caption
 
 
-func present(area: Rect2, focused: bool, animate := true, pan := Vector2.ZERO) -> void:
+func present(area: Rect2, focused: bool, animate := true, pan := Vector2.ZERO, work_seconds := -1.) -> void:
     _present_chrome(focused)
     set_interactive(true)
     if visible and not _leaving and _target == area:
         pan_to(pan)
-        if not animate and in_transition(): _finish_motion()
+        if (not animate or (work_seconds == 0. and _following_room)) and in_transition(): _finish_motion()
         return
     var first := presented_frame()
     var was_visible := visible
     var entering := not was_visible and _opening
     _pan = pan
     var preferences := HudMotion.preferences(null)
-    var seconds := transition_seconds(preferences) if animate and (was_visible or entering) else 0.
+    var seconds := 0.
+    if animate and (was_visible or entering):
+        seconds = work_seconds if work_seconds >= 0. else transition_seconds(preferences)
+    if _surface and work_seconds >= 0. and area.size != _target.size:
+        _surface.defer_work_area_resize()
     _target = area
     _opening = false
     _leaving = false
@@ -178,7 +183,22 @@ func present(area: Rect2, focused: bool, animate := true, pan := Vector2.ZERO) -
     if entering:
         first = area if preferences.style == "fade" else _small_frame(area)
         modulate.a = 0. if seconds > 0. else 1.
+    _following_room = work_seconds > 0. and seconds > 0.
     _start_motion(first, area, 1., seconds)
+
+
+func resize_preview(area: Rect2, focused: bool, pan: Vector2, moving_room: bool) -> void:
+    if not moving_room or not _moving:
+        present(area, focused, false, pan)
+        return
+    # Keep the running work area offset while the pointer changes the tile.
+    var drawn := Rect2(_presented.position + area.position - _target.position,
+        (_presented.size + area.size - _target.size).max(Vector2.ONE))
+    _pan = pan
+    _target = area
+    _motion_target = area
+    size = area.size
+    _paint_frame(drawn)
 
 
 func _present_chrome(focused: bool) -> void:
@@ -205,6 +225,7 @@ func dismiss() -> void:
     if not visible or _leaving: return
     _leaving = true
     _expanding = false
+    _following_room = false
     set_interactive(false)
     var preferences := HudMotion.preferences(null)
     var target := _presented if preferences.style == "fade" else _small_frame(_presented)
@@ -257,6 +278,7 @@ func expand_from(origin: Rect2) -> void:
     if seconds <= 0. or not origin.has_area(): return
     var first := Rect2(origin.position.round() - _pan, origin.size)
     _expanding = true
+    _following_room = false
     modulate.a = 1.
     _start_motion(first, _target, 1., seconds)
 
@@ -304,6 +326,10 @@ func _process(_delta: float) -> void:
     _paint_frame(frame)
 
 
+func finish_work_area_motion() -> void:
+    if _following_room: _finish_motion()
+
+
 func _finish_motion() -> void:
     var notify := in_transition()
     _stop_motion()
@@ -319,6 +345,7 @@ func _stop_motion() -> void:
     set_process(false)
     if _motion: _motion.stop()
     _moving = false
+    _following_room = false
     _expanding = false
 
 

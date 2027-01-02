@@ -158,9 +158,14 @@ func dismiss(restore := true) -> void:
     _scene.update_status()
     if restore and dock:
         _scene.tray.return_to_settings()
-    elif restore and is_instance_valid(_opener) and _opener.is_visible_in_tree():
-        _opener.grab_focus()
+    elif restore:
+        var target: Control = _opener if _opener_available() else _scene.hud.target("system")
+        if target and target.is_visible_in_tree(): target.grab_focus()
     _opener = null
+
+
+func _opener_available() -> bool:
+    return is_instance_valid(_opener) and _opener.is_visible_in_tree() and _opener.focus_mode != FOCUS_NONE
 
 
 func cycle_focus(backward: bool) -> void:
@@ -185,7 +190,7 @@ func _gui_input(event: InputEvent) -> void:
 func layout() -> void:
     if not _sheet or not _rows or not visible: return
     var padding := U.px(U.GAP)
-    var bottom: float = size.y - _scene.bottom_inset()
+    var bottom: float = size.y - _scene.menu_bottom_inset()
     var top: float = _scene.hud.top_inset() + padding
     var height := _sheet.get_combined_minimum_size().y + _rows.get_combined_minimum_size().y + 2 * U.px(U.XXS)
     var width := U.px(U.LIMIT) if _tray else U.px(U.LIMIT) - padding
@@ -195,7 +200,10 @@ func layout() -> void:
     if _tray:
         _sheet.position = Vector2(limit, top).round()
     else:
-        var aligned := _opener.get_global_rect().get_center().x - _sheet.size.x * .5
+        var center := size.x * .5
+        if _opener_available():
+            center = _opener.get_global_rect().get_center().x
+        var aligned := center - _sheet.size.x * .5
         _sheet.position = Vector2(clampf(aligned, padding, limit), bottom - _sheet.size.y).round()
 
 

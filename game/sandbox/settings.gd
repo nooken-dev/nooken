@@ -21,7 +21,12 @@ var _sliders: Dictionary[String, HSlider] = {}
 var _percentages: Dictionary[String, Label] = {}
 var _fullscreen: Button
 var _motion: Button
-var _dock: Button
+var _dock_section: VBoxContainer
+var _dock_pickers: Dictionary[String, OptionButton] = {}
+var _dock_duration: HSlider
+var _dock_duration_value: Label
+var _dock_dragging := false
+var _dock_hint: Label
 var _dock_settings: Button
 var _window_layout: OptionButton
 var _rows: Array[GridContainer] = []
@@ -55,6 +60,8 @@ func setup(scene) -> void:
     _ground(world)
     var jump := Enamel.menu_row(U.secondary(body, L10n.text("App windows"), _focus_windows, "window_restore"))
     jump.name = "AppWindows"
+    var dock_jump := Enamel.menu_row(U.secondary(body, L10n.text("Dock"), _focus_dock_section, "grid"))
+    dock_jump.name = "JumpToDock"
 
     var camera := _section(body, L10n.text("Camera"))
     var projection := _picker(camera, L10n.text("Camera projection"), "CameraProjection")
@@ -82,13 +89,10 @@ func setup(scene) -> void:
     background.add_item(L10n.text("Minimize active window"))
     background.select(int(scene.minimize_on_background))
     background.item_selected.connect(func(index: int): scene.set_minimize_on_background(index == 1))
-    _dock = _toggle(desktop, "AutoHideDock", L10n.text("Auto-hide dock"), scene.toggle_dock)
-    _dock_settings = Enamel.menu_row(U.secondary(desktop, L10n.text("Dock settings"),
-        scene.action.bind("dock_settings"), "settings"))
-    _dock_settings.name = "DockSettings"
     var shortcuts := Enamel.menu_row(U.secondary(desktop, L10n.text("Keyboard shortcuts"),
         scene.action.bind("shortcuts"), "keyboard"))
     shortcuts.name = "SettingsShortcuts"
+    _dock_controls(body)
     _windows = U.col(body, U.SM)
     _window_save = Timer.new()
     _window_save.one_shot = true
@@ -159,9 +163,7 @@ func refresh() -> void:
     Enamel.toggle(_motion, _scene.reduced_motion)
     Enamel.toggle(_effects, _scene.camera_effects)
     _adjustments.visible = _scene.camera_effects
-    Enamel.toggle(_dock, _scene.auto_hide_dock)
-    _dock.disabled = _scene.dock_preference_managed()
-    if _dock.disabled: _dock.tooltip_text = L10n.text("Managed by game.toml")
+    _sync_dock()
     _ground_style.select(_scene.GROUND_STYLES.find(_scene.ground_style))
     _ground_style.disabled = _scene.ground_preference_managed()
     _ground_style.tooltip_text = L10n.text("Managed by game.toml") if _ground_style.disabled else ""
@@ -265,12 +267,93 @@ func _sync_layout() -> void:
     _window_layout.tooltip_text = LayoutPicker.description(mode)
 
 
+func _dock_controls(body: VBoxContainer) -> void:
+    _dock_section = _section(body, L10n.text("Dock"))
+    _dock_section.name = "DockSection"
+    _dock_choice("visibility", L10n.text("Visibility"), [
+        L10n.text("Auto"), L10n.text("Always show"), L10n.text("Hidden")])
+    _dock_choice("placement", L10n.text("Placement"), [
+        L10n.text("Reserve space"), L10n.text("Overlay windows")])
+    _dock_choice("animation", L10n.text("Animation"), [
+        L10n.text("Slide"), L10n.text("Stagger"), L10n.text("Fade"), L10n.text("None")])
+    var title := L10n.text("Duration")
+    var row := U.row(_row(_dock_section, title), U.SM)
+    U.stretch(row)
+    _dock_duration = _slider(row, "DockDuration", title)
+    _dock_duration.min_value = _scene.DOCK_DURATION_RANGE.x
+    _dock_duration.max_value = _scene.DOCK_DURATION_RANGE.y
+    _dock_duration_value = _readout(row)
+    _dock_duration_value.name = "DockDurationValue"
+    _dock_duration.value_changed.connect(_duration_changed)
+    _dock_duration.drag_started.connect(func(): _dock_dragging = true)
+    _dock_duration.drag_ended.connect(func(changed: bool):
+        _dock_dragging = false
+        if changed: _duration_changed(_dock_duration.value))
+    _dock_hint = Enamel.label(U.wrap(U.txt(_dock_section, "", U.CAPTION, &"sandbox.muted")))
+    _dock_settings = Enamel.menu_row(U.secondary(_dock_section, L10n.text("Dock settings"),
+        _scene.action.bind("dock_settings"), "settings"))
+    _dock_settings.name = "DockSettings"
+
+
+func _dock_choice(key: String, title: String, labels: Array) -> void:
+    var picker := _picker(_dock_section, title, "Dock" + key.capitalize())
+    var values: Array = _scene.DOCK_CHOICES[key]
+    for label: String in labels: picker.add_item(label)
+    picker.item_selected.connect(func(index: int): _scene.set_dock_preference(key, values[index]))
+    _dock_pickers[key] = picker
+
+
+func _duration_changed(value: float) -> void:
+    _dock_duration_value.text = L10n.text("%d ms") % value
+    if not _dock_dragging: _scene.set_dock_preference("duration_ms", roundi(value))
+
+
+func _sync_dock() -> void:
+    var managed := L10n.text("Managed by game.toml")
+    for key: String in _dock_pickers:
+        var picker := _dock_pickers[key]
+        picker.select(_scene.DOCK_CHOICES[key].find(_scene.dock_preference(key)))
+        picker.disabled = _scene.dock_preference_managed(key)
+        picker.tooltip_text = managed if picker.disabled else ""
+        picker.accessibility_description = picker.tooltip_text
+    _dock_duration.editable = not _scene.dock_preference_managed("duration_ms")
+    _dock_duration.tooltip_text = "" if _dock_duration.editable else managed
+    _dock_duration.accessibility_description = _dock_duration.tooltip_text
+    if not _dock_dragging or not _dock_duration.editable:
+        _dock_duration.set_value_no_signal(_scene.dock_preference("duration_ms"))
+        _dock_duration_value.text = L10n.text("%d ms") % _dock_duration.value
+    var hints := PackedStringArray()
+    match _scene.dock_preference("visibility"):
+        "auto": hints.append(L10n.text("Auto hides the dock when a windowed Linux app has focus."))
+        "hidden": hints.append(L10n.text("The dock is hidden. Slot shortcuts still work."))
+    if _scene.reduced_motion: hints.append(L10n.text("Reduce motion skips dock animations."))
+    if not _dock_duration.editable or _dock_pickers.values().any(func(picker: OptionButton): return picker.disabled):
+        hints.append(managed)
+    _dock_hint.text = "\n".join(hints)
+    _dock_hint.visible = not hints.is_empty()
+
+
+func _focus_dock_section() -> void:
+    var target: Control = _dock_duration if _dock_duration.editable else _dock_settings
+    for picker: OptionButton in _dock_pickers.values():
+        if not picker.disabled:
+            target = picker
+            break
+    _jump(_dock_section, target)
+
+
 func _focus_windows() -> void:
     if _fields.is_empty():
         _scene.desktop.notice.emit(_stock.problem)
         return
-    _fields.values().front().grab_focus()
-    _page.scroll_vertical += roundi(_windows.global_position.y - _page.global_position.y - U.px(U.SM))
+    _jump(_windows, _fields.values().front())
+
+
+func _jump(section: Control, target: Control) -> void:
+    # follow_focus can scroll immediately, before the section moves on screen.
+    var y := _page.scroll_vertical + roundi(section.global_position.y - _page.global_position.y - U.px(U.SM))
+    target.grab_focus()
+    _page.scroll_vertical = y
 
 
 # StockData tracks the profile and manual files. Only a change to the base

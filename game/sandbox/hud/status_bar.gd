@@ -220,7 +220,7 @@ func _applications(open: Array, active: String, x: float, available: float) -> v
         _overflow.text = "+%d" % (open.size() - count)
         _overflow.accessibility_name = L10n.text("Windows")
         _overflow.tooltip_text = _shortcut_hint.call(L10n.text("Show windows and workspaces"),
-            ["screens", "desktop_screens"], "2")
+            ["screens", "desktop_screens"], _hud.slot_hint("windows"))
         _place(_overflow, x, _side)
 
 

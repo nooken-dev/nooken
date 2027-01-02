@@ -25,6 +25,7 @@ var _resize_after := 0
 var _last_resize_at := -RESIZE_STALL_MS
 var _attempted := false
 var _resizing := false
+var _deferred_resize := false
 
 
 func setup(controller, id: int) -> void:
@@ -37,7 +38,8 @@ func setup(controller, id: int) -> void:
     resized.connect(_fit)
 
 
-func update_client(info: Dictionary, texture: Texture2D, live_resize := false, transitioning := false) -> void:
+func update_client(info: Dictionary, texture: Texture2D, live_resize := false,
+        transitioning := false, moving_room := false) -> void:
     var pixels := Vector2i(texture.get_size()) if texture else Vector2i.ZERO
     var calculator: bool = info.get("calculator", false)
     var dpi := float(info.get("dpi", 96)) if calculator else 96.
@@ -56,21 +58,30 @@ func update_client(info: Dictionary, texture: Texture2D, live_resize := false, t
     else:
         _status.hide()
     if _resizable and source.has_area():
-        _update_size(live_resize, transitioning)
+        _update_size(live_resize, transitioning, moving_room)
     else:
         _requested = Vector2i.ZERO
         _target_size = Vector2i.ZERO
         _resizing = false
+        _deferred_resize = false
 
 
-func _update_size(live_resize: bool, transitioning: bool) -> void:
+func defer_work_area_resize() -> void:
+    _deferred_resize = true
+
+
+func _update_size(live_resize: bool, transitioning: bool, moving_room: bool) -> void:
+    if moving_room and not live_resize:
+        _deferred_resize = true
+        return
     var density := Vector2(get_window().size) / get_viewport_rect().size
     var extent := Vector2i((size * density).round())
     if extent.x <= 0 or extent.y <= 0: return
     var pixels := extent + _buffer_size - source.size
     var now := Time.get_ticks_msec()
-    var released := _resizing and not live_resize
+    var released := not live_resize and (_resizing or (_deferred_resize and pixels != _target_size))
     _resizing = live_resize
+    _deferred_resize = false
     if pixels != _target_size:
         _target_size = pixels
         _attempted = false

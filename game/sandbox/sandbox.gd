@@ -5,10 +5,17 @@ const Config := preload("res://config/game_config.gd")
 const Platform := preload("res://desktop/platform.gd")
 const Windows := preload("res://runtime/window_layout.gd")
 const Hud := preload("res://sandbox/hud/sandbox_hud.gd")
+const DockPins := preload("res://sandbox/hud/dock_pins.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
 const Navigation := preload("res://sandbox/navigation.gd")
 const DOCK_SECTION := "sandbox.dock"
-const DOCK_SETTING := "auto_hide"
+const DOCK_DEFAULTS := {"visibility":"auto", "placement":"reserve", "animation":"slide", "duration_ms":220}
+const DOCK_CHOICES := {
+    "visibility":["auto", "always", "hidden"],
+    "placement":["reserve", "overlay"],
+    "animation":["slide", "stagger", "fade", "none"],
+}
+const DOCK_DURATION_RANGE := Vector2i(80, 600)
 const GROUND_SECTION := "sandbox.ground"
 const GROUND_SETTING := "style"
 const CAMERA_SECTION := "sandbox.camera"
@@ -31,17 +38,17 @@ var tray := preload("res://sandbox/tray.gd").new()
 var world_rendering := preload("res://runtime/world_rendering.gd").new()
 var battery_saver := preload("res://runtime/battery_saver.gd").new()
 var hud := Hud.new()
-var dock_pins := preload("res://sandbox/hud/dock_pins.gd").new()
+var dock_pins := DockPins.new()
 var panel := ""
-var auto_hide_dock := true
 var ground_style := "panels"
 var world_title := ""
 var minimize_on_background := true
 var reduced_motion := false:
     set(value):
+        var changed := reduced_motion != value
         reduced_motion = value
         U.reduced_motion = value
-        if hud.is_node_ready(): _sync_dock()
+        if changed: _layout()
 var _field := Field.new()
 var _ambience := preload("res://sandbox/ambience.gd").new(camera, navigation, _field)
 var camera_effects := true
@@ -61,6 +68,8 @@ var _camera_pan := false
 var _pan_anchor := Vector2.ZERO
 var _interface := ConfigFile.new()
 var _interface_path := ""
+var _dock_preferences := DOCK_DEFAULTS.duplicate()
+var _syncing_room := false
 var _previous_mouse_mode := Input.MOUSE_MODE_VISIBLE
 var _pointer := Vector2.INF
 
@@ -99,9 +108,10 @@ func _ready() -> void:
     world_rendering.setup(window)
     Config.watch(self, ["world.rendering"], _reload_world_pacing)
     Config.watch(self, ["display.window"], _configure_frame_limit)
+    _load_dock_preferences()
     _configure()
-    Config.watch(self, ["preferences.display", "sandbox.navigation",
-        DOCK_SECTION, GROUND_SECTION, CAMERA_SECTION], _configure)
+    Config.watch(self, ["preferences.display", "sandbox.navigation", GROUND_SECTION, CAMERA_SECTION], _configure)
+    Config.watch(self, [DOCK_SECTION, "profile", "ui.motion"], _load_dock_preferences)
     U.watch_appearance(self)
     _world()
     builder.setup(self, directory.path_join("builder.cfg"))
@@ -126,6 +136,7 @@ func _ready() -> void:
     desktop.notice.connect(_notice)
     desktop.shortcut_requested.connect(action)
     desktop.setup(directory, _interface.get_value("input", "linux_keybindings", {}), _save_bindings)
+    hud.motion_time = desktop.motion_time
     hud.set_bindings(desktop.shortcuts.bindings, desktop.WORKSPACE_COUNT)
     desktop.shortcuts.changed.connect(hud.refresh_shortcut_hints)
     desktop.shortcuts.changed.connect(_menus.refresh_shortcuts)
@@ -138,7 +149,8 @@ func _ready() -> void:
     hud.set_pins(dock_pins)
     _builder_palette.setup(self, builder)
     _builder_palette.inset_changed.connect(_layout)
-    _layout()
+    desktop.sync_room = _sync_desktop_room
+    _layout(true)
     add_child(devices)
     devices.setup(self)
     var pose: Variant = _interface.get_value("stage", "pose", Transform3D()) if _interface.has_section_key("stage", "pose") else null
@@ -169,7 +181,6 @@ func _configure() -> void:
     reduced_motion = Config.flag("preferences.display", "reduced_motion", false)
     U.apply_theme(U.theme_mode({}), U.accent_mode({}))
     navigation.configure()
-    _load_dock_preference()
     _load_ground_preference()
     _load_camera_adjustments()
     _configure_frame_limit()
@@ -177,16 +188,25 @@ func _configure() -> void:
     tray.refresh_settings()
 
 
-func dock_preference_managed() -> bool:
-    return Config.prefers_file(DOCK_SECTION, DOCK_SETTING)
+func dock_preference(key: String) -> Variant:
+    return _dock_preferences.get(key)
 
 
-func toggle_dock() -> void:
-    if dock_preference_managed(): return
-    _interface.set_value("dock", DOCK_SETTING, not auto_hide_dock)
-    if not _save_interface():
+func dock_preference_managed(key: String) -> bool:
+    return DOCK_DEFAULTS.has(key) and Config.prefers_file(DOCK_SECTION, key)
+
+
+func set_dock_preference(key: String, value: Variant) -> void:
+    var setting: Variant = _valid_dock_preference(key, value)
+    if setting == null or setting == dock_preference(key) or dock_preference_managed(key): return
+    var previous: Variant = _interface.get_value("dock", key) if _interface.has_section_key("dock", key) else null
+    _interface.set_value("dock", key, setting)
+    if _save_interface():
+        _load_dock_preferences()
+    else:
+        _interface.set_value("dock", key, previous)
         desktop.notice.emit(L10n.text("Could not save the dock setting."))
-    _load_dock_preference()
+        tray.refresh_settings()
 
 
 func ground_preference_managed() -> bool:
@@ -286,14 +306,16 @@ func _focus_world() -> void:
 
 func set_builder_active(value: bool) -> void:
     if value == builder.active: return
-    close_panel()
+    _menus.dismiss(false)
     devices.cancel_edit()
     _stop_input()
-    if value: desktop.release_focus()
+    # Use the new tray inset when releasing a focused app from Builder.
+    _syncing_room = true
     builder.set_active(value)
+    _syncing_room = false
     _field.set_builder_view(value)
-    _sync_dock()
-    _layout()
+    if value and desktop.focused(): desktop.release_focus()
+    else: _layout()
 
 
 func _builder_changed() -> void:
@@ -348,22 +370,47 @@ func _load_ground_preference() -> void:
     _wake_rendering()
 
 
-func _load_dock_preference() -> void:
-    var saved := {}
-    if _interface.has_section_key("dock", DOCK_SETTING):
-        var value: Variant = _interface.get_value("dock", DOCK_SETTING)
-        if value is bool: saved[DOCK_SETTING] = value
-    auto_hide_dock = Config.preferred(saved, DOCK_SECTION, DOCK_SETTING, true)
-    if hud.is_node_ready(): _sync_dock()
+func _valid_dock_preference(key: String, value: Variant) -> Variant:
+    if key == "duration_ms":
+        if value is int or value is float:
+            var milliseconds := float(value)
+            if is_finite(milliseconds) and milliseconds == floorf(milliseconds):
+                return int(clampf(milliseconds, DOCK_DURATION_RANGE.x, DOCK_DURATION_RANGE.y))
+        return null
+    return value if value is String and value in DOCK_CHOICES.get(key, []) else null
 
 
-func _sync_dock() -> void:
+func _load_dock_preferences() -> void:
+    for key: String in DOCK_DEFAULTS:
+        var value: Variant = _valid_dock_preference(key, _interface.get_value("dock", key, false))
+        if key == "visibility" and value == null:
+            var auto_hide: Variant = _interface.get_value("dock", "auto_hide", "")
+            if auto_hide is bool: value = "auto" if auto_hide else "always"
+        var saved := {} if value == null else {key:value}
+        var setting: Variant = Config.preferred(saved, DOCK_SECTION, key, DOCK_DEFAULTS[key],
+            DOCK_CHOICES.get(key, []))
+        _dock_preferences[key] = _valid_dock_preference(key, setting)
+    _layout()
+    _wake_rendering()
+    tray.refresh_settings()
+
+
+func _sync_desktop_room() -> Vector3:
+    _syncing_room = true
     var fullscreen := desktop.is_fullscreen()
-    hud.visible = not fullscreen
-    if _builder_palette.is_node_ready(): _builder_palette.set_suppressed(fullscreen)
+    var animation: String = _dock_preferences.animation
+    var duration := 0. if fullscreen or reduced_motion or animation == "none" else (
+        U.seconds(float(_dock_preferences.duration_ms) * .001))
     var view := desktop.frame(desktop.active)
-    var with_dock := view != null and view.maximized
-    hud.show_dock(not builder.active and (not auto_hide_dock or not desktop.app_focused() or with_dock))
+    var visibility: String = _dock_preferences.visibility
+    var show_automatically := not desktop.app_focused() or (view != null and view.maximized)
+    var shown := not (fullscreen or builder.active) and (
+        visibility == "always" or (visibility == "auto" and show_automatically))
+    hud.visible = not fullscreen
+    _builder_palette.set_suppressed(fullscreen)
+    hud.show_dock(shown, animation, duration)
+    _syncing_room = false
+    return Vector3(0. if fullscreen else hud.top_inset(), bottom_inset(), duration)
 
 
 func _world() -> void:
@@ -387,6 +434,7 @@ func _process(delta: float) -> void:
         builder.track(_pointer if over_field else Vector2.INF, Input.is_key_pressed(KEY_SHIFT))
     _update_field(delta)
     _instruments.update(navigation.focus_point, navigation.yaw, navigation.zoom)
+    if panel and hud.dock_moving(): _menus.layout.call_deferred()
     _pace_rendering()
     if stats_start: _local_stats.end(stats_start, {})
 
@@ -412,6 +460,7 @@ func _pace_rendering() -> void:
     if not world_rendering.enabled(): return
     var still := _camera_button == MOUSE_BUTTON_NONE and not navigation.is_moving() \
         and not builder.dragging and not desktop.has_visible_clients() and not desktop.animating() \
+        and not hud.dock_moving() \
         and not devices.has_visible_feed() and not band_stage.visible
     var animated_ground := ground_style == "grass" and not builder.active and not reduced_motion
     battery_saver.set_idle_poll_cap(world_rendering.pace(still, animated_ground))
@@ -426,19 +475,28 @@ func set_device_footprints(footprints: PackedVector4Array) -> void:
 
 
 func bottom_inset() -> float:
-    return _builder_palette.bottom_inset() if builder.active else hud.bottom_inset()
+    if not hud.visible: return 0.
+    if builder.active: return _builder_palette.bottom_inset()
+    return hud.bottom_inset() if _dock_preferences.placement == "reserve" else 0.
 
 
-func _layout() -> void:
-    desktop.set_insets(hud.top_inset(), bottom_inset())
+func menu_bottom_inset() -> float:
+    if not hud.visible: return 0.
+    return maxf(_builder_palette.bottom_inset(), maxf(hud.bottom_inset(), hud.visible_dock_inset()))
+
+
+func _layout(snap := false) -> void:
+    if _syncing_room or not desktop.sync_room.is_valid(): return
+    var insets := _sync_desktop_room()
+    desktop.set_insets(insets.x, insets.y, 0. if snap else insets.z)
     _menus.layout()
 
 
 func _desktop_changed() -> void:
     _wake_rendering()
     if desktop.focused(): _stop_input()
-    _sync_dock()
     update_status()
+    _menus.layout()
     _menus.request_refresh()
 
 
@@ -627,15 +685,21 @@ func _keyboard(event: InputEventKey) -> bool:
             return true
         if builder.captured(event): return true
     if key == KEY_TAB and not owner:
-        var target := hud.target("apps")
+        var target: Control = hud.first_dock_button()
+        if not target: target = hud.target("system")
         if desktop.focused():
-            var active = desktop.frame(desktop.active)
-            if active: target = active.get_node("TitleBar/Minimize")
-        target.grab_focus()
-        return true
+            var active := desktop.frame(desktop.active)
+            var minimize := active.get_node_or_null("TitleBar/Minimize") as Control if active else null
+            if minimize and minimize.is_visible_in_tree(): target = minimize
+        if target and target.is_visible_in_tree() and target.focus_mode == Control.FOCUS_ALL:
+            target.grab_focus()
+            return desktop.claim_key(event)
     if not event.echo:
-        if key >= KEY_1 and key <= KEY_8:
-            action(Hud.ACTIONS[key - KEY_1])
+        if not modifiers and digit >= KEY_1 and digit <= KEY_8:
+            var slot := dock_pins.slot_action(digit - KEY_1)
+            if slot and (not slot.begins_with(DockPins.LAUNCH_PREFIX) or
+                    dock_pins.app_available(slot.trim_prefix(DockPins.LAUNCH_PREFIX))):
+                action(slot)
             return desktop.claim_key(event)
         if key == KEY_F1:
             action("help")
@@ -688,7 +752,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _field_at(point: Vector2) -> bool:
-    if desktop.is_fullscreen() or point.y < hud.top_inset() or desktop.has_point_at(point): return false
+    if desktop.is_fullscreen() or point.y < hud.top_inset() or desktop.has_point_at(point) \
+            or hud.dock_contains(point): return false
     if builder.active and (not get_viewport().get_visible_rect().has_point(point)
             or _builder_palette.has_point_at(point)): return false
     var hovered := get_viewport().gui_get_hovered_control()

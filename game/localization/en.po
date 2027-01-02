@@ -768,9 +768,6 @@ msgstr "Aim at the ground"
 msgid "Aim at the table."
 msgstr "Aim at the table."
 
-msgid "All matching apps are pinned"
-msgstr "All matching apps are pinned"
-
 msgid "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions, desktop layout changes, column scrolling and VR window transitions. Applies to the next transition or window opening."
 msgstr "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions, desktop layout changes, column scrolling and VR window transitions. Applies to the next transition or window opening."
 
@@ -906,12 +903,6 @@ msgstr "MIDI files"
 msgid "More dock items"
 msgstr "More dock items"
 
-msgid "Move %s left"
-msgstr "Move %s left"
-
-msgid "Move %s right"
-msgstr "Move %s right"
-
 msgid "Needs your input"
 msgstr "Needs your input"
 
@@ -920,9 +911,6 @@ msgstr "No Linux apps available"
 
 msgid "No MIDI file selected."
 msgstr "No MIDI file selected."
-
-msgid "No apps pinned"
-msgstr "No apps pinned"
 
 msgid "No brightness control"
 msgstr "No brightness control"
@@ -935,12 +923,6 @@ msgstr "Open the band video in Firefox to set cues."
 
 msgid "Panel tiles"
 msgstr "Panel tiles"
-
-msgid "Pin %s to the dock"
-msgstr "Pin %s to the dock"
-
-msgid "Pinned apps"
-msgstr "Pinned apps"
 
 msgid "Playback %s"
 msgstr "Playback %s"
@@ -1017,14 +999,8 @@ msgstr "This demo can’t open or manage your Windows or Mac apps. To use the wi
 msgid "Toggle a part at its entrance or rest."
 msgstr "Toggle a part at its entrance or rest."
 
-msgid "Unavailable"
-msgstr "Unavailable"
-
 msgid "Undo cue"
 msgstr "Undo cue"
-
-msgid "Unpin %s from the dock"
-msgstr "Unpin %s from the dock"
 
 msgid "Use smaller icons and numbered workspaces. Hover to see names."
 msgstr "Use smaller icons and numbered workspaces. Hover to see names."
@@ -15594,9 +15570,6 @@ msgstr "Click device"
 msgid "Expand its Firefox window."
 msgstr "Expand its Firefox window."
 
-msgid "Auto-hide dock"
-msgstr "Auto-hide dock"
-
 msgid "Camera projection"
 msgstr "Camera projection"
 
@@ -15611,9 +15584,6 @@ msgstr "Isometric"
 
 msgid "Perspective"
 msgstr "Perspective"
-
-msgid "Slide the dock out of the way when a Linux app has focus. True or false. Takes effect immediately and is saved per sandbox when changed in Sandbox Settings."
-msgstr "Slide the dock out of the way when a Linux app has focus. True or false. Takes effect immediately and is saved per sandbox when changed in Sandbox Settings."
 
 msgid "Switch between Isometric and Perspective"
 msgstr "Switch between Isometric and Perspective"
@@ -15683,3 +15653,57 @@ msgstr "Could not save keyboard shortcuts."
 
 msgid "Tilt-shift strength, sharp area width, and haze density, each from 0 to 1. Values changed in Sandbox Settings are saved per sandbox. Tilt-shift uses display quality and distance blur."
 msgstr "Tilt-shift strength, sharp area width, and haze density, each from 0 to 1. Values changed in Sandbox Settings are saved per sandbox. Tilt-shift uses display quality and distance blur."
+
+msgid "Search actions and apps"
+msgstr "Search actions and apps"
+
+msgid "Choose a slot, then an action or app."
+msgstr "Choose a slot, then an action or app."
+
+msgid "Add slot"
+msgstr "Add slot"
+
+msgid "Built-in actions"
+msgstr "Built-in actions"
+
+msgid "Slot %d · %s"
+msgstr "Slot %d · %s"
+
+msgid "Dock"
+msgstr "Dock"
+
+msgid "Placement"
+msgstr "Placement"
+
+msgid "Overlay windows"
+msgstr "Overlay windows"
+
+msgid "Animation"
+msgstr "Animation"
+
+msgid "Stagger"
+msgstr "Stagger"
+
+msgid "Duration"
+msgstr "Duration"
+
+msgid "Auto hides the dock when a windowed Linux app has focus."
+msgstr "Auto hides the dock when a windowed Linux app has focus."
+
+msgid "The dock is hidden. Slot shortcuts still work."
+msgstr "The dock is hidden. Slot shortcuts still work."
+
+msgid "Reduce motion skips dock animations."
+msgstr "Reduce motion skips dock animations."
+
+msgid "Dock preferences take effect on reload and are saved per sandbox when changed in Settings. Choose \"auto\", \"always\", or \"hidden\". Auto hides while a Linux app is focused unless it is maximized. Builder and app full screen hide the dock."
+msgstr "Dock preferences take effect on reload and are saved per sandbox when changed in Settings. Choose \"auto\", \"always\", or \"hidden\". Auto hides while a Linux app is focused unless it is maximized. Builder and app full screen hide the dock."
+
+msgid "Choose \"reserve\" to set aside space for the dock, or \"overlay\" to let windows extend underneath it."
+msgstr "Choose \"reserve\" to set aside space for the dock, or \"overlay\" to let windows extend underneath it."
+
+msgid "Choose \"slide\", \"stagger\", \"fade\", or \"none\" for the next dock transition."
+msgstr "Choose \"slide\", \"stagger\", \"fade\", or \"none\" for the next dock transition."
+
+msgid "Dock and work-area transition duration in milliseconds, from 80 to 600. Reduce motion skips it."
+msgstr "Dock and work-area transition duration in milliseconds, from 80 to 600. Reduce motion skips it."

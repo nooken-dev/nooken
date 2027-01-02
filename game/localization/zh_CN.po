@@ -763,9 +763,6 @@ msgstr "瞄准地面"
 msgid "Aim at the table."
 msgstr "瞄准桌边"
 
-msgid "All matching apps are pinned"
-msgstr "所有匹配的应用均已固定"
-
 msgid "Animation for the HUD, its shortcut grid, the app dock and in-game windows. Use \"slide\", \"center\", \"edges\", \"fade\" or \"instant\". Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change. Instant also skips Settings page and width transitions, desktop layout changes, column scrolling and VR window transitions. Applies to the next transition or window opening."
 msgstr "控制 HUD、快捷方式网格、应用程序坞和游戏内窗口的动画。可选 \"slide\"、\"center\"、\"edges\"、\"fade\" 或 \"instant\"。\"center\" 和 \"edges\" 使 HUD 图标依次出现。前三种模式会让窗口以轻微缩放动画进入。\"instant\" 还会跳过设置页面切换、宽度变化、桌面布局调整、列间滚动和 VR 窗口过渡动画。从下次过渡或打开窗口时生效。"
 
@@ -901,12 +898,6 @@ msgstr "MIDI 文件"
 msgid "More dock items"
 msgstr "更多程序坞项目"
 
-msgid "Move %s left"
-msgstr "将 %s 左移"
-
-msgid "Move %s right"
-msgstr "将 %s 右移"
-
 msgid "Needs your input"
 msgstr "需要你处理"
 
@@ -915,9 +906,6 @@ msgstr "没有可用的 Linux 应用"
 
 msgid "No MIDI file selected."
 msgstr "尚未选择 MIDI 文件。"
-
-msgid "No apps pinned"
-msgstr "尚未固定应用"
 
 msgid "No brightness control"
 msgstr "无法调节亮度"
@@ -930,12 +918,6 @@ msgstr "在 Firefox 中打开乐队视频以设置演奏提示。"
 
 msgid "Panel tiles"
 msgstr "石板地砖"
-
-msgid "Pin %s to the dock"
-msgstr "将 %s 固定到程序坞"
-
-msgid "Pinned apps"
-msgstr "已固定的应用"
 
 msgid "Playback %s"
 msgstr "播放位置 %s"
@@ -1012,14 +994,8 @@ msgstr "此演示版无法打开或管理 Windows 或 Mac 应用。要使用窗�
 msgid "Toggle a part at its entrance or rest."
 msgstr "在声部开始或休止时切换其状态。"
 
-msgid "Unavailable"
-msgstr "不可用"
-
 msgid "Undo cue"
 msgstr "撤销提示"
-
-msgid "Unpin %s from the dock"
-msgstr "从程序坞取消固定 %s"
 
 msgid "Use smaller icons and numbered workspaces. Hover to see names."
 msgstr "使用较小的图标和带编号的工作区。悬停可查看名称。"
@@ -15585,9 +15561,6 @@ msgstr "点击设备"
 msgid "Expand its Firefox window."
 msgstr "展开其 Firefox 窗口。"
 
-msgid "Auto-hide dock"
-msgstr "自动隐藏快捷栏"
-
 msgid "Camera projection"
 msgstr "摄像机投影"
 
@@ -15602,9 +15575,6 @@ msgstr "等距投影"
 
 msgid "Perspective"
 msgstr "透视投影"
-
-msgid "Slide the dock out of the way when a Linux app has focus. True or false. Takes effect immediately and is saved per sandbox when changed in Sandbox Settings."
-msgstr "Linux 应用获得焦点时收起程序坞。可设为 true 或 false。立即生效，在沙盒设置中的更改按沙盒保存。"
 
 msgid "Switch between Isometric and Perspective"
 msgstr "在等距投影与透视投影之间切换"
@@ -15674,3 +15644,57 @@ msgstr "无法保存键盘快捷键。"
 
 msgid "Tilt-shift strength, sharp area width, and haze density, each from 0 to 1. Values changed in Sandbox Settings are saved per sandbox. Tilt-shift uses display quality and distance blur."
 msgstr "移轴强度、清晰区域宽度和雾浓度，各为 0 到 1。在沙盒设置中的更改按沙盒保存。移轴效果取决于显示画质和远景模糊设置。"
+
+msgid "Search actions and apps"
+msgstr "搜索操作和应用"
+
+msgid "Choose a slot, then an action or app."
+msgstr "先选择槽位，再选择操作或应用。"
+
+msgid "Add slot"
+msgstr "添加槽位"
+
+msgid "Built-in actions"
+msgstr "内置操作"
+
+msgid "Slot %d · %s"
+msgstr "槽位 %d · %s"
+
+msgid "Dock"
+msgstr "程序坞"
+
+msgid "Placement"
+msgstr "放置方式"
+
+msgid "Overlay windows"
+msgstr "覆盖窗口"
+
+msgid "Animation"
+msgstr "动画"
+
+msgid "Stagger"
+msgstr "依次"
+
+msgid "Duration"
+msgstr "时长"
+
+msgid "Auto hides the dock when a windowed Linux app has focus."
+msgstr "窗口中的 Linux 应用获得焦点时，自动模式会隐藏程序坞。"
+
+msgid "The dock is hidden. Slot shortcuts still work."
+msgstr "程序坞已隐藏。槽位快捷键仍可使用。"
+
+msgid "Reduce motion skips dock animations."
+msgstr "减少动态效果会跳过程序坞动画。"
+
+msgid "Dock preferences take effect on reload and are saved per sandbox when changed in Settings. Choose \"auto\", \"always\", or \"hidden\". Auto hides while a Linux app is focused unless it is maximized. Builder and app full screen hide the dock."
+msgstr "重新加载时应用程序坞首选项，在设置中修改的选项按沙盒保存。可选择 \"auto\"、\"always\" 或 \"hidden\"。窗口中的 Linux 应用获得焦点时，自动模式会隐藏程序坞。应用最大化时保留程序坞。建造工具和应用全屏会隐藏程序坞。"
+
+msgid "Choose \"reserve\" to set aside space for the dock, or \"overlay\" to let windows extend underneath it."
+msgstr "选择 \"reserve\" 为程序坞保留空间，或选择 \"overlay\" 让窗口延伸到程序坞下方。"
+
+msgid "Choose \"slide\", \"stagger\", \"fade\", or \"none\" for the next dock transition."
+msgstr "为下次程序坞过渡选择 \"slide\"、\"stagger\"、\"fade\" 或 \"none\"。"
+
+msgid "Dock and work-area transition duration in milliseconds, from 80 to 600. Reduce motion skips it."
+msgstr "程序坞和工作区域的过渡时长，范围为 80 到 600 毫秒。减少动态效果会跳过过渡。"
