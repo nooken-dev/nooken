@@ -1,8 +1,11 @@
 extends Control
-## Preserve the client's aspect ratio during asynchronous resize. Input always
-## uses the rectangle of the current buffer, including the host's client crop.
+## Draw the latest complete client buffer. Input uses the same destination
+## and native crop as the texture, including while new pixels are in flight.
 const Surface := preload("res://desktop/monitor_surface.gd")
 const Status := preload("res://desktop/window_status.gd")
+# Match the shared desktop's live Wayland resize cadence.
+const LIVE_RESIZE_MS := 33
+const RESIZE_STALL_MS := LIVE_RESIZE_MS * 3
 const RESIZE_SETTLE_MS := 80
 
 var host
@@ -15,10 +18,13 @@ var _frame_scale := Vector2.ONE
 var _calculator := false
 var _buffer_dpi := 96.
 var _status := Status.new()
+var _resizable := false
 var _requested := Vector2i.ZERO
 var _target_size := Vector2i.ZERO
 var _resize_after := 0
-var _resize_held := false
+var _last_resize_at := -RESIZE_STALL_MS
+var _attempted := false
+var _resizing := false
 
 
 func setup(controller, id: int) -> void:
@@ -31,65 +37,87 @@ func setup(controller, id: int) -> void:
     resized.connect(_fit)
 
 
-func update_client(info: Dictionary, texture: Texture2D, allow_resize := true) -> void:
+func update_client(info: Dictionary, texture: Texture2D, live_resize := false, transitioning := false) -> void:
     var pixels := Vector2i(texture.get_size()) if texture else Vector2i.ZERO
     var calculator: bool = info.get("calculator", false)
     var dpi := float(info.get("dpi", 96)) if calculator else 96.
-    if _image != texture or _buffer_size != pixels or _calculator != calculator or _buffer_dpi != dpi:
+    var resizable: bool = info.get("resizable", false)
+    if _image != texture or _buffer_size != pixels or _calculator != calculator or _buffer_dpi != dpi \
+            or _resizable != resizable:
         _image = texture
         _buffer_size = pixels
         _calculator = calculator
         _buffer_dpi = dpi
+        _resizable = resizable
         source = Surface.source_rect(info, pixels) if _image else Rect2i()
         _fit()
     if not source.has_area():
         _status.present(L10n.text("Connecting…"))
+    else:
+        _status.hide()
+    if _resizable and source.has_area():
+        _update_size(live_resize, transitioning)
+    else:
         _requested = Vector2i.ZERO
-        return
-    _status.hide()
-    if info.get("resizable", false): _update_size(allow_resize)
+        _target_size = Vector2i.ZERO
+        _resizing = false
 
 
-func _update_size(allow_resize: bool) -> void:
-    # Keep the current buffer fitted to the moving frame. Asking Firefox
-    # to reflow and upload intermediate sizes competes with the same drag.
-    if not allow_resize:
-        _resize_held = true
-        return
+func _update_size(live_resize: bool, transitioning: bool) -> void:
     var density := Vector2(get_window().size) / get_viewport_rect().size
-    var pixels := Vector2i((size * density).round())
+    var extent := Vector2i((size * density).round())
+    if extent.x <= 0 or extent.y <= 0: return
+    var pixels := extent + _buffer_size - source.size
     var now := Time.get_ticks_msec()
+    var released := _resizing and not live_resize
+    _resizing = live_resize
     if pixels != _target_size:
         _target_size = pixels
+        _attempted = false
         _resize_after = now + RESIZE_SETTLE_MS
-    if _resize_held:
-        # Release or finish an expansion with the latest size. External
-        # output resizes still get the quiet interval above to settle.
-        _resize_held = false
+    if released:
+        _attempted = false
         _resize_after = now
-    if pixels == _requested or pixels.x <= 0 or pixels.y <= 0 or now < _resize_after: return
-    _requested = pixels
-    # Returning to the displayed size can still supersede an older
-    # configure that the client has yet to commit.
-    var pending: Variant = host.feeds.pending_resizes.get(slot, {}).get("pixels")
-    if pending != pixels and (pixels != _buffer_size or pending != null):
-        host.feeds.resize_client(slot, pixels)
+    if _attempted or pixels == _requested: return
+
+    # The feed acknowledges a request only when it publishes that size.
+    # An outstanding different size can still undo the currently shown size.
+    var pending: Vector2i = host.feeds.pending_resizes.get(slot, {}).get("pixels", Vector2i.ZERO)
+    if pixels == pending or (pending == Vector2i.ZERO and pixels == _buffer_size):
+        _requested = pixels
+        return
+
+    if live_resize:
+        # Move on after a short wait when a slow or constrained client never
+        # publishes the exact size. Each request uses the newest geometry.
+        var interval := LIVE_RESIZE_MS if pending == Vector2i.ZERO else RESIZE_STALL_MS
+        if now < _last_resize_at + interval: return
+    elif not transitioning and now < _resize_after:
+        return
+
+    _attempted = true
+    _last_resize_at = now
+    var reply: Dictionary = host.feeds.resize_client(slot, pixels)
+    if reply.get("requested", false): _requested = pixels
 
 
 func present_scale(stretch: Vector2) -> void:
     if _frame_scale == stretch: return
     _frame_scale = stretch.max(Vector2.ONE * .001)
-    _fit()
+    if not _resizable and source.has_area(): _fit()
 
 
 func _fit() -> void:
     display = Rect2()
     if source.has_area():
-        var native_size := Vector2(source.size)
-        # Lock the aspect ratio in displayed pixels while the frame moves.
-        var available := size * _frame_scale
-        var extent := (native_size * minf(available.x / native_size.x, available.y / native_size.y)).round()
-        display = Rect2(((available - extent) * .5).round() / _frame_scale, extent / _frame_scale)
+        if _resizable:
+            display = Rect2(Vector2.ZERO, size)
+        else:
+            # Lock fixed-size content to its aspect ratio as the frame moves.
+            var native_size := Vector2(source.size)
+            var available := size * _frame_scale
+            var extent := (native_size * minf(available.x / native_size.x, available.y / native_size.y)).round()
+            display = Rect2(((available - extent) * .5).round() / _frame_scale, extent / _frame_scale)
     else:
         _status.fit(Rect2(Vector2.ZERO, size), 0.)
     queue_redraw()

@@ -1,9 +1,9 @@
 //! Cross-layout policy tests using the same tree, grid and scrolling engines as the desktop.
 
-use godot::builtin::{Rect2, Vector2, Vector2Axis as Axis, Vector2i};
+use godot::builtin::{RealConv, Rect2, Vector2, Vector2Axis as Axis, Vector2i, real};
 
 use super::commands::ClientSize;
-use super::pointer::{Button, Input};
+use super::pointer::{Boundary, Button, Input, ResizePreview};
 use super::{Action, Dwindle, Frames, Mode, Preferences, Request, Scrolling, Slot, Tiles, Workspace};
 
 /// Two equal 600-pixel panes around a ten-pixel primary divider.
@@ -193,6 +193,116 @@ fn split_guides_do_not_reconfigure_clients_until_the_initiating_button_is_releas
             Action::Save { ratio: 0.5, animate: true }
         );
     }
+}
+
+#[test]
+fn live_split_preview_matches_release_without_replacing_the_committed_layout() {
+    let windows = [slot(0), slot(1), slot(2)];
+    for mode in [Mode::Dwindle, Mode::Tiled] {
+        let mut desktop = Desktop::default();
+        let mut desk = desktop.selected();
+        let layout = request(mode);
+        desk.calculate(&layout, &windows, &windows);
+        let initial = desk.frames().entries.clone();
+        let (axis, press, affected) = match desk.boundaries().last().unwrap() {
+            Boundary::Grid(divider, area) => (divider.axis, divider.handle.center(), area.room),
+            Boundary::Split(divider) => (divider.axis, divider.handle.center(), divider.area),
+        };
+        let mut moved = press;
+        moved[axis] -= 10_000.0;
+
+        assert_eq!(pointer(&mut desk, press, Input::Press), Action::Capture);
+        let geometry = |desk: &Workspace<'_>| match desk.resize_preview(moved, 0.0).unwrap() {
+            ResizePreview::Split(projection) => (projection.frames, projection.dividers.last().unwrap().handle),
+            ResizePreview::Grid(frames, divider, _) => (frames, divider.handle),
+            ResizePreview::Column(..) => panic!("expected split geometry"),
+        };
+        let (preview, handle) = geometry(&desk);
+        assert_ne!(preview.entries, initial);
+        for &(window, frame) in &initial {
+            if !affected.encloses(frame) {
+                assert_eq!(preview.bounds(window), Some(frame));
+            }
+        }
+        assert_eq!(desk.frames().entries, initial);
+        desk.tiles.drag = None;
+        assert!(desk.resize_preview(moved, 0.0).is_none());
+        assert_eq!(desk.frames().entries, initial);
+
+        assert_eq!(pointer(&mut desk, press, Input::Press), Action::Capture);
+        let Action::Save { ratio, animate: false } = pointer(&mut desk, moved, Input::Release(Button::Left)) else {
+            panic!("expected a final split ratio");
+        };
+        desk.calculate(&Request { ratio, ..layout }, &windows, &windows);
+        assert_eq!(desk.frames().entries, preview.entries);
+        let committed = match desk.boundaries().last().unwrap() {
+            Boundary::Grid(divider, _) => divider.handle,
+            Boundary::Split(divider) => divider.handle,
+        };
+        assert_eq!(committed, handle);
+    }
+}
+
+#[test]
+fn live_column_width_moves_the_whole_stack_and_preserves_later_widths() {
+    let windows = [slot(0), slot(1), slot(2), slot(3)];
+    let mut desktop = Desktop::default();
+    let mut desk = desktop.selected();
+    let layout = Request {
+        focused: Some(slot(1)),
+        ..request(Mode::Niri)
+    };
+    desk.calculate(&layout, &windows, &windows);
+    assert!(desk.strip.toggle_stack(slot(2)));
+    desk.calculate(&layout, &windows, &windows);
+    let initial = desk.frames().entries.clone();
+    let first = desk.frames().bounds(slot(1)).unwrap();
+    let second = desk.frames().bounds(slot(2)).unwrap();
+    let later = desk.frames().bounds(slot(3)).unwrap();
+    let press = first.position + Vector2::new(9.0, 10.0);
+    let moved = press - Vector2::new(140.0, 0.0);
+    assert!(desk.begin_size(slot(1), press, first));
+    let Some(ResizePreview::Column(preview, offset)) = desk.resize_preview(moved, 0.0) else {
+        panic!("expected an anchored strip");
+    };
+    let growth = Vector2::new(140.0, 0.0);
+    assert!((offset - 140.0).abs() <= f64::EPSILON);
+    assert_eq!(preview.bounds(slot(1)).unwrap().size, first.size + growth);
+    assert_eq!(preview.bounds(slot(2)).unwrap().size, second.size + growth);
+    let shifted = preview.bounds(slot(3)).unwrap();
+    assert_eq!(shifted.size, later.size);
+    assert_eq!(shifted.position, later.position + growth);
+    assert_eq!(desk.frames().entries, initial);
+    assert_eq!(pointer(&mut desk, moved, Input::Release(Button::Right)), Action::CommitColumn);
+    desk.calculate(&layout, &windows, &windows);
+    assert_eq!(desk.frames().entries, preview.entries);
+}
+
+#[test]
+fn a_resize_during_scroll_uses_the_visible_sample_before_full_reveal() {
+    let windows = [slot(0), slot(1), slot(2)];
+    let mut desktop = Desktop::default();
+    let mut desk = desktop.selected();
+    let layout = Request {
+        focused: Some(slot(1)),
+        ..request(Mode::Niri)
+    };
+    desk.calculate(&layout, &windows, &windows);
+    assert!(desk.strip.resize(slot(1), Axis::X, 140.0));
+    desk.calculate(&layout, &windows, &windows);
+
+    let mut presented = desk.frames().bounds(slot(1)).unwrap();
+    let sample = 1.0;
+    presented.position.x -= real::from_f64(sample);
+    assert!(presented.end().x > ROOM.end().x);
+    let press = presented.position + Vector2::new(9.0, 10.0);
+    assert!(desk.begin_size(slot(1), press, presented));
+    let Some(ResizePreview::Column(preview, offset)) = desk.resize_preview(press + Vector2::LEFT, sample) else {
+        panic!("expected an anchored strip");
+    };
+    assert!((offset - (sample + 1.0)).abs() <= f64::EPSILON);
+    let after = preview.bounds(slot(1)).unwrap();
+    assert_eq!(after.end() - Vector2::new(real::from_f64(offset), 0.0), presented.end());
 }
 
 #[test]

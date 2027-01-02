@@ -9,9 +9,10 @@ use godot::obj::EngineEnum;
 use godot::prelude::{Gd, GodotClass, ToGodot, godot_api};
 
 use super::super::dwindle::bindings::NookenDwindle;
+use super::super::dwindle::projection::Divider;
 use super::super::scrolling::bindings::NookenScrolling;
 use super::commands::ClientSize;
-use super::pointer::{Boundary, Button, Input};
+use super::pointer::{Boundary, Button, Input, ResizePreview};
 use super::{Action, Frames, Mode, Request, Slot, Tiles, Workspace};
 
 /// Strong references keep both native models alive until the next workspace selection.
@@ -254,6 +255,25 @@ impl NookenTiles {
     fn pointer(&mut self, point: Vector2, button: MouseButton, pressed: bool, double_click: bool, floating: Array<Rect2>) -> VarDictionary {
         self.active(|desk| desk.pointer(point, input(button, pressed, double_click), floating.iter_shared()))
             .snapshot()
+    }
+
+    /// Export physical frames for Sandbox without changing the shared guide or release behavior.
+    #[func]
+    fn resize_preview(&mut self, point: Vector2, offset: f64) -> VarDictionary {
+        self.active(|desk| match desk.resize_preview(point, offset) {
+            Some(ResizePreview::Grid(frames, divider, area)) => {
+                let bars: Array<VarDictionary> = [Boundary::Grid(&divider, area).snapshot()].into_iter().collect();
+                vdict! { "frames" => &frames.snapshot(), "bars" => &bars }
+            }
+            Some(ResizePreview::Split(projection)) => {
+                let bars: Array<VarDictionary> = projection.dividers.iter().map(Divider::snapshot).collect();
+                vdict! { "frames" => &projection.frames.snapshot(), "bars" => &bars }
+            }
+            Some(ResizePreview::Column(frames, offset)) => {
+                vdict! { "frames" => &frames.snapshot(), "bars" => &Array::<VarDictionary>::new(), "offset" => offset }
+            }
+            None => VarDictionary::new(),
+        })
     }
 
     /// Exchange the two occupants of a drag target.

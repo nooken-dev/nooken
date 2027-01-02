@@ -72,18 +72,42 @@ class ClientHost extends "res://sandbox/desktop/host.gd":
 
 class WindowClientHost extends ClientHost:
     var received_keys: Array[InputEventKey] = []
-    var configures: Array[Vector2i] = []
+    var pointer_pixels: Array[Vector2i] = []
+    var configures: Array[Dictionary] = []
+    var reject_resize := false
 
     func _init() -> void:
         super()
         feeds.running = true
         feeds.desktop_command_override = _configure_client
 
-    func _configure_client(action: String, _slot: int, argument: String) -> Dictionary:
+    func _configure_client(action: String, slot: int, argument: String) -> Dictionary:
         if action != "resize": return {}
         var dimensions := argument.split("x")
-        configures.append(Vector2i(dimensions[0].to_int(), dimensions[1].to_int()))
-        return {"requested":true}
+        var size := Vector2i(dimensions[0].to_int(), dimensions[1].to_int())
+        configures.append({"slot":slot, "size":size, "at":Time.get_ticks_msec()})
+        return {"requested":not reject_resize}
+
+    func track(slot: int, surface: Surface) -> void:
+        _surfaces[slot] = surface
+
+    func sample(slot: int) -> void:
+        var view := _view(slot)
+        if view: _update_surface(slot, view, feeds.info(slot))
+
+    func publish(slot: int, texture: Texture2D) -> void:
+        # Use the production publication path. A resize reply alone has no
+        # texture, and only a matching publication clears the pending size.
+        var info := feeds.info(slot)
+        var frames: int = info.get("frames", 0) + 1
+        info.mapped = true
+        var packet := [Vector2i(texture.get_size()), texture, frames, 0, 0]
+        feeds._publish_frame(slot, texture, packet, Time.get_ticks_usec(), 0)
+        sample(slot)
+
+    func pointer(slot: int, event: InputEventMouse, at: Vector2i, point: Vector2) -> void:
+        super(slot, event, at, point)
+        if event is InputEventMouseButton: pointer_pixels.append(at)
 
     func key(event: InputEventKey) -> bool:
         if feeds.active < 0: return false
@@ -971,17 +995,16 @@ func _youtube_device() -> void:
     var desk = game.desktop
     var original = desk.host
     var motion: bool = game.reduced_motion
-    var host := ClientHost.new()
+    var host := WindowClientHost.new()
+    host.desk = desk
     desk.host = host
     var surface := Surface.new()
     surface.setup(host, 0)
     desk.attach(0, "firefox", "Sample browser", surface, desk.workspace, true)
-    var texture := GradientTexture2D.new()
-    texture.gradient = Gradient.new()
-    texture.width = 480
-    texture.height = 270
-    host.feeds.images[0] = texture
-    surface.update_client(host.feeds.info(0), texture)
+    var texture := _sample_buffer(Vector2i(480, 270))
+    host.track(0, surface)
+    host.publish(0, texture)
+    host.feeds.clients[0].resizable = true
     var controller = game.devices
     var drum := controller.get_node("Hologram") as Node3D
     var original_stage: Transform3D = drum.transform
@@ -1000,6 +1023,7 @@ func _youtube_device() -> void:
         var start: Vector3 = prop.position
         game.reduced_motion = false
         await _device_expansion(window, surface, screen, host)
+        texture = host.feeds.texture(0)
         check(prop.position.is_equal_approx(start), "A click with five pixels of motion keeps the device in place")
         await click(return_button)
         check(not window.visible and window.in_world, "Show on device returns the client to the meadow")
@@ -1149,7 +1173,7 @@ func _youtube_device() -> void:
     await process_frame
 
 
-func _device_expansion(window, surface: Surface, screen: MeshInstance3D, host: ClientHost) -> void:
+func _device_expansion(window, surface: Surface, screen: MeshInstance3D, host: WindowClientHost) -> void:
     var camera: Camera3D = game.camera
     var center := camera.unproject_position(screen.global_position)
     var half := (screen.mesh as QuadMesh).size * .5
@@ -1181,11 +1205,17 @@ func _device_expansion(window, surface: Surface, screen: MeshInstance3D, host: C
         and (window.size * window.scale).distance_to(projected.size) < .5,
         "The floating window starts expanding from the projected screen bounds")
 
+    var projected_buffer := host.feeds.texture(0)
+    var stays_covered := true
+    var projection_available := true
     var remaining: float = window.scale.distance_to(Vector2.ONE)
     var grows := remaining > 0.
     var deadline := Time.get_ticks_msec() + 2000
     while window.is_expanding() and Time.get_ticks_msec() < deadline:
         await process_frame
+        host.sample(0)
+        stays_covered = stays_covered and _fills_client(surface)
+        projection_available = projection_available and host.projection_texture(0) == projected_buffer
         var next: float = window.scale.distance_to(Vector2.ONE)
         grows = grows and next <= remaining + .001
         remaining = next
@@ -1196,6 +1226,14 @@ func _device_expansion(window, surface: Surface, screen: MeshInstance3D, host: C
     check(grows and not window.is_expanding() and window.scale.is_equal_approx(Vector2.ONE)
         and window.get_rect().is_equal_approx(resting),
         "The floating window expands to its normal placement and scale")
+    host.sample(0)
+    var final := _client_pixels(surface)
+    check(stays_covered and projection_available and host.configures.size() == 1
+        and host.configures.front().get("size") == final and host.projection_texture(0) == projected_buffer,
+        "Device expansion uses the window destination size and keeps the published projection available")
+    host.publish(0, _sample_buffer(final))
+    check(host.projection_texture(0) == host.feeds.texture(0) and not host.feeds.pending_resizes.has(0),
+        "The world and the desktop both use the final delivered browser buffer")
 
 
 func _key(key: Key, down: bool, shift := false, echo := false) -> void:
@@ -1217,6 +1255,11 @@ func _button_mask(button: MouseButton) -> MouseButtonMask:
 
 
 func _motion(at: Vector2, relative := Vector2.ZERO, buttons: MouseButtonMask = 0, shift := false, meta := false) -> void:
+    _send_motion(at, relative, buttons, shift, meta)
+    await process_frame
+
+
+func _send_motion(at: Vector2, relative: Vector2, buttons: MouseButtonMask, shift: bool, meta: bool) -> void:
     var event := InputEventMouseMotion.new()
     event.position = at
     event.global_position = at
@@ -1226,7 +1269,6 @@ func _motion(at: Vector2, relative := Vector2.ZERO, buttons: MouseButtonMask = 0
     event.button_mask = buttons
     event.shift_pressed = shift
     root.push_input(event, true)
-    await process_frame
 
 
 func _mouse(at: Vector2, button: MouseButton, down: bool, shift := false) -> void:
@@ -1480,7 +1522,8 @@ func _sample_client(host: WindowClientHost, slot: int, title: String):
     var surface := Surface.new()
     surface.setup(host, slot)
     game.desktop.attach(slot, "qa-%d" % slot, title, surface, game.desktop.workspace, true)
-    surface.update_client(host.feeds.info(slot), _sample_buffer(Vector2i(480, 270)))
+    host.track(slot, surface)
+    host.publish(slot, _sample_buffer(Vector2i(480, 270)))
     return game.desktop.frame("app%d" % slot)
 
 
@@ -1497,6 +1540,7 @@ func _window_manager() -> void:
     var previous_host = desk.host
     var motion: bool = game.reduced_motion
     var host := WindowClientHost.new()
+    host.desk = desk
     desk.host = host
     game.reduced_motion = true
     desk.go(1)
@@ -1519,6 +1563,7 @@ func _window_manager() -> void:
     await _workspace_commands(host, third)
     desk.set_layout_mode("floating")
     await _window_transitions(host, first, second)
+    await _live_tiles(host, [first, second, third])
     desk.detach(third.id)
     desk.detach(second.id)
     await _app_window_settings(first)
@@ -1778,39 +1823,330 @@ func _window_transitions(host: WindowClientHost, window, neighbor) -> void:
     if tab: await click(tab)
     check(window.visible and not window.minimized and not window.in_transition() and window.presented_frame() == resting
         and host.feeds.active == window.slot, "The app tab restores the same client and frame immediately")
-    await _floating_resize(host, window)
-
-
-func _floating_resize(host: WindowClientHost, window) -> void:
     var surface := window.client.get_child(0) as Surface
-    var info: Dictionary = host.feeds.info(window.slot)
-    info.resizable = true
+    await _live_resize(host, window, surface)
+    await _cancel_resize(host, window, surface)
+    await _rejected_resize(host, window, surface)
+    await _programmatic_resize(host, window, surface)
+    await _fixed_size_drag(host, neighbor)
+
+
+func _client_pixels(surface: Surface) -> Vector2i:
+    var density := Vector2(root.size) / root.get_visible_rect().size
+    return Vector2i((surface.size * density).round())
+
+
+func _fills_client(surface: Surface) -> bool:
+    return surface.display.is_equal_approx(Rect2(Vector2.ZERO, surface.size))
+
+
+func _live_resize(host: WindowClientHost, window, surface: Surface) -> void:
+    var slot: int = window.slot
     var original: Rect2 = window.presented_frame()
-    var start: Vector2 = original.position + original.size * .78
-    var offset := Vector2(-56., -39.)
+    var original_pixels := _client_pixels(surface)
+    var original_buffer := _sample_buffer(original_pixels)
+    host.feeds.clients[slot].resizable = true
+    host.publish(slot, original_buffer)
+    host.configures.clear()
     host.buttons.clear()
     host.releases.clear()
-    host.configures.clear()
+    var start: Vector2 = original.position + original.size * .78
+    var delta := Vector2(12., -original.size.y * .52).round()
     await _motion(start)
     _send_mouse(start, MOUSE_BUTTON_RIGHT, true, false, true)
-    await _motion(start + offset, offset, MOUSE_BUTTON_MASK_RIGHT, false, true)
-    surface.update_client(info, _sample_buffer(Vector2i(480, 270)), not game.desktop.resizing(window))
-    check(host.configures.is_empty() and window.presented_frame().size != original.size,
-        "Super+right drag resizes the frame and defers the client configure")
-    _send_mouse(start + offset, MOUSE_BUTTON_RIGHT, false)
-    await process_frame
+    _send_motion(start + delta * .35, delta * .35, MOUSE_BUTTON_MASK_RIGHT, false, true)
+    host.sample(slot)
+    var first := _client_pixels(surface)
+    check(game.desktop.resizing(window) and host.configures.size() == 1
+        and host.configures.front().get("size") == first and surface.source.size == original_pixels
+        and host.feeds.pending_resizes.get(slot, {}).get("pixels") == first,
+        "A modifier drag sends its first native size while the previous buffer remains visible")
+
+    # Deliver more pointer events before the guest commits anything.
+    var previous := start + delta * .35
+    var full_coverage := _fills_client(surface)
+    for amount: float in [.4, .45, .5, .55, .6]:
+        var point := start + delta * amount
+        _send_motion(point, point - previous, MOUSE_BUTTON_MASK_RIGHT, false, true)
+        host.sample(slot)
+        full_coverage = full_coverage and _fills_client(surface)
+        previous = point
+    var latest := _client_pixels(surface)
+    host.publish(slot, original_buffer)
+    check(full_coverage and host.configures.size() == 1 and surface.source.size == original_pixels
+        and host.feeds.pending_resizes.get(slot, {}).get("pixels") == first
+        and host.projection_texture(slot) == original_buffer,
+        "The frame stays covered through a pointer burst and an older upload cannot acknowledge the pending size")
+
+    var first_buffer := _sample_buffer(first)
+    host.publish(slot, first_buffer)
+    check(surface.source.size == first and _fills_client(surface) and game.desktop.resizing(window)
+        and host.projection_texture(slot) == first_buffer,
+        "A committed guest buffer replaces the displayed content while the button is still held")
+    var sent := await _wait_until(func():
+        host.sample(slot)
+        return host.configures.size() >= 2)
+    check(sent and host.configures[1].get("size") == latest
+        and host.configures[1].at - host.configures[0].at >= Surface.LIVE_RESIZE_MS,
+        "The next live request coalesces pointer motion at the Wayland resize cadence")
+
+    # Withhold the acknowledgement. A stalled client must still receive a
+    # newer live size, with more backpressure than an acknowledging client.
+    var edge := start + delta * .8
+    _send_motion(edge, edge - previous, MOUSE_BUTTON_MASK_RIGHT, false, true)
+    var stalled_size := _client_pixels(surface)
+    var after_stall := await _wait_until(func():
+        host.sample(slot)
+        return host.configures.size() >= 3)
+    check(after_stall and host.configures[2].get("size") == stalled_size
+        and host.configures[2].at - host.configures[1].at >= Surface.RESIZE_STALL_MS
+        and surface.source.size == first and _fills_client(surface),
+        "A slow guest receives the newest live size after backpressure without uncovering the frame")
+
+    # A different final pointer position and a released modifier must still
+    # settle immediately, even just after the last in-drag request.
+    _send_mouse(start + delta, MOUSE_BUTTON_RIGHT, false)
+    host.sample(slot)
     var settled: Rect2 = window.presented_frame()
-    var density := Vector2(root.size) / root.get_visible_rect().size
-    var final_pixels := Vector2i((surface.size * density).round())
-    surface.update_client(info, _sample_buffer(Vector2i(480, 270)), not game.desktop.resizing(window))
-    check(settled == window.floating and settled == window.target_frame() and host.configures == [final_pixels]
+    var final := _client_pixels(surface)
+    check(final != stalled_size and settled == window.floating and settled == window.target_frame()
+        and host.configures.size() == 4 and host.configures.back().get("size") == final
+        and not game.desktop.resizing(window) and host.buttons.is_empty() and host.releases.is_empty(),
+        "Release supersedes the slow request with the exact final size and consumes the modifier gesture")
+    host.publish(slot, _sample_buffer(stalled_size))
+    check(host.feeds.pending_resizes.get(slot, {}).get("pixels") == final and _fills_client(surface)
+        and surface.source.size == stalled_size,
+        "A late intermediate buffer stays visible without displacing the final configure")
+    check(await _click_guest_edge(host, surface, stalled_size), "A click during final settle uses the visible older buffer coordinates")
+    host.publish(slot, _sample_buffer(final))
+    check(not host.feeds.pending_resizes.has(slot) and host.configures.size() == 4
+        and surface.source.size == final and _fills_client(surface)
+        and surface.get_global_rect().is_equal_approx(window.client.get_global_rect())
+        and settled.size.aspect() > original.size.aspect() * 1.6,
+        "The final guest buffer settles at the strongly changed aspect without an extra configure")
+    check(await _click_guest_edge(host, surface, final), "A click near the resized edge reaches the same guest pixels as the drawn buffer")
+
+
+func _click_guest_edge(host: WindowClientHost, surface: Surface, buffer: Vector2i) -> bool:
+    if not _fills_client(surface): return false
+    var portion := Vector2(.04, .91)
+    var point := surface.get_global_transform_with_canvas() * (surface.display.size * portion)
+    host.pointer_pixels.clear()
+    await hit(point, MOUSE_BUTTON_LEFT, true)
+    var pixel := Vector2i((Vector2(buffer) * portion).floor())
+    return host.pointer_pixels == [pixel, pixel]
+
+
+func _cancel_resize(host: WindowClientHost, window, surface: Surface) -> void:
+    var slot: int = window.slot
+    var original: Rect2 = window.presented_frame()
+    var original_pixels := _client_pixels(surface)
+    var start := original.position + original.size * .78
+    var delta := Vector2(-46., 73.)
+    host.configures.clear()
+    host.buttons.clear()
+    host.releases.clear()
+    # Keep the previous final configure outside the live interval.
+    await _motion(start)
+    var begin := Time.get_ticks_msec()
+    await _wait_until(func(): return Time.get_ticks_msec() - begin >= Surface.LIVE_RESIZE_MS)
+    _send_mouse(start, MOUSE_BUTTON_RIGHT, true, false, true)
+    _send_motion(start + delta, delta, MOUSE_BUTTON_MASK_RIGHT, false, true)
+    host.sample(slot)
+    var changed := _client_pixels(surface)
+    check(changed != original_pixels and host.feeds.pending_resizes.get(slot, {}).get("pixels") == changed,
+        "Cancel has a different in-flight native resize to supersede")
+    await keyboard(KEY_ESCAPE)
+    host.sample(slot)
+    _send_mouse(start + delta, MOUSE_BUTTON_RIGHT, false)
+    await process_frame
+    check(window.presented_frame() == original and window.floating == original and not game.desktop.resizing(window)
+        and surface.source.size == original_pixels and host.configures.size() == 2
+        and host.feeds.pending_resizes.get(slot, {}).get("pixels") == original_pixels
         and host.buttons.is_empty() and host.releases.is_empty(),
-        "Pointer release settles one frame and sends the exact final native dimensions")
-    host.feeds.pending_resizes.erase(window.slot)
-    surface.update_client(info, _sample_buffer(final_pixels))
-    check(surface.source.size == final_pixels and surface.pixel(surface.display.get_center()) == final_pixels / 2
-        and surface.get_global_rect().is_equal_approx(window.client.get_global_rect()),
-        "The committed client buffer fits the settled frame and its input mapping")
+        "Escape restores the exact initial frame and requests its size even while that buffer is displayed")
+    host.publish(slot, _sample_buffer(changed))
+    check(host.feeds.pending_resizes.get(slot, {}).get("pixels") == original_pixels and _fills_client(surface),
+        "The abandoned configure cannot acknowledge the rollback")
+    host.publish(slot, _sample_buffer(original_pixels))
+
+
+func _rejected_resize(host: WindowClientHost, window, surface: Surface) -> void:
+    var slot: int = window.slot
+    var start: Vector2 = window.presented_frame().end - Vector2.ONE
+    var delta := Vector2(-44., 49.)
+    host.configures.clear()
+    host.reject_resize = true
+    await _motion(start)
+    _send_mouse(start, MOUSE_BUTTON_LEFT, true)
+    _send_motion(start + delta, delta, MOUSE_BUTTON_MASK_LEFT, false, false)
+    var rejected := _client_pixels(surface)
+    var sent := await _wait_until(func():
+        host.sample(slot)
+        return not host.configures.is_empty())
+    var attempted_at := Time.get_ticks_msec()
+    await _wait_until(func():
+        host.sample(slot)
+        return Time.get_ticks_msec() - attempted_at > Surface.RESIZE_STALL_MS)
+    check(sent and host.configures.size() == 1 and host.configures.front().get("size") == rejected
+        and not host.feeds.pending_resizes.has(slot) and surface.source.size != rejected and _fills_client(surface),
+        "A rejected configure keeps the frame covered and does not repeat while the edge is held still")
+    host.reject_resize = false
+    _send_mouse(start + delta, MOUSE_BUTTON_LEFT, false)
+    host.sample(slot)
+    check(host.configures.size() == 2 and host.configures.back().get("size") == rejected
+        and host.feeds.pending_resizes.get(slot, {}).get("pixels") == rejected,
+        "An ordinary edge-drag release retries the exact size after the live configure was rejected")
+    host.publish(slot, _sample_buffer(rejected))
+
+
+func _fixed_size_drag(host: WindowClientHost, window) -> void:
+    var desk = game.desktop
+    desk.focus(window.id)
+    var slot: int = window.slot
+    var surface := window.client.get_child(0) as Surface
+    var info := host.feeds.info(slot)
+    info.calculator = true
+    host.publish(slot, _sample_buffer(Vector2i(480, 270)))
+    host.configures.clear()
+    var rect: Rect2 = window.presented_frame()
+    var start := rect.end - Vector2.ONE
+    var delta := Vector2(-rect.size.x * .52, 28.).round()
+    await _motion(start)
+    _send_mouse(start, MOUSE_BUTTON_LEFT, true)
+    _send_motion(start + delta, delta, MOUSE_BUTTON_MASK_LEFT, false, false)
+    host.sample(slot)
+    var source := surface.source
+    var portion := Vector2(.18, .76)
+    var expected := source.position + Vector2i((Vector2(source.size) * portion).floor())
+    check(desk.resizing(window) and window.presented_frame().size != rect.size and host.configures.is_empty()
+        and source.position == Vector2i(3, 32) and not _fills_client(surface)
+        and absf(surface.display.size.aspect() - Vector2(source.size).aspect()) < .02
+        and surface.pixel(surface.display.position + surface.display.size * portion) == expected,
+        "Fixed-size clients keep their cropped aspect and pixel mapping when their frame resizes")
+    _send_mouse(start + delta, MOUSE_BUTTON_LEFT, false)
+    host.sample(slot)
+    check(host.configures.is_empty(), "Releasing the fixed-size frame leaves the native buffer unchanged")
+    info.erase("calculator")
+    host.sample(slot)
+
+
+func _programmatic_resize(host: WindowClientHost, window, surface: Surface) -> void:
+    var slot: int = window.slot
+    var original: Rect2 = window.presented_frame()
+    host.configures.clear()
+    game.reduced_motion = false
+    await _chord(KEY_F, SUPER | ALT)
+    var covered: Array[bool] = []
+    var settled := await _wait_until(func():
+        host.sample(slot)
+        covered.append(_fills_client(surface))
+        return not window.in_transition())
+    var destination := _client_pixels(surface)
+    check(settled and covered.all(func(value): return value) and window.presented_frame() == game.desktop.room()
+        and host.configures.size() == 1 and host.configures.front().get("size") == destination,
+        "Animated maximize requests just the logical destination size")
+    host.publish(slot, _sample_buffer(destination))
+    host.configures.clear()
+    await _chord(KEY_F, SUPER | ALT)
+    var restored := await _wait_until(func():
+        host.sample(slot)
+        return not window.in_transition())
+    var original_pixels := _client_pixels(surface)
+    check(restored and window.presented_frame() == original and _fills_client(surface)
+        and host.configures.size() == 1 and host.configures.front().get("size") == original_pixels,
+        "Animated restore requests the original client size once")
+    host.publish(slot, _sample_buffer(original_pixels))
+    game.reduced_motion = true
+
+
+func _live_tiles(host: WindowClientHost, windows: Array) -> void:
+    var desk = game.desktop
+    for mode: String in ["tiled", "dwindle", "niri"]:
+        desk.set_layout_mode(mode)
+        desk.focus(windows[0].id)
+        await process_frame
+        var frames := windows.filter(func(window): return window.accepts_input())
+        var before := {}
+        for window in frames:
+            var slot: int = window.slot
+            var surface := window.client.get_child(0) as Surface
+            before[slot] = window.presented_frame()
+            host.feeds.clients[slot].resizable = true
+            host.publish(slot, _sample_buffer(_client_pixels(surface)))
+        await _tile_drag(host, mode, frames, before)
+    desk.set_layout_mode("floating")
+
+
+func _tile_drag(host: WindowClientHost, mode: String, frames: Array, before: Dictionary) -> void:
+    var desk = game.desktop
+    var scroll := mode == "niri"
+    var index := 1 if mode == "dwindle" else 0
+    var divider := desk._dividers[index] as Control if not scroll and index < desk._dividers.size() else null
+    var available := frames.size() >= 2 if scroll else divider != null and divider.visible
+    check(available, "%s exposes a live resize target" % mode.capitalize())
+    if not available: return
+    var first: Rect2 = before[frames.front().slot]
+    var start := first.position + first.size * Vector2(.75, .55) if scroll else divider.get_global_rect().get_center()
+    var horizontal := scroll or divider.mouse_default_cursor_shape == Control.CURSOR_HSIZE
+    var delta := Vector2(38., 0.) if horizontal else Vector2(0., 38.)
+    var button := MOUSE_BUTTON_RIGHT if scroll else MOUSE_BUTTON_LEFT
+    var original_divider := divider.position if divider else Vector2.ZERO
+    var layout_saves: Array[String] = []
+    var on_layout := func(_page: int, name: String, _ratio: float): layout_saves.append(name)
+    desk.layout_changed.connect(on_layout)
+    host.configures.clear()
+    host.buttons.clear()
+    host.releases.clear()
+    await _motion(start)
+    var ready_at := Time.get_ticks_msec() + Surface.LIVE_RESIZE_MS
+    await _wait_until(func(): return Time.get_ticks_msec() >= ready_at)
+    _send_mouse(start, button, true, false, scroll)
+    _send_motion(start + delta, delta, _button_mask(button), false, scroll)
+
+    var during := {}
+    var resized: Array[int] = []
+    var routing_matches := true
+    for window in frames:
+        var slot: int = window.slot
+        host.sample(slot)
+        var visible: Rect2 = window.presented_frame()
+        during[slot] = visible
+        var changes_size: bool = visible.size != before[slot].size
+        if changes_size: resized.append(slot)
+        routing_matches = routing_matches and desk.resizing(window) == changes_size
+    var requests := host.configures.map(func(entry): return entry.slot)
+    var expected := 1 if scroll else (2 if mode == "dwindle" else 3)
+    check(routing_matches and resized.size() == expected and requests == resized and layout_saves.is_empty()
+        and (not divider or divider.position != original_divider),
+        "%s previews only affected client sizes before committing the split" % mode.capitalize())
+    if scroll:
+        var next: int = frames[1].slot
+        check(during[next].position.x > before[next].position.x and during[next].size == before[next].size,
+            "Niri moves the adjacent column without resizing its client")
+    var cancel := mode == "dwindle"
+    if cancel: await keyboard(KEY_ESCAPE)
+    _send_mouse(start + delta, button, false)
+    var settled := true
+    for window in frames:
+        var slot: int = window.slot
+        host.sample(slot)
+        settled = settled and window.presented_frame() == (before if cancel else during)[slot] and not desk.resizing(window)
+    var saves := [] if cancel or scroll else [mode]
+    check(settled and layout_saves == saves and host.configures.size() == resized.size() * (2 if cancel else 1)
+        and host.buttons.is_empty() and host.releases.is_empty(),
+        "%s ends capture at the exact window geometry without a redundant send" % mode.capitalize())
+    if cancel:
+        var restored := true
+        for window in frames:
+            if window.slot not in resized: continue
+            var surface := window.client.get_child(0) as Surface
+            restored = restored and host.feeds.pending_resizes.get(window.slot, {}).get("pixels") == _client_pixels(surface)
+        check(restored and divider.position == original_divider, "Cancel restores the nested divider and original native client sizes")
+    desk.layout_changed.disconnect(on_layout)
+    for window in frames:
+        var surface := window.client.get_child(0) as Surface
+        if window.slot in resized: host.publish(window.slot, _sample_buffer(_client_pixels(surface)))
 
 
 func _app_window_settings(window) -> void:

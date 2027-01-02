@@ -78,7 +78,7 @@ impl Limits {
 
 impl Divider {
     /// Clamp the preferred ratio against descendant minima and round the shared boundary once.
-    fn project(area: Rect2, split: &Split, limits: &Limits) -> Self {
+    fn project(area: Rect2, split: &Split, limits: &Limits, preference: Preference) -> Self {
         let axis = split.axis;
         let gutter = f64::from(limits.gap[axis]);
         let length = f64::from(area.size[axis]);
@@ -88,7 +88,7 @@ impl Divider {
         let second = f64::from(split.second.units[axis]);
         let low = first * stride - gutter;
         let high = length - second * stride;
-        let target = match split.preference {
+        let target = match preference {
             Preference::Automatic => {
                 let share = (length + gutter) / (first + second);
                 let reserve = share.min(f64::from(limits.preferred[axis]) + gutter + DRAG_ROOM);
@@ -158,22 +158,36 @@ impl Projection {
         self.clear();
         let count = root.measure(hidden);
         if let Some(limits) = Limits::fit(count, workspace.room.size, workspace.gap, workspace.minimum) {
-            self.place(root, workspace.room, &limits);
+            self.place(root, workspace.room, &limits, None);
+        }
+    }
+
+    /// Reuse measured footprints when a pointer overrides one visible split.
+    pub(super) fn resize_preview(&mut self, root: &Pane, workspace: &WorkArea, divider: i64, point: Vector2) {
+        self.clear();
+        if let Some(limits) = Limits::fit(root.units, workspace.room.size, workspace.gap, workspace.minimum) {
+            self.place(root, workspace.room, &limits, Some((divider, point)));
         }
     }
 
     /// Visit each visible subtree, omitting any divider whose other side is hidden.
-    fn place(&mut self, pane: &Pane, area: Rect2, limits: &Limits) {
+    fn place(&mut self, pane: &Pane, area: Rect2, limits: &Limits, resize: Option<(i64, Vector2)>) {
         match &pane.content {
             Content::Window(slot) => self.frames.entries.push((*slot, area)),
-            Content::Branch(branch) if branch.first.units == Vector2::ZERO => self.place(&branch.second, area, limits),
-            Content::Branch(branch) if branch.second.units == Vector2::ZERO => self.place(&branch.first, area, limits),
+            Content::Branch(branch) if branch.first.units == Vector2::ZERO => self.place(&branch.second, area, limits, resize),
+            Content::Branch(branch) if branch.second.units == Vector2::ZERO => self.place(&branch.first, area, limits, resize),
             Content::Branch(branch) => {
-                let divider = Divider::project(area, branch, limits);
+                let mut divider = Divider::project(area, branch, limits, branch.preference);
+                if let Some((identifier, point)) = resize
+                    && identifier == branch.identifier
+                    && let Some(preference) = divider.drag(point, branch.preference)
+                {
+                    divider = Divider::project(area, branch, limits, preference);
+                }
                 let (first, second) = divider.children();
                 self.dividers.push(divider);
-                self.place(&branch.first, first, limits);
-                self.place(&branch.second, second, limits);
+                self.place(&branch.first, first, limits, resize);
+                self.place(&branch.second, second, limits, resize);
             }
         }
     }

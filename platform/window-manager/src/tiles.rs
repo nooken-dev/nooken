@@ -134,7 +134,7 @@ struct Tiles {
     mode: Mode,
     /// Session-wide client preferences.
     preferences: Preferences,
-    /// Geometry for a grid or scrolling resize preview. Split geometry belongs to the tree.
+    /// Physical bounds and constraints shared by the committed layout and its resize preview.
     area: Option<WorkArea>,
     /// Grid frames in desktop order, empty for a floating layout.
     grid: Frames,
@@ -196,6 +196,7 @@ impl Workspace<'_> {
                 let hidden: Vec<_> = live.iter().copied().filter(|slot| !visible(slot)).collect();
                 self.tree
                     .layout(request.room, live, request.focused, request.gap, &hidden, request.minimum);
+                tiles.area = WorkArea::new(request.room, request.gap, request.minimum);
                 self.tree.root_ratio()
             }
             Mode::Niri => {

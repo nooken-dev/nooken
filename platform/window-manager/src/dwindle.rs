@@ -181,6 +181,13 @@ impl Dwindle {
             .or(self.focused);
     }
 
+    /// Project one temporary divider change without editing the tree or its hit targets.
+    pub(crate) fn resize_preview(&self, workspace: &WorkArea, divider: i64, point: Vector2) -> Option<Projection> {
+        let mut projection = Projection::default();
+        projection.resize_preview(self.root.as_ref()?, workspace, divider, point);
+        Some(projection)
+    }
+
     /// Apply a drag only to an active, visible divider. Stale handles are harmless.
     pub(crate) fn drag(&mut self, identifier: i64, pointer: Vector2) -> bool {
         let Some(divider) = self.projection.dividers.iter().find(|divider| divider.identifier == identifier) else {

@@ -15,6 +15,7 @@ class DeskLayout:
     var strip: Scroll
     var ratio: float
     var bars: Array[Dictionary] = []
+    var frames: Dictionary = {}
     var snaps: Dictionary[int, Vector2] = {}
 
     func _init(native: bool, initial_ratio: float) -> void:
@@ -74,9 +75,20 @@ func project(workspace: int, room: Rect2, live: Array[int], shown: Array[int], s
         selected, gap(), Layout.tile_size(), current.ratio)
     current.bars = layout.bars
     current.ratio = layout.ratio
-    var frames: Dictionary = layout.frames
+    current.frames = _scale_frames(layout.frames, density)
+    return current.frames
+
+
+func resize_preview(point: Vector2, density: Vector2, offset: float) -> Dictionary:
+    var preview: Dictionary = policy.resize_preview(point * density, offset)
+    if preview: _scale_frames(preview.frames, density)
+    return preview
+
+
+static func _scale_frames(frames: Dictionary, density: Vector2) -> Dictionary:
+    var scale := Vector2.ONE / density
     for id: int in frames:
-        frames[id] = scale_rect(frames[id], Vector2.ONE / density)
+        frames[id] = scale_rect(frames[id], scale)
     return frames
 
 

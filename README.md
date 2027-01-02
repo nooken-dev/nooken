@@ -60,9 +60,11 @@ Use **Settings → Dock settings** to search installed Linux apps, pin their ori
 
 ### Windows and workspaces
 
-Choose **Settings → Window layout** per workspace. **Windows** gives you floating windows with edge snapping. **Hyprland** splits the focused pane when another window opens. Drag a divider to preview a new split size and release to apply it. **Niri** arranges windows in scrollable columns. Hold **Shift** while scrolling over a window, or hold **Super** while middle-dragging, to pan between columns. **Tiled** arranges windows in a grid. Press **4** to switch between Windows and the last tiling layout for this workspace.
+Choose **Settings → Window layout** per workspace. **Windows** gives you floating windows with edge snapping. **Hyprland** splits the focused pane when another window opens. Drag a divider in Hyprland or Tiled to resize the adjacent windows as you move the pointer. Release to keep the new split or press **Esc** to restore the previous split. **Niri** arranges windows in scrollable columns. Hold **Shift** while scrolling over a window, or hold **Super** while middle-dragging, to pan between columns. **Tiled** arranges windows in a grid. Press **4** to switch between Windows and the last tiling layout for this workspace.
 
-Drag a floating window by its title bar or resize it by an edge. Drag a tiled title bar onto another window to swap them. Double-click a title bar to maximize or restore. **Super + left drag** moves or swaps a window from its content area. **Super + right drag** resizes it.
+Drag a floating window by its title bar or resize it by an edge. Drag a tiled title bar onto another window to swap them. Double-click a title bar to maximize or restore. **Super + left drag** moves or swaps a window from its content area. **Super + right drag** resizes a window or adjusts the column width in Niri.
+
+Resizable Linux apps receive new sizes while you drag. The latest app image fills the window while the app draws at its new size. Fixed-size apps retain their aspect ratio.
 
 Open **Settings → Keyboard shortcuts** or press **Super + K** to see or change your bindings. **Super** defaults to the Windows key. In WSLg, **Ctrl + left Alt** can stand in for **Super** when Windows intercepts it. With default bindings, **Ctrl + left Alt + /** opens the shortcut editor. The alias supports **Shift**, and **Right Alt** remains available for AltGr. Use **Super** or a custom binding for chords that also require **Alt** or **Ctrl**.
 

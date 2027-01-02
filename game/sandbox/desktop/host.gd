@@ -187,11 +187,12 @@ func covered_slots() -> Array[int]:
 
 
 func projection_texture(slot: int) -> Texture2D:
-    # An in-place damage upload can update the published texture on the next
-    # draw. Keep that texture visible while its frame is queued.
+    # Keep the published frame available during a resize. The stage's crop
+    # follows the title and committed size, and never samples an older size
+    # with the crop for a newer frame.
     var texture := feeds.texture(slot)
     var info := feeds.info(slot)
-    if not texture or feeds.pending_resizes.has(slot) or info.get("state") != "live" \
+    if not texture or info.get("state") != "live" \
             or not info.get("mapped", false) or info.get("frames", 0) <= 0 \
             or info.get("picture", false) or info.get("suspended", false) or info.get("minimized", false):
         return null
@@ -201,8 +202,9 @@ func projection_texture(slot: int) -> Texture2D:
 
 func _update_surface(slot: int, view: Frame, info: Dictionary) -> void:
     if not view.accepts_input(): return
-    var allow_resize: bool = not view.holds_resize() and not desk.resizing(view)
-    _surfaces[slot].update_client(info, feeds.texture(slot), allow_resize)
+    # The surface already has the destination layout during frame motion.
+    var live_resize: bool = desk.resizing(view)
+    _surfaces[slot].update_client(info, feeds.texture(slot), live_resize, view.holds_resize())
 
 
 func _present_exposed(slot: int) -> void:

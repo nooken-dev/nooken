@@ -1,8 +1,8 @@
-//! Divider hit testing and guide previews. Client dimensions change on release only.
+//! Divider hit testing, guide and live geometry previews, and resize commits.
 
 use godot::builtin::{RealConv, Rect2, Vector2, Vector2Axis as Axis, real};
 
-use super::super::dwindle::projection::Divider;
+use super::super::dwindle::projection::{Divider, Projection};
 use super::super::grid::primary_axis;
 use super::{Action, Frames, Mode, Slot, WorkArea, Workspace};
 
@@ -111,16 +111,38 @@ pub(super) enum Drag {
         button: Button,
     },
     /// A scrolling column follows the edge nearest the initial pointer.
-    Column {
-        /// Visible row holding the column.
-        slot: Slot,
-        /// Presented rectangle at press time, including any ongoing animation.
-        frame: Rect2,
-        /// Physical horizontal position at press time.
-        start: f32,
-        /// Negative for the left edge and positive for the right.
-        side: f32,
-    },
+    Column(ColumnDrag),
+}
+
+/// The presented column geometry and pointer sample stay fixed for the whole drag.
+#[derive(Clone, Copy)]
+pub(super) struct ColumnDrag {
+    /// Visible row holding the column.
+    slot: Slot,
+    /// Presented rectangle at press time, including any ongoing animation.
+    frame: Rect2,
+    /// Physical horizontal position at press time.
+    start: f32,
+    /// Negative for the left edge and positive for the right.
+    side: f32,
+}
+
+impl ColumnDrag {
+    /// The preview and release use the same delta from the displayed width.
+    fn width(self, point: Vector2, area: &WorkArea) -> f64 {
+        let distance = (f64::from(point.x) - f64::from(self.start)) * f64::from(self.side);
+        area.fit_width(f64::from(self.frame.size.x) + distance)
+    }
+}
+
+/// Temporary layout geometry with the data needed to draw its controls.
+pub(super) enum ResizePreview<'layout> {
+    /// Grid panes and their single divider, subject to the current pixel constraints.
+    Grid(Frames, GridDivider, &'layout WorkArea),
+    /// The split tree and every affected child divider.
+    Split(Projection),
+    /// The scrolling strip and its anchored viewport sample.
+    Column(Frames, f64),
 }
 
 impl Workspace<'_> {
@@ -150,12 +172,12 @@ impl Workspace<'_> {
             if !presented.is_finite() || !presented.has_area() {
                 return false;
             }
-            Drag::Column {
+            Drag::Column(ColumnDrag {
                 slot,
                 frame: presented,
                 start: point.x,
                 side: if point.x < presented.center().x { -1.0 } else { 1.0 },
-            }
+            })
         } else {
             let closest = self
                 .boundaries()
@@ -184,7 +206,41 @@ impl Workspace<'_> {
         self.tiles.drag.is_some() || self.boundaries().any(|boundary| boundary.geometry().1.contains_point(point))
     }
 
-    /// A reset animates. A live drag already showed the user a guide and commits at once.
+    /// Snapshot a held drag without replacing the committed frames, preferences, or pointer targets.
+    pub(super) fn resize_preview(&self, point: Vector2, offset: f64) -> Option<ResizePreview<'_>> {
+        if !point.is_finite() || !offset.is_finite() {
+            return None;
+        }
+        let area = self.tiles.area.as_ref()?;
+        match self.tiles.drag? {
+            Drag::Divider { index, offset, .. } => match self.boundaries().nth(index)? {
+                Boundary::Grid(primary, area) => {
+                    let ratio = area.split_ratio(primary.count, point + offset);
+                    let mut frames = Frames::default();
+                    let mut slots = self.tiles.grid.entries.iter().map(|&(slot, _)| slot);
+                    area.layout(primary.count, ratio, |bounds| {
+                        if let Some(slot) = slots.next() {
+                            frames.entries.push((slot, bounds));
+                        }
+                    });
+                    let divider = GridDivider::new(area, primary.count, &frames)?;
+                    Some(ResizePreview::Grid(frames, divider, area))
+                }
+                Boundary::Split(split) => self
+                    .tree
+                    .resize_preview(area, split.identifier, point + offset)
+                    .map(ResizePreview::Split),
+            },
+            Drag::Column(drag) => {
+                let amount = drag.width(point, area) - f64::from(drag.frame.size.x);
+                self.strip
+                    .resize_preview(drag.slot, amount, offset, drag.side < 0.0)
+                    .map(|(frames, offset)| ResizePreview::Column(frames, offset))
+            }
+        }
+    }
+
+    /// A reset animates. A held resize already showed its preview and commits at once.
     fn commit(&mut self, index: usize, point: Vector2, reset: bool) -> Action {
         let Some(boundary) = self.boundaries().nth(index) else {
             return Action::Ignore;
@@ -224,22 +280,17 @@ impl Workspace<'_> {
                         .map_or(Action::Ignore, |boundary| boundary.preview(adjusted))
                 }
             }
-            Drag::Column {
-                slot,
-                mut frame,
-                start,
-                side,
-            } => {
+            Drag::Column(drag) => {
                 let Some(area) = &self.tiles.area else {
                     return Action::Ignore;
                 };
-                let previous = f64::from(frame.size.x);
-                let width = area.fit_width(previous + (f64::from(point.x) - f64::from(start)) * f64::from(side));
+                let width = drag.width(point, area);
                 if input == Input::Release(Button::Right) {
                     self.tiles.drag = None;
-                    self.strip.resize(slot, Axis::X, width - previous);
+                    self.strip.resize(drag.slot, Axis::X, width - f64::from(drag.frame.size.x));
                     Action::CommitColumn
                 } else {
+                    let mut frame = drag.frame;
                     frame.size.x = real::from_f64(width);
                     Action::Guide(frame.intersect(area.room).unwrap_or_default())
                 }

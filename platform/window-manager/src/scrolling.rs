@@ -242,6 +242,33 @@ impl Scrolling {
         true
     }
 
+    /// Copy the current rows with a temporary width. Later columns keep their spacing and row heights.
+    pub(crate) fn resize_preview(&self, slot: Slot, amount: f64, offset: f64, leading: bool) -> Option<(Frames, f64)> {
+        let viewport = self.viewport.as_ref()?;
+        let frame = self.frames.bounds(slot)?;
+        let width = real::from_f64(viewport.workspace.fit_width(f64::from(frame.size.x) + amount));
+        let delta = width - frame.size.x;
+        let entries = self
+            .frames
+            .entries
+            .iter()
+            .map(|&(window, mut bounds)| {
+                match bounds.position.x.total_cmp(&frame.position.x) {
+                    std::cmp::Ordering::Less => (),
+                    std::cmp::Ordering::Equal => bounds.size.x = width,
+                    std::cmp::Ordering::Greater => bounds.position.x += delta,
+                }
+                (window, bounds)
+            })
+            .collect();
+        let frames = Frames { entries };
+        let end = f64::from(frames.entries.last()?.1.end().x);
+        let travel = (end - f64::from(viewport.workspace.room.end().x)).max(0.0);
+        // The pointer may interrupt a focus scroll before the whole column is visible.
+        let anchor = offset + if leading { f64::from(delta) } else { 0.0 };
+        Some((frames, anchor.clamp(0.0, travel)))
+    }
+
     /// Resize one column horizontally or redistribute only its visible row heights.
     pub(crate) fn resize(&mut self, slot: Slot, axis: Axis, amount: f64) -> bool {
         if !amount.is_finite() {

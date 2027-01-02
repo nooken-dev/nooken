@@ -45,6 +45,8 @@ var _guide: Panel
 var _dividers: Array[Control] = []
 var _tile_resize_button := MOUSE_BUTTON_NONE
 var _tile_resize_from_window := false
+var _tile_resize_scroll_origin := 0.
+var _tile_resize_clients: Dictionary[int, bool] = {}
 var _strip_frames := {}
 var _scroll_workspace := 0
 var _scroll_offset := 0.
@@ -485,7 +487,7 @@ func is_tiled(view: Frame) -> bool:
 
 func resizing(view: Frame) -> bool:
     return (_drag == view and _edges != Vector2.ZERO) \
-        or (_tile_resize_button != MOUSE_BUTTON_NONE and view.visible and is_tiled(view))
+        or (view.is_visible_in_tree() and _tile_resize_clients.has(view.get_instance_id()))
 
 
 func _members() -> Array[int]:
@@ -501,7 +503,7 @@ func _update() -> void:
     changed.emit()
 
 
-func _reflow(animate := true) -> void:
+func _reflow(animate := true, resize_offset := -1.) -> void:
     # A new projection invalidates the native divider index held by a drag.
     _cancel_tile_resize()
     var current := _arrangement.desk(workspace)
@@ -537,7 +539,12 @@ func _reflow(animate := true) -> void:
             _scroll_offset = current.strip.offset
             _scroll_target = _scroll_offset
         _scroll_workspace = workspace
-        _scroll_offset = current.strip.clamp_offset(_scroll_offset)
+        if resize_offset >= 0.:
+            current.strip.offset = resize_offset
+            _scroll_offset = current.strip.offset
+            if selected: current.strip.offset = current.strip.reveal(selected.get_instance_id())
+        else:
+            _scroll_offset = current.strip.clamp_offset(_scroll_offset)
     else:
         _scroll_workspace = 0
         _scroll_offset = 0.
@@ -581,13 +588,13 @@ func _reflow(animate := true) -> void:
             if view in visible and (not slots.has(view.get_instance_id()) or view.maximized): view.move_to_front()
     if clipped:
         _draw_strip(_scroll_offset)
-        if animate: _animate_scroll(current.strip.offset)
+        if animate or resize_offset >= 0.: _animate_scroll(current.strip.offset)
         else:
             _stop_scroll()
             _scroll_target = current.strip.offset
             _draw_strip(_scroll_target)
     else: _stop_scroll()
-    _draw_dividers(current, density, expanded)
+    _draw_dividers(current.bars, density, expanded)
 
 
 func _hide_expansion_backdrop() -> void:
@@ -647,9 +654,9 @@ func _draw_strip(offset: float) -> void:
             view.hide_frame()
 
 
-func _draw_dividers(current: Arrangement.DeskLayout, density: Vector2, maximized: bool) -> void:
+func _draw_dividers(bars: Array[Dictionary], density: Vector2, maximized := false) -> void:
     if maximized and _arrangement.policy: _arrangement.policy.hide_dividers()
-    var count := 0 if maximized else current.bars.size()
+    var count := 0 if maximized else bars.size()
     for i in count:
         if i == _dividers.size():
             var control := Control.new()
@@ -661,7 +668,7 @@ func _draw_dividers(current: Arrangement.DeskLayout, density: Vector2, maximized
             U.panel(control, U.PAPER, U.R_TRACK)
             _dividers.append(control)
         var node := _dividers[i]
-        var bar := current.bars[i]
+        var bar := bars[i]
         var rect: Rect2 = bar.rect
         node.position = rect.position / density
         node.size = rect.size / density
@@ -683,30 +690,58 @@ func _divider_input(event: InputEvent, node: Control) -> void:
 
 func _tile_pointer(point: Vector2, event: InputEventMouse) -> bool:
     var button := event as InputEventMouseButton
-    var routed := button.button_index if button else MOUSE_BUTTON_NONE
-    var owns_resize := _tile_resize_button != MOUSE_BUTTON_NONE
-    var ending := owns_resize and button and not button.pressed and routed == _tile_resize_button
-    if owns_resize:
-        # The tile policy represents a modifier resize as a right drag.
-        # Its capture follows the actual assigned button in this canvas.
-        routed = MOUSE_BUTTON_NONE
-        if ending: routed = MOUSE_BUTTON_RIGHT if _tile_resize_from_window else MOUSE_BUTTON_LEFT
-    var overlays: Array[Rect2] = []
     var density := _density()
-    if not owns_resize:
-        for view: Frame in _open.values():
-            if view.accepts_input() and not is_tiled(view):
-                overlays.append(Arrangement.scale_rect(view.presented_frame(), density))
+    var overlays: Array[Rect2] = []
+    if _tile_resize_button != MOUSE_BUTTON_NONE:
+        if event is InputEventMouseMotion:
+            var preview := _arrangement.resize_preview(point, density, _tile_resize_scroll_origin)
+            if preview: _present_tile_resize(preview.frames, preview.bars, preview.get("offset", -1.))
+            return true
+        if not button or button.pressed or button.button_index != _tile_resize_button: return true
+        var offset := -1.
+        if layout_mode == "niri":
+            offset = _arrangement.resize_preview(point, density, _tile_resize_scroll_origin).get("offset", -1.)
+        # The shared policy uses the right button for modifier resize.
+        var routed := MOUSE_BUTTON_RIGHT if _tile_resize_from_window else MOUSE_BUTTON_LEFT
+        var commit: Dictionary = _arrangement.policy.pointer(point * density, routed, false, false, overlays)
+        if commit.has("reflow"):
+            _clear_tile_resize()
+            return _apply_tile_action(commit, null, offset)
+        _cancel_tile_resize()
+        return true
+    if not button: return false
+    for view: Frame in _open.values():
+        if view.accepts_input() and not is_tiled(view):
+            overlays.append(Arrangement.scale_rect(view.presented_frame(), density))
     var action: Dictionary = _arrangement.policy.pointer(point * density,
-        routed, button != null and button.pressed, button != null and button.double_click, overlays)
+        button.button_index, button.pressed, button.double_click, overlays)
     if action.get("capture", false):
         _tile_resize_button = button.button_index
         shortcuts.commands.capture(_tile_resize_button)
-    elif ending:
-        _tile_resize_button = MOUSE_BUTTON_NONE
-        _tile_resize_from_window = false
-        _guide.hide()
     return _apply_tile_action(action)
+
+
+func _present_tile_resize(frames: Dictionary, bars: Array[Dictionary], offset: float) -> void:
+    var scrolling := offset >= 0.
+    if scrolling: _scroll_offset = offset
+    var pan := _strip_pan() if scrolling else Vector2.ZERO
+    var area := _clip.get_global_rect()
+    var committed := _arrangement.desk(workspace).frames
+    for id: int in frames:
+        var view := instance_from_id(id) as Frame
+        if not view or not _open.has(view.id) or view.workspace != workspace or view.minimized or view.in_world:
+            continue
+        var bounds: Rect2 = frames[id]
+        var presented := Rect2(bounds.position + pan, bounds.size)
+        if scrolling and not presented.intersects(area):
+            if view.visible: view.hide_frame()
+            continue
+        var previous: Rect2 = committed[id]
+        if _tile_resize_button != MOUSE_BUTTON_NONE and bounds.size != previous.size:
+            _tile_resize_clients[id] = true
+        if not view.visible or view.target_frame() != presented:
+            view.present(bounds, _focused and active == view.id, false, pan)
+    _draw_dividers(bars, _density())
 
 
 func _begin_tile_resize(view: Frame, point: Vector2, button: MouseButton) -> bool:
@@ -716,15 +751,25 @@ func _begin_tile_resize(view: Frame, point: Vector2, button: MouseButton) -> boo
             Arrangement.scale_rect(view.presented_frame(), density)): return false
     _tile_resize_button = button
     _tile_resize_from_window = true
+    if layout_mode == "niri":
+        _stop_scroll()
+        _tile_resize_scroll_origin = _scroll_offset
     return true
+
+
+func _clear_tile_resize() -> void:
+    _tile_resize_button = MOUSE_BUTTON_NONE
+    _tile_resize_from_window = false
+    _tile_resize_clients.clear()
 
 
 func _cancel_tile_resize() -> void:
     if _tile_resize_button == MOUSE_BUTTON_NONE: return
-    _tile_resize_button = MOUSE_BUTTON_NONE
-    _tile_resize_from_window = false
+    _clear_tile_resize()
     _arrangement.policy.cancel()
-    _guide.hide()
+    var current := _arrangement.desk(workspace)
+    var offset := _tile_resize_scroll_origin if current.mode == "niri" else -1.
+    _present_tile_resize(current.frames, current.bars, offset)
 
 
 func _fit(rect: Rect2, area := Rect2()) -> Rect2:
@@ -875,7 +920,7 @@ func _window_unfocused() -> void:
     if shortcuts.commands: shortcuts.commands.reset()
 
 
-func _apply_tile_action(action: Dictionary, view: Frame = null) -> bool:
+func _apply_tile_action(action: Dictionary, view: Frame = null, resize_offset := -1.) -> bool:
     if not action: return false
     if action.has("layout"):
         set_layout_mode(action.layout, action.tidy)
@@ -901,7 +946,7 @@ func _apply_tile_action(action: Dictionary, view: Frame = null) -> bool:
         if action.has("size"): bounds.size = Vector2(action.size) / density + view.decoration()
         view.floating = _fit(bounds)
     if action.has("reflow") or release or place:
-        _reflow(action.get("reflow", true))
+        _reflow(action.get("reflow", true), resize_offset)
         if expand: changed.emit()
     if action.has("ratio"): layout_changed.emit(workspace, current.mode, current.ratio)
     return true
@@ -1031,8 +1076,12 @@ func command_key(event: InputEventKey, enabled := true, launcher_active := false
     if event.echo and not claimed: return false
     if enabled and physical == KEY_ESCAPE and not event.get_modifiers_mask() and _gesture_active():
         if not event.echo:
-            _cancel_interaction()
-            _reflow(false)
+            if _tile_resize_button != MOUSE_BUTTON_NONE:
+                _cancel_tile_resize()
+                if layout_mode == "niri": _animate_scroll(_arrangement.desk(workspace).strip.offset)
+            else:
+                _cancel_interaction()
+                _reflow(false)
         return claim_key(event)
     if shortcuts.altgr(event): return claimed
     var id := shortcuts.lookup(event)
