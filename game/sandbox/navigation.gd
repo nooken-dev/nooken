@@ -7,7 +7,10 @@ signal mode_changed(value: Mode)
 
 const Config := preload("res://config/game_config.gd")
 const ISOMETRIC_PITCH := -35.26438968 * PI / 180.
+const SHALLOWEST_PITCH := -PI / 12.
+const STEEPEST_PITCH := -PI / 2.
 const TURN := PI / 4.
+const FLOOR_LIMIT := Vector2(32., 24.)
 const GROUND := Plane(Vector3.UP, 0.)
 const ZOOM_STEP := 1.1
 const MIN_ZOOM := .02
@@ -57,7 +60,7 @@ func drag_view(delta: Vector2) -> void:
     if not delta.is_finite() or delta.is_zero_approx(): return
     var travel := delta / _view_height_pixels()
     yaw = wrapf(yaw - travel.x * TAU, -PI, PI)
-    pitch = wrapf(pitch - travel.y * PI, -PI, PI)
+    pitch = clampf(pitch - travel.y * PI, STEEPEST_PITCH, SHALLOWEST_PITCH)
     _view_yaw = yaw
     _view_pitch = pitch
     _pose_camera()
@@ -66,8 +69,9 @@ func drag_view(delta: Vector2) -> void:
 func pan(delta: Vector2, point := Vector2.INF) -> void:
     if not delta.is_finite() or delta.is_zero_approx(): return
     if not point.is_finite(): point = _camera.get_viewport().get_visible_rect().get_center()
-    var source: Variant = ground_at(point)
-    var target: Variant = ground_at(point + delta)
+    # Keep tracking the drag as either end crosses the edge of the floor.
+    var source: Variant = _project_ground(point)
+    var target: Variant = _project_ground(point + delta)
     var units := view_height / _view_height_pixels()
     var reach := units * delta.length() * 8.
     var offset: Vector3
@@ -76,11 +80,10 @@ func pan(delta: Vector2, point := Vector2.INF) -> void:
     else:
         # At the horizon there may be no ground below the drag. Pan in
         # the horizontal camera axes until both rays meet the ground again.
-        var vertical := -delta.y if sin(_view_pitch) > 0. else delta.y
-        offset = Vector3(delta.x, 0., vertical).rotated(Vector3.UP, _view_yaw) * units
+        offset = Vector3(delta.x, 0., delta.y).rotated(Vector3.UP, _view_yaw) * units
     var next_pivot := _pivot - offset
     if not next_pivot.is_finite(): return
-    _pivot = next_pivot
+    _pivot = clamp_ground(next_pivot)
     _pose_camera()
 
 
@@ -128,11 +131,11 @@ func _zoom_at(target: float, point: Vector2) -> void:
     view_height = _height / zoom
     _pose_camera()
     if anchor is Vector3:
-        var target_point: Variant = ground_at(point)
+        var target_point: Variant = _project_ground(point)
         if target_point is Vector3:
             var next_pivot: Vector3 = _pivot + (anchor - target_point)
             if next_pivot.is_finite():
-                _pivot = next_pivot
+                _pivot = clamp_ground(next_pivot)
                 _pose_camera()
 
 
@@ -144,10 +147,22 @@ func center() -> void:
     advance(0., true)
 
 
-func ground_at(point: Vector2) -> Variant:
+static func clamp_ground(point: Vector3, margin := Vector2.ZERO) -> Vector3:
+    var limit := FLOOR_LIMIT - margin.clamp(Vector2.ZERO, FLOOR_LIMIT)
+    return Vector3(clampf(point.x, -limit.x, limit.x), 0., clampf(point.z, -limit.y, limit.y))
+
+
+func ground_at(point: Vector2, within_floor := true) -> Variant:
+    var hit: Variant = _project_ground(point)
+    if not within_floor or not hit is Vector3: return hit
+    var bounded := clamp_ground(hit)
+    return bounded if hit.is_equal_approx(bounded) else null
+
+
+func _project_ground(point: Vector2) -> Variant:
     if not point.is_finite(): return null
     var ray := _camera.project_ray_normal(point)
-    if absf(ray.y) < .0001: return null
+    if ray.y >= -.0001: return null
     var hit: Variant = GROUND.intersects_ray(_camera.project_ray_origin(point), ray)
     if not hit is Vector3 or not hit.is_finite(): return null
     var depth: float = -(hit - _camera.global_position).dot(_camera.global_basis.z)
@@ -162,7 +177,7 @@ func _view_height_pixels() -> float:
 func is_moving() -> bool:
     # The asymptotic tail need not keep the frame rate up after easing.
     return not is_zero_approx(angle_difference(_view_yaw, yaw)) \
-        or not is_zero_approx(angle_difference(_view_pitch, pitch)) \
+        or not is_equal_approx(_view_pitch, pitch) \
         or not is_equal_approx(view_height, _height / zoom)
 
 
@@ -171,7 +186,7 @@ func advance(delta: float, reduced_motion: bool) -> void:
     if _view_yaw != yaw or _view_pitch != pitch or view_height != height:
         var blend := 1. if reduced_motion else 1. - exp(-14. * delta)
         _view_yaw = yaw if reduced_motion else lerp_angle(_view_yaw, yaw, blend)
-        _view_pitch = pitch if reduced_motion else lerp_angle(_view_pitch, pitch, blend)
+        _view_pitch = lerpf(_view_pitch, pitch, blend)
         view_height = lerpf(view_height, height, blend)
     _pose_camera()
 
@@ -190,7 +205,9 @@ func _pose_camera() -> void:
             _camera.set_perspective(PERSPECTIVE_FOV, clampf(distance * .02, .01, .1),
                 maxf(100., distance + view_height * 2.4))
     else:
-        distance = maxf(32., view_height)
+        # Back the near plane away from visible floor at wide, shallow views.
+        var ground_depth := minf(FLOOR_LIMIT.length() * 2., view_height * .5 / tan(-SHALLOWEST_PITCH))
+        distance = maxf(maxf(32., view_height), ground_depth + .2)
         if lens_changed:
             _camera.set_orthogonal(view_height, .1, maxf(100., distance + view_height * 2.4))
     _camera.transform = Transform3D(basis, _pivot + basis.z * distance)

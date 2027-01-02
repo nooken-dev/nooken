@@ -1,9 +1,11 @@
 extends Node3D
-## A finite ground plane that follows the camera's focus. Grass adds a
-## single opaque batch of bent blades and flowers around that focus.
+## A fixed floor. The meadow adds one opaque batch of bent blades
+## and flowers around the camera focus.
 
 signal ground_changed
 
+const Config := preload("res://config/game_config.gd")
+const Navigation := preload("res://sandbox/navigation.gd")
 const STYLES := ["panels", "grid", "grass", "plaza", "dusk"]
 const PLOT := 2.5
 const ROWS := 18
@@ -23,6 +25,8 @@ var ground_style := "panels"
 var ground_material: ShaderMaterial:
 	get: return _soil.material_override as ShaderMaterial
 var _studio := ShaderMaterial.new()
+var _builder_view := false
+var _plan: ShaderMaterial
 var _paving: ShaderMaterial
 var _soil := MeshInstance3D.new()
 var _device_footprints := PackedVector4Array()
@@ -34,8 +38,6 @@ var _far: ArrayMesh
 var _center := Vector2.INF
 var _right := Vector2.ZERO
 var _half_extents := Vector2.ZERO
-var _soil_center := Vector2.INF
-var _soil_radius := 0.
 var _grass_viewport := Vector2.INF
 var _grass_pose := Transform3D.IDENTITY
 var _grass_camera_transform := Transform3D.IDENTITY
@@ -50,7 +52,9 @@ var _painted_wind := 0.
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_studio.shader = preload("res://sandbox/field/studio_floor.gdshader")
-	_soil.mesh = PlaneMesh.new()
+	var plane := PlaneMesh.new()
+	plane.size = Navigation.FLOOR_LIMIT * 2.
+	_soil.mesh = plane
 	_soil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_soil)
 	_apply_ground_style()
@@ -63,26 +67,54 @@ func set_ground_style(style: String) -> void:
 	if is_node_ready(): _apply_ground_style()
 
 
+# Draft on the same opaque plane. The saved ground can still change
+# while the catalog is open, and will be shown when Builder exits.
+func set_builder_view(value: bool) -> void:
+	if _builder_view == value: return
+	_builder_view = value
+	if is_node_ready(): _apply_ground_style()
+
+
 func _apply_ground_style() -> void:
 	var material := _studio
-	if ground_style == "grass":
+	var meadow := not _builder_view and ground_style == "grass"
+	if _builder_view:
+		if not _plan: _start_plan()
+		material = _plan
+	elif meadow:
 		if not _blades: _start_grass()
-		_blades.show()
 		material = _paint
+	elif ground_style in ["plaza", "dusk"]:
+		if not _paving: _start_paving()
+		material = _paving
 	else:
-		if ground_style in ["plaza", "dusk"]:
-			if not _paving: _start_paving()
-			material = _paving
-		else:
-			_studio.set_shader_parameter("grid_mode", ground_style == "grid")
-		if _blades and _blades.visible:
-			_blades.hide()
+		_studio.set_shader_parameter("grid_mode", ground_style == "grid")
+	if _blades:
+		_blades.visible = meadow
+		# Keep the covered plots for an unchanged view when Builder closes.
+		if ground_style != "grass" and _grass.visible_instance_count != 0:
 			_grass.visible_instance_count = 0
 			_center = Vector2.INF
 			_grass_viewport = Vector2.INF
+	# The meadow shader identifies the soil by its slight recess beneath the roots.
+	_soil.position.y = -.004 if meadow else 0.
+	material.set_shader_parameter("ground_half_size", Navigation.FLOOR_LIMIT)
 	_soil.material_override = material
 	_apply_device_footprints(material)
 	ground_changed.emit()
+
+
+func _start_plan() -> void:
+	_plan = ShaderMaterial.new()
+	_plan.shader = preload("res://sandbox/field/builder_floor.gdshader")
+	Config.watch(self, ["builder.grid"], _configure_plan)
+	_configure_plan()
+
+
+func _configure_plan() -> void:
+	var snap := Config.number("builder.grid", "normal_spacing", .25, .01, 2.)
+	var guide := Config.number("builder.grid", "minimum_guide_spacing", .25, .05, 2.)
+	_plan.set_shader_parameter("spacing", maxf(snap, guide))
 
 
 func _start_paving() -> void:
@@ -135,18 +167,8 @@ func _apply_device_footprints(material: ShaderMaterial) -> void:
 
 func update_field(delta: float, camera: Camera3D,
 		view_height: float, focus: Vector3, reduced_motion: bool) -> void:
+	if _builder_view or ground_style != "grass": return
 	var viewport := camera.get_viewport().get_visible_rect().size
-	var aspect := viewport.x / maxf(1., viewport.y)
-	var soil_radius := camera.far * 2. + view_height * maxf(1., aspect)
-	var soil_center := Vector2(focus.x, focus.z)
-	if soil_center != _soil_center:
-		_soil_center = soil_center
-		_soil.position = Vector3(focus.x, -.004, focus.z)
-	if soil_radius != _soil_radius:
-		_soil_radius = soil_radius
-		_soil.scale = Vector3(soil_radius, 1., soil_radius)
-	if ground_style != "grass": return
-
 	_update_grass_geometry(camera, viewport, view_height, focus)
 	# Keep elapsed wind when the blades disappear at overview scale.
 	if not reduced_motion:
@@ -247,8 +269,10 @@ func _cover(center: Vector2, right: Vector2, half_extents: Vector2) -> void:
 	var pad := PLOT * .5 * (absf(right.x) + absf(right.y))
 	var bounds := half_extents + Vector2(pad, pad)
 	var radius := bounds.length()
-	var first := ((center - Vector2(radius, radius)) / PLOT).ceil()
-	var last := ((center + Vector2(radius, radius)) / PLOT).floor()
+	# Keep partially covered plots. Their individual roots fade at the rim.
+	var limit := Navigation.FLOOR_LIMIT + Vector2.ONE * (PLOT * .5 + .25)
+	var first := ((center - Vector2(radius, radius)).max(-limit) / PLOT).ceil()
+	var last := ((center + Vector2(radius, radius)).min(limit) / PLOT).floor()
 	var plots: Array[Transform3D] = []
 	for z in range(int(first.y), int(last.y) + 1):
 		for x in range(int(first.x), int(last.x) + 1):

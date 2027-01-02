@@ -6,18 +6,14 @@ const Enamel := preload("res://sandbox/hud/skin.gd")
 const DockStatus := preload("res://desktop/dock_status.gd")
 const Controls := preload("res://sandbox/device_level.gd")
 const DockSettings := preload("res://sandbox/hud/dock_settings.gd")
-const LayoutPicker := preload("res://desktop/layout_picker.gd")
+const Settings := preload("res://sandbox/settings.gd")
 
 var _scene
 var _windows := preload("res://runtime/window_layout.gd").new()
 var _system := preload("res://ui/settings/system_panel.gd").new()
 var _controls: Array[Controls] = []
-var _fullscreen: Button
-var _motion: Button
-var _effects: Button
-var _dock: Button
+var _preferences := Settings.new()
 var _dock_settings := DockSettings.new()
-var _window_layout: OptionButton
 var _time: Label
 var _today := Vector3i.ZERO
 var _wifi := ""
@@ -27,9 +23,9 @@ var _network_pending := false
 func setup(scene) -> void:
     _scene = scene
     _scene.hud.clock_changed.connect(_update_time)
-    _scene.desktop.changed.connect(_sync_layout)
     _windows.setup(get_window(), {}, true)
-    _windows.fullscreen_settled.connect(_sync_toggles)
+    _preferences.setup(scene)
+    _windows.fullscreen_settled.connect(_preferences.sync_fullscreen)
     set_process(false)
     if scene.qa_path or not scene.desktop.host.feeds or DockStatus.windows_host() \
             or OS.get_name() != "Linux": return
@@ -81,18 +77,9 @@ func draw(body: VBoxContainer, id: String, search: LineEdit = null) -> void:
     if id == "clock":
         _calendar(body, _scene.hud.datetime())
     else:
-        _fullscreen = _toggle(body, L10n.text("Full screen"), _windows.is_fullscreen(), toggle_fullscreen)
-        _motion = _toggle(body, L10n.text("Reduce motion"), _scene.reduced_motion, _toggle_motion)
-        _dock = _toggle(body, L10n.text("Auto-hide dock"), _scene.auto_hide_dock, _toggle_dock)
-        _dock.name = "AutoHideDock"
-        _dock.disabled = _scene.dock_preference_managed()
-        var settings := Enamel.menu_row(U.secondary(body, L10n.text("Dock settings"),
-            _scene.action.bind("dock_settings"), "settings"))
-        settings.name = "DockSettings"
-        _ground(body)
-        _effects = _toggle(body, L10n.text("Camera effects"), _scene.camera_effects, _toggle_effects)
-        _effects.name = "CameraEffects"
-        _layout(body)
+        var settings := Enamel.menu_row(U.secondary(body, L10n.text("Settings"),
+            _scene.action.bind("launch:settings"), "settings"))
+        settings.name = "Settings"
         if DockStatus.windows_host():
             var grid := U.grid(body, 2, U.SM)
             for entry: Array in [["volume", L10n.text("Sound"), "volume"],
@@ -113,49 +100,13 @@ func draw(body: VBoxContainer, id: String, search: LineEdit = null) -> void:
     set_process(not _controls.is_empty())
 
 
-func _picker(body: VBoxContainer, title: String, id: String) -> OptionButton:
-    var row := U.row(body, U.SM)
-    Enamel.label(U.wrap(U.txt(row, title, U.BODY, &"sandbox.readout")))
-    var picker := U.dropdown(row, title)
-    Enamel.button(picker)
-    picker.name = id
-    return picker
+func refresh_settings() -> void:
+    if _scene: _preferences.refresh()
 
 
-func _ground(body: VBoxContainer) -> void:
-    var picker := _picker(body, L10n.text("Ground"), "GroundStyle")
-    picker.add_item(L10n.text("Panel tiles"))
-    picker.add_item(L10n.text("Studio grid"))
-    picker.add_item(L10n.text("White meadow"))
-    picker.add_item(L10n.text("Porcelain plaza"))
-    picker.add_item(L10n.text("Dusk workshop"))
-    var styles: Array = _scene.GROUND_STYLES
-    picker.select(styles.find(_scene.ground_style))
-    picker.disabled = _scene.ground_preference_managed()
-    picker.item_selected.connect(func(index: int): _scene.select_ground(styles[index]))
-
-
-func _layout(body: VBoxContainer) -> void:
-    _window_layout = _picker(body, L10n.text("Window layout"), "WindowLayout")
-    var labels := {
-        "floating": L10n.text("Windows", &"sandbox window layout"),
-        "dwindle": L10n.text("Hyprland"),
-        "niri": L10n.text("Niri"),
-        "tiled": L10n.text("Tiled"),
-    }
-    var modes: Array = _scene.desktop.LAYOUT_MODES
-    for mode: String in modes:
-        _window_layout.add_item(labels[mode])
-        _window_layout.get_popup().set_item_tooltip(_window_layout.item_count - 1, LayoutPicker.description(mode))
-    _window_layout.item_selected.connect(func(index: int): _scene.desktop.set_layout_mode(modes[index]))
-    _sync_layout()
-
-
-func _sync_layout() -> void:
-    if not is_instance_valid(_window_layout): return
-    var mode: String = _scene.desktop.layout_mode
-    _window_layout.select(_scene.desktop.LAYOUT_MODES.find(mode))
-    _window_layout.tooltip_text = LayoutPicker.description(mode)
+func return_to_settings() -> void:
+    _scene.desktop.launch("settings")
+    _preferences.focus_dock()
 
 
 func _settings(key: String) -> void:
@@ -165,39 +116,13 @@ func _settings(key: String) -> void:
         _scene.desktop.notice.emit(L10n.text("Open Windows Settings on the host computer."))
 
 
-func _toggle(body: Control, label: String, on: bool, callback: Callable) -> Button:
-    var row := U.row(body, U.SM)
-    Enamel.label(U.wrap(U.txt(row, label, U.BODY, &"sandbox.readout")))
-    var button := U.toggle(row, label, on, callback)
-    Enamel.toggle(button, on)
-    return button
-
-
-func _toggle_motion() -> void:
-    _scene.reduced_motion = not _scene.reduced_motion
-    _sync_toggles()
-
-
-func _toggle_effects() -> void:
-    _scene.toggle_effects()
-    _sync_toggles()
-
-
-func _toggle_dock() -> void:
-    _scene.toggle_dock()
-    _sync_toggles()
+func is_fullscreen() -> bool:
+    return _windows.is_fullscreen()
 
 
 func toggle_fullscreen() -> void:
     _windows.fullscreen(not _windows.is_fullscreen())
-    _sync_toggles()
-
-
-func _sync_toggles() -> void:
-    if _fullscreen: Enamel.toggle(_fullscreen, _windows.is_fullscreen())
-    if _motion: Enamel.toggle(_motion, _scene.reduced_motion)
-    if _effects: Enamel.toggle(_effects, _scene.camera_effects)
-    if _dock: Enamel.toggle(_dock, _scene.auto_hide_dock)
+    _preferences.sync_fullscreen()
 
 
 func _calendar(body: VBoxContainer, now: Dictionary) -> void:
@@ -240,9 +165,4 @@ func leave() -> void:
     set_process(false)
     for control in _controls: control.leave()
     _controls.clear()
-    _fullscreen = null
-    _motion = null
-    _effects = null
-    _dock = null
-    _window_layout = null
     _time = null

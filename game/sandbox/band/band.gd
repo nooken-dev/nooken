@@ -88,7 +88,7 @@ func perform(position_seconds: float, delta: float, motion_reduced: bool,
     if not _singer:
         return
     var target := Vector4(
-        _cue_strength(activity, "vocals", .0),
+        _cue_strength(activity, "vocals", 1.),
         _cue_strength(activity, "guitar", 1.),
         _cue_strength(activity, "bass", 1.),
         _cue_strength(activity, "drums", 1.)

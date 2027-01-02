@@ -1,6 +1,6 @@
 extends Control
 ## A keyboard-searchable launcher and workspace switcher above the action bar.
-## The app list comes from Nooken's Linux compositor.
+## Built-in tools share the launcher with apps from Nooken's Linux compositor.
 const U := preload("res://ui/paint.gd")
 const Platform := preload("res://desktop/platform.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
@@ -25,14 +25,14 @@ func setup(scene) -> void:
     _scene = scene
     U.fill(self)
     hide()
-    resized.connect(_place)
-    U.watch_palette(self, _place)
+    resized.connect(layout)
+    U.watch_palette(self, layout)
 
 
 func open(id: String) -> void:
     dismiss(false)
     var dock := id == "dock_settings"
-    _opener = _scene.hud.target("system" if dock else id)
+    _opener = null if dock else _scene.hud.target(id)
     _scene.panel = id
     _tray = dock or id in ["clock", "system"]
     _sheet = Enamel.sheet(self, U.FOCUS, U.FOCUS, Enamel.Face.ACTIVE)
@@ -44,7 +44,7 @@ func open(id: String) -> void:
     var apps := id == "apps"
     var symbol := {"apps":"grid", "windows":"desktop", "clock":"clock", "system":"sliders"}
     if dock:
-        var back := _title_action(header, "back", L10n.text("Back"), _dock_back)
+        var back := _title_action(header, "back", L10n.text("Back"), dismiss)
         back.name = "DockSettingsBack"
     else:
         U.glyph(header, symbol[id], U.ICON_SM, &"sandbox.selected")
@@ -74,10 +74,10 @@ func open(id: String) -> void:
     U.stretch(frame)
     _rows = U.col(frame, U.XS if _tray else U.HAIR)
     show()
-    _rows.minimum_size_changed.connect(_place, CONNECT_DEFERRED)
+    _rows.minimum_size_changed.connect(layout, CONNECT_DEFERRED)
     if _tray:
         _scene.tray.draw(_rows, id, _search)
-        _place()
+        layout()
         close.grab_focus()
     else: refresh()
     if _search: _search.grab_focus()
@@ -86,14 +86,9 @@ func open(id: String) -> void:
     _scene.update_status()
 
 
-func _dock_back() -> void:
-    open("system")
-    var entry := _rows.find_child("DockSettings", false, false) as Button
-    if entry: entry.grab_focus()
-
-
 func dismiss(restore := true) -> void:
     if not _sheet: return
+    var dock: bool = _scene.panel == "dock_settings"
     if _tray: _scene.tray.leave()
     _tray = false
     _scene.panel = ""
@@ -109,7 +104,9 @@ func dismiss(restore := true) -> void:
     _app_messages.clear()
     U.clear(self)
     _scene.update_status()
-    if restore and is_instance_valid(_opener) and _opener.is_visible_in_tree():
+    if restore and dock:
+        _scene.tray.return_to_settings()
+    elif restore and is_instance_valid(_opener) and _opener.is_visible_in_tree():
         _opener.grab_focus()
     _opener = null
 
@@ -133,10 +130,10 @@ func _gui_input(event: InputEvent) -> void:
         accept_event()
 
 
-func _place() -> void:
+func layout() -> void:
     if not _sheet or not _rows or not visible: return
     var padding := U.px(U.GAP)
-    var bottom: float = size.y - _scene.hud.bottom_inset()
+    var bottom: float = size.y - _scene.bottom_inset()
     var top: float = _scene.hud.top_inset() + padding
     var height := _sheet.get_combined_minimum_size().y + _rows.get_combined_minimum_size().y + 2 * U.px(U.XXS)
     var width := U.px(U.LIMIT) if _tray else U.px(U.LIMIT) - padding
@@ -164,7 +161,7 @@ func refresh() -> void:
     else:
         U.clear(_rows)
         _windows()
-    _place()
+    layout()
 
 
 func _row(parent: Control, title: String, symbol: String, activate: Callable, kind: String) -> Button:
@@ -194,7 +191,8 @@ func _symbol(parent: Control, icon: String, title: String, callback: Callable) -
 
 
 func _apps() -> void:
-    var catalog: Array = _scene.desktop.apps()
+    var catalog := [{"kind":"builder", "title":L10n.text("Builder")}]
+    catalog.append_array(_scene.desktop.apps())
     # Native artwork can change independently of the visible catalog.
     if _app_revision != Apps.revision or _app_catalog != catalog:
         U.clear(_rows)
@@ -215,9 +213,15 @@ func _apps() -> void:
         var matches: bool = query.is_empty() or entry.title.containsn(query)
         var button := _app_rows[i]
         if matches and not button:
-            var icon := Enamel.fallback(entry.kind)
+            var icon := "" if entry.kind == "builder" else Enamel.fallback(entry.kind)
             button = _row(_rows, entry.title, icon, _launch.bind(entry.kind), entry.kind)
-            if entry.kind in ["navigation", "controls"]: button.name = entry.kind.capitalize()
+            if entry.kind in ["builder", "navigation", "controls", "settings"]:
+                button.name = entry.kind.capitalize()
+            if entry.kind == "builder":
+                U.bind_icon(button, U.badge_texture.bind("res://assets/badges/build.svg"))
+                U.icon_width(button, U.ICON_MD)
+                for state: StringName in U.BUTTON_STATES:
+                    U.font_color(button, Color.WHITE, StringName("icon_" + state + "_color"))
             if button.get_index() != row_index: _rows.move_child(button, row_index)
             _app_rows[i] = button
         if not button: continue
@@ -230,7 +234,8 @@ func _apps() -> void:
 
 func _launch(kind: String) -> void:
     dismiss(false)
-    _scene.desktop.launch(kind)
+    if kind == "builder": _scene.set_builder_active(true)
+    else: _scene.desktop.launch(kind)
 
 
 func _windows() -> void:
@@ -249,7 +254,7 @@ func _windows() -> void:
         var line := U.row(_rows, U.XXS)
         var icon := "window_restore" if item.minimized else "desktop"
         var select := _row(line, item.title, icon, _focus.bind(item.id), item.kind)
-        if item.kind in ["navigation", "controls"]: select.name = item.kind.capitalize()
+        if item.kind in ["navigation", "controls", "settings"]: select.name = item.kind.capitalize()
         if not item.minimized: _symbol(line, "minus", L10n.text("Minimize"), desk.minimize.bind(item.id))
         _symbol(line, "close", L10n.text("Close"), desk.close_window.bind(item.id))
     if not _first:

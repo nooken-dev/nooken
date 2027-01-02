@@ -2,7 +2,6 @@ extends RefCounted
 ## These two tools use the same window controls as hosted applications.
 const U := preload("res://ui/paint.gd")
 const Enamel := preload("res://sandbox/hud/skin.gd")
-const Navigation := preload("res://sandbox/navigation.gd")
 
 var _position: Label
 var _bearing: Label
@@ -43,22 +42,6 @@ func _navigation(scene) -> Control:
     _position = Enamel.label(U.trim(U.txt(here, "", U.TITLE, &"sandbox.readout", U.HEAVY)), true)
     _position.uppercase = false
     _bearing = Enamel.label(U.txt(readings, "", U.HEADING, &"sandbox.windows"), true)
-    var projection := U.grid(contents, 2, U.SNUG)
-    var title := L10n.text("Camera projection")
-    Enamel.label(U.wrap(U.txt(projection, title, U.CAPTION, &"sandbox.readout")))
-    var picker := U.dropdown(projection, title)
-    picker.name = "CameraProjection"
-    picker.allow_reselect = true
-    picker.add_item(L10n.text("Isometric"), Navigation.Mode.ISOMETRIC)
-    picker.add_item(L10n.text("Perspective"), Navigation.Mode.PERSPECTIVE)
-    picker.select(scene.navigation.mode)
-    Enamel.button(picker)
-    U.min_width(picker, U.EDIT_MEDIUM)
-    picker.item_selected.connect(func(index: int):
-        if index == Navigation.Mode.ISOMETRIC: scene.navigation.isometric_preset()
-        else: scene.navigation.set_mode(Navigation.Mode.PERSPECTIVE)
-    )
-    scene.navigation.mode_changed.connect(picker.select)
     var zoom := U.row(contents, U.SM)
     var smaller := _icon(zoom, "minus", L10n.text("Zoom out"), scene.action.bind("out"))
     _zoom = Enamel.label(U.trim(U.txt(zoom, "", U.LEAD, &"sandbox.readout", U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)))
@@ -77,8 +60,6 @@ func _navigation(scene) -> Control:
         var compact := page.size.x < U.px(U.LIMIT) - U.px(U.SECTION)
         if compact == (readings.columns == 1): return
         readings.columns = 1 if compact else 2
-        projection.columns = readings.columns
-        U.min_width(picker, U.NORMAL if compact else U.EDIT_MEDIUM)
         center.text = "" if compact else center_text
         smaller.size_flags_horizontal = U.H if compact else Control.SIZE_FILL
         larger.size_flags_horizontal = U.H if compact else Control.SIZE_FILL
@@ -121,6 +102,8 @@ func _controls() -> Control:
     _shortcut(contents, "+ / −", L10n.text("Zoom with the keys, wheel or pinch"))
     _shortcut(contents, "Q / R", L10n.text("Orbit left or right"))
     _shortcut(contents, "P", L10n.text("Switch between Isometric and Perspective"))
+    _shortcut(contents, "B", L10n.text("Open Builder"))
+    _shortcut(contents, "R", L10n.text("Rotate a Builder piece. Shift + R turns it in smaller steps."))
     _shortcut(contents, "YouTube", L10n.text("Open YouTube in Firefox to place the projector."))
     _shortcut(contents, L10n.text("Click device"), L10n.text("Expand its Firefox window."))
     _shortcut(contents, L10n.text("Drag device"), L10n.text("Drag the frame to move it. Shift + drag turns it."))

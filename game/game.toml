@@ -41,13 +41,20 @@ view_height = 6.3
 
 [sandbox.dock]
 # Slide the dock out of the way when a Linux app has focus. True or false.
-# Takes effect immediately and is saved per sandbox when changed in System.
+# Takes effect immediately and is saved per sandbox when changed in Sandbox Settings.
 auto_hide = true
+
+[sandbox.camera]
+# Tilt-shift strength, sharp area width, and haze density, each from 0 to 1.
+# Values changed in Sandbox Settings are saved per sandbox. Tilt-shift uses display quality and distance blur.
+blur = 0.35
+focus = 0.65
+fog = 1.0
 
 [sandbox.ground]
 # Ground surface. Choose "panels" for inset tiles, "grid" for the studio grid, "grass" for the white meadow,
 # "plaza" for porcelain paving in daylight or "dusk" for metalwork in sunset light.
-# Takes effect immediately and is saved per sandbox when changed in System.
+# Takes effect immediately and is saved per sandbox when changed in Sandbox Settings.
 style = "panels"
 
 [plugins]
@@ -750,15 +757,18 @@ resident_pause_scale = 1.0
 # Coarse furniture snap distance in meters, from 0.01 to 2.
 coarse_spacing = 0.5
 # Normal furniture snap distance in meters, from 0.01 to 2.
+# White Sandbox Builder uses this for placement previews and dragging. Applies on save.
 normal_spacing = 0.25
 # Fine furniture snap distance in meters, from 0.01 to 2.
 fine_spacing = 0.05
-# Minimum spacing of visible lines in Build Mode and the spacing during pocket drags.
-# In meters, from 0.05 to 2. Applies on save.
+# Minimum spacing of visible grid lines in Build Mode and White Sandbox Builder.
+# Also sets the line spacing during pocket drags. In meters, from 0.05 to 2. Applies on save.
 minimum_guide_spacing = 0.25
 # Furniture snap distance while holding Shift in meters, from 0.005 to 2.
+# Applies on save to placement previews and dragging in both Builders.
 shift_spacing = 0.01
-# Fine furniture rotation with Shift in degrees per key press, from 1 to 90.
+# Fine furniture rotation with Shift+R in degrees per key press, from 1 to 90.
+# Applies on save in both Builders.
 fine_rotation_degrees = 15.0
 # Extra reach beyond a piece's back edge for snapping floor furniture to walls,
 # in meters from 0 to 2. Zero turns off wall snapping. Applies on save.

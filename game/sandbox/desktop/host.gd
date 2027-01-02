@@ -17,6 +17,7 @@ var feeds: Feeds
 var choices := []
 var ready_catalog := true
 var screen_off_camera: Callable
+var projected_video_slot := -1
 var _revision := ""
 var _catalog_at := 0
 var _pending := ""
@@ -173,7 +174,7 @@ func covered_slots() -> Array[int]:
     var hidden: Array[int] = []
     for slot: int in _surfaces:
         var view := _view(slot)
-        if _surfaces[slot].is_visible_in_tree(): continue
+        if _surfaces[slot].is_visible_in_tree() or slot == projected_video_slot: continue
         if view.has_device and not view.minimized and view.workspace == desk.workspace:
             # The device can still sample this texture when the canvas is hidden.
             if not view.in_world or not feeds.current_image(slot, feeds.texture(slot)) \
@@ -181,6 +182,19 @@ func covered_slots() -> Array[int]:
                 continue
         hidden.append(slot)
     return hidden
+
+
+func projection_texture(slot: int) -> Texture2D:
+    # An in-place damage upload can update the published texture on the next
+    # draw. Keep that texture visible while its frame is queued.
+    var texture := feeds.texture(slot)
+    var info := feeds.info(slot)
+    if not texture or feeds.pending_resizes.has(slot) or info.get("state") != "live" \
+            or not info.get("mapped", false) or info.get("frames", 0) <= 0 \
+            or info.get("picture", false) or info.get("suspended", false) or info.get("minimized", false):
+        return null
+    var size := Vector2(info.get("width", 0), info.get("height", 0))
+    return texture if texture.get_size() == size else null
 
 
 func _update_surface(slot: int, view: Frame, info: Dictionary) -> void:

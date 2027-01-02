@@ -73,6 +73,7 @@ void vertex() {
 		vec2 offset = foot - detail_focus;
 		float inner = detail_radius - 3.;
 		float visibility = detail * (1. - smoothstep(inner * inner, detail_radius * detail_radius, dot(offset, offset)));
+		visibility *= smoothstep(.14, .58, floor_clearance(foot));
 		// Fade the nearest roots when the lens is level with the blades.
 		vec3 to_camera = INV_VIEW_MATRIX[3].xyz - vec3(foot.x, 0., foot.y);
 		visibility *= smoothstep(1., 3.24, dot(to_camera, to_camera));
@@ -94,6 +95,10 @@ void fragment() {
 	vec3 cast = dusk ? mix(vec3(.114, .129, .205), vec3(.72, .484, .369), key)
 		: mix(vec3(.79, .821, .935), vec3(1.06, .986, .915), key);
 	vec3 color = pigment * cast;
+	if (soil > .5) {
+		vec3 rim = dusk ? RIM_DARK : RIM_LIGHT;
+		color = mix(color, pow((rim + .055) / 1.055, vec3(2.4)), .68 * rim_coverage(world_xz));
+	}
 	color *= 1. - contact_shadows(world_xz, 0.) * vec3(1.36, 1.27, 1.06);
 	ALBEDO = OUTPUT_IS_SRGB ? 1.055 * pow(color, vec3(1. / 2.4)) - .055 : color;
 }

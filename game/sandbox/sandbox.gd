@@ -1,6 +1,5 @@
 extends Node3D
-## A self-contained desktop and camera experiment. Unlike the island scene
-## this has no island database, construction, travel or onboarding.
+## A self-contained desktop and building experiment with its own sandbox profile.
 const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
 const Platform := preload("res://desktop/platform.gd")
@@ -12,6 +11,8 @@ const DOCK_SECTION := "sandbox.dock"
 const DOCK_SETTING := "auto_hide"
 const GROUND_SECTION := "sandbox.ground"
 const GROUND_SETTING := "style"
+const CAMERA_SECTION := "sandbox.camera"
+const CAMERA_DEFAULTS := {"blur": .35, "focus": .65, "fog": 1.}
 const Field := preload("res://sandbox/field/meadow.gd")
 const GROUND_STYLES := Field.STYLES
 
@@ -20,6 +21,7 @@ signal started
 var qa_path := ""
 var camera := Camera3D.new()
 var navigation := Navigation.new()
+var builder := preload("res://sandbox/builder/placement.gd").new()
 var devices := preload("res://sandbox/devices/browser_devices.gd").new()
 var band_stage := preload("res://sandbox/band/stage.gd").new()
 var band_cues := preload("res://sandbox/band/cue_controls.gd").new()
@@ -32,6 +34,8 @@ var dock_pins := preload("res://sandbox/hud/dock_pins.gd").new()
 var panel := ""
 var auto_hide_dock := true
 var ground_style := "panels"
+var world_title := ""
+var minimize_on_background := true
 var reduced_motion := false:
     set(value):
         reduced_motion = value
@@ -40,8 +44,14 @@ var reduced_motion := false:
 var _field := Field.new()
 var _ambience := preload("res://sandbox/ambience.gd").new(camera, navigation, _field)
 var camera_effects := true
+var camera_blur := float(CAMERA_DEFAULTS.blur)
+var camera_focus := float(CAMERA_DEFAULTS.focus)
+var camera_fog := float(CAMERA_DEFAULTS.fog)
+var _camera_save := Timer.new()
+var _camera_unsaved := false
 var _instruments := preload("res://sandbox/instruments.gd").new()
 var _menus := preload("res://sandbox/menus.gd").new()
+var _builder_palette := preload("res://sandbox/builder/palette.gd").new()
 var _toast: PanelContainer
 var _notice_timeout: Timer
 var _camera_button := MOUSE_BUTTON_NONE
@@ -52,6 +62,7 @@ var _right_alt := false
 var _interface := ConfigFile.new()
 var _interface_path := ""
 var _previous_mouse_mode := Input.MOUSE_MODE_VISIBLE
+var _pointer := Vector2.INF
 
 
 func _ready() -> void:
@@ -59,6 +70,10 @@ func _ready() -> void:
     var directory := Platform.session_folder(qa_path).path_join("Sandbox")
     _interface_path = directory.path_join("interface.cfg")
     _interface.load(_interface_path)
+    _camera_save.one_shot = true
+    _camera_save.wait_time = .35
+    _camera_save.timeout.connect(_save_camera)
+    add_child(_camera_save)
     var effects: Variant = _interface.get_value("camera", "effects", true)
     if effects is bool: camera_effects = effects
     var config := Config.active()
@@ -68,23 +83,36 @@ func _ready() -> void:
         add_child(config)
     L10n.start(directory)
     var window := get_window()
-    window.title = L10n.text("Nooken · White sandbox")
+    var title: Variant = _interface.get_value("world", "title", "")
+    if title is String: world_title = title.strip_edges().left(60)
+    var minimize: Variant = _interface.get_value("windows", "minimize_on_background", true)
+    if minimize is bool: minimize_on_background = minimize
+    _apply_world_title()
     window.min_size = Windows.configured_minimum()
     window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
     window.theme = Enamel.theme()
     window.focus_exited.connect(_window_unfocused)
     window.focus_entered.connect(_wake_rendering)
+    window.mouse_exited.connect(func():
+        _pointer = Vector2.INF
+        if builder.placing: _wake_rendering())
     window.size_changed.connect(_wake_rendering)
     world_rendering.setup(window)
     Config.watch(self, ["world.rendering"], _reload_world_pacing)
     Config.watch(self, ["display.window"], _configure_frame_limit)
     _configure()
-    Config.watch(self, ["preferences.display", "sandbox.navigation", DOCK_SECTION, GROUND_SECTION], _configure)
+    Config.watch(self, ["preferences.display", "sandbox.navigation",
+        DOCK_SECTION, GROUND_SECTION, CAMERA_SECTION], _configure)
     U.watch_appearance(self)
     _world()
+    builder.setup(self, directory.path_join("builder.cfg"))
+    builder.changed.connect(_builder_changed)
+    builder.save_failed.connect(func():
+        desktop.notice.emit(L10n.text("Could not save Builder pieces.")))
     var canvas := CanvasLayer.new()
     add_child(canvas)
     canvas.add_child(desktop)
+    canvas.add_child(_builder_palette)
     canvas.add_child(_menus)
     _menus.setup(self)
     canvas.add_child(hud)
@@ -99,18 +127,25 @@ func _ready() -> void:
     desktop.notice.connect(_notice)
     desktop.setup(directory)
     var layouts: Variant = _interface.get_value("windows", "layouts", {})
-    if layouts is Dictionary: desktop.restore_layout_modes(layouts)
+    var split_ratios: Variant = _interface.get_value("windows", "split_ratios", {})
+    desktop.restore_layout_modes(layouts if layouts is Dictionary else {},
+        split_ratios if split_ratios is Dictionary else {})
     desktop.layout_changed.connect(_save_workspace_layout)
     dock_pins.setup(desktop, directory.path_join("dock-pins.cfg"))
     hud.set_pins(dock_pins)
+    _builder_palette.setup(self, builder)
+    _builder_palette.inset_changed.connect(_layout)
+    _layout()
     add_child(devices)
     devices.setup(self)
+    var pose: Variant = _interface.get_value("stage", "pose", Transform3D()) if _interface.has_section_key("stage", "pose") else null
+    var drum := devices.place_stage(pose)
+    devices.stage_moved.connect(_save_stage_pose)
     add_child(band_stage)
-    band_stage.setup(self)
+    band_stage.setup(self, drum)
+    _instruments.register(self)
     add_child(tray)
     tray.setup(self)
-    _layout()
-    _instruments.register(self)
     add_child(band_cues)
     band_cues.setup(self, directory.path_join("band-cues.cfg"))
     desktop.changed.connect(_desktop_changed)
@@ -132,8 +167,10 @@ func _configure() -> void:
     navigation.configure()
     _load_dock_preference()
     _load_ground_preference()
+    _load_camera_adjustments()
     _configure_frame_limit()
     _wake_rendering()
+    tray.refresh_settings()
 
 
 func dock_preference_managed() -> bool:
@@ -163,16 +200,119 @@ func select_ground(style: String) -> void:
 func toggle_effects() -> void:
     camera_effects = not camera_effects
     _ambience.set_effects(camera_effects)
+    _wake_rendering()
     _interface.set_value("camera", "effects", camera_effects)
-    if not _save_interface():
+    _camera_save.stop()
+    _save_camera()
+
+
+func camera_adjustment_managed(key: String) -> bool:
+    return Config.prefers_file(CAMERA_SECTION, key)
+
+
+func set_camera_adjustment(key: String, value: float) -> void:
+    if not CAMERA_DEFAULTS.has(key) or not is_finite(value) or camera_adjustment_managed(key): return
+    _interface.set_value("camera", key, clampf(value, 0., 1.))
+    _load_camera_adjustments()
+    _wake_rendering()
+    _camera_unsaved = true
+    _camera_save.start()
+
+
+func _camera_adjustment(key: String) -> float:
+    var fallback: float = CAMERA_DEFAULTS[key]
+    var saved := {}
+    var value: Variant = _interface.get_value("camera", key, fallback)
+    if (value is int or value is float) and is_finite(float(value)): saved[key] = value
+    return clampf(Config.preferred(saved, CAMERA_SECTION, key, fallback), 0., 1.)
+
+
+func _load_camera_adjustments() -> void:
+    camera_blur = _camera_adjustment("blur")
+    camera_focus = _camera_adjustment("focus")
+    camera_fog = _camera_adjustment("fog")
+    _ambience.set_adjustments(camera_blur, camera_focus, camera_fog)
+
+
+func _save_camera() -> void:
+    _camera_unsaved = false
+    if not _save_interface() and desktop.is_inside_tree():
         desktop.notice.emit(L10n.text("Could not save camera effects."))
 
 
-func _save_workspace_layout(page: int, mode: String) -> void:
+func set_camera_projection(perspective: bool, preset := true) -> void:
+    if not perspective and preset: navigation.isometric_preset()
+    else: navigation.set_mode(Navigation.Mode.PERSPECTIVE if perspective else Navigation.Mode.ISOMETRIC)
+    _interface.set_value("camera", "perspective", perspective)
+    _camera_save.stop()
+    _save_camera()
+    _wake_rendering()
+
+
+func set_world_title(value: String) -> void:
+    var title := value.replace("\n", " ").replace("\r", " ").strip_edges().left(60)
+    if title == world_title: return
+    world_title = title
+    _apply_world_title()
+    _interface.set_value("world", "title", world_title)
+    if not _save_interface():
+        desktop.notice.emit(L10n.text("Could not save the world title."))
+
+
+func _apply_world_title() -> void:
+    get_window().title = world_title if world_title else L10n.text("Nooken · White sandbox")
+
+
+func set_minimize_on_background(value: bool) -> void:
+    if value == minimize_on_background: return
+    minimize_on_background = value
+    _interface.set_value("windows", "minimize_on_background", value)
+    if not _save_interface():
+        desktop.notice.emit(L10n.text("Could not save the background click setting."))
+
+
+func _focus_world() -> void:
+    if not builder.active and minimize_on_background and desktop.focused():
+        desktop.minimize(desktop.active, false)
+    desktop.release_focus()
+    if builder.active:
+        var owner := get_viewport().gui_get_focus_owner()
+        if owner: owner.release_focus()
+
+
+func set_builder_active(value: bool) -> void:
+    if value == builder.active: return
+    close_panel()
+    devices.cancel_edit()
+    _stop_input()
+    if value: desktop.release_focus()
+    builder.set_active(value)
+    _field.set_builder_view(value)
+    _sync_dock()
+    _layout()
+
+
+func _builder_changed() -> void:
+    if builder.placing: devices.cancel_edit()
+    _wake_rendering()
+
+
+func _save_stage_pose(pose: Transform3D) -> void:
+    _interface.set_value("stage", "pose", pose)
+    if not _save_interface():
+        desktop.notice.emit(L10n.text("Could not save the stage position."))
+    _wake_rendering()
+
+
+func _save_workspace_layout(page: int, mode: String, ratio: float) -> void:
     var saved: Variant = _interface.get_value("windows", "layouts", {})
+    var saved_ratios: Variant = _interface.get_value("windows", "split_ratios", {})
     var layouts: Dictionary = saved if saved is Dictionary else {}
+    var split_ratios: Dictionary = saved_ratios if saved_ratios is Dictionary else {}
     layouts[page] = mode
+    split_ratios[page] = ratio
     _interface.set_value("windows", "layouts", layouts)
+    _interface.set_value("windows", "split_ratios", split_ratios)
     if not _save_interface():
         desktop.notice.emit(L10n.text("Could not save the window layout."))
 
@@ -208,13 +348,15 @@ func _load_dock_preference() -> void:
 
 
 func _sync_dock() -> void:
-    hud.show_dock(not auto_hide_dock or not desktop.app_focused())
+    hud.show_dock(not builder.active and (not auto_hide_dock or not desktop.app_focused()))
 
 
 func _world() -> void:
     add_child(camera)
     add_child(_field)
     navigation.setup(camera)
+    var perspective: Variant = _interface.get_value("camera", "perspective", false)
+    if perspective is bool and perspective: navigation.set_mode(Navigation.Mode.PERSPECTIVE)
     _ambience.set_effects(camera_effects)
     add_child(_ambience)
     _update_field(0.)
@@ -223,6 +365,9 @@ func _world() -> void:
 func _process(delta: float) -> void:
     delta = minf(delta, .08)
     navigation.advance(delta, reduced_motion)
+    if builder.placing:
+        var over_field := not panel and _camera_button == MOUSE_BUTTON_NONE and _field_at(_pointer)
+        builder.track(_pointer if over_field else Vector2.INF, Input.is_key_pressed(KEY_SHIFT))
     _update_field(delta)
     _instruments.update(navigation.focus_point, navigation.yaw, navigation.zoom)
     _pace_rendering()
@@ -248,8 +393,9 @@ func _pace_rendering() -> void:
     battery_saver.poll()
     if not world_rendering.enabled(): return
     var still := _camera_button == MOUSE_BUTTON_NONE and not navigation.is_moving() \
-        and not desktop.has_visible_clients() and not devices.has_visible_feed() and not band_stage.visible
-    var animated_ground := ground_style == "grass" and not reduced_motion
+        and not builder.dragging and not desktop.has_visible_clients() \
+        and not devices.has_visible_feed() and not band_stage.visible
+    var animated_ground := ground_style == "grass" and not builder.active and not reduced_motion
     battery_saver.set_idle_poll_cap(world_rendering.pace(still, animated_ground))
 
 
@@ -261,8 +407,13 @@ func set_device_footprints(footprints: PackedVector4Array) -> void:
     _field.set_device_footprints(footprints)
 
 
+func bottom_inset() -> float:
+    return _builder_palette.bottom_inset() if builder.active else hud.bottom_inset()
+
+
 func _layout() -> void:
-    desktop.set_insets(hud.top_inset(), hud.bottom_inset())
+    desktop.set_insets(hud.top_inset(), bottom_inset())
+    _menus.layout()
 
 
 func _desktop_changed() -> void:
@@ -324,15 +475,23 @@ func action(id: String) -> void:
 func _input(event: InputEvent) -> void:
     if not is_node_ready(): return
     _wake_rendering()
+    if event is InputEventMouse: _pointer = event.position
     var handled := _camera_drag_input(event) or devices.captured(event)
-    if handled:
-        get_viewport().set_input_as_handled()
-        return
-    if event is InputEventKey:
-        handled = _keyboard(event)
-    elif not panel:
-        handled = desktop.handle(event)
+    if not handled:
+        if event is InputEventKey:
+            handled = _keyboard(event)
+        else:
+            handled = _builder_pointer(event) or (not panel and desktop.handle(event))
     if handled: get_viewport().set_input_as_handled()
+
+
+func _builder_pointer(event: InputEvent) -> bool:
+    if not builder.active: return false
+    if not event is InputEventMouse: return builder.captured(event)
+    if not panel and desktop.focused() and event is InputEventMouseButton and event.pressed \
+            and event.button_index == MOUSE_BUTTON_LEFT and _builder_palette.has_point_at(event.position):
+        desktop.release_focus()
+    return builder.captured(event, not panel and _field_at(event.position))
 
 
 func _start_camera_drag(event: InputEventMouseButton) -> void:
@@ -359,12 +518,14 @@ func _stop_input() -> void:
 
 func _window_unfocused() -> void:
     devices.cancel_edit()
+    if builder.active: builder.cancel_operation()
     _launcher_key = KEY_NONE
     _right_alt = false
     _stop_input()
 
 
 func _exit_tree() -> void:
+    if _camera_unsaved: _save_camera()
     _end_camera_drag()
     world_rendering.stop()
     battery_saver.restore()
@@ -402,8 +563,20 @@ func _keyboard(event: InputEventKey) -> bool:
         if not event.echo: desktop.go(key - KEY_1 + 1, event.shift_pressed)
         return true
     if not panel and desktop.handle(event): return true
+    var owner := get_viewport().gui_get_focus_owner()
+    if owner is LineEdit or owner is TextEdit: return false
     if event.alt_pressed or event.meta_pressed or event.ctrl_pressed: return false
-    if key == KEY_TAB and not get_viewport().gui_get_focus_owner():
+    if builder.active and not panel and not desktop.focused():
+        if key == KEY_TAB and (not owner or _builder_palette.is_ancestor_of(owner)):
+            _builder_palette.cycle_focus(event.shift_pressed)
+            return true
+        if key == KEY_ESCAPE:
+            if not event.echo:
+                _stop_input()
+                if not builder.cancel_operation(): set_builder_active(false)
+            return true
+        if builder.captured(event): return true
+    if key == KEY_TAB and not owner:
         var target := hud.target("apps")
         if desktop.focused():
             var active = desktop.frame(desktop.active)
@@ -422,16 +595,18 @@ func _keyboard(event: InputEventKey) -> bool:
             return true
         if key == KEY_ESCAPE:
             _stop_input()
-            var owner := get_viewport().gui_get_focus_owner()
             if owner: owner.release_focus()
             return true
     if panel or desktop.focused(): return false
     match key:
+        KEY_B:
+            if owner: return false
+            if not event.echo: set_builder_active(true)
         KEY_PLUS, KEY_EQUAL, KEY_KP_ADD: action("in")
         KEY_MINUS, KEY_KP_SUBTRACT: action("out")
         KEY_HOME: action("center")
         KEY_P:
-            if not event.echo: navigation.toggle_mode()
+            if not event.echo: set_camera_projection(navigation.mode != Navigation.Mode.PERSPECTIVE, false)
         KEY_Q, KEY_R:
             if not event.echo: action("left" if key == KEY_Q else "right")
         _: return false
@@ -457,17 +632,18 @@ func _apps_shortcut(event: InputEventKey, key: Key) -> bool:
 
 func _unhandled_input(event: InputEvent) -> void:
     if panel: return
-    if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
-            and _field_at(event.position) and devices.press(event):
-        get_viewport().set_input_as_handled()
-        return
     if event is InputEventScreenTouch and event.pressed:
         if not _field_at(event.position): return
-        desktop.release_focus()
+        _focus_world()
     elif event is InputEventMouseButton and event.pressed:
         if not _field_at(event.position): return
         match event.button_index:
-            MOUSE_BUTTON_LEFT: desktop.release_focus()
+            MOUSE_BUTTON_LEFT:
+                if builder.active:
+                    _focus_world()
+                    if builder.placing or builder.selected_id or not devices.press(event):
+                        builder.press(event)
+                elif not devices.press(event): _focus_world()
             MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE: _start_camera_drag(event)
             MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
                 var steps := 1. if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.
@@ -483,6 +659,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _field_at(point: Vector2) -> bool:
     if point.y < hud.top_inset() or desktop.has_point_at(point): return false
+    if builder.active and (not get_viewport().get_visible_rect().has_point(point)
+            or _builder_palette.has_point_at(point)): return false
     var hovered := get_viewport().gui_get_hovered_control()
     return not hovered or not hovered.get_global_rect().has_point(point)
 

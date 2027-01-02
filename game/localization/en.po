@@ -15617,3 +15617,48 @@ msgstr "Slide the dock out of the way when a Linux app has focus. True or false.
 
 msgid "Switch between Isometric and Perspective"
 msgstr "Switch between Isometric and Perspective"
+
+msgid "World"
+msgstr "World"
+
+msgid "World title"
+msgstr "World title"
+
+msgid "Camera"
+msgstr "Camera"
+
+msgid "Tilt-shift"
+msgstr "Tilt-shift"
+
+msgid "Focus width"
+msgstr "Focus width"
+
+msgid "Haze density"
+msgstr "Haze density"
+
+msgid "Background click"
+msgstr "Background click"
+
+msgid "Keep windows open"
+msgstr "Keep windows open"
+
+msgid "Minimize active window"
+msgstr "Minimize active window"
+
+msgid "Managed by game.toml"
+msgstr "Managed by game.toml"
+
+msgid "Could not save the world title."
+msgstr "Could not save the world title."
+
+msgid "Could not save the background click setting."
+msgstr "Could not save the background click setting."
+
+msgid "Could not save the stage position."
+msgstr "Could not save the stage position."
+
+msgid "Rotate a Builder piece. Shift + R turns it in smaller steps."
+msgstr "Rotate a Builder piece. Shift + R turns it in smaller steps."
+
+msgid "Could not save Builder pieces."
+msgstr "Could not save Builder pieces."

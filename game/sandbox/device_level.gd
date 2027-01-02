@@ -25,7 +25,10 @@ func _render() -> void:
             U.min_height(sun, U.ICON_SM)
     else:
         Enamel.symbol(_audio.quick_mute)
-    var bar: HSlider = _levels[_quick_level].bar
+    style_level(_levels[_quick_level].bar)
+
+
+static func style_level(bar: HSlider) -> void:
     U.min_height(bar, U.SANDBOX_SYMBOL)
     bar.add_theme_stylebox_override("slider", U.plate(&"sandbox.track", U.R_TRACK, U.XXS, U.XXS))
     bar.add_theme_stylebox_override("grabber_area", U.plate(&"sandbox.level", U.R_TRACK, U.XXS, U.XXS))

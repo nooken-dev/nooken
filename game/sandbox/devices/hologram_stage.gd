@@ -32,7 +32,7 @@ var _volume: MeshInstance3D
 var _housing_material := ShaderMaterial.new()
 var _halo := ShaderMaterial.new()
 var _field := ShaderMaterial.new()
-var _projection := 1.
+var _projection := 0.
 
 
 func _ready() -> void:
@@ -83,11 +83,7 @@ func set_projection(progress: float) -> void:
 
 
 func _sync_power() -> void:
-    # The lift finishes before the scan reaches the performers' feet. Keep the
-    # mount fixed so pausing or reversing an entrance can't displace the band.
-    var rise := DECK_HEIGHT * smoothstep(0., .46, _projection)
-    _housing_mesh.position.y = rise - DECK_HEIGHT
-    _volume.position.y = rise + FIELD_HEIGHT * .5
+    _volume.visible = _projection > 0.
     for material: ShaderMaterial in [_housing_material, _halo, _field]:
         material.set_shader_parameter(&"projection", _projection)
 

@@ -15608,3 +15608,48 @@ msgstr "Linux 应用处于焦点时收起快捷栏。可设为 true 或 false。
 
 msgid "Switch between Isometric and Perspective"
 msgstr "在等距投影与透视投影之间切换"
+
+msgid "World"
+msgstr "世界"
+
+msgid "World title"
+msgstr "世界标题"
+
+msgid "Camera"
+msgstr "相机"
+
+msgid "Tilt-shift"
+msgstr "移轴模糊"
+
+msgid "Focus width"
+msgstr "清晰区域宽度"
+
+msgid "Haze density"
+msgstr "雾霭浓度"
+
+msgid "Background click"
+msgstr "点击背景"
+
+msgid "Keep windows open"
+msgstr "保持窗口打开"
+
+msgid "Minimize active window"
+msgstr "最小化活动窗口"
+
+msgid "Managed by game.toml"
+msgstr "由 game.toml 管理"
+
+msgid "Could not save the world title."
+msgstr "无法保存世界标题。"
+
+msgid "Could not save the background click setting."
+msgstr "无法保存背景点击设置。"
+
+msgid "Could not save the stage position."
+msgstr "无法保存舞台位置。"
+
+msgid "Rotate a Builder piece. Shift + R turns it in smaller steps."
+msgstr "旋转建造工具中的物件。按 Shift + R 可以小角度旋转。"
+
+msgid "Could not save Builder pieces."
+msgstr "无法保存建造工具中的物件。"

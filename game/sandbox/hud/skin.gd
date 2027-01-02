@@ -6,8 +6,9 @@ const Box := preload("res://sandbox/hud/enamel_box.gd")
 const Face := Box.Face
 const TITLE := preload("res://sandbox/type/BarlowSemiCondensed-SemiBold.ttf")
 const Apps := preload("res://desktop/linux_apps.gd")
-const ICONS := {"navigation":"location", "controls":"keyboard", "band_cues":"note", "browser":"browser",
+const ICONS := {"navigation":"location", "settings":"settings", "controls":"keyboard", "band_cues":"note", "browser":"browser",
     "chrome":"browser", "firefox":"browser", "chromium":"browser", "editor":"edit", "files":"folder"}
+static var _title: FontVariation
 static var _body: SystemFont
 
 
@@ -16,12 +17,20 @@ static func compact(size: Vector2) -> bool:
 
 
 static func font(display := false) -> Font:
-    if display: return TITLE
     if not _body:
+        _title = FontVariation.new()
+        _title.base_font = TITLE
         _body = SystemFont.new()
         _body.font_names = PackedStringArray(["Segoe UI", "Inter", "Noto Sans", "Liberation Sans", "DejaVu Sans"])
-        _body.fallbacks = [TITLE]
-    return _body
+        _body.fallbacks = [_title]
+    # Minimal Linux desktops may lack Chinese glyphs. The bundled face has
+    # taller line metrics, so keep it out of Latin labels and controls.
+    var chinese := TranslationServer.get_locale().begins_with("zh")
+    if chinese and _title.fallbacks.is_empty():
+        _title.fallbacks = [L10n.cjk_font(U.metric(U.STRONG))]
+    elif not chinese and not _title.fallbacks.is_empty():
+        _title.fallbacks = []
+    return _title if display else _body
 
 
 static func typeface(item: Control, display := false) -> void:

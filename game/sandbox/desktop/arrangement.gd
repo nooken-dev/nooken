@@ -1,5 +1,6 @@
 extends RefCounted
-## Retain the original desktop's split tree and scrolling columns for each sandbox workspace.
+## Keep the island's native split tree and scrolling strip for each workspace.
+## The same tile policy coordinates their projections and window commands.
 const Layout := preload("res://desktop/window_layout.gd")
 const Config := preload("res://config/game_config.gd")
 const Split := preload("res://desktop/dwindle.gd")
@@ -12,103 +13,79 @@ class DeskLayout:
     var last_tiled := "tiled"
     var splits: Split
     var strip: Scroll
-    var floating: Dictionary[int, bool] = {}
-    var order: Array[int] = []
+    var ratio: float
+    var bars: Array[Dictionary] = []
     var snaps: Dictionary[int, Vector2] = {}
+
+    func _init(native: bool, initial_ratio: float) -> void:
+        ratio = initial_ratio
+        if not native: return
+        splits = Split.new()
+        splits.root_ratio = ratio
+        strip = Scroll.new()
 
     func select(value: String) -> void:
         mode = value
-        if mode == "floating": return
-        last_tiled = mode
-        floating.clear()
-        if mode == "dwindle" and not splits and ClassDB.class_exists(&"NookenDwindle"):
-            splits = Split.new()
-            splits.root_ratio = ratio()
-        if mode == "niri" and not strip and ClassDB.class_exists(&"NookenScrolling"):
-            strip = Scroll.new()
+        if mode != "floating": last_tiled = mode
+        if mode == "dwindle" and splits: ratio = splits.root_ratio
 
-    func project(area: Rect2, live: Array[int], shown: Array[int], focus: int, density: Vector2) -> Dictionary:
-        var frames := {}
-        match mode:
-            "dwindle":
-                if splits:
-                    var hidden := live.filter(func(id: int): return id not in shown)
-                    frames = splits.layout(area, live, focus, gap(), hidden)
-                else:
-                    frames = grid(area, shown)
-            "niri":
-                if strip:
-                    frames = strip.layout(area, live, shown, focus, gap())
-                else:
-                    frames = grid(area, shown)
-            "tiled":
-                order.assign(order.filter(func(id: int): return id in live))
-                for id: int in live:
-                    if id not in order: order.append(id)
-                var ordered: Array[int] = order.filter(func(id: int): return id in shown)
-                frames = grid(area, ordered)
-        for id: int in frames:
-            var bounds: Rect2 = frames[id]
-            frames[id] = Rect2(bounds.position / density, bounds.size / density)
-        return frames
-
-    func forget(id: int) -> void:
-        floating.erase(id)
+    func unplace(id: int) -> void:
         snaps.erase(id)
-        order.erase(id)
         if splits: splits.remove(id)
         if strip: strip.remove(id)
 
-    func swap(first: int, second: int) -> void:
-        if first == second: return
-        match mode:
-            "dwindle":
-                if splits: splits.swap(first, second)
-            "niri":
-                if strip: strip.swap(first, second)
-            "tiled":
-                var a := order.find(first)
-                var b := order.find(second)
-                if a >= 0 and b >= 0:
-                    order[a] = second
-                    order[b] = first
 
-    func neighbor(id: int, direction: Vector2, frames: Dictionary) -> int:
-        if mode == "niri" and strip and strip.frames.has(id):
-            return strip.neighbor(id, direction)
-        if ClassDB.class_exists(&"NookenDwindle"):
-            return ClassDB.class_call_static(&"NookenDwindle", &"neighbor_in", frames, id, direction)
-        return -1
-
-
-    static func gap() -> float:
-        return Config.number("desktop.layout", "tile_gap_px", 12., 0., 48.)
-
-
-    static func ratio() -> float:
-        return Config.number("desktop.layout", "initial_split_fraction", .5, .2, .8)
-
-
-    static func grid(area: Rect2, ids: Array[int]) -> Dictionary:
-        if ids.is_empty(): return {}
-        if ClassDB.class_exists(&"NookenGrid"):
-            return Layout.tiles(area, ids, gap(), ratio())
-        # Allow the scene to open for layout work without the native extension.
-        var result := {}
-        var columns := ceili(sqrt(ids.size()))
-        var rows := ceili(float(ids.size()) / columns)
-        var stride := (area.size + Vector2.ONE * gap()) / Vector2(columns, rows)
-        for i in ids.size():
-            var at := Vector2(i % columns, floori(float(i) / columns)) * stride
-            result[ids[i]] = Rect2(area.position + at.ceil(), (stride - Vector2.ONE * gap()).floor())
-        return result
-
+var policy = ClassDB.instantiate(&"NookenTiles") if ClassDB.class_exists(&"NookenTiles") else null
+var order: Array[int] = []
 var _desks: Dictionary[int, DeskLayout] = {}
+var _selected: DeskLayout
 
 
 func desk(workspace: int) -> DeskLayout:
-    if not _desks.has(workspace): _desks[workspace] = DeskLayout.new()
+    if not _desks.has(workspace):
+        var ratio := Config.number("desktop.layout", "initial_split_fraction", .5, .2, .8)
+        _desks[workspace] = DeskLayout.new(policy != null, ratio)
     return _desks[workspace]
+
+
+func add(id: int, transient := false) -> void:
+    order.append(id)
+    if policy and transient: policy.set_floating(id, true)
+
+
+func forget(workspace: int, id: int) -> void:
+    desk(workspace).unplace(id)
+    order.erase(id)
+    if policy: policy.remove(id)
+
+
+func is_tile(id: int, tiled: bool) -> bool:
+    return policy != null and policy.is_tile(id, tiled)
+
+
+func project(workspace: int, room: Rect2, live: Array[int], shown: Array[int], selected: int,
+        density: Vector2) -> Dictionary:
+    if not policy: return {}
+    var current := desk(workspace)
+    if _selected != current:
+        _selected = current
+        policy.select(current.splits._tree, current.strip._strip)
+    var layout: Dictionary = policy.calculate(current.mode, scale_rect(room, density), live, shown,
+        selected, gap(), Layout.tile_size(), current.ratio)
+    current.bars = layout.bars
+    current.ratio = layout.ratio
+    var frames: Dictionary = layout.frames
+    for id: int in frames:
+        frames[id] = scale_rect(frames[id], Vector2.ONE / density)
+    return frames
+
+
+static func gap() -> float:
+    return Config.number("desktop.layout", "tile_gap_px", 12., 0., 48.)
+
+
+static func scale_rect(area: Rect2, density: Vector2) -> Rect2:
+    return Rect2(area.position * density, area.size * density)
 
 
 static func snap_preview(area: Rect2, point: Vector2, density: Vector2) -> Rect2:
@@ -124,5 +101,5 @@ static func snap_area(area: Rect2, edges: Vector2, density: Vector2) -> Rect2:
 
 
 static func _snap(area: Rect2, point: Vector2, density: Vector2, distance: float) -> Rect2:
-    var rect := Layout.snap(Rect2(area.position * density, area.size * density), point * density, distance, DeskLayout.gap())
-    return Rect2(rect.position / density, rect.size / density)
+    var rect := Layout.snap(scale_rect(area, density), point * density, distance, gap())
+    return scale_rect(rect, Vector2.ONE / density)

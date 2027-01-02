@@ -7881,7 +7881,7 @@ msgid "Oak shelves"
 msgstr "Prateleiras de carvalho"
 
 msgid "Oak workbench"
-msgstr "Berço de carvalho."
+msgstr "Bancada de carvalho"
 
 msgid "Oct"
 msgstr "out."
@@ -15617,3 +15617,48 @@ msgstr "Recolhe a barra quando um aplicativo Linux está em foco. Verdadeiro ou 
 
 msgid "Switch between Isometric and Perspective"
 msgstr "Alternar entre projeção isométrica e perspectiva"
+
+msgid "World"
+msgstr "Mundo"
+
+msgid "World title"
+msgstr "Título do mundo"
+
+msgid "Camera"
+msgstr "Câmera"
+
+msgid "Tilt-shift"
+msgstr "Tilt-shift"
+
+msgid "Focus width"
+msgstr "Largura da área em foco"
+
+msgid "Haze density"
+msgstr "Densidade da névoa"
+
+msgid "Background click"
+msgstr "Clique no cenário"
+
+msgid "Keep windows open"
+msgstr "Manter as janelas abertas"
+
+msgid "Minimize active window"
+msgstr "Minimizar a janela ativa"
+
+msgid "Managed by game.toml"
+msgstr "Definido em game.toml"
+
+msgid "Could not save the world title."
+msgstr "Não foi possível salvar o título do mundo."
+
+msgid "Could not save the background click setting."
+msgstr "Não foi possível salvar a configuração de clique no cenário."
+
+msgid "Could not save the stage position."
+msgstr "Não foi possível salvar a posição do palco."
+
+msgid "Rotate a Builder piece. Shift + R turns it in smaller steps."
+msgstr "Gire uma peça na Construção. Use Shift + R para girar em ângulos menores."
+
+msgid "Could not save Builder pieces."
+msgstr "Não foi possível salvar as peças da Construção."
